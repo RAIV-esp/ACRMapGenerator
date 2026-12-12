@@ -32,7 +32,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from ..core.curve import arc_length, left_normals, resample
-from .roadside import LINE_PROPS, curvature, side_road_mouths
+from .roadside import LINE_PROPS, along, curvature, side_road_mouths
 
 SIDES = {"left": 1.0, "right": -1.0}
 
@@ -82,21 +82,9 @@ class Track:
     def locate(self, xy) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Per point: metres along the line, metres left of it (negative: right), metres beyond the edge (negative: on
         the road), against the nearest stretch of the road."""
-        p = np.atleast_2d(np.asarray(xy, float))[:, :2]
-        j = self.tree.query(p)[1]
-        best_d = np.full(len(p), np.inf)
-        m, lat = np.zeros(len(p)), np.zeros(len(p))
-        for a in (np.maximum(j - 1, 0), np.minimum(j, len(self.s) - 2)):
-            a0, ab = self.cl[a, :2], self.cl[a + 1, :2] - self.cl[a, :2]
-            t = np.clip(((p - a0) * ab).sum(1) / np.maximum((ab**2).sum(1), 1e-12), 0, 1)
-            q = p - (a0 + ab * t[:, None])
-            d = np.hypot(q[:, 0], q[:, 1])
-            on = d < best_d
-            best_d = np.where(on, d, best_d)
-            m = np.where(on, self.s[a] + t * (self.s[a + 1] - self.s[a]), m)
-            lat = np.where(on, np.copysign(d, ab[:, 0] * q[:, 1] - ab[:, 1] * q[:, 0]), lat)
+        m, lat, d = along(self.cl, self.s, xy, self.tree)
         half = np.where(lat >= 0, np.interp(m, self.s, self.hl), np.interp(m, self.s, self.hr))
-        return m, lat, best_d - half
+        return m, lat, d - half
 
     def height(self, xy) -> np.ndarray:
         """The height a thing stands at: the deck on the road, the ground beside it (the deck's edge where the terrain
@@ -119,16 +107,33 @@ class Track:
         c = np.column_stack([np.interp(m, self.s, self.cl[:, k]) for k in (0, 1)])
         return c + n * (SIDES[side] * (half + off))[:, None]
 
-    def heading(self, m: float) -> float:
-        """The way of travel at m (degrees clockwise from north)."""
+    def heading(self, m):
+        """The way of travel at m, one or many (degrees clockwise from north)."""
         n = [np.interp(m, self.s, self.left[:, k]) for k in (0, 1)]
-        return float(np.degrees(np.arctan2(n[1], -n[0])) % 360)  # forward = (n_y, -n_x)
+        return np.degrees(np.arctan2(n[1], -n[0])) % 360  # forward = (n_y, -n_x)
 
 
 def bearing(v) -> np.ndarray:
     """Direction (E, N) -> degrees clockwise from north."""
     v = np.asarray(v, float)
     return np.degrees(np.arctan2(v[..., 0], v[..., 1])) % 360
+
+
+class SideRoads:
+    """The side roads [(line E, N; its half width)], for what keeps clear of them."""
+
+    def __init__(self, roads):
+        pts = [resample(line, 1.0)[1] for line, _ in roads]
+        self.tree = cKDTree(np.vstack(pts)) if pts else None
+        self.half = np.repeat([h for _, h in roads], [len(p) for p in pts]) if pts else None
+
+    def near(self, xy, margin: float) -> np.ndarray:
+        """The points on a side road or within `margin` m of its edge."""
+        p = np.atleast_2d(xy)
+        if self.tree is None:
+            return np.zeros(len(p), bool)
+        d, j = self.tree.query(p)
+        return d < self.half[j] + margin
 
 
 @dataclass
@@ -173,27 +178,13 @@ class _Placer:
                 self.solid[r["side"]] |= k
         self.free = {k: ~(bridge | self.mouth[k] | self.solid[k]) for k in SIDES}
         self.kappa = curvature(t.cl[:, :2], s)
-        self.side_pts = None  # points along the side roads and how near one is in the side road
-        if where.side_roads:
-            pts, half = [], []
-            for line, h in where.side_roads:
-                p = resample(line, 1.0)[1]
-                pts.append(p)
-                half.append(np.full(len(p), h))
-            self.side_pts = cKDTree(np.vstack(pts)), np.concatenate(half)
+        self.in_side_road = SideRoads(where.side_roads).near
         self.tree = None if where.trees is None or not len(where.trees) else cKDTree(where.trees)
 
     # --- helpers ---
 
     def put(self, kind: str, xy, heading: float) -> None:
         self.out.append({"kind": kind, "xy": (float(xy[0]), float(xy[1])), "heading": float(heading) % 360})
-
-    def in_side_road(self, xy, margin: float) -> np.ndarray:
-        p = np.atleast_2d(xy)
-        if self.side_pts is None:
-            return np.zeros(len(p), bool)
-        d, j = self.side_pts[0].query(p)
-        return d < self.side_pts[1][j] + margin
 
     def spot(self, m: float, side: str, off: float, reach: float = REACH) -> tuple[float, np.ndarray] | None:
         """The free place nearest to m on a side (before rather than after), `off` beyond the edge (behind a rail there
@@ -202,9 +193,8 @@ class _Placer:
         k = np.flatnonzero((np.abs(s - m) <= reach) & self.free[side] & (s >= self.w.s0) & (s <= self.w.s1))
         if not len(k):
             return None
-        k = k[np.argsort(np.abs(s[k] - m) + 0.1 * (s[k] > m), kind="stable")]
-        o = off + RAIL_EXTRA * self.rail[side][k]
-        p = np.vstack([self.t.point(s[i], side, q) for i, q in zip(k[:20], o)])
+        k = k[np.argsort(np.abs(s[k] - m) + 0.1 * (s[k] > m), kind="stable")][:20]
+        p = self.t.point(s[k], side, off + RAIL_EXTRA * self.rail[side][k])
         ok = self.t.locate(p)[2] > off - 0.35  # the same road coming back near is clear of it too
         if self.signs:  # one sign does not hide another
             ok &= np.min(np.hypot(*(p[:, None] - np.array(self.signs)).transpose(2, 0, 1)), axis=1) > SIGN_GAP
@@ -302,17 +292,18 @@ class _Placer:
         ms = np.arange(a, b, 4.0)
         offs = np.arange(CAR_OFF[0], CAR_OFF[1] + 0.1, 1.0)
         mm, oo = (x.ravel() for x in np.meshgrid(ms, offs, indexing="ij"))
+        f = np.radians(t.heading(mm))
+        fwd, out = np.column_stack([np.sin(f), np.cos(f)]), np.column_stack([np.cos(f), -np.sin(f)])
+        j = np.searchsorted(t.s, mm).clip(0, len(t.s) - 1)
+        deck = t.deck(mm)
         best = None
         for side in SIDES:
             p = t.point(mm, side, oo)
-            f = np.radians([t.heading(m) for m in ms]).repeat(len(offs))
-            fwd, out = np.column_stack([np.sin(f), np.cos(f)]), np.column_stack([np.cos(f), -np.sin(f)])
             foot = np.stack([p + fwd * u + out * v for u in (-3, 0, 3) for v in (-1.3, 1.3)])  # (6, n, 2)
             z = np.asarray(t.ground.sample(foot[..., 0].ravel(), foot[..., 1].ravel()), float).reshape(6, -1)
             rise = z.max(0) - z.min(0)  # nan: no terrain
             edge = t.locate(foot.reshape(-1, 2))[2].reshape(6, -1).min(0)
-            j = np.searchsorted(t.s, mm).clip(0, len(t.s) - 1)
-            ok = (rise <= CAR_LEVEL) & (edge >= 4.6) & (np.abs(z.mean(0) - t.deck(mm)) < 1.5) & ~self.bridge[j]
+            ok = (rise <= CAR_LEVEL) & (edge >= 4.6) & (np.abs(z.mean(0) - deck) < 1.5) & ~self.bridge[j]
             ok &= ~self.solid[side][j] & ~self.rail[side][j]
             if self.tree is not None:
                 ok &= self.tree.query(p)[0] > 4.5
@@ -424,22 +415,22 @@ class _Placer:
         t = self.t
         at, lat, edge = t.locate(xy)
         j = np.searchsorted(t.s, at).clip(0, len(t.s) - 1)
-        z = np.asarray(t.ground.sample(xy[:, 0], xy[:, 1]), float)
-        up = np.nan_to_num(z, nan=-99.0) - t.deck(at)
-        need = np.full(len(xy), np.inf)
+        outside = self.kappa[j] * -side_k > BEND  # turning left: the outside is the right
+        ok = (edge >= SAFE[0][1]) & (np.abs(at - m) < 12) & (np.sign(lat) == side_k) & ~outside & ~self.no_crowd[j]
+        i = np.flatnonzero(ok)  # each check only where the ones before let one stand
+        up = np.nan_to_num(np.asarray(t.ground.sample(xy[i, 0], xy[i, 1]), float), nan=-99.0) - t.deck(at[i])
+        need = np.full(len(i), np.inf)
         for h, d in reversed(SAFE):
             need[up >= h] = d
-        outside = self.kappa * -1 > BEND, self.kappa > BEND  # left, right
-        ok = (edge >= need) & (np.abs(at - m) < 12) & (np.sign(lat) == side_k)
-        ok &= ~np.where(side_k > 0, outside[0][j], outside[1][j]) & ~self.no_crowd[j]
-        ok &= ~self.in_side_road(xy, 5.0)
+        ok[i] = (edge[i] >= need) & ~self.in_side_road(xy[i], 5.0)
         i = np.flatnonzero(ok)  # not on a bank too steep to stand on
         for d in ([0.8, 0.0], [0.0, 0.8]):
             a, b = xy[i] + d, xy[i] - d
             rise = np.asarray(t.ground.sample(a[:, 0], a[:, 1])) - np.asarray(t.ground.sample(b[:, 0], b[:, 1]))
             ok[i] &= np.abs(rise) < STEEP * 1.6
         if self.tree is not None:
-            ok &= self.tree.query(xy)[0] > 1.3
+            i = np.flatnonzero(ok)
+            ok[i] = self.tree.query(xy[i])[0] > 1.3
         return ok
 
     def spectators(self, most: int) -> None:
@@ -457,7 +448,8 @@ class _Placer:
         p = np.where((k > 0)[:, None], t.point(m, "left", o), t.point(m, "right", o))
         ok = self.may_stand(p, k, m)
         if self.tree is not None:  # not deep in a wood: nobody sees the road from there
-            ok &= np.array([len(q) for q in self.tree.query_ball_point(p, 5.0)]) <= 1
+            i = np.flatnonzero(ok)
+            ok[i] = self.tree.query_ball_point(p[i], 5.0, return_length=True) <= 1
         if not ok.any():
             self.notes.append("no safe place for spectators")
             return
@@ -477,27 +469,28 @@ class _Placer:
             taken[k[i]] = np.append(taken[k[i]], m[i])
             chosen.append(int(i))
         left = most
-        cars = np.array([x["xy"] for x in self.out if x["kind"] in ("ambulance", "intervention_car")]).reshape(-1, 2)
+        cars = [x["xy"] for x in self.out if x["kind"] in ("ambulance", "intervention_car")]
+        cars = cKDTree(cars) if cars else None
         for i in chosen:
             n = min(int(rng.integers(*GROUP)), left)
             if n < 1:
                 break
             rows = 1 if n < 5 else 2
             c = np.arange(n)
-            along = m[i] + (c // rows - (n / rows - 1) / 2) * 1.0 + rng.uniform(-0.2, 0.2, n)
+            at = m[i] + (c // rows - (n / rows - 1) / 2) * 1.0 + rng.uniform(-0.2, 0.2, n)
             deep = o[i] + (c % rows) * 1.1 + rng.uniform(0, 0.35, n)
-            q = t.point(along, "left" if k[i] > 0 else "right", deep)
-            fine = self.may_stand(q, np.full(n, k[i]), along)
-            if len(cars):
-                fine &= cKDTree(cars).query(q)[0] > 6
+            side = "left" if k[i] > 0 else "right"
+            q = t.point(at, side, deep)
+            fine = self.may_stand(q, np.full(n, k[i]), at)
+            if cars is not None:
+                fine &= cars.query(q)[0] > 6
             if fine.sum() < min(3, n):
                 continue
-            side = "left" if k[i] > 0 else "right"
-            look = np.array([t.heading(a) for a in along]) + (90 if side == "left" else -90)
+            look = t.heading(at) + (90 if side == "left" else -90)
             for a, h in zip(q[fine], (look + rng.uniform(-30, 30, n))[fine]):
                 self.put("spectator", a, h)
             left -= int(fine.sum())
-            lo, hi = along[fine].min() - 1.2, along[fine].max() + 1.2
+            lo, hi = at[fine].min() - 1.2, at[fine].max() + 1.2
             off = deep[fine].min() - 1.0
             line = t.point(np.linspace(lo, hi, max(2, int(np.ceil((hi - lo) / 5)) + 1)), side, off)
             if off >= 2.0 and t.locate(line)[2].min() >= 1.5:

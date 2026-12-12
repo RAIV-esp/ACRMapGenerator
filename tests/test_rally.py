@@ -206,3 +206,21 @@ def test_placing_some_kinds_again_keeps_the_others(monkeypatch):
     assert rally_view.replaced(stage, ["start"]) == new  # not edited yet: the rules place everything
     with pytest.raises(ValueError):
         rally_view.replaced(stage, ["tank"])
+
+
+def test_the_nearest_stretch_is_the_exact_one_beside_the_road():
+    """roadside.along (by the nearest sample) against placement.project (every stretch of the line)."""
+    from acr_map_generator.core.curve import arc_length
+    from acr_map_generator.core.placement import project
+    from acr_map_generator.export.roadside import along
+
+    a = np.linspace(0, 3 * np.pi, 600)
+    cl = np.column_stack([a * 60, 80 * np.sin(a)])
+    s = arc_length(cl)
+    rng = np.random.default_rng(3)
+    xy = cl[rng.integers(0, len(cl), 400)] + rng.uniform(-25, 25, (400, 2))
+    m, lat, d = along(cl, s, xy)
+    want_m, want_d = project(xy, cl, s)
+    assert np.allclose(d, want_d) and np.allclose(m, want_m)
+    assert np.allclose(np.abs(lat), d)
+    assert along(cl, s, [[60.0 * a[300], 500.0]])[1][0] > 0  # north of a line going east: left

@@ -367,6 +367,27 @@ def curvature(xy: np.ndarray, s: np.ndarray, smooth_m: float = BEND_SMOOTH, step
     return uniform_filter1d(k, max(3, int(round(smooth_m / step)) | 1), mode="nearest")
 
 
+def along(cl: np.ndarray, s: np.ndarray, xy: np.ndarray, tree: cKDTree | None = None):
+    """Per point of xy (E, N), against the nearest stretch of the centreline (cl: E, N; s: metres along it): metres along
+    it, metres left of it (negative: right), metres from it. By the two stretches at the nearest sample (tree: the
+    samples', when at hand), so for a line as densely sampled as the built one."""
+    p = np.atleast_2d(np.asarray(xy, float))[:, :2]
+    c = cl[:, :2]
+    j = (cKDTree(c) if tree is None else tree).query(p)[1]
+    best = np.full(len(p), np.inf)
+    m, lat = np.zeros(len(p)), np.zeros(len(p))
+    for a in (np.maximum(j - 1, 0), np.minimum(j, len(s) - 2)):
+        a0, ab = c[a], c[a + 1] - c[a]
+        t = np.clip(((p - a0) * ab).sum(1) / np.maximum((ab**2).sum(1), 1e-12), 0, 1)
+        q = p - (a0 + ab * t[:, None])
+        d = np.hypot(q[:, 0], q[:, 1])
+        on = d < best
+        best = np.where(on, d, best)
+        m = np.where(on, s[a] + t * (s[a + 1] - s[a]), m)
+        lat = np.where(on, np.copysign(d, ab[:, 0] * q[:, 1] - ab[:, 1] * q[:, 0]), lat)
+    return m, lat, best
+
+
 def side_road_mouths(cl: np.ndarray, hw, side_roads) -> dict[str, np.ndarray]:
     """Per side ("left" / "right"): the centreline samples (cl: E, N) where a side road leaves, within JUNCTION_GAP of
     a point 2 m beyond the edge (hw: as plan_roadside's), measured from the side roads' points beyond the road's edge
@@ -1104,15 +1125,13 @@ def _metres(stage, cl: np.ndarray, s: np.ndarray) -> list[tuple[float, float, fl
     """Per stage-file run: (from_m, to_m) along cl and the further end's distance from it."""
     from pyproj import Transformer
 
-    from ..core.placement import project
-
     runs = stage.config.roadside.runs or []
     if not runs:
         return []
     t = Transformer.from_crs("EPSG:4326", stage.area.crs, always_xy=True)
     ends = np.array([p for r in runs for p in (r.start, r.end)], dtype=float)
     x, y = t.transform(ends[:, 0], ends[:, 1])
-    m, d = project(np.column_stack([x, y]), cl[:, :2], s)
+    m, _, d = along(cl, s, np.column_stack([x, y]))
     # each end on its nearest sample: an end written with 7 decimals comes back a little off the sample it was placed
     # at, and one just short of it would leave that sample out of the run
     j = np.clip(np.searchsorted(s, m), 1, len(s) - 1)

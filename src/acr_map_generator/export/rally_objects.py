@@ -21,8 +21,8 @@ from pathlib import Path
 import numpy as np
 
 from ..core.rally import GROUPS, RallyConfig
-from .ir_objects import box, collider, game_mesh, quads, quat, template, unique_ids, yaw_quat
-from .rally import Track, Where, place
+from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
+from .rally import SideRoads, Track, Where, place
 
 PROPS = "/Game/Props/RallyProps/"
 SIGNS = PROPS + "Signs/"
@@ -202,21 +202,22 @@ def _lying(yaw: float, g_e: float, g_n: float) -> list[float]:
     return np.round(quat(np.column_stack([x, up, np.cross(x, up)])), 6).tolist()
 
 
-def _strip(track: Track, line: np.ndarray, soft) -> tuple[np.ndarray, np.ndarray, list[str]]:
-    """A tape's poles (n, 3: E, N, height) and which, and the tape's upper edge (m, 3): straight between the line's
-    points, a pole at each and every POLE_GAP m at most."""
+def _poles(line: np.ndarray) -> np.ndarray:
+    """Where a tape's poles go (n, 2): at each of the line's points and every POLE_GAP m at most between them."""
     pts = [line[:1]]
     for a, b in zip(line[:-1], line[1:]):
         n = max(1, int(np.ceil(np.hypot(*(b - a)) / POLE_GAP)))
         pts.append(a + (b - a) * (np.arange(1, n + 1) / n)[:, None])
-    p = np.vstack(pts)
-    z = track.height(p)
-    poles = np.column_stack([p, z])
+    return np.vstack(pts)
+
+
+def _edge(poles: np.ndarray) -> np.ndarray:
+    """The tape's upper edge (m, 3) between its poles (n, 3: E, N, height), hanging a little."""
     top = poles + [0, 0, TAPE_TOP]
     u = np.linspace(0, 1, 5)[:-1]
     edge = (top[:-1, None] + (top[1:] - top[:-1])[:, None] * u[None, :, None]).reshape(-1, 3)
     edge[:, 2] -= np.tile(TAPE_SAG * 4 * u * (1 - u), len(top) - 1)
-    return poles, np.vstack([edge, top[-1:]]), ["stake" if s else "pole" for s in soft(p)]
+    return np.vstack([edge, top[-1:]])
 
 
 def build(objects: list[dict], track: Track, origin, livery: str = "Spain", winter: bool = False, seed: int = 1,
@@ -265,21 +266,19 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
             if kind == "ambulance":
                 add(f"{kind}_{i}_lights", "ambulance_lights", e, n, h, rot)
 
-    hard = [(np.asarray(line, float)[:, :2], half) for line, half in side_roads]
-
-    def soft(p: np.ndarray) -> np.ndarray:
-        """Where a stake goes into the ground: not on the road nor at a side road's mouth."""
-        out = track.locate(p)[2] > 0.3
-        for line, half in hard:
-            out &= _distance(p, line) > half + 2.0
-        return out
-
-    for i, o in enumerate(objects):
-        if o["kind"] != "tape":
-            continue
-        poles, edge, which = _strip(track, np.asarray(o["line"], float), soft)
-        for k, ((e, n, h), w) in enumerate(zip(poles, which)):
-            used.add(w)
+    tapes = {i: _poles(np.asarray(o["line"], float)[:, :2]) for i, o in enumerate(objects) if o["kind"] == "tape"}
+    if tapes:  # every tape's poles at once
+        p = np.vstack(list(tapes.values()))
+        ends = np.cumsum([len(q) for q in tapes.values()])[:-1]
+        # a stake goes into the ground: not on the road nor at a side road's mouth
+        soft = (track.locate(p)[2] > 0.3) & ~SideRoads(side_roads).near(p, 2.0)
+        stood = zip(tapes, np.split(np.column_stack([p, track.height(p)]), ends), np.split(soft, ends))
+    else:
+        stood = ()
+    for i, poles, in_ground in stood:
+        edge = _edge(poles)
+        for k, ((e, n, h), stake) in enumerate(zip(poles, in_ground)):
+            used.add(w := "stake" if stake else "pole")
             add(f"tape_{i}_{k}", w, e, n, h, [0.0, 0.0, 0.0, 1.0])
         # a template of its own: the line in metres from its first pole
         e0, n0, z0 = poles[0]
@@ -316,22 +315,13 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
     }, meshes
 
 
-def _distance(p: np.ndarray, line: np.ndarray) -> np.ndarray:
-    a, ab = line[:-1], np.diff(line, axis=0)
-    t = np.clip(((p[:, None] - a) * ab).sum(2) / np.maximum((ab**2).sum(1), 1e-12), 0, 1)
-    return np.linalg.norm(p[:, None] - (a + ab * t[..., None]), axis=2).min(1)
-
-
 def _ribbon(line: np.ndarray):
     """The tape as drawn (line: its upper edge), seen from both sides."""
-    faces = []
-    for a, b in zip(line[:-1], line[1:]):
-        d = b - a
-        n = np.array([-d[2], 0.0, d[0]]) / max(np.hypot(d[0], d[2]), 1e-9)
-        down = np.array([0.0, -TAPE_H, 0.0])
-        q = [tuple(a), tuple(b), tuple(b + down), tuple(a + down)]
-        faces += [(tuple(n), q), (tuple(-n), q)]
-    return quads(faces)
+    a, b, d = line[:-1], line[1:], np.diff(line, axis=0)
+    n = np.column_stack([-d[:, 2], np.zeros(len(d)), d[:, 0]]) / np.maximum(np.hypot(d[:, 0], d[:, 2]), 1e-9)[:, None]
+    down = np.array([0.0, -TAPE_H, 0.0])
+    q = np.stack([a, b, b + down, a + down], axis=1)
+    return quad_mesh(np.stack([n, -n], axis=1).reshape(-1, 3), np.repeat(q, 2, axis=0))
 
 
 def _stand_in(key: str):
