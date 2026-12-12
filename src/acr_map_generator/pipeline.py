@@ -496,6 +496,7 @@ STEPS: list[Step] = [
             "roadside": st.config.roadside.model_dump(),
             "road_lines": st.config.road_lines.model_dump(),
             "scenery": st.config.scenery.model_dump(),
+            "rally": st.config.rally.model_dump(),
             # the builder places the game's meshes by reference: the scenery's caps (export/scenery.caps)
             "game_mesh_by_reference": _by_reference(),
         },
@@ -508,6 +509,9 @@ STEPS: list[Step] = [
                 "core/pacenote_words.py",
                 "process/surface.py",
                 "export/roadside.py",
+                "core/rally.py",
+                "export/rally.py",
+                "export/rally_objects.py",
                 "export/ir_objects.py",
                 "export/road_lines.py",
                 "export/scenery.py",

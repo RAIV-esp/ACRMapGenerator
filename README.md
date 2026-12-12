@@ -85,8 +85,10 @@ stages in France, see [examples/](examples/README.md)):
    Route).
 3. **Props.** What stands along the road: the guardrails and parapets, in rows as in Terrain (Place by terrain,
    Clear), and wire and wooden fences and the rally day's crowd barriers, placed by hand, on the same map; Terrain's kinds are drawn
-   faintly there, and Props' in Terrain. On the map one button per set (Road lines, Rally lines for now) places the
-   kind used last; its ▾ picks another.
+   faintly there, and Props' in Terrain. On the map one button per set (Road lines, Rally lines, Chicane, Rally day) places
+   the kind used last; its ▾ picks another. The rally day (start, finish and STOP signs, tape, barriers, ambulance,
+   spectators up to a limit) is placed by rules from the FIA and RFEDA safety guides, and all of it can be moved, turned
+   or removed; chicane bales, chevrons and cones go anywhere by hand, on the road too.
 4. **Pacenotes.** The co-driver's calls computed from the centre line (once fetched), on the map and a height
    timeline: change, add or remove calls, add words only a person knows (caution, jump, over crest), or a call of
    words alone. Save keeps them with the rest of the project, Keep as version under a name too; Build puts them in

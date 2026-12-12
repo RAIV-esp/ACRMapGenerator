@@ -491,7 +491,7 @@ def _vista(area, out: Path, frame: Frame, st: np.ndarray, tree: cKDTree, c3: np.
 
 def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, rs_plan, origin) -> dict | None:
     """The IR's objects: the roadside's (guardrails, parapets, walls, rockfaces) and the scenery's (trees, buildings,
-    ground cover found in the point cloud); their prototypes written once to render/objects.glb."""
+    ground cover found in the point cloud), the rally day's; their prototypes written once to render/objects.glb."""
     cl, hw = road.cl, (road.hl, road.hr)
     objects, proto, glb = None, None, None
     if rs_plan is not None:
@@ -533,6 +533,22 @@ def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, r
                 print(
                     f"  facades: {sc_obj['scenery']['facades']} building pieces, atlas render/facades.dds ({kb:.0f} KB)"
                 )
+    if stage.config.rally.enabled:  # the rally day: signs, tape, spectators
+        from .rally_objects import stage_objects, write_tape
+        from .scenery import merge
+
+        ra_obj, ra_mesh, notes = stage_objects(
+            stage, road, sec, ground, rs_plan.runs if rs_plan is not None else [], origin
+        )
+        for n in notes:
+            print(f"  WARNING: rally day: {n}")
+        if ra_obj is not None:
+            print(f"  rally day: {', '.join(f'{v} {k}' for k, v in ra_obj['rally'].items())}")
+            objects = merge(objects, ra_obj)
+            glb = {**(glb or {}), **ra_mesh}
+            if "tape" in ra_obj["rally"]:
+                (out / "render").mkdir(exist_ok=True)
+                write_tape(out)
     if glb is not None:
         from .gltf import write_glb_meshes
 

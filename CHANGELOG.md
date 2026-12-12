@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **The rally day** (3 · Props): the start, flying finish and STOP signs with their warnings, radio and medical points,
+  red and white tape on its poles, no-public signs, barriers, hay bales at the guardrails' ends, the ambulance and
+  spectators, placed by rules taken from the FIA and RFEDA safety guides as far as the game has the pieces: side roads
+  closed with tape and barriers, the outside of tight bends taped off, the public only 25 m from the road, 10 m when
+  1 m above it or 3 m when 2 m above, never below it, outside a bend or after a crest. All of it can be moved, turned,
+  added, removed, cleared or placed by the rules again, group by group, with undo. Spectators have a limit (150, up to
+  600 in the app; 0: none) and Shuffle puts them elsewhere. New stages and those built before have it at the next
+  build; "Signs, tape and spectators" switches it off ([`[rally]`](docs/stage-format.md#rally-optional-on-by-default)).
+- **Chicanes by hand** (3 · Props, Chicane): round bales with chevrons to the left or to the right, chevron signs and
+  cones, at any point of the map, on the road too; a click on one turns it or changes its arrows. The bales are solid.
+
 - **The corners left on the line** (1 · Route, L): a point where the line turns more than a refined curve does
   for its spacing (as a line drawn or imported does) is filled light red; where the line is a curve already, or
   straight, the point is white. Rounding one (a double-click, or a drag) turns it and the points beside it white,

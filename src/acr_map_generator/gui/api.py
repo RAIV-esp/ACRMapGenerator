@@ -533,6 +533,21 @@ class Api:
         return self._session.set_roadside_runs(key, runs)
 
     @_safe
+    def rally_view(self, key: str) -> dict:
+        """The Props step's rally day: the stage's signs, tape, vehicles, chicanes and spectators (Session.rally_view)."""
+        return self._session.rally_view(key)
+
+    @_safe
+    def set_rally(self, key: str, change: dict) -> dict:
+        """The rally day as edited on the map (objects) or its settings, into the stage's Terrain draft."""
+        return self._session.set_rally(key, change)
+
+    @_safe
+    def place_rally(self, key: str, kinds: list, change: dict | None = None) -> dict:
+        """Some kinds of the rally day placed by the rules again, the others as they are on the map."""
+        return self._session.place_rally(key, kinds, change)
+
+    @_safe
     def scenery(self, key: str) -> dict:
         """The Terrain step's trees and buildings from the LiDAR: the stage's [scenery] choices and whether its data
         can place them (Session.scenery)."""
