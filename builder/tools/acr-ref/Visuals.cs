@@ -384,6 +384,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
             }
             AddGameMeshSections(objSecs, acrMatClass, sections, mats, sectionNames, MatPath);   // fork extension
             AddFacadeSections(ir, objSecs, sections, mats, sectionNames, dr2, MatPath, Mat("object_materials", "concrete"), objRep);   // fork extension: façades (Visuals.Facades.cs)
+            AddStripSections(ir, objSecs, sections, mats, sectionNames, dr2, MatPath, Mat("object_materials", "concrete"), objRep);   // fork extension: tape (Visuals.Strips.cs)
             var drawn = new HashSet<string>();
             foreach (var (key, s) in objSecs.Where(kv => kv.Key.StartsWith(VisualObjects.Dr2Prefix) && kv.Value.Idx.Count > 0).OrderBy(kv => kv.Key))
             {
@@ -653,10 +654,11 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
             var colliders = (visualsReport["objects"]?["colliders_overhead_in_corridor"] as JsonArray ?? [])
                 .Select(x => (at: new Splines.V3(x!["at_cm"]![0]!.GetValue<double>(), x["at_cm"]![1]!.GetValue<double>(), x["at_cm"]![2]!.GetValue<double>()),
                               reach: x["reach_cm"]!.GetValue<double>())).ToList();
+            var placed = new OnRoad(ir.Objects, pl);   // fork extension
             for (int i = 0; i < n; i++)
             {
                 var name = names[i]!.GetValue<string>();
-                if (name is "dummy" or "terrain" or "road" or "gates" || name.StartsWith("terrain:") || name.StartsWith("road:")) continue;   // fork extension: road:<style>
+                if (name is "dummy" or "terrain" or "road" or "gates" || name.StartsWith("terrain:") || name.StartsWith("road:") || name.StartsWith(StripSection)) continue;   // fork extension: road:<style>, tape
                 bool soft = name == "objects:soft", isPosts = name == "posts";
                 double limit = isPosts ? cfg.Num("markers", "post_width_m") * 75 : soft ? 0 : probe.MaxPen + tol;
                 var s = secs[i];
@@ -664,6 +666,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
                 for (int t = 0; t + 2 < s.Idx.Count; t += 3)
                 {
                     Splines.V3 P(int k) { var v = s.Pos[(int)s.Idx[t + k]]; return new(v.X, v.Y, v.Z); }
+                    if (placed.Near(P(0).X, P(0).Y)) continue;   // fork extension: placed on the road on purpose (OnRoad.cs)
                     if (soft)
                     {
                         double d = probe.TriangleDepth(P(0), P(1), P(2), 50, -1e9, 1e9, surfaceOnly: false);

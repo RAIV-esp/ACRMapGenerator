@@ -412,6 +412,7 @@ instead of the template's mesh in `render/objects.glb`. The colliders still come
 |---|---|
 | `mesh` | `/Game/...` path of a StaticMesh package (`acr-ref mesh-uv <package> [--lod N]` prints its LODs, sections and materials) |
 | `material` | a `/Game/...` MaterialInstanceConstant path: the whole mesh is drawn with it, UV0 only, normals from the faces (the guardrails: `SM_MetalGuardrailASimpleCenter` with `MI_MetalGuardrailA`). **`null` or absent** (trees): each section of the mesh in the mesh's own material (`StaticMaterials[MaterialIndex]`, imported with its own class), with the mesh's own normals, tangents and binormal sign, UV0..UV3 (a procedural mesh vertex has four; UV4/UV5 are dropped) and vertex colours. Sections whose material matches `[objects] game_mesh_skip_materials` (impostor / billboard cards) are not drawn |
+| `materials` | optional, without `material`: a list of material paths, one per slot of the mesh (`StaticMaterials`), `null` or past its end the slot's own; for what the game draws in several liveries or poses (its crowd, its vans) |
 | `lod` | optional, default 0: which LOD of the mesh is read; past the last LOD the last one, a LOD stripped from the cooked package the nearest one with data. If nothing is left to draw (a LOD of impostor cards only) the template is drawn as without `acr_render` |
 | `transform` | places the mesh in the template frame (the IR's: x along, y up, z across, metres); no mirroring |
 
@@ -523,6 +524,29 @@ among the components placed by reference, reported in `objects.by_reference.gate
 section as one hidden triangle. Render only, as the posts were. `stage-check` checks their matrices against the IR's
 gates instead of `stage.json` (the feet at the report's `foot_z_cm`, within the sink limit), without the road corridor test (they span the road by design). Without `gate_game_mesh`,
 for DR2 stages, or for an IR without objects, the posts and banner are drawn as before.
+
+#### objects.templates.*.on_road (fork extension)
+
+A template with `"on_road": true` (ACRMapGenerator's rally day: chicane bales, cones, tape across a side road) stands
+where the IR has it even on the road: its shapes are not dropped from BakedData nor its mesh from the visuals for
+reaching into the road corridor. `stage-check`'s road corridor checks skip what is within 4 m of one of its instances
+(`OnRoad.cs`).
+
+#### objects.templates.*.acr_strip (fork extension)
+
+```json
+"acrmg_rally_tape_0": {
+  "decor": true, "on_road": true, "bodies": [],
+  "acr_strip": { "texture": "render/rally_tape.dds", "height_m": 0.08, "repeat_m": 0.4,
+                 "line": [[0, 0.97, 0], [1, 0.93, 0.2], ...] }
+}
+```
+
+An upright band along `line` (its upper edge, metres, the template's frame), `height_m` high, seen from both sides and
+never solid; the texture (a BC1 DDS with mips in the Stage IR folder, square, a power of two) repeats every `repeat_m`
+along it, its v from the upper edge down. Every strip with the same texture goes into one section,
+`objects:strip:<texture>`, drawn through a generated MIC (as the façades; `VisualObjects.Strips.cs`,
+`Visuals.Strips.cs`). The report's `strips` has their number and length.
 
 #### objects.templates.*.acr_facade (fork extension)
 

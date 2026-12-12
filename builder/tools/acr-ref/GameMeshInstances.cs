@@ -130,7 +130,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
     {
         var info = Info(mesh);
         if (info.Instancing.TryGetValue(material ?? "", out var known)) return known;
-        var mats = material is not null ? [material] : info.Slots.Distinct().ToArray();
+        var mats = SlotMaterials(material, info.Slots).Distinct().ToArray();   // fork extension: slot by slot
         var bad = new List<string>();
         foreach (var mp in mats)
         {
@@ -191,11 +191,10 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
             string? mat = matKey.Length > 0 ? matKey : null;
             var (instanced, why) = Instanced(mesh, mat);
             int meshImp = Obj(mesh, "StaticMesh");
-            int matImp = mat is null ? 0 : Obj(mat, MaterialClass(mat));
-            var over = mat is null ? null : Enumerable.Repeat(matImp, Math.Max(1, info.Slots.Length)).ToArray();
+            var over = Overrides(mat, info, m => Obj(m, MaterialClass(m)));   // fork extension: slot by slot (GameMeshInstances.Slots.cs)
             string shortName = mesh[(mesh.LastIndexOf('/') + 1)..];
             var cbs = new List<int> { meshImp };
-            if (mat is not null) cbs.Add(matImp);
+            if (over is not null) cbs.AddRange(over.Where(x => x != 0).Distinct());
             cbs.Add(root + 1);
             long bytes = 0;
             var made = new List<(string name, string cls, int n, int bytes, List<string> ids)>();
@@ -684,7 +683,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                         w3[i] = Apply(m, p.X * 100, p.Z * 100, p.Y * 100);
                         worstVert = Math.Max(worstVert, (copied - w3[i]).Length);
                     }
-                    if (probe is not null)
+                    if (probe is not null && !OnRoad.Template(templates[tname]))   // fork extension: on_road (OnRoad.cs)
                     {
                         var lo = w3.Aggregate(Min); var hi = w3.Aggregate(Max);
                         var bc = (lo + hi) * 0.5;
