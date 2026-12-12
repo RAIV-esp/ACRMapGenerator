@@ -13,7 +13,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   IR has it, on the road too, with its colliders (chicane bales, cones), and `stage-check` expects it there
   (`OnRoad.cs`); `acr_render.materials` gives a game mesh another material slot by slot (the crowd in the material of a
   pose, the van in an ambulance's livery; `GameMeshInstances.Slots.cs`); `acr_strip` draws a band along a line with a
-  texture of the IR's (red and white tape; `VisualObjects.Strips.cs`, `Visuals.Strips.cs`). IRs without them, and DR2
+  texture of the IR's (red and white tape; `VisualObjects.Strips.cs`, `Visuals.Strips.cs`);
+  `knock_over: true` places an instance as the game's own loose prop, a `BC_PhysicsActor_C` the car knocks over (signs,
+  cones), with invisible ground under it to fall on (`GameMeshInstances.KnockOver.cs`). IRs without them, and DR2
   stages, build as before.
 - More race sectors than the host level has (fork extension, #209): an IR of three splits or more keeps them all.
   `acr-ref stage-build` copies the host's last split `RaceSector` actor (with its `Trigger` and `SplineLocations`)

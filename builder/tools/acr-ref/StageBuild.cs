@@ -961,6 +961,7 @@ internal static class StageBuild
             if (report["cell"]?["visuals"]?["objects"]?["by_reference"] is JsonObject byRef && byRef["component_list"] is not null)
                 failures += GameMeshInstances.Check(new LegacyPackage(HostPaths.Resolve(root, HostPaths.Cell)), ir, pl, opt.LoadConfig(visualsCfg), probe, byRef,
                                                     InPhysicsBounds, () => Program.Open(new Options()), w);
+            failures += GameMeshInstances.CheckKnockOver(new LegacyPackage(HostPaths.Resolve(root, HostPaths.Cell)), ir, pl, report["cell"]?["visuals"]?["objects"]?["knock_over"], () => Program.Open(new Options()), w);   // fork extension: GameMeshInstances.KnockOver.cs
         }
 
         if (report["options"]?["scenery"]?.GetValue<string>() is { } sceneryCfg)

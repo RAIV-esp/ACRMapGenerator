@@ -113,7 +113,7 @@ internal static class RaceSectors
 
     /// The level's data with the new actors added to its actor list: the one array of package indices, all of them the
     /// level's exports (a null entry allowed), that lists the given actors.
-    static byte[] WithActors(LegacyPackage cell, int level, int[] must, List<int> add)
+    internal static byte[] WithActors(LegacyPackage cell, int level, int[] must, List<int> add)
     {
         var d = cell.GetExportData(level);
         int original = add.Min();   // exports before the copies: the level's own as read
@@ -129,7 +129,8 @@ internal static class RaceSectors
                 int v = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(p + 4 + 4 * k));
                 ok = v == 0 || (v > 0 && v <= original && cell.ExportOuter(v - 1) == level + 1 && seen.Add(v));
             }
-            if (ok && must.All(a => seen.Contains(a + 1))) found.Add((p, n));
+            // an actor's index can read as the count of the actors after it: inside the list already found
+            if (ok && must.All(a => seen.Contains(a + 1)) && !found.Any(f => p < f.at + 4 + 4 * f.n)) found.Add((p, n));
         }
         if (found.Count != 1)
             throw new InvalidDataException(found.Count == 0 ? "the level's actor list is not in its data"
