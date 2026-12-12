@@ -267,9 +267,45 @@ def test_an_installed_stage_whose_ir_is_gone_stops_the_install_before_the_builds
     with pytest.raises(RuntimeError, match="OldSS8"):
         install.uninstall_job(["PerafortSS1"], log=lambda line: None)
     install.uninstall_job(["OldSS8"], log=lambda line: None)  # taking it out is what fixes it
+    assert install.lost_stages(work) == [{"id": "OldSS8", "ir": str(builder / "moved" / "ss8")}]
     (builder / "moved" / "ss8").mkdir(parents=True)
     (builder / "moved" / "ss8" / "stage.json").write_text("{}", encoding="utf-8")
     assert install.lost_ir(work, set()) is None
+
+
+@pytest.mark.parametrize("running", [False, True])
+def test_the_game_is_looked_for_once(builder, monkeypatch, running):
+    """Each look runs tasklist (0.25 s), and the Install page asks every time it is shown."""
+    looks = []
+    monkeypatch.setattr(install.needs, "_run", lambda args: None)
+    monkeypatch.setattr(install.needs, "game_running", lambda: looks.append(1) or running)
+    closed = [r for r in install.requirements() if r["key"] == "closed"]
+    assert len(looks) == 1
+    assert [(r["ok"], bool(r["detail"])) for r in closed] == [(not running, running)]
+
+
+def test_stages_deleted_from_their_project_are_taken_out_from_the_app(builder, monkeypatch):
+    """Two of them: each alone is refused for the other, and neither has a row in the open project."""
+    from acr_map_generator.gui.api import Api
+
+    monkeypatch.setattr(install.needs, "requirements", lambda: [])
+    monkeypatch.setattr(install.needs, "usmap", lambda game, work: (None, None))
+    monkeypatch.setattr(install.needs, "game_running", lambda: False)
+    monkeypatch.setattr(install.InstallJob, "start", lambda self: self)  # its steps are not run
+    work, now = builder / "work", time.time()
+    _installed(builder, "PerafortSS1", _ir(builder, "perafort_ss1", now), now)
+    for acr in ("PerafortSS2", "PerafortSS3"):
+        _installed(builder, acr, builder / "deleted" / acr, now)
+    api = Api()
+    lost = [s["id"] for s in api.install_states()["lost"]]  # no project open: shown all the same
+    assert lost == ["PerafortSS2", "PerafortSS3"]
+    assert "PerafortSS3" in api.uninstall_lost(["PerafortSS2"])["error"]
+    assert "PerafortSS1" in api.uninstall_lost(["PerafortSS1"])["error"]  # its Stage IR is there
+    assert api.uninstall_lost(lost)["kind"] == "uninstall"
+    steps = api._install.plan
+    assert "perafortss1.json" in steps[1][2][-1] and "perafortss2" not in steps[1][2][-1]
+    steps[0][2]()
+    assert install.lost_stages(work) == []
 
 
 def test_a_stage_file_that_does_not_load_is_shown(builder, monkeypatch):

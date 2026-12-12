@@ -24,7 +24,7 @@ The package, by what it does:
 - folders: where things are (the game, the work folder and the specs, containers and state in it, ~mods);
 - stage_spec: a stage's spec (its ACR id, menu row, sky, weather, road look, gen-ir-spec.ps1's arguments);
 - needs: what the builder needs (Install's checklist);
-- status: what is installed, and whether it is out of date (by the Stage IR's content);
+- status: what is installed, and whether it is out of date (by the Stage IR's content) or its Stage IR is gone;
 - jobs: the install, uninstall, check and fix jobs that run the builder.
 
 Each module calls the others through their module (folders.work_dir()), so a test replaces a function in the module
@@ -58,7 +58,6 @@ from .jobs import (
     environment,
     fix_job,
     install_job,
-    installed_with,
     keep_spec,
     lost_ir,
     pwsh,
@@ -86,7 +85,16 @@ from .stage_spec import (
     start_geo,
     start_min_width,
 )
-from .status import ir_changed, ir_content, ir_record, menu_location, read_state, stage_states
+from .status import (
+    installed_with,
+    ir_changed,
+    ir_content,
+    ir_record,
+    lost_stages,
+    menu_location,
+    read_state,
+    stage_states,
+)
 
 __all__ = [
     "AUTO_STYLE",
@@ -121,6 +129,7 @@ __all__ = [
     "keep_spec",
     "looks_used",
     "lost_ir",
+    "lost_stages",
     "menu_location",
     "menu_name",
     "mods_dir",
