@@ -53,11 +53,15 @@ DITCH_BELOW = -0.04
 # is held DITCH_RISE above the edge and the ground behind graded up to the terrain at GRADE_SLOPE (rise per m), at most
 # GRADE_REACH m beyond the verge; the hold fades out to none at LIP_NONE m (a cut into a hill, as the terrain has it).
 # Where a wall or rockface stands at the foot of the cut, it hides the face: the lip is held at any height, the ground
-# behind as it is.
+# behind as it is. Beside tarmac the lip is held at any height too (a tarmac road's ditch is dug to one shape), the slope
+# behind as much steeper than GRADE_SLOPE as it takes to meet the terrain (Plan.lip_slope).
 DITCH_RISE = 0.10
 LIP_FULL, LIP_NONE = 1.0, 1.5
 GRADE_SLOPE = 1 / 1.5
 GRADE_REACH = 4.0
+# m past VERGE that still count as the lip: the mesh's outer row lies on VERGE itself, where rounding and a road that
+# widens put some of its points just past it (in front of a wall they jumped up to the ground behind)
+LIP_EDGE = 0.05
 # rows across a profiled verge, beyond the road edge: fractions of the middle point's offset om, then of the rest
 # (om .. VERGE); the outer row at VERGE is the terrain
 VERGE_INNER = (1 / 3, 2 / 3, 1.0)
@@ -115,13 +119,15 @@ def verge_height(o, ze, zt, dz, om=VERGE_MID, w=1.0):
     return line + w * (prof - line)
 
 
-def lip_cap(o, ze, hold, grade):
+def lip_cap(o, ze, hold, grade, slope=GRADE_SLOPE):
     """How far down the ground o m beyond the road edge (edge height ze) goes where a ditch's lip is held (HeldGround):
     (the most it may stand at, how much of the way down to it: 0..1). Within the verge the lip, DITCH_RISE above the
-    edge; beyond it the graded slope (GRADE_SLOPE) as far as GRADE_REACH, where `grade` says so."""
-    o, ze, hold, grade = np.broadcast_arrays(*(np.asarray(a, dtype=np.float64) for a in (o, ze, hold, grade)))
-    cap = ze + DITCH_RISE + np.maximum(o - VERGE, 0.0) * GRADE_SLOPE
-    k = np.where(o <= VERGE, 1.0, np.where(o <= VERGE + GRADE_REACH, grade, 0.0))
+    edge; beyond it the graded slope (`slope`, rise per m) as far as GRADE_REACH, where `grade` says so."""
+    o, ze, hold, grade, slope = np.broadcast_arrays(
+        *(np.asarray(a, dtype=np.float64) for a in (o, ze, hold, grade, slope))
+    )
+    cap = ze + DITCH_RISE + np.maximum(o - VERGE, 0.0) * slope
+    k = np.where(o <= VERGE + LIP_EDGE, 1.0, np.where(o <= VERGE + GRADE_REACH, grade, 0.0))
     return cap, np.where(o >= 0.0, np.clip(hold, 0.0, 1.0) * k, 0.0)
 
 
@@ -131,9 +137,10 @@ class HeldGround:
     mesh, the roadside objects and the scenery all take the ground beside the road from here, so they agree.
 
     cl: (n, 3) E, N, deck height per sample; hw: (left, right) m to each edge; crossfall: rise per m towards the left;
-    hold, grade: (left, right) 0..1 per sample, interpolated along the road between them."""
+    hold, grade: (left, right) 0..1 per sample, interpolated along the road between them; slope: (left, right) the graded
+    slope (rise per m) per sample (Plan.lip_slope), or None: GRADE_SLOPE."""
 
-    def __init__(self, dtm: Ground, cl: np.ndarray, hw, crossfall: np.ndarray, hold, grade):
+    def __init__(self, dtm: Ground, cl: np.ndarray, hw, crossfall: np.ndarray, hold, grade, slope=None):
         self.raw = dtm  # the terrain model as it is
         s = arc_length(cl)
         t, self._p = resample(cl, 0.5, s)
@@ -142,6 +149,7 @@ class HeldGround:
         self._z, self._cf = at(cl[:, 2]), at(crossfall)
         self._hw = tuple(at(h) for h in hw)
         self._hold, self._grade = tuple(at(h) for h in hold), tuple(at(g) for g in grade)
+        self._slope = tuple(at(v) for v in (slope or (GRADE_SLOPE, GRADE_SLOPE)))
         self._tree = cKDTree(self._p)
         self._reach = float(max(h.max() for h in self._hw)) + VERGE + GRADE_REACH
         self.held = bool(any(h.any() for h in self._hold))
@@ -174,6 +182,7 @@ class HeldGround:
                 ze,
                 np.where(on_left, self._hold[0][j], self._hold[1][j]),
                 np.where(on_left, self._grade[0][j], self._grade[1][j]),
+                np.where(on_left, self._slope[0][j], self._slope[1][j]),
             )
             z[k] = zk - f * np.maximum(zk - cap, 0.0)
         return z.reshape(shape)

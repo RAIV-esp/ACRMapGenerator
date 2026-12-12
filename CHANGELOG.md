@@ -178,6 +178,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The road look menu (Terrain) says what each asphalt looks like, not only its name. Lightest to darkest: Alsace,
   Greece (Elatia: weathered, with patches of soil and gravel), Monte Carlo, Alsace dark. Auto names the one it uses
   (Monte Carlo for tarmac).
+- **Beside tarmac every ditch keeps its outer lip at 10 cm.** A tarmac road's ditch is dug to one shape, so its outer
+  side no longer climbs the cut, however high: the lip, 1.5 m out, is held 10 cm above the road and the ground behind
+  graded 1:1.5 up to the terrain, steeper only where that would not meet it within 4 m. On Perafort's seven stages the
+  length of ditch with a lip above 12 cm goes from 36-67 % to 4-10 %, most of what is left the 6 m at a ditch's ends. Beside
+  gravel and snow nothing changes (only the low banks' lips are held), and a mixed stage changes over where its surface
+  does. In front of a wall the mesh's outer row no longer jumps up to the ground behind at some points. The stage needs
+  building again.
 - **A ditch beside a low bank no longer climbs it.** The terrain model draws a field's edge or a gentle bank
   spilling towards the road, so a ditch's outer side rose up it (on La Fauge SS2, 4.6 km of its 10.8 km of ditches).
   Where the ground 1.5 m beyond the edge is up to 1 m above the road, the ditch's outer lip there is now held 10 cm
