@@ -194,7 +194,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
             var over = Overrides(mat, info, m => Obj(m, MaterialClass(m)));   // fork extension: slot by slot (GameMeshInstances.Slots.cs)
             string shortName = mesh[(mesh.LastIndexOf('/') + 1)..];
             var cbs = new List<int> { meshImp };
-            if (over is not null) cbs.AddRange(over.Where(x => x != 0).Distinct());
+            if (over is not null) cbs.AddRange(over.Where(x => x != 0).Distinct());   // fork extension: each slot's
             cbs.Add(root + 1);
             long bytes = 0;
             var made = new List<(string name, string cls, int n, int bytes, List<string> ids)>();
