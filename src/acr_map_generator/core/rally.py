@@ -1,8 +1,8 @@
 """A stage file's [rally]: what a rally day puts along the stage (the app's 3 · Props, Rally day).
 
 Control signs (start, flying finish, STOP and their warnings), radio and medical points, red and white tape, no-public
-signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons and cones, anywhere on the
-map. export/rally.py places them by its rules (the ones of the FIA and RFEDA safety guides the game has the pieces
+signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons, cones and hay bales,
+anywhere on the map. export/rally.py places them by its rules (the ones of the FIA and RFEDA safety guides the game has the pieces
 for) and makes the Stage IR's objects of them.
 
 `objects`: where they go, as placed by the rules once and edited since (the app writes them on the first change made by
@@ -32,9 +32,9 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "points": ("radio_warning", "radio_point", "medical_warning", "medical_point"),
     "tape": ("tape",),
     "no_public": ("no_public",),
-    "barriers": ("plastic_barrier", "hay_bale"),
+    "barriers": ("plastic_barrier",),
     "vehicles": ("ambulance", "intervention_car", "service_car"),
-    "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone"),
+    "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
     "public": ("spectator",),
 }
 BY_HAND = ("chicane",)  # groups with no rule

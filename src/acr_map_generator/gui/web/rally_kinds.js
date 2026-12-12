@@ -41,13 +41,13 @@ const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator"];
 const RALLY_CARS = ["ambulance", "intervention_car", "service_car"];
 // the panel's rows: the server's groups (core/rally.py GROUPS) -> name, what Place by rules does, the icon's kind
 const RALLY_GROUPS = {
-  signs: ["Start, finish and STOP", "Start, end of control, flying finish with its warning 100 m before, STOP with its three boards before it, on both sides", "stop"],
-  points: ["Radio and medical", "Radio points at the start, the finish and every 2 km at most, a medical point by each ambulance; each warned 100 m before", "radio_point"],
+  signs: ["Start, finish and STOP", "Start, end of control, flying finish with its warning 100 m before, STOP with its three boards before it, on both sides. Beside the road where the ground is level with it, else on the asphalt's edge. The car knocks them over", "stop"],
+  points: ["Radio and medical", "Radio points at the start, the finish and every 2 km at most, a medical point by each ambulance; each warned 100 m before. Beside the road where the ground is level with it, else on the asphalt's edge. The car knocks them over", "radio_point"],
   tape: ["Red and white tape", "Across every side road, 3 m from the stage; on the outside of tight bends; in front of the spectators. Its poles come with it", "tape"],
   no_public: ["No-public signs", "Beside the tape of side roads and bends, and after crests", "no_public"],
-  barriers: ["Barriers and hay bales", "Plastic barriers behind each side road's tape, a round bale before each guardrail's end", "plastic_barrier"],
+  barriers: ["Barriers", "Plastic barriers behind each side road's tape", "plastic_barrier"],
   vehicles: ["Ambulance and cars", "An ambulance and the intervention car after the start, on level ground; another ambulance on the way from 15 km on", "ambulance"],
-  chicane: ["Chicanes", "By hand: the map's Chicane tool. Three rows 10 m apart: from one side of the road, from the other, and from the first again", "bale_left"],
+  chicane: ["Chicanes and hay bales", "By hand: the map's Chicane tool. Three rows 10 m apart: from one side of the road, from the other, and from the first again. Hay bales go where you want them too", "bale_left"],
   public: ["Spectators", "In groups behind a tape, where it is safe: 25 m from the road at its level, 10 m when 1 m above it, 3 m when 2 m above; never outside a bend or after a crest", "spectator"],
 };
 
@@ -109,7 +109,7 @@ const RALLY_PICTURE = {
   bale_right: ["The chicane's round bale with red and white chevrons pointing right, 1.6 m wide. Solid", RP_GROUND + rpChevrons(84, 37, 32, 25, false)],
   chevron_left: ["A board with chevrons pointing left, 0.9 m wide", RP_GROUND + rpChevrons(91, 42, 19, 14, true) + RP_FEET],
   chevron_right: ["A board with chevrons pointing right, 0.9 m wide", RP_GROUND + rpChevrons(91, 42, 19, 14, false) + RP_FEET],
-  cone: ["An orange and white cone, 0.7 m high: the car goes through it", RP_GROUND + '<path d="M96 61l3-13h2l3 13z" fill="#ff7043"/><path d="M97.7 55h4.6l.7 3h-6z" fill="#fff"/><path d="M93 61h14v1.5H93z" fill="#333"/>'],
+  cone: ["An orange and white cone, 0.7 m high: the car knocks it over", RP_GROUND + '<path d="M96 61l3-13h2l3 13z" fill="#ff7043"/><path d="M97.7 55h4.6l.7 3h-6z" fill="#fff"/><path d="M93 61h14v1.5H93z" fill="#333"/>'],
   spectator: [
     "A spectator: one of the game's, dressed for the stage (winter clothes on snow)",
     RP_GROUND + '<g fill="#5c6bc0"><circle cx="100" cy="30.5" r="3.4"/><rect x="95.5" y="35" width="9" height="13" rx="3"/><rect x="96" y="47" width="3.5" height="15" rx="1"/><rect x="100.5" y="47" width="3.5" height="15" rx="1"/></g>',

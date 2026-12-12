@@ -4,10 +4,13 @@ the Stage IR's objects of them).
 
 Everything here is in the working CRS (E, N): an object is {"kind", "xy": (E, N), "heading"} (degrees clockwise from
 north, where its front looks: the side a sign is read from, a vehicle's nose, a person's face), a tape {"kind": "tape",
-"line": (n, 2)}. Nothing a rule places stands on the road; what is placed by hand (chicanes, cones) may.
+"line": (n, 2)}. By the rules only the signs with no level ground beside the road stand on it; what is placed by hand
+(chicanes, cones, hay bales) goes anywhere.
 
 The rules:
 
+- **Signs along the road** (control, radio, medical) stand on ground level with the road beside them, the nearest
+  place to where they belong; with a ditch or a slope there, on the asphalt itself, at its edge. The car knocks them over.
 - **Control signs**, on both sides of the road, facing the drivers: the start, the end of the control 25 m after it, the
   clock before it; the flying finish with its warning 100 m before; the STOP with its three boards before it (three,
   two, one stripe: 150, 100, 50 m, closer together where the stop is close to the finish).
@@ -18,7 +21,6 @@ The rules:
 - **Side roads** closed with red and white tape 3 m from the stage, across the whole mouth, barriers behind it and a
   no-public sign at each end, for those who come along the side road.
 - **The outside of tight bends** taped off where there is room, with no-public signs behind the tape.
-- **Hay bales** before the end of each guardrail or parapet that faces the cars.
 - **Spectators** in groups behind a tape, at random (the seed), up to max_spectators: 25 m from the edge at the road's
   level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend, within 100 m after a crest, in
   a side road or among the trees.
@@ -42,6 +44,10 @@ POINT_OFF = 1.15  # radio and medical signs (0.6 m wide): 0.8 m clear
 RAIL_EXTRA = 0.75  # further out where a guardrail, parapet or fence stands in between
 SIGN_GAP = 2.5  # m between two of those signs at least
 REACH = 24.0  # m a sign may move along the road to a free place (not on a bridge, a side road's mouth or in a wall)
+LEVEL = 0.15  # m its ground may be above or below the road's edge
+LEVEL_REACH = 10.0  # m it moves along the road to find such ground
+ON_ROAD = 0.45  # m inside the edge: the middle of a sign that stands on the asphalt
+FOOT = 0.4  # m around its middle: the ground a sign needs
 
 ZONE_END = 25.0  # m after the start: the end of the control zone
 CLOCK = 25.0  # m before the start: the clock
@@ -97,6 +103,11 @@ class Track:
 
     def deck(self, m) -> np.ndarray:
         return np.interp(m, self.s, self.cl[:, 2])
+
+    def edge(self, m, side: str) -> np.ndarray:
+        """The height of a side's edge of the road at m metres along."""
+        half = np.interp(m, self.s, self.hl if side == "left" else self.hr)
+        return self.deck(m) + np.interp(m, self.s, self.cf) * SIDES[side] * half
 
     def point(self, m, side: str, off) -> np.ndarray:
         """Points `off` m beyond a side's edge at m metres along."""
@@ -170,12 +181,15 @@ class _Placer:
         self.mouth = side_road_mouths(t.cl, (t.hl, t.hr), [line for line, _ in where.side_roads])
         self.rail = {k: np.zeros(len(s), bool) for k in SIDES}  # a sign stands behind it
         self.solid = {k: np.zeros(len(s), bool) for k in SIDES}  # nothing stands there
+        self.ditch = {k: np.zeros(len(s), bool) for k in SIDES}  # (the terrain model does not have them)
         for r in where.runs:
             k = (s >= r["from_m"] - 1.5) & (s <= r["to_m"] + 1.5)
             if r["kind"] in ("guardrail", "parapet", *LINE_PROPS):
                 self.rail[r["side"]] |= k
             elif r["kind"] in ("wall", "rockface"):
                 self.solid[r["side"]] |= k
+            elif r["kind"] == "ditch":
+                self.ditch[r["side"]] |= k
         self.free = {k: ~(bridge | self.mouth[k] | self.solid[k]) for k in SIDES}
         self.kappa = curvature(t.cl[:, :2], s)
         self.in_side_road = SideRoads(where.side_roads).near
@@ -186,29 +200,54 @@ class _Placer:
     def put(self, kind: str, xy, heading: float) -> None:
         self.out.append({"kind": kind, "xy": (float(xy[0]), float(xy[1])), "heading": float(heading) % 360})
 
-    def spot(self, m: float, side: str, off: float, reach: float = REACH) -> tuple[float, np.ndarray] | None:
-        """The free place nearest to m on a side (before rather than after), `off` beyond the edge (behind a rail there
-        is): (m, point); None without one within reach or the built road."""
+    def level(self, m: np.ndarray, side: str, off) -> np.ndarray:
+        """Whether a sign `off` m beyond the edge at m stands at the road's level: the ground about its foot within
+        LEVEL of the road's edge, no ditch there."""
+        t, m = self.t, np.atleast_1d(np.asarray(m, float))
+        ok = ~self.ditch[side][np.searchsorted(t.s, m).clip(0, len(t.s) - 1)]
+        z = t.edge(m, side)
+        for d in (-FOOT, 0.0, FOOT):
+            p = t.point(m, side, np.asarray(off) + d)
+            ok &= np.abs(np.asarray(t.ground.sample(p[:, 0], p[:, 1]), float) - z) <= LEVEL  # nan: no ground
+        return ok
+
+    def spot(self, m: float, side: str, off: float, on_road=True) -> tuple[float, np.ndarray] | None:
+        """Where a sign that belongs at m goes on a side: (m, point). The nearest place (before rather than after) level
+        with the road, `off` beyond the edge (behind a rail there is); without one near (LEVEL_REACH) the nearest on the
+        road, at its edge, if `on_road`. None: no room on the built road within REACH."""
         s = self.t.s
-        k = np.flatnonzero((np.abs(s - m) <= reach) & self.free[side] & (s >= self.w.s0) & (s <= self.w.s1))
-        if not len(k):
-            return None
-        k = k[np.argsort(np.abs(s[k] - m) + 0.1 * (s[k] > m), kind="stable")][:20]
-        p = self.t.point(s[k], side, off + RAIL_EXTRA * self.rail[side][k])
-        ok = self.t.locate(p)[2] > off - 0.35  # the same road coming back near is clear of it too
-        if self.signs:  # one sign does not hide another
-            ok &= np.min(np.hypot(*(p[:, None] - np.array(self.signs)).transpose(2, 0, 1)), axis=1) > SIGN_GAP
+        near = np.flatnonzero((np.abs(s - m) <= REACH) & (s >= self.w.s0) & (s <= self.w.s1) & ~self.mouth[side])
+        near = near[np.argsort(np.abs(s[near] - m) + 0.1 * (s[near] > m), kind="stable")]
+        k = near[self.free[side][near] & (np.abs(s[near] - m) <= LEVEL_REACH)]
+        out = off + RAIL_EXTRA * self.rail[side][k]
+        p = self.t.point(s[k], side, out)
+        # the same road coming back near is clear of it too
+        ok = self.level(s[k], side, out) & (self.t.locate(p)[2] > off - 0.35) & self.apart(p)
+        if not ok.any():
+            if not on_road:
+                return None
+            k = near
+            p = self.t.point(s[k], side, -ON_ROAD)
+            ok = self.apart(p)
         if not ok.any():
             return None
         i = int(np.argmax(ok))
         return float(s[k[i]]), p[i]
 
+    def apart(self, p: np.ndarray) -> np.ndarray:
+        """Where one sign does not hide another."""
+        if not self.signs:
+            return np.ones(len(p), bool)
+        return np.min(np.hypot(*(p[:, None] - np.array(self.signs)).transpose(2, 0, 1)), axis=1) > SIGN_GAP
+
     def sign(self, kind: str, m: float, off: float = SIGN_OFF, sides=("left", "right"), one=False) -> float | None:
-        """A sign facing the drivers at about m, on these sides (one: the first with room); where it stands (m), None:
-        no room."""
+        """A sign facing the drivers at about m, on these sides (one: the first with level ground, else the first with
+        room); where it stands (m), None: no room."""
         got = None
-        for side in sides:
-            f = self.spot(m, side, off)
+        found = [(side, self.spot(m, side, off, on_road=not one)) for side in sides]
+        if one and all(f is None for _, f in found):
+            found = [(side, self.spot(m, side, off)) for side in sides]
+        for _, f in found:
             if f is not None:
                 got = f[0]
                 self.put(kind, f[1], self.t.heading(f[0]) + 180)
@@ -377,7 +416,7 @@ class _Placer:
                     self.put("no_public", t.point(q, side, BEND_OFF + 0.5)[0], out)
         for a, _ in _mask_runs(self.after_crest()):
             for side in SIDES:
-                f = self.spot(float(s[a]) + 25, side, 1.5, 12)
+                f = self.spot(float(s[a]) + 25, side, 1.5, on_road=False)
                 if f is not None and self.w.s0 + 5 < f[0] < self.w.s1 - 5:
                     self.put("no_public", f[1], self.t.heading(f[0]) + (-90 if side == "left" else 90))
 
@@ -393,21 +432,6 @@ class _Placer:
             return np.zeros(len(s), bool)
         j = np.searchsorted(top, s, side="right") - 1
         return (j >= 0) & (s - top[np.maximum(j, 0)] <= CREST_AFTER)
-
-    def bales(self) -> None:
-        """A round bale before each guardrail's or parapet's end that faces the cars."""
-        runs = [r for r in self.w.runs if r["kind"] in ("guardrail", "parapet")]
-        for r in runs:
-            a = r["from_m"]
-            joined = any(q is not r and q["side"] == r["side"] and q["from_m"] < a <= q["to_m"] + 4 for q in runs)
-            if joined or not self.w.s0 + 5 < a < self.w.s1:
-                continue
-            p = self.t.point(a - 1.3, r["side"], 1.0)[0]
-            if self.in_side_road(p, 0.8)[0] or self.t.locate(p)[2][0] < 0.8:
-                continue
-            if self.bridge[min(np.searchsorted(self.t.s, a - 1.3), len(self.t.s) - 1)]:
-                continue
-            self.put("hay_bale", p, self.t.heading(a) + 180)
 
     def may_stand(self, xy: np.ndarray, side_k: np.ndarray, m: np.ndarray) -> np.ndarray:
         """Where a spectator may stand: far enough from the edge for how high they are above the road there (SAFE), that
@@ -505,6 +529,5 @@ def place(track: Track, where: Where, cfg) -> tuple[list[dict], list[str]]:
     p.points()
     p.side_roads()
     p.bends()
-    p.bales()
     p.spectators(cfg.max_spectators)
     return p.out, p.notes

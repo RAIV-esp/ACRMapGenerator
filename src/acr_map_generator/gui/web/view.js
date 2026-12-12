@@ -65,12 +65,12 @@ const PROP_SETS = [
   { id: "road-lines", name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence"] },
   { id: "rally-lines", name: "Rally lines", how: "line", kinds: ["tape", "crowd_barrier"] },
   { id: "road-objects", name: "Road objects", how: "point", kinds: [] },
-  { id: "chicane", name: "Chicane", how: "point", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone"] },
+  { id: "chicane", name: "Chicane", how: "point", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
   {
     id: "rally-day",
     name: "Rally day",
     how: "point",
-    kinds: ["no_public", "plastic_barrier", "hay_bale", "spectator", "ambulance", "intervention_car", "service_car", "radio_point", "radio_warning", "medical_point",
+    kinds: ["no_public", "plastic_barrier", "spectator", "ambulance", "intervention_car", "service_car", "radio_point", "radio_warning", "medical_point",
       "medical_warning", "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"],
   },
 ];

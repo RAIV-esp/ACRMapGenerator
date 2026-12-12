@@ -108,8 +108,31 @@ def test_nothing_by_the_rules_stands_on_the_road():
     ]
     assert across and np.ptp(np.asarray(across[0]["line"])[:, 0]) > 5
     assert any(abs(o["xy"][0] - 2000) < 8 for o in of(objs, "no_public"))
-    # hay at the end of the rail that faces the cars
-    assert any(abs(o["xy"][0] - 900) < 6 for o in of(objs, "hay_bale"))
+    assert not of(objs, *(k for g in rally.BY_HAND for k in GROUPS[g]))  # what is placed by hand only
+
+
+def test_signs_stand_level_with_the_road_or_on_its_edge():
+    w = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0)
+    w.runs = [{"kind": "ditch", "side": "right", "from_m": 4000, "to_m": 5000}]
+
+    class Sloping(Ground):
+        def sample(self, e, n):  # beside the road 1 m down on the left, but level from 300 to 305 m along
+            e, n = np.asarray(e, float), np.asarray(n, float)
+            return np.where((n > HALF) & ~((e > 85) & (e < 92)), 99.0, 100.0)
+
+    t = road()
+    t.ground = Sloping()
+    objs, notes = place(t, w, RallyConfig(max_spectators=0))
+    assert not notes
+
+    def edges(kind):  # (left, right): m beyond the road's edge
+        at = [o["xy"] for o in of(objs, kind)]
+        return [float(t.locate(sorted(at, key=lambda p: sg * p[1])[0])[2][0]) for sg in (-1, 1)]
+
+    assert edges("start") == pytest.approx([1.0, 1.0])  # left: 8 m before, where the ground is level
+    assert edges("zone_end") == pytest.approx([-0.45, 1.0])  # none near: on the asphalt's edge
+    assert edges("finish") == pytest.approx([-0.45, -0.45])  # a ditch on the other side
+    assert all(t.locate(o["xy"])[2][0] > 0 for o in of(objs, "radio_point")[:1])  # one side will do: the level one
 
 
 def test_radio_points_at_least_every_two_kilometres():
@@ -167,6 +190,48 @@ def test_objects_the_builder_reads():
     assert len(poles) == 4  # 10 m, one at most every 4 m
     assert line[:, 1].max() == pytest.approx(ro.TAPE_TOP) and line[:, 1].min() < ro.TAPE_TOP  # it hangs a little
     assert ro.build([], t, (0, 0)) == (None, {})
+
+
+def test_everything_stands_on_the_ground_as_built():
+    """The heights are the collision mesh's: in a ditch the terrain model does not have, on the road over another one."""
+    from acr_map_generator.export.mesh_ground import MeshGround
+
+    def sheet(x0, x1, z0, z1, y0, y1):  # two triangles, y0 at z0 to y1 at z1
+        return [[x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]]
+
+    pos = np.array(
+        sheet(0, 400, -3, 3, 100, 100) + sheet(0, 400, 3, 9, 100, 98.8) + sheet(0, 400, -3, 9, 60, 60), float
+    )
+    prims = {
+        "road": np.array([[0, 1, 2], [0, 2, 3]]),
+        "bank": np.array([[4, 5, 6], [4, 6, 7], [8, 9, 10], [8, 10, 11]]),
+    }
+    mesh = MeshGround(pos, prims, (1000.0, 500.0))  # z south of north 500, x east of 1000
+    z = mesh.height([[1100, 500], [1100, 494], [1100, 494], [1100, 600]], [101, 101, 62, 100])
+    assert np.allclose(z, [100, 99.4, 60, np.nan], equal_nan=True)
+
+    t = road(400.0)
+    objs = [
+        {"kind": k, "xy": (100.0, -6.0), "heading": 0.0} for k in ("radio_point", "no_public", "hay_bale", "spectator")
+    ]
+    objs += [{"kind": "tape", "line": np.array([[150.0, -6.0], [160.0, -6.0]])}]
+    stand = lambda xy: MeshGround(pos, prims, (0.0, 0.0)).height(xy, 100.0)  # noqa: E731
+    block, _ = ro.build(objs, t, (0.0, 0.0), stand=stand)
+    assert {i["transform"]["position"][1] for i in block["instances"]} == {99.4}
+    rot = {i["template"].removeprefix(ro.PREFIX): i["transform"]["rotation"] for i in block["instances"]}
+    # what has a flat foot lies on the slope (1 in 5), what is driven into the ground stands upright
+    tilt = {
+        k: 2 * np.degrees(np.arcsin(np.hypot(rot[k][0], rot[k][2]))) for k in ("radio_point", "hay_bale", "no_public")
+    }
+    assert tilt == pytest.approx({"radio_point": 11.31, "hay_bale": 11.31, "no_public": 0.0}, abs=0.01)
+
+
+def test_the_car_knocks_over_signs_and_cones_only():
+    loose = {k for k, p in ro.PIECES.items() if p.loose}
+    assert loose == {*GROUPS["signs"], *GROUPS["points"], "no_public", "chevron_left", "chevron_right", "cone"}
+    assert not any(ro.PIECES[k].solid for k in loose)
+    tpl = ro.templates({"start", "hay_bale"}, (), "Spain")
+    assert tpl["acrmg_rally_start"]["knock_over"] is True and "knock_over" not in tpl["acrmg_rally_hay_bale"]
 
 
 def test_the_heading_is_where_a_sign_is_read_from_and_a_car_points():

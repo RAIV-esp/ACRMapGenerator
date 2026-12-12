@@ -581,12 +581,17 @@ at most: the plastic pole on tarmac, the wooden stake in the ground).
 | start, time_control, zone_end, finish_warning, finish, stop_3, stop_2, stop_1, stop | on both sides of the road, facing the drivers: the clock 25 m before the start, the end of the control 25 m after it; the flying finish with its warning 100 m before; the STOP at `[timing]`'s stop (else 130 m after the finish) with the boards of three, two and one stripe 150, 100 and 50 m before it, closer together when there is less room |
 | radio_point, radio_warning, medical_point, medical_warning | radio at the start, the finish and every radio_every_m; medical at the start and, from 15 km on, one per 15 km; those on the way warned 100 m before |
 | tape, plastic_barrier, no_public | each side road closed 3 m from the stage's edge, barriers behind the tape, a sign at its ends; the outside of bends under 45 m of radius, where there is ground to stand on; the front of each group of spectators |
-| hay_bale | before the end of each guardrail or parapet that faces the cars |
 | ambulance, intervention_car, service_car | an ambulance and the intervention car by the start's medical point, an ambulance at each other one: level ground 6 to 14 m from the edge, at a side road when there is one. service_car: by hand |
 | spectator | 25 m from the edge at the road's level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend under 120 m of radius, within 100 m after a crest, in a side road, among trees or on ground steeper than 1 in 2 |
-| bale_left, bale_right, chevron_left, chevron_right, cone | by hand only: chicanes, anywhere, on the road too. The bales' arrows point left or right as a driver sees them |
+| bale_left, bale_right, chevron_left, chevron_right, cone, hay_bale | by hand only: chicanes and bales, anywhere, on the road too. The bales' arrows point left or right as a driver sees them |
 
-The bales, barriers and vehicles are solid; signs, poles, cones, tape and people are not. What the rules had no room for
+The signs along the road stand beside it where the ground is level with it (within 0.15 m of its edge, no ditch), at most
+10 m from where they belong; where it is not, on the asphalt, at its edge. Everything, placed by the rules or by hand,
+stands on the ground as built (the collision mesh: ditches, verges and road included), and what has a flat foot lies on
+its slope.
+
+The bales, barriers and vehicles are solid. Signs and cones are the game's loose props: the car knocks them over. The
+car goes through poles, tape and people. What the rules had no room for
 is in the app's panel and the build's log. They are a help to dress a stage for the game, not a safety plan.
 
 ### `[native_ground]` (optional, off unless enabled)

@@ -2,7 +2,8 @@
 and the app's map.
 
 Each piece is one of the game's own meshes, drawn where it is by the builder (acr_render). What a car can hit (bales,
-barriers, vehicles) has a collider; signs, poles, cones and people are decor. `on_road` on a template lets it stand on
+barriers, vehicles) has a collider; signs and cones are the game's loose props, which the car knocks over (`knock_over`,
+by the builder); poles and people are decor. `on_road` on a template lets it stand on
 the road (the builder otherwise leaves out what reaches into it): a chicane is placed there by hand. The tape is drawn
 by the builder along a line (`acr_strip`) with the generator's own texture, render/rally_tape.dds: the game's tape is a
 material of its net meshes, not a piece that can follow a line.
@@ -46,11 +47,13 @@ class Piece:
     lod: int = 0
     solid: tuple[str, str] | None = None
     tilt: bool = False  # lies on the ground's slope (the others stand upright)
+    loose: bool = False  # the car knocks it over
     round: bool = False  # the collider is a cylinder
 
 
 def _sign(name: str, half: float = 0.38, top: float = 0.73, look: str = "rally_sign", bottom: float = 0.0) -> Piece:
-    return Piece(SIGNS + name, (-half, half, bottom, top, -0.04, 0.04), look)
+    # one on feet lies on the ground as it is, one on a stick driven into it (bottom) stands upright
+    return Piece(SIGNS + name, (-half, half, bottom, top, -0.04, 0.04), look, tilt=bottom == 0, loose=True)
 
 
 PIECES: dict[str, Piece] = {
@@ -89,15 +92,15 @@ PIECES: dict[str, Piece] = {
     # the game's bale has its chevrons pointing left; upside down (no mirror: the letters of none) they point right
     "bale_left": Piece(
         PROPS + "ChicaneBaleA/SM_ChicaneBaleA", (-0.8, 0.8, 0.0, 1.2, -0.8, 0.8), "rally_red", solid=("sHaybail", HAY),
-        round=True,
+        tilt=True, round=True,
     ),
     "bale_right": Piece(
         PROPS + "ChicaneBaleA/SM_ChicaneBaleA", (-0.8, 0.8, 0.0, 1.2, -0.8, 0.8), "rally_red", solid=("sHaybail", HAY),
-        round=True,
+        tilt=True, round=True,
     ),
     "chevron_left": _sign("SM_ChicaneSignLeftB", 0.45, 1.0, "rally_red", -0.25),
     "chevron_right": _sign("SM_ChicaneSignRightB", 0.45, 1.0, "rally_red", -0.25),
-    "cone": Piece(PROPS + "TrafficConeA/SM_TrafficConeA2", (-0.12, 0.12, 0.0, 0.71, -0.12, 0.12), "rally_cone"),
+    "cone": Piece(PROPS + "TrafficConeA/SM_TrafficConeA2", (-0.12, 0.12, 0.0, 0.71, -0.12, 0.12), "rally_cone", tilt=True, loose=True),
 }  # fmt: skip
 BALE_FLIP = 1.13  # m up once upside down: what was 0.09 m in the ground is again
 
@@ -152,7 +155,8 @@ def _template(key: str, p: Piece, game: dict) -> dict:
             else {"width": round(x1 - x0, 3), "height": round(y1 - y0, 3), "length": round(z1 - z0, 3)}
         )
         shapes.append(collider(key, kind, dims, [round(v, 3) for v in c], *p.solid))
-    return {"on_road": True, **template(key, "acr-map-generator rally day", shapes, game, decor=not p.solid)}
+    loose = {"knock_over": True} if p.loose else {}
+    return {"on_road": True, **loose, **template(key, "acr-map-generator rally day", shapes, game, decor=not p.solid)}
 
 
 def templates(kinds, people, livery: str) -> dict[str, dict]:
@@ -221,11 +225,13 @@ def _edge(poles: np.ndarray) -> np.ndarray:
 
 
 def build(objects: list[dict], track: Track, origin, livery: str = "Spain", winter: bool = False, seed: int = 1,
-          side_roads=()) -> tuple[dict | None, dict]:  # fmt: skip
+          side_roads=(), stand=None) -> tuple[dict | None, dict]:  # fmt: skip
     """The IR `objects` block (None: nothing) and the preview meshes {template: (positions, normals, triangles,
-    material)} of the rally day's objects (E, N: rally.place's, or the stage file's)."""
+    material)} of the rally day's objects (E, N: rally.place's, or the stage file's). stand(points) -> heights: the
+    ground as built (None: the track's)."""
     if not objects:
         return None, {}
+    stand = stand or track.height
     ox, oy = origin
     rng = np.random.default_rng([seed, 0xC0A7])
     who = _WINTER if winter else _SUMMER + _AUTUMN
@@ -243,36 +249,37 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
                           "rotation": rot, "scale": None, "matrix": None},
         })  # fmt: skip
 
-    if points:
-        xy = np.array([o["xy"] for _, o in points], float)
-        z = track.height(xy)
-        lie = np.array([getattr(PIECES.get(o["kind"]), "tilt", False) for _, o in points])
-        grade = np.zeros((len(xy), 2))
-        if lie.any():  # the ground's slope under what lies on it
-            for k, d in enumerate(([1.2, 0.0], [0.0, 1.2])):
-                grade[lie, k] = (track.height(xy[lie] + d) - track.height(xy[lie] - d)) / 2.4
-            grade = np.clip(grade, -0.35, 0.35)
-        for (i, o), (e, n), h, t, g in zip(points, xy, z, lie, grade):
-            kind = o["kind"]
-            if kind == "spectator":
-                name, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
-                people.add((name, pose))
-                add(f"{kind}_{i}", f"person_{name}_{pose}", e, n, h, yaw_quat(_turn(o["heading"], "y")))
-                continue
-            used.add(kind)
-            yaw = _turn(o["heading"], PIECES[kind].front)
-            rot = _lying(yaw, *g) if t else yaw_quat(yaw)
-            add(f"{kind}_{i}", kind, e, n, h, rot)
-            if kind == "ambulance":
-                add(f"{kind}_{i}_lights", "ambulance_lights", e, n, h, rot)
-
     tapes = {i: _poles(np.asarray(o["line"], float)[:, :2]) for i, o in enumerate(objects) if o["kind"] == "tape"}
-    if tapes:  # every tape's poles at once
-        p = np.vstack(list(tapes.values()))
+    p = np.vstack([np.empty((0, 2)), *tapes.values()])  # every tape's poles
+    xy = np.array([o["xy"] for _, o in points], float).reshape(-1, 2)
+    lie = np.array([getattr(PIECES.get(o["kind"]), "tilt", False) for _, o in points], bool)
+    # the ground under each, and about what lies on it (its slope): as far out as the piece reaches, 0.3 to 1.2 m
+    far = np.array(
+        [np.clip(PIECES[o["kind"]].size[1], 0.3, 1.2) if t else 0.0 for (_, o), t in zip(points, lie)], float
+    )
+    about = xy[lie] + far[lie, None] * np.array([[1, 0], [-1, 0], [0, 1], [0, -1]], float)[:, None]
+    z, around, foot = np.split(stand(np.vstack([xy, about.reshape(-1, 2), p])), np.cumsum([len(xy), 4 * lie.sum()]))
+    around, grade = around.reshape(4, -1), np.zeros((len(xy), 2))
+    grade[lie] = ((around[[0, 2]] - around[[1, 3]]) / (2 * far[lie])).T.clip(-0.35, 0.35)
+    for (i, o), (e, n), h, t, g in zip(points, xy, z, lie, grade):
+        kind = o["kind"]
+        if kind == "spectator":
+            name, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
+            people.add((name, pose))
+            add(f"{kind}_{i}", f"person_{name}_{pose}", e, n, h, yaw_quat(_turn(o["heading"], "y")))
+            continue
+        used.add(kind)
+        yaw = _turn(o["heading"], PIECES[kind].front)
+        rot = _lying(yaw, *g) if t else yaw_quat(yaw)
+        add(f"{kind}_{i}", kind, e, n, h, rot)
+        if kind == "ambulance":
+            add(f"{kind}_{i}_lights", "ambulance_lights", e, n, h, rot)
+
+    if tapes:
         ends = np.cumsum([len(q) for q in tapes.values()])[:-1]
         # a stake goes into the ground: not on the road nor at a side road's mouth
         soft = (track.locate(p)[2] > 0.3) & ~SideRoads(side_roads).near(p, 2.0)
-        stood = zip(tapes, np.split(np.column_stack([p, track.height(p)]), ends), np.split(soft, ends))
+        stood = zip(tapes, np.split(np.column_stack([p, foot]), ends), np.split(soft, ends))
     else:
         stood = ()
     for i, poles, in_ground in stood:
@@ -433,8 +440,9 @@ def lonlat(stage, objects: list[dict]) -> list[dict]:
     return out
 
 
-def stage_objects(stage, road, sec, ground, runs, origin) -> tuple[dict | None, dict, list[str]]:
-    """The IR's rally day of a stage being exported: (objects block, preview meshes, notes)."""
+def stage_objects(stage, road, sec, ground, runs, origin, mesh=None) -> tuple[dict | None, dict, list[str]]:
+    """The IR's rally day of a stage being exported: (objects block, preview meshes, notes). ground: the land for the rules;
+    mesh (mesh_ground.MeshGround): the one built, which everything stands on."""
     from ..core.stage import CATEGORY
 
     cfg = stage.config.rally
@@ -453,7 +461,13 @@ def stage_objects(stage, road, sec, ground, runs, origin) -> tuple[dict | None, 
                 objs = [o for o, k in zip(objs, keep) if k]
     winter = CATEGORY.get(stage.config.route.surface) == "Snow"  # the spectators' clothes
     livery = LIVERY.get(stage.config.location.country, "Spain")
-    obj, meshes = build(objs, track, origin, livery, winter, cfg.seed, roads)
+
+    def stand(xy):
+        z = track.height(xy)
+        on = z if mesh is None else mesh.height(xy, z)
+        return np.where(np.isnan(on), z, on)
+
+    obj, meshes = build(objs, track, origin, livery, winter, cfg.seed, roads, stand)
     return obj, meshes, notes
 
 

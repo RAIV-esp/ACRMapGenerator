@@ -512,6 +512,7 @@ STEPS: list[Step] = [
                 "core/rally.py",
                 "export/rally.py",
                 "export/rally_objects.py",
+                "export/mesh_ground.py",
                 "export/ir_objects.py",
                 "export/road_lines.py",
                 "export/scenery.py",

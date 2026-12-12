@@ -76,6 +76,7 @@ src/acr_map_generator/
                      colliders, the game's meshes (acr_render), boxes for the previews
     rally.py         the rally day by its rules ([rally]): signs, tape, barriers, ambulance, spectators; rally_objects.py
                      its IR objects and the tape's texture; rally_view.py the same for the app's map
+    mesh_ground.py   heights on the collision mesh as built, for what is put on it piece by piece (the rally day)
     facades.py       the building boxes' façade atlas (render/facades.dds, procedural) and their acr_facade
     package.py       stage package; images.py menu images; gltf.py minimal glb writer
     kml.py           the built stages out to a clean KML (refined centre lines, start, finish, stop) to share
