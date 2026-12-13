@@ -1181,13 +1181,23 @@ class Api:
     @_safe
     def backgrounds(self) -> dict:
         """The map's imagery backgrounds: the satellite one made by the app (gui/satellite.py; its tile URL template,
-        zoom range) and the countries' own (imagery providers' map_layers, each with its provider's envelope and border)."""
+        zoom range) and the countries' own (imagery providers' map_layers, each with its provider's envelope and border),
+        their tiles through the app's tile cache (gui/tile_cache.py), so each is asked of its server once."""
         from ..core import borders, registry
         from ..sources.imagery.sentinel2 import Sentinel2
-        from . import satellite
+        from . import satellite, tile_cache
 
-        url = self._file_server().made_url(satellite.from_path, "image/jpeg") + "{z}/{x}/{y}.jpg"
+        files = self._file_server()
+        url = files.made_url(satellite.from_path, "image/jpeg") + "{z}/{x}/{y}.jpg"
         layers = registry.map_layers()
+        seen: dict[str, int] = {}
+
+        def cached_url(info, m) -> str:
+            """The layer's tiles through the app's tile cache (gui/tile_cache.py): z/x/y, y from the top."""
+            i = seen[info.id] = seen.get(info.id, -1) + 1
+            name = tile_cache.key(info.id, i)
+            return files.made_url(tile_cache.maker(name, m), "image/jpeg") + "{z}/{x}/{y}"
+
         return {
             "satellite": {
                 "url": url,
@@ -1198,11 +1208,11 @@ class Api:
             "national": [
                 {
                     "name": m.name,
-                    "url": m.url,
+                    "url": cached_url(info, m),
                     "attribution": m.attribution,
                     "max_native_zoom": m.max_native_zoom,
                     "sharpest": m.sharpest,
-                    "scheme": m.scheme,
+                    "scheme": "xyz",  # the cache asks the server in its own scheme (MapLayer.tile_url)
                     "layer": m.layer,
                     "envelope": list(info.envelope),
                     "border": info.border if borders.has(info.border) else None,
