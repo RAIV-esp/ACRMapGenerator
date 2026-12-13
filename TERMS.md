@@ -32,8 +32,7 @@ Changing a stage by hand afterwards, or any permission to sell it, does not remo
 
 A stage's design (the project: its project file and its stages' files, as Settings, Export this project zips them)
 may be shared for others to build or change. It must keep its original authors (the `author` in the project file
-and in the stage files); you may add your own information beside theirs where needed. It needs no tool credit: a
-stage built from it carries one.
+and in the stage files); you may add your own information beside theirs where needed.
 
 ## Selling a stage
 
