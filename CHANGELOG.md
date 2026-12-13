@@ -27,6 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   now asked again at once after 20 s (WMS) or 15 s (point cloud) with no answer, twice; the last two tries wait
   60 s and 120 s, for a busy server that is slow to make an image. A dropped connection or a busy server (429)
   still waits a moment first.
+- **"Downloaded data moved into _cache/" is said once** ([#266](https://github.com/icq4ever/ACRMapGenerator/issues/266)):
+  opening a project made before 0.8.0 says its `_lidar/` or `_draw/` moved; it came up again after each edit or
+  save until the project was opened again.
 
 ## [0.8.0] - 2026-12-14
 
