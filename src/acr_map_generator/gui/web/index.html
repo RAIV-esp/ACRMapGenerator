@@ -54,8 +54,8 @@
   <div class="toolbar step-tools" data-step="6" hidden>
     <button id="build-stage" class="primary" title="Build the selected stage from the project as saved (edits are saved first): LiDAR terrain, centre line, Stage IR" disabled>Build stage</button>
     <button id="build-all" title="Build every stage of the file, one after the other" disabled>Build all</button>
-    <button id="build-cancel" title="Stop after the step that is running" hidden>Cancel</button>
-    <label class="row tight" title="Run every step again, even those that are up to date"><input type="checkbox" id="build-force"> Rebuild all steps</label>
+    <button id="build-cancel" title="Stop after the step that is running" data-i18n-title="build.cancel.title" data-i18n="build.cancel" hidden>Cancel</button>
+    <label class="row tight" title="Run every step again, even those that are up to date" data-i18n-title="build.force.title"><input type="checkbox" id="build-force"> <span data-i18n="build.force">Rebuild all steps</span></label>
   </div>
   <div class="toolbar step-tools" data-step="7" hidden>
     <button id="install-all" class="primary" title="Build and install every stage of the project that has a Stage IR and is not installed, or is out of date" disabled>Install all</button>
@@ -303,17 +303,17 @@
       <div id="build-meta"></div>
       <div id="build-progress" hidden><div class="bar"><span id="build-bar"></span></div><span id="build-progress-text" class="muted"></span></div>
       <div id="build-errors"></div>
-      <h4>Steps</h4>
+      <h4 data-i18n="build.head.steps">Steps</h4>
       <ol id="build-steps" class="list steps"></ol>
       <h4>Stage IR</h4>
       <div id="build-ir"></div>
-      <h4>Measured</h4>
+      <h4 data-i18n="build.head.measured">Measured</h4>
       <div id="build-result"></div>
-      <h4>Line</h4>
+      <h4 data-i18n="build.head.line">Line</h4>
       <div id="build-checks"></div>
-      <h4>Start</h4>
+      <h4 data-i18n="build.head.start">Start</h4>
       <div id="build-start"></div>
-      <h4>Beside the road</h4>
+      <h4 data-i18n="build.head.roadside">Beside the road</h4>
       <div id="build-roadside"></div>
     </section>
 
