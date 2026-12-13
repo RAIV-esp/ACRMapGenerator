@@ -5,7 +5,7 @@
 
 // kind -> name, plural, colour on the map, its size seen from above in metres (across, along where it looks);
 // other: the same thing pointing the other way. The names here are the English the page has before its language is in;
-// read, name and plural are in the language chosen (locales/<lang>/props.json: props.kind.<kind>, .plural)
+// name and plural are read in the language chosen (locales/<lang>/props.json: props.kind.<kind>, .plural)
 const RALLY = {
   start: { name: "Start sign", plural: "Start signs", color: "#e53935" },
   time_control: { name: "Time control sign", plural: "Time control signs", color: "#fdd835" },
