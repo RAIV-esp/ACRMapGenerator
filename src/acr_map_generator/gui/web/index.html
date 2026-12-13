@@ -137,27 +137,27 @@
       <div id="terrain-meta"></div>
       <div id="terrain-controls" hidden>
         <div data-part="terrain">
-        <h4 class="terrain-sub">Road surfaces</h4>
+        <h4 class="terrain-sub" data-i18n="terrain.surfaces">Road surfaces</h4>
         <div id="terrain-surf-source" class="muted small"></div>
         <ol id="terrain-surf-list" class="list"></ol>
         <div class="row tight">
-          <button id="terrain-surf-detect" title="Work out the stretches from OSM's surface tags along the route (paved / unpaved), as surface placemarks: a suggestion to check on the aerial imagery and change here">Detect</button>
-          <button id="terrain-surf-add" title="Add a surface change: then click on the road where the new surface starts">Add a change</button>
+          <button id="terrain-surf-detect" data-i18n="terrain.surf.detect" data-i18n-title="terrain.surf.detect.title" title="Work out the stretches from OSM's surface tags along the route (paved / unpaved), as surface placemarks: a suggestion to check on the aerial imagery and change here">Detect</button>
+          <button id="terrain-surf-add" data-i18n="terrain.surf.add" data-i18n-title="terrain.surf.add.title" title="Add a surface change: then click on the road where the new surface starts">Add a change</button>
         </div>
-        <p class="muted small hint" title="Drag a change along the road to move it, right-click it to remove it. Pick each stretch's surface (how it drives: grip, sound) and its look (which of the game's stages its road is drawn like) in the list. They are the route's surface placemarks (also in 1 · Route): Save keeps them, Build (6) writes them into the stage file.">Drag a change to move it, right-click to remove it.</p>
-        <h4 class="terrain-sub">Road markings</h4>
-        <div id="terrain-paint" class="row tight" title="White lines painted on the tarmac (TarmacSmooth) stretches: along both edges, and a centre line where the road is 5 m wide or more, dashed, solid through tight bends ([road_lines] in the stage file for the rest)">
-          <label><input type="checkbox" data-kind="road_lines"> Painted lines</label>
+        <p class="muted small hint" data-i18n="terrain.surf.hint" data-i18n-title="terrain.surf.hint.title" title="Drag a change along the road to move it, right-click it to remove it. Pick each stretch's surface (how it drives: grip, sound) and its look (which of the game's stages its road is drawn like) in the list. They are the route's surface placemarks (also in 1 · Route): Save keeps them, Build (6) writes them into the stage file.">Drag a change to move it, right-click to remove it.</p>
+        <h4 class="terrain-sub" data-i18n="terrain.markings">Road markings</h4>
+        <div id="terrain-paint" class="row tight" data-i18n-title="terrain.paint.title" title="White lines painted on the tarmac (TarmacSmooth) stretches: along both edges, and a centre line where the road is 5 m wide or more, dashed, solid through tight bends ([road_lines] in the stage file for the rest)">
+          <label><input type="checkbox" data-kind="road_lines"> <span data-i18n="terrain.paint.lines">Painted lines</span></label>
         </div>
-        <h4 class="terrain-sub">Ground look</h4>
+        <h4 class="terrain-sub" data-i18n="terrain.ground">Ground look</h4>
         <div id="terrain-ground"></div>
         </div>
         <h4 class="terrain-sub" id="roadside-head">Roadside</h4>
         <div id="roadside-rows" class="roadside-rows"></div>
         <div class="row tight">
-          <button id="terrain-generate">Place all by terrain</button>
+          <button id="terrain-generate" data-i18n="terrain.generate">Place all by terrain</button>
         </div>
-        <p class="muted small hint" title="What is on the map is what the build makes. The map's tools put one by hand (Terrain's Roadside, Props' sets; click where it starts, on its side of the road, then where it ends). Drag an end along the road to move it, right-click one to remove it, click a ditch to set its depth and lining, Ctrl+Z undoes. Save (Ctrl+S) keeps the changes, with the rest of the project.">What is on the map is built. Add one with the map's tools; drag an end to move it, right-click to remove it.</p>
+        <p class="muted small hint" data-i18n="terrain.roadside.hint" data-i18n-title="terrain.roadside.hint.title" title="What is on the map is what the build makes. The map's tools put one by hand (Terrain's Roadside, Props' sets; click where it starts, on its side of the road, then where it ends). Drag an end along the road to move it, right-click one to remove it, click a ditch to set its depth and lining, Ctrl+Z undoes. Save (Ctrl+S) keeps the changes, with the rest of the project.">What is on the map is built. Add one with the map's tools; drag an end to move it, right-click to remove it.</p>
         <div data-part="props" id="rally-box">
           <h4 class="terrain-sub">Rally items</h4>
           <div class="row tight" title="Signs, tape, barriers, vehicles and spectators along the stage, placed by the rules of the safety guides ([rally] in the stage file). Off: none of it is built">
@@ -177,106 +177,106 @@
           </div>
         </div>
         <details id="terrain-advanced">
-          <summary>Advanced settings</summary>
+          <summary data-i18n="terrain.advanced">Advanced settings</summary>
           <div class="adv-group" data-part="terrain">
-            <div class="adv-head">Ditches</div>
-            <div class="row tight" title="What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel, or dug in the earth (bare soil, driving as the ground beside it)">
-              <span class="adv-label">Lining</span><select data-table="roadside" data-key="ditch_finish"><option value="concrete">Concrete</option><option value="gravel">Gravel</option><option value="earth">Earth</option></select>
+            <div class="adv-head" data-i18n="terrain.adv.ditches">Ditches</div>
+            <div class="row tight" data-i18n-title="terrain.adv.ditchFinish.title" title="What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel, or dug in the earth (bare soil, driving as the ground beside it)">
+              <span class="adv-label" data-i18n="terrain.lining">Lining</span><select data-table="roadside" data-key="ditch_finish"><option value="concrete" data-i18n="terrain.finish.concrete">Concrete</option><option value="gravel" data-i18n="terrain.finish.gravel">Gravel</option><option value="earth" data-i18n="terrain.finish.earth">Earth</option></select>
             </div>
-            <div class="row tight" title="A concrete-lined ditch drives hard and smooth; off: as the verge's gravel">
-              <label><input type="checkbox" data-table="roadside" data-key="ditch_concrete_hard"> Concrete ditches drive as tarmac</label>
+            <div class="row tight" data-i18n-title="terrain.adv.ditchHard.title" title="A concrete-lined ditch drives hard and smooth; off: as the verge's gravel">
+              <label><input type="checkbox" data-table="roadside" data-key="ditch_concrete_hard"> <span data-i18n="terrain.adv.ditchHard">Concrete ditches drive as tarmac</span></label>
             </div>
           </div>
           <div class="adv-group" data-part="terrain">
-            <div class="adv-head">Painted lines</div>
-            <div class="row tight" title="The centre line where the road is wide enough: Auto is dashed, solid through tight bends">
-              <span class="adv-label">Centre line</span><select data-table="road_lines" data-key="centre">
-                <option value="auto">Auto (solid in bends)</option><option value="dashed">Dashed</option><option value="solid">Solid</option><option value="none">None</option>
+            <div class="adv-head" data-i18n="terrain.paint.lines">Painted lines</div>
+            <div class="row tight" data-i18n-title="terrain.adv.centre.title" title="The centre line where the road is wide enough: Auto is dashed, solid through tight bends">
+              <span class="adv-label" data-i18n="terrain.adv.centre">Centre line</span><select data-table="road_lines" data-key="centre">
+                <option value="auto" data-i18n="terrain.adv.centre.auto">Auto (solid in bends)</option><option value="dashed" data-i18n="terrain.adv.centre.dashed">Dashed</option><option value="solid" data-i18n="terrain.adv.centre.solid">Solid</option><option value="none" data-i18n="terrain.adv.centre.none">None</option>
               </select>
             </div>
-            <div class="row tight" title="Auto: the centre line is solid through bends tighter than this radius, and 30 m either side">
-              <span class="adv-label">Solid below radius</span><input type="range" data-table="road_lines" data-key="solid_radius_m" data-unit=" m"><output></output>
+            <div class="row tight" data-i18n-title="terrain.adv.solidRadius.title" title="Auto: the centre line is solid through bends tighter than this radius, and 30 m either side">
+              <span class="adv-label" data-i18n="terrain.adv.solidRadius">Solid below radius</span><input type="range" data-table="road_lines" data-key="solid_radius_m" data-unit=" m"><output></output>
             </div>
-            <div class="row tight" title="A centre line only where the road is this wide or wider">
-              <span class="adv-label">Centre from width</span><input type="range" data-table="road_lines" data-key="centre_min_width_m" data-unit=" m"><output></output>
+            <div class="row tight" data-i18n-title="terrain.adv.centreWidth.title" title="A centre line only where the road is this wide or wider">
+              <span class="adv-label" data-i18n="terrain.adv.centreWidth">Centre from width</span><input type="range" data-table="road_lines" data-key="centre_min_width_m" data-unit=" m"><output></output>
             </div>
-            <div class="row tight" title="A continuous line along each edge, broken where a side road leaves">
-              <label><input type="checkbox" data-table="road_lines" data-key="edges"> Edge lines</label>
+            <div class="row tight" data-i18n-title="terrain.adv.edges.title" title="A continuous line along each edge, broken where a side road leaves">
+              <label><input type="checkbox" data-table="road_lines" data-key="edges"> <span data-i18n="terrain.adv.edges">Edge lines</span></label>
             </div>
           </div>
           <div class="adv-group" data-part="props">
-            <div class="adv-head">Guardrails</div>
-            <div class="row tight" title="Guardrails also on the outside of bends tighter than this radius (Off: no such rule)">
-              <span class="adv-label">Bends tighter than</span><input type="range" data-table="roadside" data-key="guardrail_bend_radius_m" data-unit=" m" data-zero="Off"><output></output>
+            <div class="adv-head" data-i18n="terrain.adv.guardrails">Guardrails</div>
+            <div class="row tight" data-i18n-title="terrain.adv.bendRadius.title" title="Guardrails also on the outside of bends tighter than this radius (Off: no such rule)">
+              <span class="adv-label" data-i18n="terrain.adv.bendRadius">Bends tighter than</span><input type="range" data-table="roadside" data-key="guardrail_bend_radius_m" data-unit=" m" data-zero="Off"><output></output>
             </div>
-            <div class="row tight" title="On such a bend's outside, where the ground falls at least this much">
-              <span class="adv-label">Where ground falls</span><input type="range" data-table="roadside" data-key="guardrail_bend_drop_m" data-unit=" m"><output></output>
+            <div class="row tight" data-i18n-title="terrain.adv.bendDrop.title" title="On such a bend's outside, where the ground falls at least this much">
+              <span class="adv-label" data-i18n="terrain.adv.bendDrop">Where ground falls</span><input type="range" data-table="roadside" data-key="guardrail_bend_drop_m" data-unit=" m"><output></output>
             </div>
-            <div class="row tight" title="Guardrails where the road runs 3 m or more above the sea; parapets there instead when they are placed by terrain too (Place all by terrain in Props), or where they are on the map">
-              <label><input type="checkbox" data-table="roadside" data-key="guardrail_sea"> Above the sea</label>
-            </div>
-          </div>
-          <div class="adv-group" data-part="terrain">
-            <div class="adv-head">Rockfaces</div>
-            <div class="row tight" title="A steep cut gets boulders instead of a wall where it is bare rock (the LiDAR's) or steeper than this">
-              <span class="adv-label">Bare rock from slope</span><input type="range" data-table="roadside" data-key="rockface_min_slope_deg" data-unit="°"><output></output>
+            <div class="row tight" data-i18n-title="terrain.adv.sea.title" title="Guardrails where the road runs 3 m or more above the sea; parapets there instead when they are placed by terrain too (Place all by terrain in Props), or where they are on the map">
+              <label><input type="checkbox" data-table="roadside" data-key="guardrail_sea"> <span data-i18n="terrain.adv.sea">Above the sea</span></label>
             </div>
           </div>
           <div class="adv-group" data-part="terrain">
-            <div class="adv-head">Verge</div>
-            <div class="row tight" title="Gravel and dirt along the road's edge on the verge, about this wide (Off: none)">
-              <span class="adv-label">Gravel strip</span><input type="range" data-table="roadside" data-key="edge_strip_m" data-unit=" m" data-zero="Off"><output></output>
+            <div class="adv-head" data-i18n="terrain.adv.rockfaces">Rockfaces</div>
+            <div class="row tight" data-i18n-title="terrain.adv.bareRock.title" title="A steep cut gets boulders instead of a wall where it is bare rock (the LiDAR's) or steeper than this">
+              <span class="adv-label" data-i18n="terrain.adv.bareRock">Bare rock from slope</span><input type="range" data-table="roadside" data-key="rockface_min_slope_deg" data-unit="°"><output></output>
+            </div>
+          </div>
+          <div class="adv-group" data-part="terrain">
+            <div class="adv-head" data-i18n="terrain.adv.verge">Verge</div>
+            <div class="row tight" data-i18n-title="terrain.adv.strip.title" title="Gravel and dirt along the road's edge on the verge, about this wide (Off: none)">
+              <span class="adv-label" data-i18n="terrain.adv.strip">Gravel strip</span><input type="range" data-table="roadside" data-key="edge_strip_m" data-unit=" m" data-zero="Off"><output></output>
             </div>
           </div>
           <div class="row tight adv-foot">
-            <span class="muted small">Save (Ctrl+S) keeps them. These rules apply when Place by terrain places the kind again; what is on the map stays as it is.</span>
-            <button id="terrain-advanced-defaults" title="Every advanced setting back to its default (taken out of the stage file)">Defaults</button>
+            <span class="muted small" data-i18n="terrain.adv.foot">Save (Ctrl+S) keeps them. These rules apply when Place by terrain places the kind again; what is on the map stays as it is.</span>
+            <button id="terrain-advanced-defaults" data-i18n="terrain.adv.defaults" data-i18n-title="terrain.adv.defaults.title" title="Every advanced setting back to its default (taken out of the stage file)">Defaults</button>
           </div>
         </details>
         <div data-part="terrain"><div id="terrain-ditch" hidden>
           <h4 class="terrain-sub" id="terrain-ditch-title">Ditch</h4>
           <div class="row tight">
-            <label title="Sized by the terrain: deeper and wider where the cut beside it rises higher or the road is steeper"><input type="checkbox" id="terrain-ditch-auto"> Depth by the terrain</label>
+            <label data-i18n-title="terrain.ditch.auto.title" title="Sized by the terrain: deeper and wider where the cut beside it rises higher or the road is steeper"><input type="checkbox" id="terrain-ditch-auto"> <span data-i18n="terrain.ditch.auto">Depth by the terrain</span></label>
           </div>
-          <div class="row tight" title="Its depth below the road's edge (the deeper, the wider; it fades in and out at its ends)">
-            Depth <input type="range" id="terrain-ditch-depth" min="5" max="50" step="1"> <span id="terrain-ditch-depth-v"></span>
+          <div class="row tight" data-i18n-title="terrain.ditch.depth.title" title="Its depth below the road's edge (the deeper, the wider; it fades in and out at its ends)">
+            <span data-i18n="terrain.ditch.depth">Depth</span> <input type="range" id="terrain-ditch-depth" min="5" max="50" step="1"> <span id="terrain-ditch-depth-v"></span>
           </div>
-          <div class="row tight" title="What it is lined with in the game (the car drives on it as on the verge)">
-            Lining <select id="terrain-ditch-finish"></select>
+          <div class="row tight" data-i18n-title="terrain.ditch.finish.title" title="What it is lined with in the game (the car drives on it as on the verge)">
+            <span data-i18n="terrain.lining">Lining</span> <select id="terrain-ditch-finish"></select>
           </div>
         </div></div>
         <details id="terrain-list-box">
-          <summary>Placed <span id="terrain-list-sum" class="muted"></span></summary>
+          <summary><span data-i18n="terrain.placed">Placed</span> <span id="terrain-list-sum" class="muted"></span></summary>
           <ol id="terrain-list" class="list"></ol>
         </details>
         <div data-part="terrain">
-        <h4 class="terrain-sub">Trees and buildings (LiDAR)</h4>
+        <h4 class="terrain-sub" data-i18n="terrain.scenery">Trees and buildings (LiDAR)</h4>
         <div id="scenery-box">
           <div id="scenery-support" class="small"></div>
           <div class="row tight">
-            <label title="Trees and buildings found in the stage's classified LiDAR point cloud, placed beside the road by the build (off unless ticked)"><input type="checkbox" id="scenery-enabled"> Place trees and buildings</label>
+            <label title="Trees and buildings found in the stage's classified LiDAR point cloud, placed beside the road by the build (off unless ticked)"><input type="checkbox" id="scenery-enabled"> <span data-i18n="terrain.scenery.enabled">Place trees and buildings</span></label>
           </div>
           <div class="row tight">
-            <label title="Trees, as the game's own trees: one per crown found in the point cloud"><input type="checkbox" id="scenery-trees"> Trees</label>
-            <label title="Buildings found in the point cloud, drawn with the game's own houses (the nearest in size), else as boxes"><input type="checkbox" id="scenery-buildings"> Buildings</label>
-            <label title="Grass clumps and bushes beside the road (driven through) and stones and a rock texture on bare rock"><input type="checkbox" id="scenery-cover"> Ground cover</label>
+            <label data-i18n-title="terrain.scenery.trees.title" title="Trees, as the game's own trees: one per crown found in the point cloud"><input type="checkbox" id="scenery-trees"> <span data-i18n="terrain.scenery.trees">Trees</span></label>
+            <label data-i18n-title="terrain.scenery.buildings.title" title="Buildings found in the point cloud, drawn with the game's own houses (the nearest in size), else as boxes"><input type="checkbox" id="scenery-buildings"> <span data-i18n="terrain.scenery.buildings">Buildings</span></label>
+            <label data-i18n-title="terrain.scenery.cover.title" title="Grass clumps and bushes beside the road (driven through) and stones and a rock texture on bare rock"><input type="checkbox" id="scenery-cover"> <span data-i18n="terrain.scenery.cover">Ground cover</span></label>
           </div>
-          <label class="field" title="Near trees: within this of the road's edge, trees are solid (the car hits their trunks: the nearest 30,000 of them; any more are drawn without one) and kept clear of the road. Buildings are placed only within it. The nearer, the fewer for the game to draw">Near trees and buildings out to
+          <label class="field" data-i18n-title="terrain.scenery.distance.title" title="Near trees: within this of the road's edge, trees are solid (the car hits their trunks: the nearest 30,000 of them; any more are drawn without one) and kept clear of the road. Buildings are placed only within it. The nearer, the fewer for the game to draw"><span data-i18n="terrain.scenery.distance">Near trees and buildings out to</span>
             <select id="scenery-distance"></select>
           </label>
-          <label class="field" id="scenery-far-row" title="Far trees: past the near trees' distance, trees out to this far from the road, drawn without a trunk to hit (the car never gets there): the horizon. Only when the builder places the game's meshes by reference. The farther, the longer the build: the point cloud is read this far">Far trees out to
+          <label class="field" id="scenery-far-row" data-i18n-title="terrain.scenery.far.title" title="Far trees: past the near trees' distance, trees out to this far from the road, drawn without a trunk to hit (the car never gets there): the horizon. Only when the builder places the game's meshes by reference. The farther, the longer the build: the point cloud is read this far"><span data-i18n="terrain.scenery.far">Far trees out to</span>
             <span class="row tight"><input type="range" id="scenery-far"><output id="scenery-far-out"></output></span>
           </label>
-          <label class="field" title="No tree or building nearer the road's edge than this (never under 0.30 m)">Clearance from the road (m)
+          <label class="field" data-i18n-title="terrain.scenery.clearance.title" title="No tree or building nearer the road's edge than this (never under 0.30 m)"><span data-i18n="terrain.scenery.clearance">Clearance from the road (m)</span>
             <input type="number" id="scenery-clearance" min="0.30" max="5" step="0.05">
           </label>
-          <label class="field" title="Which of the game's trees, grasses and houses they are drawn with: mediterranean (Monte Carlo, Greece, Spain), temperate (France, Wales, Livigno) or boreal (Sweden); Auto: by the location's country">Look
+          <label class="field" data-i18n-title="terrain.scenery.palette.title" title="Which of the game's trees, grasses and houses they are drawn with: mediterranean (Monte Carlo, Greece, Spain), temperate (France, Wales, Livigno) or boreal (Sweden); Auto: by the location's country"><span data-i18n="terrain.scenery.palette">Look</span>
             <select id="scenery-palette"></select>
           </label>
-          <label class="field" title="How far from the road's edge grass is drawn (the open verge, 4 m, always): the nearer, the less for the game to draw">Grass out to
+          <label class="field" data-i18n-title="terrain.scenery.band.title" title="How far from the road's edge grass is drawn (the open verge, 4 m, always): the nearer, the less for the game to draw"><span data-i18n="terrain.scenery.band">Grass out to</span>
             <select id="scenery-cover-band"></select>
           </label>
-          <label class="field" title="How many grass clumps where grass was found (at most 9000 per stage, the nearest the road)">Grass density
+          <label class="field" data-i18n-title="terrain.scenery.density.title" title="How many grass clumps where grass was found (at most 9000 per stage, the nearest the road)"><span data-i18n="terrain.scenery.density">Grass density</span>
             <select id="scenery-grass-density"></select>
           </label>
           <div id="scenery-data" class="small" hidden>
@@ -285,7 +285,7 @@
           <div class="row tight" id="scenery-show-row" hidden>
             <span id="scenery-stats" class="muted small"></span>
           </div>
-          <p class="muted small">Save (Ctrl+S) keeps the changes; Build (6) places them.</p>
+          <p class="muted small" data-i18n="terrain.scenery.save">Save (Ctrl+S) keeps the changes; Build (6) places them.</p>
         </div>
         </div>
       </div>
@@ -375,14 +375,14 @@
       <button data-show="pointcloud" title="The LiDAR point cloud's ground intensity along the open road: asphalt shows dark, grass and gravel light">Point cloud</button>
       <button data-show="3d" title="The Stage IR's terrain in 3D with the aerial imagery: orbit or drive along">3D</button>
     </div>
-    <div id="terrain-views" hidden title="What the map shows under the roadside (Terrain)">
-      <button data-tview="" class="on" title="The map (the background picked in the layers box) with the guardrails, ditches and walls beside the road">Map</button>
-      <button data-tview="terrain" title="The LiDAR terrain along the route, shaded: cuts, banks and drops show, also under trees: where guardrails, ditches and walls belong">Terrain</button>
-      <button data-tview="canopy" title="Vegetation along the route: the LiDAR canopy height (trees and shrubs above the ground), green by height: where the scenery's trees come from">Canopy</button>
-      <button data-tview="ir" title="The Stage IR the last build made, on the map: road edges, gates, timing. Build (6) again to see a change">Stage IR</button>
-      <button data-tview="surface" title="The road surface found from the point cloud: to check the surface stretches against">Surface</button>
-      <button data-tview="pointcloud" title="The point cloud's ground intensity: asphalt dark, gravel and grass light: to check the surface stretches against">Point cloud</button>
-      <button data-tview="3d" title="The last build in 3D: the ground as built, ditches included (guardrails and walls are not drawn in 3D yet). Build (6) again to see a change">3D</button>
+    <div id="terrain-views" hidden data-i18n-title="terrain.views.title" title="What the map shows under the roadside (Terrain)">
+      <button data-tview="" data-i18n="terrain.view.map" data-i18n-title="terrain.view.map.title" class="on" title="The map (the background picked in the layers box) with the guardrails, ditches and walls beside the road">Map</button>
+      <button data-tview="terrain" data-i18n="terrain.view.terrain" data-i18n-title="terrain.view.terrain.title" title="The LiDAR terrain along the route, shaded: cuts, banks and drops show, also under trees: where guardrails, ditches and walls belong">Terrain</button>
+      <button data-tview="canopy" data-i18n="terrain.view.canopy" data-i18n-title="terrain.view.canopy.title" title="Vegetation along the route: the LiDAR canopy height (trees and shrubs above the ground), green by height: where the scenery's trees come from">Canopy</button>
+      <button data-tview="ir" data-i18n="terrain.view.ir" data-i18n-title="terrain.view.ir.title" title="The Stage IR the last build made, on the map: road edges, gates, timing. Build (6) again to see a change">Stage IR</button>
+      <button data-tview="surface" data-i18n="terrain.view.surface" data-i18n-title="terrain.view.surface.title" title="The road surface found from the point cloud: to check the surface stretches against">Surface</button>
+      <button data-tview="pointcloud" data-i18n="terrain.view.pointcloud" data-i18n-title="terrain.view.pointcloud.title" title="The point cloud's ground intensity: asphalt dark, gravel and grass light: to check the surface stretches against">Point cloud</button>
+      <button data-tview="3d" data-i18n="terrain.view.3d" data-i18n-title="terrain.view.3d.title" title="The last build in 3D: the ground as built, ditches included (guardrails and walls are not drawn in 3D yet). Build (6) again to see a change">3D</button>
     </div>
     <div id="view-note" hidden></div>
     <div id="notes-switch" hidden>
