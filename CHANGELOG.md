@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version is in `pyproject.toml`.
 
+## [Unreleased]
+
+### Changed
+
+- **The map's aerial photos are kept on disk** ([#260](https://github.com/icq4ever/ACRMapGenerator/issues/260)):
+  a national aerial tile (IGN, PNOA, ...) is fetched once by the app and shown from the disk after that, so
+  moving around the same place asks the server nothing, and a tile the server is too busy to send is still shown
+  when it was seen before. The tiles are in the app data folder's `tiles/`, fetched again after 90 days; 2 GB at
+  most, the oldest go first.
+
 ## [0.8.0] - 2026-12-14
 
 0.7.3 was never released: what it named is here.
