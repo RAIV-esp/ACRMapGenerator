@@ -70,8 +70,8 @@
   "pacenotes.next.into": "→ 다음과 into",
   "pacenotes.next.and": "→ 다음과 and",
   "pacenotes.next.own": "다음: 따로 콜",
-  "pacenotes.suggest.wider": "반경 {{radius}} m: 대부분의 헤어핀보다 넓습니다. 게임 스테이지의 {{name}}과 비슷합니다. 클릭하면 그렇게 부릅니다.",
-  "pacenotes.suggest.tighter": "반경 {{radius}} m: 대부분의 헤어핀보다 좁습니다. 게임 스테이지의 {{name}}과 비슷합니다. 클릭하면 그렇게 부릅니다.",
+  "pacenotes.suggest.wider": "반경 {{radius}} m: 대부분의 헤어핀보다 넓습니다. 게임에 들어 있는 스테이지의 {{name}}과 비슷합니다. 클릭하면 그렇게 부릅니다.",
+  "pacenotes.suggest.tighter": "반경 {{radius}} m: 대부분의 헤어핀보다 좁습니다. 게임에 들어 있는 스테이지의 {{name}}과 비슷합니다. 클릭하면 그렇게 부릅니다.",
   "pacenotes.remove.this": "이 콜 지우기",
   "pacenotes.remove.the": "콜 지우기",
   "pacenotes.backAuto": "자동으로 되돌리기",
@@ -109,5 +109,5 @@
   "pacenotes.ir.building": "3D용으로 {{stage}}의 Stage IR 빌드 중…",
   "pacenotes.recce.none": "여기에 콜 없음",
   "pacenotes.recce.close": "닫기 (Esc)",
-  "pacenotes.exportKml.done_other": "스테이지 {{count}}개를 {{path}}에 저장(새 프로젝트에서 다시 프로젝트로 만들 수 있음)"
+  "pacenotes.exportKml.done_other": "스테이지 {{count}}개를 {{path}}에 저장(새 프로젝트에서 경로 파일로 다시 프로젝트를 만들 수 있음)"
 }

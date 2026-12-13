@@ -295,6 +295,7 @@ notes.leave = function () {
 notes.none = function (keepView = true) {
   if (notes.drive) notes.setDrive(false); // the 3D drive is of one stage
   notes.view = null;
+  notes.lastError = null;
   notes.playStop();
   notes.timelineMark(null);
   notes.layer.clearLayers();
@@ -319,6 +320,7 @@ notes.none = function (keepView = true) {
 
 notes.select = async function (o, keepView = false) {
   state.stage = o;
+  notes.lastError = null; // the stage before's, not this one's
   markSelected();
   $("notes-title").textContent = shown(o);
   $("notes-meta").replaceChildren(el("div", { className: "muted", textContent: t("pacenotes.computing") }));
@@ -329,6 +331,7 @@ notes.select = async function (o, keepView = false) {
     reportError(e.message);
     // said where the calls would be: the panel would otherwise stay at "computing the calls…"
     if (state.stage !== o) return;
+    notes.lastError = e.message; // kept to say it again in another language (onLanguage)
     $("notes-meta").replaceChildren(el("div", { className: "warning small", textContent: t("pacenotes.noCalls", { error: e.message }) }));
     // the stage shown before must not stay as if it were this one's: its calls, their line, the timeline
     notes.view = null;
@@ -339,6 +342,7 @@ notes.select = async function (o, keepView = false) {
     return;
   }
   if (state.stage !== o || state.stepNo !== STEP.notes) return;
+  notes.lastError = null;
   notes.view = v;
   notes.draw();
   notes.loadProps(o); // its own call: the calls do not wait for it
@@ -1542,9 +1546,12 @@ notes.closeRecce = function () {
 // call to the app); a popup or the Recce box open stays as it is until opened again
 onLanguage(() => {
   if (state.stepNo !== STEP.notes) return;
+  notes.drawProps(); // the props' and rally items' tooltips (no API call; empty views draw nothing)
   if (notes.view) {
     notes.draw();
     notes.showSaved();
+  } else if (state.stage && notes.lastError) {
+    $("notes-meta").replaceChildren(el("div", { className: "warning small", textContent: t("pacenotes.noCalls", { error: notes.lastError }) }));
   } else if (!state.stage) notes.none();
 });
 window.addEventListener("pywebviewready", () => {
