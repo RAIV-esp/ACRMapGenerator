@@ -280,6 +280,7 @@ def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callabl
             out_dir=folders.pending_dir(work),
             styles=stage_spec.road_styles(ir, looks),
             native=ntt.stage_value(sid),
+            marshals=stage_spec.marshals(sid),
         )
         steps.append((sid, "spec", pwsh("scripts/gen-ir-spec.ps1", *args)))
         build = ["-Stages", str(spec), "-Prefix", folders.PREFIX, "-SkipRegistry"]

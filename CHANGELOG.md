@@ -29,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   have a limit (150, up to 600 in the app; 0: none) and Shuffle puts them elsewhere. New stages and those built
   before have it at the next build; "Signs, tape and spectators" switches it off
   ([`[rally]`](docs/stage-format.md#rally-optional-on-by-default)).
+- **Marshals at the start and the stop** (3 · Props, Rally day; a prototype, off unless ticked): the game's own
+  marshals, Hafren South's, at the start and at the stop zone of the stage, moved to its road by the builder (#226):
+  the one who calls the car to the line, the one who stops it after the finish, and those around them. Kept in the
+  stage file (`[rally] marshals`) and put in at the install, so ticking it needs installing again (7 · Install says
+  so), not building.
 - **Chicanes by hand** (3 · Props, Chicane): round bales with chevrons to the left or to the right, chevron signs
   and cones, and hay bales, at any point of the map, on the road too; a click on one turns it or changes its
   arrows. The bales are solid.
