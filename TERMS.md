@@ -29,6 +29,16 @@ The terms for selling a stage made with an official build, or offering it only f
 first: open an issue at <https://github.com/icq4ever/ACRMapGenerator/issues>. A stage sold must carry the credit
 above all the same.
 
+## If you do not follow these terms
+
+If you distribute a stage without the credit, or otherwise break these terms, your right to use the official builds
+ends. Putting the credit back restores it.
+
+## Changes to these terms
+
+Later official builds may come with changed terms; they are published with each release. The terms that came with
+the build you installed apply to it and to the stages made with it.
+
 ## What these terms do not change
 
 - **The source code** is licensed under the MIT License or the Apache License 2.0, at your option (LICENSE-MIT,
