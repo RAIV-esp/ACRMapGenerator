@@ -16,9 +16,11 @@ namespace AcrRef;
 ///   streamed in always loaded, as the service park is (ServicePark.AddStreamingLevel).
 /// - In the copy each marshal keeps its distance along the road to the marker it belongs to (car start, start line or
 ///   stop trigger), its side and its distance to the road's edge (to the centre line for those standing on the road),
-///   with its feet on this stage's collision. At the stop each side's marshals move out together until the nearest to
-///   the road is off it. The marshal's animation triggers (SplineEventTrigger, the child actors of
-///   the ChildActorComponents ComeCloser and Start) keep their distance along the road too.
+///   with its feet on this stage's collision. At the stop the group stands on the road (#233): the one who stops the
+///   car at the middle of it, as the start's stands at its line, and the rest spread across the road, their place on
+///   each side in Hafren compressed into it (Hafren's stop is an open place 30 to 45 m wide). The marshal's animation
+///   triggers (SplineEventTrigger, the child actors of the ChildActorComponents ComeCloser and Start) keep their
+///   distance along the road too.
 /// - The rest of those cells (gantries, spectators and their sounds) is taken out of the copies' actor lists: StageBuild
 ///   has its own gantries, and the spectators' baked places are fitted to Hafren's ground.
 internal static class Marshals
@@ -26,9 +28,9 @@ internal static class Marshals
     const string Cells = @"acr\Content\Levels\WalesS4HafrenSouth\_Generated_\";
     const string World = "WalesS4HafrenSouth";   // the level's package (/Game/Levels/<World>) and its World object, in the cells too
     /// The copies' names and, per copy, its host cell, the gameplay cell's markers its actors can belong to, and whether
-    /// its marshals stand beside the road: Hafren's stop is an open place 30 to 45 m wide where they stand ahead of the
-    /// car, which is the middle of the road on a stage without one.
-    static readonly (string name, string cell, string[] markers, bool beside)[] Groups =
+    /// it is the stop's: its marshals stand on the road, the one who stops the car at the middle of it and the rest
+    /// spread across it (Hafren's stop is an open place 30 to 45 m wide where they stand ahead of the car).
+    static readonly (string name, string cell, string[] markers, bool stop)[] Groups =
     [
         ("MarshalsStart", "A0I1JHQ2458PSST2XD0UTWQ2I", ["BC_CompleStartTargetPoint_C", "BC_StartSequenceTrigger_C"], false),
         ("MarshalsStop", "0QY7AIYF1F7BYQ1BH0V2NX22R", ["BC_EndSequenceTrigger_C"], true),
@@ -36,12 +38,14 @@ internal static class Marshals
 
     const double CarM = 1.9;          // nearest a marshal stands to the centre line
     const double EdgeM = 0.3;         // a marshal beside the road: this far from its edge
+    const double InsideM = 0.5;       // a marshal on the road: this far inside its edge at most
     const double StepM = 1.2;         // ground further than this above or below the road: the marshal stands nearer to the road
     const double MaxTiltDeg = 6;       // as Hafren's (up to 5.7), also on a steeper verge
     const double EndMarginM = 3;      // no actor or trigger nearer than this to the ends of the road's line
 
     static string LevelFile(string name) => $@"acr\Content\Levels\{World}\{name}";
-    static bool IsMarshal(string cls) => cls.StartsWith("BC_Marshal") || cls.StartsWith("BC_StopMarshal");
+    static bool IsStopper(string cls) => cls.StartsWith("BC_StopMarshal");   // the one who stops the car at the stop
+    static bool IsMarshal(string cls) => cls.StartsWith("BC_Marshal") || IsStopper(cls);
 
     /// A road to place along, UE cm: Hafren's (its gameplay cell's splines) or the stage's.
     sealed class RoadOf(IReadOnlyList<V3> centre, RoadCorridor edges, List<BakedEdit.Collider> ground)
@@ -99,14 +103,15 @@ internal static class Marshals
         var levels = new JsonObject();
         var persistentPath = HostPaths.Resolve(outRoot, Scenery.Persistent);
         var persistent = new LegacyPackage(persistentPath);
-        foreach (var (name, cell, markers, beside) in Groups)
+        foreach (var (name, cell, markers, stop) in Groups)
         {
             var pkg = new LegacyPackage(HostPaths.Resolve(fullLegacy, Cells + cell));
             var marshals = new JsonArray();
             var left = new List<int>();   // actors taken out of the level
             var actors = Scenery.LevelActors(pkg).ToList();
-            // beside the road: how far from the centre line the marshals of each side (true: left) stand in Hafren
-            var sides = !beside ? null : actors.Where(a => IsMarshal(pkg.ExportClass(a.actor)))
+            // the stop's group on the road (#233): how far from the centre line the marshals of each side (true: left)
+            // stand in Hafren, to compress their place on each side into the road
+            var sides = !stop ? null : actors.Where(a => IsMarshal(pkg.ExportClass(a.actor)) && !IsStopper(pkg.ExportClass(a.actor)))
                 .Select(a => host.Line.Project(Body(pkg, a.actor, a.comps, mappings).loc).lateral).ToLookup(l => l < 0, Math.Abs);
             foreach (var (actor, comps) in actors)
             {
@@ -156,10 +161,27 @@ internal static class Marshals
         // sideways: on the road as far from its centre, beside it as far from its edge, on ground a person can stand on
         double hostHalf = host.HalfWidth(hs, hLat), half = road.HalfWidth(s, hLat), side = hLat < 0 ? -1 : 1, off = Math.Abs(hLat);
         double edge = half + EdgeM * 100;
-        double want = Math.Max(CarM * 100, sides is not null ? edge + off - sides[hLat < 0].Min() : off <= hostHalf ? off : half + off - hostHalf), lat = want;
+        double want, nearest;
+        if (sides is null)   // the start's: as Hafren had it, on the road or beside it
+        {
+            want = Math.Max(CarM * 100, off <= hostHalf ? off : half + off - hostHalf);
+            nearest = Math.Min(want, Math.Max(edge, CarM * 100));
+        }
+        else if (IsStopper(pkg.ExportClass(actor)))
+        {
+            want = nearest = 0;   // the stop's sequence marshal: the middle of the road, as the start's stands at its line (#233)
+        }
+        else
+        {
+            // the stop's others on the road: Hafren's place on the side compressed into it, the nearest at CarM from the centre
+            var offs = sides[hLat < 0];
+            double sideLo = offs.Min(), sideHi = offs.Max(), span = Math.Max(half - InsideM * 100 - CarM * 100, 0);
+            want = CarM * 100 + (sideHi > sideLo ? (off - sideLo) / (sideHi - sideLo) * span : 0);
+            nearest = CarM * 100;
+        }
+        double lat = want;
         double roadZ = road.Line.At(s, 0, 0, out double head).Z;
         double? Step(double l) => road.Ground(road.Line.At(s, side * l, 0, out _)) - roadZ;
-        double nearest = Math.Min(want, Math.Max(edge, CarM * 100));
         while (lat > nearest && !(Math.Abs(Step(lat) ?? double.MaxValue) <= StepM * 100)) lat = Math.Max(nearest, lat - 25);
         var at = road.Line.At(s, side * lat, 0, out _);
         // on the ground, whatever their height over Hafren's: there all stand on it but the one who starts the car, whose
