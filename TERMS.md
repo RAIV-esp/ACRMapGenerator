@@ -6,13 +6,13 @@ build, you accept them.
 
 ## Free to use
 
-You may use an official build for free, for any purpose, including making stages for yourself, for friends or for
-sale.
+You may use an official build for free, and make stages with it for yourself and for others.
 
-## Credit is required when you distribute a stage
+## Credit is always required when you distribute a stage
 
-When you distribute a stage made with an official build (publish, share, upload or sell it, in any form: a mod, a
-built game file, a Stage IR, a stage package or any file made from them), you must:
+You may distribute a stage made with an official build for free. Whenever a stage made with an official build is
+distributed (published, shared, uploaded or sold, free or paid, in any form: a mod, a built game file, a Stage IR,
+a stage package or any file made from them), without exception, you must:
 
 1. **keep the tool's credit** that the build puts in the stage: "Made with ACR Map Generator" and
    <https://github.com/icq4ever/ACRMapGenerator> (shown in the game's location info box and written in the export
@@ -21,7 +21,13 @@ built game file, a Stage IR, a stage package or any file made from them), you mu
 2. **name the tool where you publish the stage**: write "Made with ACR Map Generator" with a link to
    <https://github.com/icq4ever/ACRMapGenerator> on its download page, release notes or description.
 
-Changing a stage by hand afterwards does not remove these conditions.
+Changing a stage by hand afterwards, or any permission to sell it, does not remove these conditions.
+
+## Selling a stage
+
+The terms for selling a stage made with an official build, or offering it only for payment, are not set yet. Ask
+first: open an issue at <https://github.com/icq4ever/ACRMapGenerator/issues>. A stage sold must carry the credit
+above all the same.
 
 ## What these terms do not change
 

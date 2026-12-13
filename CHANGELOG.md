@@ -10,8 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Terms of use for the official builds** ([TERMS.md](TERMS.md)): the installer is free to use, and asks you to
-  accept that a stage you distribute keeps the credit "Made with ACR Map Generator" and names the tool with a link
-  where it is published. Until now the credit was a request; built from source, it still is.
+  accept that a stage distributed in any form keeps the credit "Made with ACR Map Generator" and names the tool
+  with a link where it is published; free distribution needs nothing more, selling is to be asked about first. Until now the credit was a request; built
+  from source, it still is.
 - **The rally day** (3 · Props): the start, flying finish and STOP signs with their warnings, radio and medical
   points, red and white tape on its poles, no-public signs, barriers, the ambulance and spectators, placed by rules
   taken from the FIA and RFEDA safety guides as far as the game has the pieces: side roads closed with tape and

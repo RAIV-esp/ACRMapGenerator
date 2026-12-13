@@ -10,7 +10,7 @@ What applies to this repository and to stages built with it. This is a summary, 
 | Stage definitions (stage and project files, `examples/*/*.acrmg`, `examples/*/*/*.toml`) | CC BY-SA 4.0 ([locations/LICENSE](../locations/LICENSE)) |
 | Example routes (`examples/*/*.kml`, `examples/*/*/*.route.geojson`) | ODbL 1.0: they follow OpenStreetMap roads ("© OpenStreetMap contributors") |
 | Documentation (`docs/`, README) | MIT OR Apache-2.0, like the code |
-| Official builds (the installer on the releases page) | the code licences, plus the [terms of use](../TERMS.md): a stage distributed must credit the tool |
+| Official builds (the installer on the releases page) | the code licences, plus the [terms of use](../TERMS.md): a stage distributed in any form must credit the tool; selling: ask first |
 
 The licence of a program does not cover what it produces. Stages built with this tool carry the obligations of
 their **source data** and of the **stage definition** they were built from.
@@ -46,9 +46,10 @@ Exports carry a tool credit next to the data attribution: `sources.credit` / `so
 (appended to the ACR location info box by the builder) and `producer.credit` / `producer.url` in the package.
 
 **The official builds** (the installer on the releases page) are free to use, under the [terms of use](../TERMS.md)
-the installer asks you to accept: a stage made with one and distributed in any form must keep that credit
-("Made with ACR Map Generator" and the repository's link) and name ACR Map Generator with a link to the repository
-where it is published (its download page, release notes or description).
+the installer asks you to accept: a stage made with one, whenever it is distributed (free or paid, in any form),
+must keep that credit ("Made with ACR Map Generator" and the repository's link) and name ACR Map Generator with a
+link to the repository where it is published (its download page, release notes or description). Free distribution
+needs nothing more; the terms for selling are not set yet: ask first, in an issue.
 
 **Built from source**, the program is under the code licence alone, which does not cover what the program
 produces; the credit is still in every export, and we ask the same: keep it, and name the tool where you publish.
