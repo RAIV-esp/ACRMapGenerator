@@ -63,7 +63,7 @@ comes from `stage.json` and can be overridden:
 | `-VisualStyle` | a `[textured.<style>]` of `config/visuals.toml` for the road look; default: `gravel_fine` (Loutraki's gravel road) for a gravel stage that is mostly `GravelFine`, the Greek stages' gravel, else by the surface (Tarmac: Monte Carlo's asphalt, Gravel: Hafren's gravel) |
 | `-GroundOffset` | metres added to the computed placement height |
 | `-ServicePark` | the service park beside the start of the road: `WalesServicePark`, `AlsaceServicePark`, `GreeceServicePark`, `MonteCarloServicePark`, `SwedenServicePark`, or `none`; default: the park of the road look's location (`tarmac_montecarlo` Monte Carlo, `tarmac_alsace*` Alsace, `tarmac_greece` / `gravel_fine` / `gravel_elatia` Greece, `gravel_hard` Wales, `snow_*` Sweden), else of the surface (Tarmac Monte Carlo, Gravel Wales, Snow Sweden) |
-| `-Marshals` | prototype: Hafren's marshals at the start and the stop zone, moved to this road (spec `Marshals`); default: none |
+| `-Marshals` | prototype: Hafren's marshals at the start and the stop zone, moved to this road (spec `Marshals`; ACRMG passes it for a stage with `[rally] marshals`, 3 · Props); default: none |
 | `-NoMenuImages` | keep the template's track map / route map / height profile |
 
 Stages of the same location share its row: give them the same location name (or `-LocationRow`).

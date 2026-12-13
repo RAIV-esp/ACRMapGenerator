@@ -157,7 +157,11 @@ rally.render = function () {
   const r = $("rally-public");
   if (document.activeElement !== r) r.value = Math.min(d.config.max_spectators, +r.max);
   $("rally-public-v").textContent = d.config.max_spectators || "none";
+  $("rally-marshals").checked = !!d.config.marshals;
 };
+// put in by the builder at the install, not in the Stage IR: a change shows in 7 · Install as to install again
+$("rally-marshals").onchange = (e) =>
+  rally.set({ marshals: e.target.checked }, e.target.checked ? "marshals at the start and the stop (install again)" : "no marshals (install again)");
 $("rally-on").onchange = (e) => rally.set({ enabled: e.target.checked }, e.target.checked ? "the rally day is built" : "no rally day");
 $("rally-public").oninput = (e) => ($("rally-public-v").textContent = +e.target.value || "none");
 // the spectators' number and places: theirs alone are placed again when the list is as changed here

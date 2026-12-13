@@ -2,6 +2,7 @@
 
 import json
 import tomllib
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -303,3 +304,32 @@ def test_the_nearest_stretch_is_the_exact_one_beside_the_road():
     assert np.allclose(d, want_d) and np.allclose(m, want_m)
     assert np.allclose(np.abs(lat), d)
     assert along(cl, s, [[60.0 * a[300], 500.0]])[1][0] > 0  # north of a line going east: left
+
+
+def test_the_marshals_are_kept_and_go_with_the_rally_day():
+    text = 'name = "x"\n'
+    new = rally.set_text(text, {"marshals": True})
+    assert tomllib.loads(new)["rally"] == {"marshals": True}
+    assert rally.marshals_on(rally.read(new))
+    assert not rally.marshals_on(rally.read(rally.set_text(new, {"enabled": False})))  # no rally day: none
+    assert "rally" not in tomllib.loads(rally.set_text(new, {"marshals": None}))
+    assert not rally.marshals_on(rally.read(text))  # off by default
+
+
+def test_the_marshals_are_the_installs_not_the_builds(example_location):
+    """[rally] marshals goes to the builder at the install: ticking it leaves the Stage IR as it is (no build), and the
+    spec asks for them."""
+    from acr_map_generator import pipeline
+    from acr_map_generator.core import stage as stage_mod
+    from acr_map_generator.install import stage_spec
+
+    stages = example_location()
+    step = pipeline.BY_NAME["stage_ir"]
+    before = step.params(stage_mod.load_stage("x_t"))
+    assert not stage_spec.marshals("x_t")
+    text = (stages / "t.toml").read_text(encoding="utf-8")
+    (stages / "t.toml").write_text(text + "\n[rally]\nmarshals = true\n", encoding="utf-8")
+    assert step.params(stage_mod.load_stage("x_t")) == before
+    assert stage_spec.marshals("x_t")
+    assert "-Marshals" in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"), marshals=True)
+    assert "-Marshals" not in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"))

@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .core import manifest, registry
+from .core import rally as rally_mod
 from .core.stage import Stage, ir_dir, load_stage
 
 PKG = Path(__file__).resolve().parent
@@ -499,7 +500,7 @@ STEPS: list[Step] = [
             "roadside": st.config.roadside.model_dump(),
             "road_lines": st.config.road_lines.model_dump(),
             "scenery": st.config.scenery.model_dump(),
-            "rally": st.config.rally.model_dump(),
+            "rally": st.config.rally.model_dump(exclude=set(rally_mod.INSTALL_ONLY)),  # the marshals: the install's
             # the builder places the game's meshes by reference: the scenery's caps (export/scenery.caps)
             "game_mesh_by_reference": _by_reference(),
         },

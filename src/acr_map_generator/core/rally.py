@@ -76,11 +76,22 @@ class RallyConfig(BaseModel):
     radio_every_m: float = Field(default=2000.0, ge=500.0, le=10000.0)  # a radio point this often (RFEDA: 2 km)
     max_spectators: int = Field(default=150, ge=0, le=MAX_SPECTATORS)  # at most this many, in groups; 0: none
     seed: int = Field(default=1, ge=0, le=999_999)  # where the groups of spectators go: another seed, other places
+    # prototype: the game's own marshals at the start and the stop zone (Hafren South's, moved to this road by the
+    # builder: gen-ir-spec.ps1 -Marshals). Set at the install, not in the Stage IR: a change installs again, no build
+    marshals: bool = False
     objects: list[RallyObject] | None = Field(default=None, max_length=MAX_OBJECTS)
 
 
 DEFAULTS = RallyConfig().model_dump()
-SETTINGS = ("enabled", "radio_every_m", "max_spectators", "seed")  # the keys the app sets
+SETTINGS = ("enabled", "radio_every_m", "max_spectators", "seed", "marshals")  # the keys the app sets
+INSTALL_ONLY = (
+    "marshals",
+)  # read by the install (install/stage_spec.marshals), not by the build: not in its fingerprint
+
+
+def marshals_on(cfg: RallyConfig) -> bool:
+    """Whether the stage gets the game's marshals at the start and the stop zone: asked for, with the rally day on."""
+    return cfg.enabled and cfg.marshals
 
 
 def read(text: str) -> RallyConfig:

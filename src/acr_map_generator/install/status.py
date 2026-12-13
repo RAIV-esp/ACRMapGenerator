@@ -186,10 +186,15 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
             except Exception:  # noqa: BLE001 - no stage file: the default
                 pass
         native = None  # the ground in the game's own textures ([native_ground]), when on
+        marshals = None  # the game's marshals at the start and the stop zone ([rally] marshals); None: not known
         if not error:
             try:
                 native = ntt.stage_value(sid)
             except Exception:  # noqa: BLE001 - a stage file that does not load: as road_look
+                pass
+            try:
+                marshals = stage_spec.marshals(sid)
+            except Exception:  # noqa: BLE001 - as road_look
                 pass
         style = stage_spec.road_style(ir, look) if ir is not None else None
         styles = stage_spec.road_styles(ir, look) if ir is not None else None
@@ -231,6 +236,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                         why.append("the edge posts are now off unless asked for")
                 elif bool(s["EdgePosts"]) != bool(options.get("edge_posts")):
                     why.append("the edge posts changed")
+                if marshals is not None and bool(s.get("Marshals")) != marshals:  # a spec without: none
+                    why.append("the marshals changed")
                 if "Sky" not in s:  # a country's sky section or the host's: before the sky followed the stage
                     why.append("the sky now follows the stage's place")
                 if "ServicePark" not in s:  # built before the service park stood at the start of the road

@@ -714,3 +714,21 @@ def test_the_edge_posts_are_kept_in_the_project_file(tmp_path):
     assert not stage_mod.set_edge_posts(folder, True)  # no change
     assert stage_mod.set_edge_posts(folder, False)  # the table goes
     assert f.read_text(encoding="utf-8") == original
+
+
+def test_a_stage_installed_with_other_marshals_is_out_of_date(builder, monkeypatch):
+    """[rally] marshals is put in at the install: ticking it shows the stage as to install again."""
+    now = time.time()
+    ir = _ir(builder, "perafort_ss1", now - 100)
+    stages, opts = [("SS1", "perafort_ss1")], {"location_row": "Perafort"}
+    _installed(builder, "PerafortSS1", ir, now - 50)  # a spec without Marshals: none
+    asked = {"on": False}
+    monkeypatch.setattr(install.stage_spec, "marshals", lambda sid: asked["on"])
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["state"] == "installed"
+    asked["on"] = True
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["why"] == ["the marshals changed"]
+    spec_file = install.specs_dir(builder / "work") / "perafortss1.json"
+    spec = json.loads(spec_file.read_text(encoding="utf-8"))
+    spec_file.write_text(json.dumps({**spec, "Marshals": True}), encoding="utf-8")
+    os.utime(spec_file, (now - 60, now - 60))
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["state"] == "installed"
