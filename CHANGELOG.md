@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version is in `pyproject.toml`.
 
+## [Unreleased]
+
+### Fixed
+
+- **Marshals at the stop stand on the road** (#233): the group put at the stop zone stood beside the road, Hafren's
+  open place carried over; now it stands on the road, the one who stops the car at the middle of it, as the start's
+  stands at its line, and the rest spread across it. The marshals go in at the install: a stage installed with them
+  keeps the old place until it is installed again.
+
 ## [0.8.0] - 2026-12-14
 
 0.7.3 was never released: what it named is here.
