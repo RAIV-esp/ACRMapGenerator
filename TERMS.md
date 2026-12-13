@@ -14,8 +14,9 @@ You may use an official build for free, and make stages with it for yourself and
 ## Credit is always required when you distribute a stage
 
 You may distribute a stage made with an official build for free. Whenever a stage made with an official build is
-distributed (published, shared, uploaded or sold, free or paid, in any form: a mod, a built game file, a Stage IR,
-a stage package or any file made from them), without exception, you must:
+distributed (published, shared, uploaded or sold, free or paid, in any form: the stage mod, the files the game
+loads; the Stage IR it is built from; a stage package; or any file made from them, as docs/glossary.md, "What ACRMG
+makes", names them), without exception, you must:
 
 1. **keep the tool's credit** that the build puts in the stage: "Made with ACR Map Generator" and
    <https://github.com/icq4ever/ACRMapGenerator> (shown in the game's location info box and written in the export
