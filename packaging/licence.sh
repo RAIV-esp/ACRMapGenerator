@@ -20,8 +20,8 @@ unwrap() {
   printf 'ACR Map Generator %s\r\n' "$1"
   printf 'https://github.com/icq4ever/ACRMapGenerator\r\n\r\n'
   printf 'Copyright (c) Yi donghoon & ACR Map Generator contributors\r\n\r\n%s\r\n\r\n' "$rule"
-  # TERMS.md as plain text: no heading marks, bold or link brackets
-  unwrap TERMS.md | sed -E 's/^#+ //; s/\*\*//g; s/[<>]//g'
+  # TERMS.md as plain text: no heading marks, bold, link brackets or code marks
+  unwrap TERMS.md | sed -E 's/^#+ //; s/\*\*//g; s/[<>`]//g'
   printf '\r\n%s\r\n\r\n' "$rule"
   printf 'Licensed under either of the MIT License or the Apache License 2.0, at your option. Both texts follow. '
   printf 'The software it uses and the data it downloads are listed with their licences in THIRD_PARTY_NOTICES.md, '
