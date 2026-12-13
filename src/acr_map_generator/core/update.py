@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import urllib.request
 
 from . import paths
@@ -81,12 +82,23 @@ def check(current: str | None = None) -> dict | None:
     """{"current", "latest", "url", "name", "releases"} when a newer release is out (releases: every one newer than
     the app, newest first, with its notes); None when there is none, when the check is off, when it cannot be told
     (a source tree without a version) or when GitHub cannot be reached."""
+    trying = os.environ.get(AS_VERSION)
     if current is None:
-        current = os.environ.get(AS_VERSION) or paths.app_version()
-    if not enabled() or version_key(current) is None:
-        return None
-    newer = [r for r in releases() or [] if is_newer(r["version"], current)]
+        current = trying or paths.app_version()
+
+    def why(text: str) -> None:  # trying the notice (AS_VERSION): say on the console why it does not show
+        if trying:
+            print(f"update check as {current}: {text}", file=sys.stderr)
+
+    if not enabled():
+        return why("off in Settings (Updates)")
+    if version_key(current) is None:
+        return why("not a plain version")
+    rels = releases()
+    if rels is None:
+        return why("GitHub could not be reached")
+    newer = [r for r in rels if is_newer(r["version"], current)]
     if not newer:
-        return None
+        return why("no newer release")
     top = newer[0]
     return {"current": current, "latest": top["version"], "url": top["url"], "name": top["name"], "releases": newer}
