@@ -295,7 +295,7 @@
       <h3 id="notes-title">Pacenotes</h3>
       <div id="notes-meta"></div>
       <div id="notes-based" class="muted"></div>
-      <label class="small" title="The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, / over); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> Spell out the calls (for newcomers)</label>
+      <label class="small" data-i18n-title="pacenotes.spell.title" title="The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, / over); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> <span data-i18n="pacenotes.spell">Spell out the calls (for newcomers)</span></label>
       <ol id="notes-list" class="list notes"></ol>
     </section>
     <section id="build-box" hidden>
@@ -386,15 +386,15 @@
     </div>
     <div id="view-note" hidden></div>
     <div id="notes-switch" hidden>
-      <button data-nshow="map" class="on" title="The calls on the map: click to change them">Map</button>
-      <button data-nshow="3d" title="The stage in 3D from above, with every call on the road: drag to turn, right-drag to move, wheel to zoom, double-click to centre">3D</button>
-      <button data-nshow="drive" title="Drive the stage in 3D with the calls ahead (visual pacenotes); C changes the call there (Recce). Space: play / pause, ← →: 50 m back / on">Drive</button>
+      <button data-nshow="map" class="on" data-i18n="pacenotes.mode.map" data-i18n-title="pacenotes.mode.map.title" title="The calls on the map: click to change them">Map</button>
+      <button data-nshow="3d" data-i18n="pacenotes.mode.3d" data-i18n-title="pacenotes.mode.3d.title" title="The stage in 3D from above, with every call on the road: drag to turn, right-drag to move, wheel to zoom, double-click to centre">3D</button>
+      <button data-nshow="drive" data-i18n="pacenotes.mode.drive" data-i18n-title="pacenotes.mode.drive.title" title="Drive the stage in 3D with the calls ahead (visual pacenotes); C changes the call there (Recce). Space: play / pause, ← →: 50 m back / on">Drive</button>
     </div>
     <div id="np-cards" hidden></div>
     <div id="notes-mapplay" hidden>
-      <button id="np-play" class="icon" title="Play the calls on the map (Space): the car follows the road at the speed of its bends"></button>
-      <button id="np-voice" class="icon toggle" title="The co-driver reads the calls (the same voice as in Drive)"></button>
-      <select id="np-voice-pick" title="The co-driver's voice (the same list as in Drive)" hidden></select>
+      <button id="np-play" class="icon" data-i18n-title="pacenotes.play.title" title="Play the calls on the map (Space): the car follows the road at the speed of its bends"></button>
+      <button id="np-voice" class="icon toggle" data-i18n-title="pacenotes.voice.title" title="The co-driver reads the calls (the same voice as in Drive)"></button>
+      <select id="np-voice-pick" data-i18n-title="pacenotes.voicePick.title" title="The co-driver's voice (the same list as in Drive)" hidden></select>
       <span id="np-km">0.00 km</span>
     </div>
     <div id="view3d" hidden>
@@ -425,7 +425,7 @@
       <div id="v3-recce-box" hidden></div>
       <div id="v3-legend"><span style="background:#ffd400"></span>centre line <span style="background:#fff"></span>gates <span style="background:#2e9d47"></span>start <span style="background:#e08a00"></span>splits <span style="background:#d93025"></span>finish <span style="background:#ff2fb4"></span>steep (&gt; 20 %)</div>
     </div>
-    <div id="notes-timeline" hidden title="The stage from start to finish: its height and its calls. Move over it to see the place, click to go there"></div>
+    <div id="notes-timeline" hidden data-i18n-title="pacenotes.timeline.title" title="The stage from start to finish: its height and its calls. Move over it to see the place, click to go there"></div>
     <div id="profile" hidden title="Elevation along the stage: move over it to see the place on the map, click to go there"></div>
     <div id="toml-panel" hidden>
       <div class="toml-head"><span id="toml-name"></span><button id="close-toml">Close</button></div>
