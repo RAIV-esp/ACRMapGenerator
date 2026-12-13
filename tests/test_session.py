@@ -992,3 +992,49 @@ def test_the_edits_go_on_while_the_roads_download(tmp_path, monkeypatch):
     assert s.downloads() == [] and calls == ["testville_ss1"]
     s.preview("SS1 Test", gravel="GravelFine")  # another analysis: the roads already here
     assert calls == ["testville_ss1"]
+
+
+def test_a_place_changed_goes_into_the_stage_file_too(tmp_path):
+    """The menu shows the stage file's [stage] name: a place changed in the app goes there as well as into the route
+    file."""
+    import shutil
+
+    from conftest import EXAMPLE
+
+    from acr_map_generator.core import stage as stage_mod
+
+    p = stage_mod.PROJECTS_DIR / "la_fauge"
+    shutil.copytree(EXAMPLE, p)
+    s = Session(p / "la_fauge.acrmg")
+    s.set_place("SS3", "Chambon Haut")
+    s.save()
+    text = (p / "ss3" / "ss3.toml").read_text(encoding="utf-8")
+    assert 'name = "Chambon Haut"' in text and 'title = "SS3 Chambon Haut"' in text
+    assert stage_mod.load_stage("la_fauge_ss3").config.stage.name == "Chambon Haut"
+    assert 'name = "Maurines"' in (p / "ss1" / "ss1.toml").read_text(encoding="utf-8")  # the others as they were
+
+
+def test_a_stage_file_left_behind_is_put_right_on_any_save(tmp_path):
+    """An app before 0.8.0 changed only the route file: the next Save puts the stage file's name right, with no place
+    changed; a stage file already right is not written."""
+    import shutil
+
+    from conftest import EXAMPLE
+
+    from acr_map_generator.core import stage as stage_mod
+
+    p = stage_mod.PROJECTS_DIR / "la_fauge"
+    shutil.copytree(EXAMPLE, p)
+    ss3 = p / "ss3" / "ss3.toml"
+    ss3.write_text(
+        ss3.read_text(encoding="utf-8")
+        .replace('name = "Chambon"', 'name = "ddf"', 1)
+        .replace("SS3 Chambon", "SS3 ddf"),
+        encoding="utf-8",
+        newline="\n",
+    )
+    ss1 = (p / "ss1" / "ss1.toml").read_bytes()
+    Session(p / "la_fauge.acrmg").save()
+    text = ss3.read_text(encoding="utf-8")
+    assert 'name = "Chambon"' in text and 'title = "SS3 Chambon"' in text
+    assert (p / "ss1" / "ss1.toml").read_bytes() == ss1
