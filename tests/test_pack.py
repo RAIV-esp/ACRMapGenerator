@@ -15,7 +15,7 @@ def _project(tmp_path):
     p = tmp_path / "projects" / "la_test"
     stage_mod.write_location(p, {"id": "la_test", "name": "La Test", "country": "FR"}, AUTHOR)
     (p / ".manifest.json").write_text("{}", encoding="utf-8")
-    for d in ("_lidar", "_draw/import", "ss1/build/terrain", "ss1/stage_ir/la_test_ss1"):
+    for d in ("_cache/lidar", "_cache/draw/import", "ss1/build/terrain", "ss1/stage_ir/la_test_ss1"):
         (p / d).mkdir(parents=True)
         (p / d / "data.bin").write_bytes(b"\0" * 64)
     (p / "ss1" / "ss1.toml").write_text(
@@ -45,8 +45,7 @@ def test_the_zip_leaves_out_downloads_and_builds(tmp_path):
     ]
     assert sorted(r["left_out"]) == [
         ".manifest.json",
-        "_draw/",
-        "_lidar/",
+        "_cache/",
         "la_test.acrmg.kml.bak-20261204",
         "ss1/build/",
         "ss1/ss1.pacenotes.~draft.json",

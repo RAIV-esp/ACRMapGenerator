@@ -34,6 +34,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **One folder for a project's caches** (#231): the point cloud (`_lidar/`) and the roads for drawing (`_draw/`)
+  now go in `_cache/lidar/` and `_cache/draw/`, so the project folder says what can be deleted and made again. A
+  project from before moves them the first time it is used, a rename (instant, even for many GB), with its download
+  records, so nothing is downloaded again. Not undone: an older app opening the project afterwards finds neither and
+  downloads again ([projects.md](docs/projects.md#layout)).
+
 - **Beside tarmac every ditch keeps its outer lip at 10 cm.** A tarmac road's ditch is dug to one shape, so its outer
   side no longer climbs the cut, however high: the lip, 1.5 m out, is held 10 cm above the road and the ground behind
   graded 1:1.5 up to the terrain, steeper only where that would not meet it within 4 m. On Perafort's seven stages the

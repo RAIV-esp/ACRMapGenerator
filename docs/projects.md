@@ -54,8 +54,9 @@ ACR Map Generator/              the work folder
       la_fauge.acrmg                the project file: [location] id, menu name, country; [author]; [install]; app_version
       logo.png, tile.png            the location's menu images (optional, docs/menu-images.md)
       .manifest.json                what was downloaded for the project, from where and when (hidden)
-      _draw/                        roads for drawing on the map (a cache)
-      _lidar/                       the LiDAR point cloud files its stages downloaded, shared by them (a cache)
+      _cache/                       what the stages share and the app can make again (a cache)
+        lidar/                        the LiDAR point cloud files its stages downloaded, and near/ (the points kept by the road)
+        draw/                         roads for drawing on the map
       ss1/                          a stage: stage id la_fauge_ss1
         ss1.route.geojson             its route: the line, its marks, its side roads, the road's edges drawn (see below)
         ss1.toml                      the stage file: timing, surfaces, side roads, settings (docs/stage-format.md)
@@ -68,7 +69,7 @@ ACR Map Generator/              the work folder
           terrain_vista/                25 m terrain ~5 km around (the distant scenery)
           roads/ route/ reach/          OSM roads; the line as the build reads it; the line the data was fetched around
           side_candidates/ junctions/   side roads: those that may be kept, those kept
-          canopy/ pointcloud/ imagery/  canopy height, LiDAR ground intensity (read from the project's _lidar/), aerial imagery
+          canopy/ pointcloud/ imagery/  canopy height, LiDAR ground intensity (read from the project's _cache/lidar/), aerial imagery
           centreline/                   the centre line measured on the data: width, profile, the LiDAR suggestion
           surface/ package/             Build: the road surface as an area; the stage package (optional)
           viewer/ import/               pictures for the app's map
@@ -82,6 +83,10 @@ The tile folders keep what was fetched around an earlier line too (shown on the 
 
 Outside the projects, the app data folder (`%LOCALAPPDATA%\ACRMapGenerator` on Windows) has the settings, the
 co-driver's voices (`codriver/`) and the app's own cache.
+
+A project made with an app before 0.7.3 had `_lidar/` and `_draw/` beside its stages: they move into `_cache/` the
+first time the project is used (a rename, instant whatever the size), with their download records. An older app
+opening the project afterwards finds neither and downloads again.
 
 Three rules:
 
@@ -99,7 +104,7 @@ What is yours and what the app makes again:
 |---|---|---|
 | `<location>.acrmg`, `<stage>/<stage>.route.geojson`, `<stage>/<stage>.toml`, `<stage>.pacenotes*.json`, images | what you make | small: keep it, share it |
 | `<stage>/stage_ir/` | the results | about 60 MB a stage; the build makes it again |
-| `<stage>/build/`, `_draw/`, `_lidar/`, `.manifest.json` | the cache | hundreds of MB a stage; can be deleted, at the cost of downloading again |
+| `<stage>/build/`, `_cache/`, `.manifest.json` | the cache | hundreds of MB a stage; can be deleted, at the cost of downloading again |
 
 ## In the app
 
@@ -123,7 +128,7 @@ What is yours and what the app makes again:
   a draft until then; Keep as version keeps a named copy to go back to). New, Open, Save and Export KML are in the project bar at the
   top, over the steps, with the project's name, its stages and "● unsaved" while there are edits to save.
 - **Export this project** (Settings, This project) writes the project as saved to one zip, to send to someone (a bug report, a stage
-  to build on another computer): what you make, without the results and the cache (`_lidar/`, `_draw/`,
+  to build on another computer): what you make, without the results and the cache (`_cache/`,
   `.manifest.json`, each stage's `build/` and `stage_ir/`), pacenote drafts not saved or backups (`*.bak*`). A project
   of 2 GB on disk is a zip of a few hundred kB. Edits not saved are saved first. When the project names who made it,
   the app asks whether to keep the name, email and website in the zip: Cancel leaves them out of the zip (the
@@ -179,7 +184,7 @@ the rest (timing, surfaces, side roads) in its stage file.
 ## Moving a project to another computer
 
 Zip its folder and unzip it into the other computer's projects folder. To keep the zip small, leave out the stages'
-`build/` and `stage_ir/` and `_draw/`: the build makes them again.
+`build/` and `stage_ir/` and the project's `_cache/`: Fetch and Build make them again.
 
 ## From 0.2.0
 
