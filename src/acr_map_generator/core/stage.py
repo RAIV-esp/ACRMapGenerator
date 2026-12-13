@@ -1364,6 +1364,26 @@ def project_cache(project: Path, name: str) -> Path:
     return new
 
 
+def move_caches(project: Path) -> list[str]:
+    """An older project's caches (_lidar/, _draw/) into _cache/, as the project opens in the app (so it can say
+    so). A build or a fetch from the command line moves each as it first uses it (project_cache). Returns the old folders moved ("_lidar", ...):
+    none for a project laid out already."""
+    moved = [f"_{name}" for name in (LIDAR, DRAW) if (project / f"_{name}").is_dir()]
+    for name in (LIDAR, DRAW):
+        project_cache(project, name)
+    return moved
+
+
+def caches_moved_notice(moved: list[str]) -> str:
+    """What the app says when a project's caches moved as it opened (move_caches)."""
+    old = " and ".join(f"{m}/" for m in moved)
+    return (
+        f"This project's downloaded data ({old}) moved into its _cache/ folder, where ACR Map Generator keeps it from "
+        "0.7.3 on: nothing is downloaded again. An app older than 0.7.3 opening this project would not find it and "
+        "would download it again."
+    )
+
+
 def lidar_dir(project: Path) -> Path:
     """A project's shared point cloud downloads: <project>/_cache/lidar/."""
     return project_cache(project, LIDAR)

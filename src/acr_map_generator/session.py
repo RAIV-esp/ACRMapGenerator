@@ -99,6 +99,7 @@ class Session:
         # writes them into the stage's route file: core/road_edges.py)
         self._road_edges: dict[str, list[dict]] = {}
         self._drawer = None  # draws new lines along the roads (process/draw.py)
+        self.caches_moved: list[str] = []  # the old cache folders moved into _cache/ as the project opened
         self._file_colors: dict[str, str] | None = None  # the line colours in the file
         self._lock = threading.Lock()  # the GUI calls from several threads
         # the OSM roads being downloaded (outside the lock: the edits go on meanwhile, #220): label -> {stage, since};
@@ -109,6 +110,8 @@ class Session:
             from .core import paths
 
             paths.mark_opened(stage_mod.project_dir(self._saved_location))  # the project list: last opened first
+            # an older project's caches into _cache/: the app says so once (Api._file_info)
+            self.caches_moved = stage_mod.move_caches(stage_mod.project_dir(self._saved_location))
 
     @property
     def stages(self) -> list[FileStage]:

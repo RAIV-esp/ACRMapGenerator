@@ -4,6 +4,7 @@ moved in (core.stage.pointcloud_cache)."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from acr_map_generator.core import fetched
 from acr_map_generator.core.area import Area
@@ -88,3 +89,23 @@ def test_a_new_project_has_no_cache_until_one_is_used(tmp_path):
     p = _project(tmp_path)
     assert project_cache(p, DRAW) == p / "_cache" / "draw"
     assert not (p / "_cache").exists()  # the caller makes it when it writes
+
+
+def test_a_project_opened_in_the_app_moves_its_caches(tmp_path, monkeypatch):
+    import shutil
+
+    from acr_map_generator.session import Session
+
+    example = Path(__file__).resolve().parents[1] / "examples" / "la_fauge"
+    from acr_map_generator.core.stage import PROJECTS_DIR, caches_moved_notice, project_route_file
+
+    p = PROJECTS_DIR / "la_fauge"
+    shutil.copytree(example, p)
+    (p / "_lidar").mkdir()
+    (p / "_lidar" / "tile.laz").write_bytes(b"l")
+    (p / "_draw").mkdir()
+    s = Session(project_route_file(p))
+    assert s.caches_moved == ["_lidar", "_draw"] and "_lidar/ and _draw/" in caches_moved_notice(s.caches_moved)
+    assert Session(project_route_file(p)).caches_moved == []  # said once: the next time there is nothing to move
+    assert not (p / "_lidar").exists() and not (p / "_draw").exists()
+    assert (p / "_cache" / "lidar" / "tile.laz").is_file() and (p / "_cache" / "draw").is_dir()
