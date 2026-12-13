@@ -521,7 +521,6 @@ class _Placer:
                 self.out.append({"kind": "tape", "line": line})
 
 
-# the app's groups (core/rally.py GROUPS) in the order the rules run
 def place(track: Track, where: Where, cfg) -> tuple[list[dict], list[str]]:
     """Everything the rules place (see the module), and notes on what had no room."""
     p = _Placer(track, where, cfg)

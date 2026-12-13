@@ -231,6 +231,23 @@ def _edge(poles: np.ndarray) -> np.ndarray:
     return np.vstack([edge, top[-1:]])
 
 
+def _tape(key: str, poles: np.ndarray, ids: list[str]) -> tuple[dict, tuple]:
+    """The template of the tape between these poles (n, 3: E, N, height; their instances' ids), in metres from the first
+    one, and its preview mesh."""
+
+    def local(p: np.ndarray) -> np.ndarray:
+        d = p - poles[0]
+        return np.round(np.column_stack([d[:, 0], d[:, 2], 0.0 - d[:, 1]]), 3)
+
+    line, ties = local(_edge(poles)), local(poles + [0, 0, TAPE_TOP - TAPE_H / 2])
+    return {
+        "on_road": True,
+        "acr_strip": {"texture": TAPE_TEXTURE, "height_m": TAPE_H, "repeat_m": TAPE_REPEAT, "line": line.tolist()},
+        "acr_tape": {"poles": ids, "ties": ties.tolist(), "material": TAPE_GAME, "tension": TAPE_TENSION},
+        **template(key, "acr-map-generator rally day", [], None, decor=True),
+    }, (*_ribbon(line), "rally_tape")
+
+
 def build(objects: list[dict], track: Track, origin, livery: str = "Spain", winter: bool = False, seed: int = 1,
           side_roads=(), stand=None) -> tuple[dict | None, dict]:  # fmt: skip
     """The IR `objects` block (None: nothing) and the preview meshes {template: (positions, normals, triangles,
@@ -290,26 +307,12 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
     else:
         stood = ()
     for i, poles, in_ground in stood:
-        edge = _edge(poles)
         for k, ((e, n, h), stake) in enumerate(zip(poles, in_ground)):
             used.add(w := "stake" if stake else "pole")
             add(f"tape_{i}_{k}", w, e, n, h, [0.0, 0.0, 0.0, 1.0])
-        ids = [f"rally_tape_{i}_{k}" for k in range(len(poles))]
-        # a template of its own: the line in metres from its first pole
-        e0, n0, z0 = poles[0]
-        line = np.round(np.column_stack([edge[:, 0] - e0, edge[:, 2] - z0, n0 - edge[:, 1]]), 3)
-        ties = np.round(
-            np.column_stack([poles[:, 0] - e0, poles[:, 2] - z0 + TAPE_TOP - TAPE_H / 2, n0 - poles[:, 1]]), 3
-        )
-        key = f"{PREFIX}tape_{i}"
-        strips[key] = {
-            "on_road": True,
-            "acr_strip": {"texture": TAPE_TEXTURE, "height_m": TAPE_H, "repeat_m": TAPE_REPEAT, "line": line.tolist()},
-            "acr_tape": {"poles": ids, "ties": ties.tolist(), "material": TAPE_GAME, "tension": TAPE_TENSION},
-            **template(key, "acr-map-generator rally day", [], None, decor=True),
-        }
-        meshes[key] = (*_ribbon(line), "rally_tape")
-        add(f"tape_{i}", f"tape_{i}", e0, n0, z0, [0.0, 0.0, 0.0, 1.0])
+        key = f"{PREFIX}tape_{i}"  # a template of its own
+        strips[key], meshes[key] = _tape(key, poles, [f"rally_tape_{i}_{k}" for k in range(len(poles))])
+        add(f"tape_{i}", f"tape_{i}", *poles[0], [0.0, 0.0, 0.0, 1.0])
 
     tpls = {**templates(used, people, livery), **strips}
     for key in tpls:
@@ -453,8 +456,8 @@ def lonlat(stage, objects: list[dict]) -> list[dict]:
 
 
 def stage_objects(stage, road, sec, ground, runs, origin, mesh=None) -> tuple[dict | None, dict, list[str]]:
-    """The IR's rally day of a stage being exported: (objects block, preview meshes, notes). ground: the land for the rules;
-    mesh (mesh_ground.MeshGround): the one built, which everything stands on."""
+    """The IR's rally day of a stage being exported: (objects block, preview meshes, notes). ground: the land for the
+    rules; mesh (mesh_ground.MeshGround): the one built, which everything stands on."""
     from ..core.stage import CATEGORY
 
     cfg = stage.config.rally
