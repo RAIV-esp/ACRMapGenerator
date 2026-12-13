@@ -861,8 +861,9 @@ class Session:
         if (tomllib.loads(text).get("location") or {}).get("id") != project.name:  # a folder copied or renamed by hand
             text = set_keys(text, "location", {"id": project.name})
             out.write_text(text, encoding="utf-8")
-        block = f"[project]\ndescription = {stage_mod._q(description)}\n" if description else ""
-        if description != (tomllib.loads(text).get("project") or {}).get("description", ""):
+        old = tomllib.loads(text).get("project") or {}
+        block = stage_mod.project_block(description, str(old.get("licence") or ""))  # the licence is kept as it is
+        if description != old.get("description", ""):
             out.write_text(replace_blocks(text, {"project": block}).rstrip("\n") + "\n", encoding="utf-8")
         stage_mod.set_location_author(project, author)  # and its author
         stage_mod.stamp_app_version(project)

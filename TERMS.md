@@ -24,7 +24,11 @@ makes", names them), without exception, you must:
    files), and
 
 2. **name the tool where you publish the stage**: write "Made with ACR Map Generator" with a link to
-   <https://github.com/icq4ever/ACRMapGenerator> on its download page, release notes or description.
+   <https://github.com/icq4ever/ACRMapGenerator> on its download page, release notes or description, and
+
+3. **keep the stage's CREDITS.md with it**: the file the build and the install write beside the stage's files
+   (who made it, the tool, the design's licence and the open data's attribution). You may add to it; do not take
+   anything out.
 
 Changing a stage by hand afterwards, or any permission to sell it, does not remove these conditions.
 

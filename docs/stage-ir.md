@@ -19,6 +19,7 @@ Output: `<project>/<stage>/stage_ir/<id>/` (in the stage's folder):
 |---|---|
 | `stage.json` | always |
 | `collision.glb` | always: the physics ground, also drawn |
+| `CREDITS.md` | always: who made the stage, the tool, the design's licence and the open data, for people (not read by the builder; [licensing.md](licensing.md#creditsmd-the-credits-that-go-with-a-stage)) |
 | `render/vista.glb` | when the `vista` step has run |
 | `render/ground_bake/` | when the `imagery` step has run (the aerial photo on the ground) |
 | `render/objects.glb` | with `[roadside]` or `[scenery]`: one mesh per object template |

@@ -191,6 +191,10 @@ route file's author. The import writes it for a new location (and for one withou
 the same as the route file's. Each stage file has it too, in `[source]` (`author`, `author_email`, `author_url`), so a
 stage file shared on its own keeps its credit.
 
+Its `[project]` table holds the location's `description` (the route file's) and `licence`, the licence of the stage
+design: `CC BY-SA 4.0` (a new project's), `CC BY 4.0`, `CC0 1.0`, or none. Each stage's `CREDITS.md` names it
+([licensing.md](licensing.md#the-stage-designs-licence)).
+
 ### `[stage]`
 
 | Key | |
