@@ -88,8 +88,8 @@ version = 1
 notes = ""                         # by hand
 
 [stage]
-name = "Maurines"                  # import: the folder's description (folder "SS1"), or the name after the code ("SS1 Maurines"); the place set in the app, on Save
-title = "SS1 Maurines"             # import: code and place; again on Save when the place changes
+name = "Maurines"                  # import: the folder's description (folder "SS1"), or the name after the code ("SS1 Maurines"); the place, on every Save
+title = "SS1 Maurines"             # import: code and place; both follow the place on every Save
 
 [event]
 code = "SS1"                       # import: first word of the folder name
