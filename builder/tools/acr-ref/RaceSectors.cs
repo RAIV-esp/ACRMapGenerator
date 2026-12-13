@@ -138,7 +138,7 @@ internal static class RaceSectors
     }
 
     /// The level's data with the new actors added to its actor list.
-    static byte[] WithActors(LegacyPackage cell, int level, int[] must, List<int> add)
+    internal static byte[] WithActors(LegacyPackage cell, int level, int[] must, List<int> add)
     {
         var d = cell.GetExportData(level);
         var (at, count) = ActorList(cell, level, must, original: add.Min());

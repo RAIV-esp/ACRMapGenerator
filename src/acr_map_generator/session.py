@@ -1191,6 +1191,39 @@ class Session:
         self._edit_stage_file(st.name, lambda text: stage_mod.set_roadside_runs(text, clean))
         return self.roadside_view(key)
 
+    # --- the rally day (GUI Props step): [rally], placed by the rules, then edited on the map ---
+    def rally_view(self, key: str) -> dict:
+        """The stage's rally day (export.rally_view.view): signs, tape, vehicles, chicanes, spectators."""
+        from .export.rally_view import view
+
+        return view(self._roadside_stage(key))
+
+    def set_rally(self, key: str, change: dict) -> dict:
+        """Set some of the stage's [rally] keys (core.rally.SETTINGS, and objects: the whole list as edited on the map,
+        None: back to the rules) into its Terrain draft; the view after."""
+        from .core.rally import set_text
+        from .export.rally_view import clean
+
+        st = self._roadside_stage(key)
+        if "objects" in change:
+            change = {**change, "objects": clean(change["objects"])}
+        self._edit_stage_file(st.name, lambda text: set_text(text, change))
+        return self.rally_view(key)
+
+    def place_rally(self, key: str, kinds: list[str], change: dict | None = None) -> dict:
+        """Place these kinds by the rules now (after setting some keys: the spectators' number, the seed), the others
+        as they are on the map; into the Terrain draft. The view after."""
+        from .core.rally import set_text
+        from .export.rally_view import replaced
+
+        st = self._roadside_stage(key)
+        if change:
+            self._edit_stage_file(st.name, lambda text: set_text(text, change))
+            st = self._roadside_stage(key)
+        objects = replaced(st, kinds)
+        self._edit_stage_file(st.name, lambda text: set_text(text, {"objects": objects}))
+        return self.rally_view(key)
+
     # --- trees and buildings from the LiDAR (GUI Terrain step): [scenery], kept like the roadside choices ---
     def scenery(self, key: str) -> dict:
         """A stage's [scenery] choices (stage_mod.read_scenery, every key; or as chosen before it had a stage file),

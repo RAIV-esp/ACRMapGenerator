@@ -15,6 +15,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   animation triggers, moved to the stage's road. Copies of the two cells they are in are streamed in as levels of the
   stage, as the service park is; `ServicePark.AddStreamingLevel` now adds any number of levels. `stage-check` checks
   them. Without `Marshals` nothing changes.
+- IR stages (fork extension): what a rally day puts along the road. A template with `on_road: true` is kept where the
+  IR has it, on the road too, with its colliders (chicane bales, cones), and `stage-check` expects it there
+  (`OnRoad.cs`); `acr_render.materials` gives a game mesh another material slot by slot (the crowd in the material of a
+  pose, the van in an ambulance's livery; `GameMeshInstances.Slots.cs`); `acr_strip` draws a band along a line with a
+  texture of the IR's (red and white tape; `VisualObjects.Strips.cs`, `Visuals.Strips.cs`);
+  `knock_over: true` places an instance as the game's own loose prop, a `BC_PhysicsActor_C` the car knocks over (signs,
+  cones), with invisible ground under it to fall on (`GameMeshInstances.KnockOver.cs`); `acr_tape` on a strip stretches the
+  game's own tape (`BC_NarrowTapeActor_C`) between such poles (`TapePoleActor`), which the car breaks
+  (`GameMeshInstances.Tape.cs`). IRs without them, and DR2
+  stages, build as before.
 - More race sectors than the host level has (fork extension, #209): an IR of three splits or more keeps them all.
   `acr-ref stage-build` copies the host's last split `RaceSector` actor (with its `Trigger` and `SplineLocations`)
   for each split past two, numbers the copies (`RaceSector.Index`, which is how the game tells sectors apart) and the

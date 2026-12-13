@@ -969,6 +969,7 @@ internal static class StageBuild
             if (report["cell"]?["visuals"]?["objects"]?["by_reference"] is JsonObject byRef && byRef["component_list"] is not null)
                 failures += GameMeshInstances.Check(new LegacyPackage(HostPaths.Resolve(root, HostPaths.Cell)), ir, pl, opt.LoadConfig(visualsCfg), probe, byRef,
                                                     InPhysicsBounds, () => Program.Open(new Options()), w);
+            failures += GameMeshInstances.CheckKnockOver(new LegacyPackage(HostPaths.Resolve(root, HostPaths.Cell)), ir, pl, report["cell"]?["visuals"]?["objects"]?["knock_over"], () => Program.Open(new Options()), w);   // fork extension: GameMeshInstances.KnockOver.cs
         }
 
         if (report["options"]?["scenery"]?.GetValue<string>() is { } sceneryCfg)
@@ -1001,7 +1002,7 @@ internal static class StageBuild
             var surf = new SurfaceGrid(Path.Combine(ir.Dir, "collision.glb"), pl);
             var roadSurf = RoadSurfaces.For(cfg.Arr("road", "surfaces"), surf, ir.Centre.Select(pl.ToUe).ToList(), underLine: ir.FromProducer);   // fork extension: underLine
             failures += CheckObjects(data, simpleStart, mapStart, simple, addedNode.GetValue<int>(), road,
-                                     (x, y) => surf.At(x / 100, y / 100) is { } s && roadSurf.Contains(s), w);
+                                     (x, y) => surf.At(x / 100, y / 100) is { } s && roadSurf.Contains(s), new OnRoad(ir.Objects, pl), w);   // fork extension: OnRoad.cs
         }
         C(meshMap.Any(e => e.Strides.Any(s => s.Index == hostCount && s.Num == dr2.Count)), $"always-active stride {{{hostCount}, {dr2.Count}}} present");
         float hostTop = cols.Take(hostCount).Max(c => c.Max.Y);
@@ -1176,7 +1177,7 @@ internal static class StageBuild
 
     /// Re-parses the appended simple entries and checks them against what the build reported.
     static int CheckObjects(byte[] d, int simpleStart, int mapStart, SimpleColliders.Info simple, int added, RoadCorridor road,
-                            Func<double, double, bool> onRoadSurface, TextWriter w)
+                            Func<double, double, bool> onRoadSurface, OnRoad placed, TextWriter w)   // fork extension: placed
     {
         int failures = 0;
         void C(bool ok, string what) { w.WriteLine($"{Advisory.Verdict(ok, what, out var bad)} {what}"); if (bad) failures++; }
@@ -1222,7 +1223,8 @@ internal static class StageBuild
                                 reach = r;
                             }
                             var (cl, z, _) = road.Query(centre.X, centre.Y);
-                            if (cl < 0 && centre.Z - reach < z + 250 && centre.Z + reach > z - 100 && onRoadSurface(centre.X, centre.Y)) onRoad++;
+                            if (cl < 0 && centre.Z - reach < z + 250 && centre.Z + reach > z - 100 && onRoadSurface(centre.X, centre.Y)
+                                && !placed.Near(centre.X, centre.Y)) onRoad++;   // fork extension: placed (OnRoad.cs)
                         }
                         break;
                     }

@@ -14,6 +14,7 @@ internal static partial class StageSelfTest   // fork extension: partial (StageS
         UvWrapTest(Check);   // fork extension (StageSelfTest.Look.cs)
         SectionBytesTest(Check);   // fork extension (StageSelfTest.Fork.cs)
         Visuals.VistaCoverTest(Check);   // fork extension (Visuals.VistaCover.cs)
+        KnockGroundTest(Check);   // fork extension
 
         foreach (var rel in HostPaths.All)
         {
