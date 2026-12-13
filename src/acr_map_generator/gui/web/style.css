@@ -325,11 +325,28 @@ body.resizing-log { cursor: row-resize; user-select: none; }
 .app-id { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex: none; }
 .app-id a, .about a { color: var(--accent); text-decoration: none; }
 .app-id a:hover, .about a:hover { text-decoration: underline; }
+.app-id .app-update { background: var(--accent); color: #fff; border-radius: 3px; padding: 1px 6px; font-weight: 600; }
 .step-card a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .step-card a:hover { color: var(--accent); }
 #about-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; background: var(--panel); color: var(--text);
   width: min(560px, 90vw); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 #about-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+#update-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; background: var(--panel); color: var(--text);
+  width: min(680px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+#update-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.update-notes { max-height: 55vh; overflow: auto; font-size: 13px; line-height: 1.45; border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line); padding: 4px 2px 10px; margin: 10px 0; }
+.update-notes h3 { margin: 28px 0 6px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; }
+.update-notes h3:first-child { margin-top: 10px; padding-top: 0; border-top: none; }
+.update-notes h4 { margin: 10px 0 4px; font-size: 13px; }
+.update-notes p { margin: 6px 0; }
+.update-notes ul { margin: 4px 0; padding-left: 20px; list-style: disc; }
+.update-notes li { display: list-item; margin: 2px 0; }
+.update-notes h4 { text-transform: none; letter-spacing: 0; color: var(--text); }
+.update-notes pre { margin: 6px 0; padding: 6px 8px; background: rgba(127, 127, 127, .12); border-radius: 4px; overflow-x: auto; }
+.update-notes pre code { background: none; padding: 0; }
+.update-notes code { font-size: 12px; background: rgba(127, 127, 127, .15); padding: 0 3px; border-radius: 3px; }
+.update-notes .date { color: var(--muted); font-weight: normal; font-size: 12px; margin-left: 8px; }
 .about { padding: 20px 24px; }
 .about h2 { margin: 0 0 4px; }
 .about-head { display: flex; align-items: center; gap: 16px; }
@@ -347,6 +364,7 @@ body.resizing-log { cursor: row-resize; user-select: none; }
 .small-dialog h2 { margin: 0 0 6px; font-size: 16px; }
 .small-dialog label { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
 .small-dialog input:not([size]) { flex: 1; }
+.small-dialog input[type="checkbox"] { flex: none; margin: 0; } /* a box beside its words, not stretched */
 /* typed-in fields dark like the panel's (not the browser's white) */
 .small-dialog :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], select, textarea) {
   font: inherit; font-size: 13px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }

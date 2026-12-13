@@ -182,6 +182,7 @@ function wireProjects() {
   };
   const sd = $("settings-dialog");
   const showSettings = (s) => {
+    $("st-check-updates").checked = s.check_updates !== false;
     $("st-work-dir").textContent = s.work_dir;
     $("st-default").disabled = s.work_dir === s.default_work_dir;
     $("st-warning").textContent = s.warning ? `⚠ ${s.warning}` : "";
@@ -321,5 +322,6 @@ What was found in it stays, so its stages still build. It is downloaded again on
   $("st-acr-change").onclick = install("choose_acr_dir");
   $("st-acr-default").onclick = install("set_acr_dir", null);
   $("st-builder-change").onclick = install("choose_builder_work");
+  $("st-check-updates").onchange = async (e) => showSettings(await api("set_check_updates", e.target.checked));
   for (const d of [np, sd, $("move-dialog")]) closeOnBackdrop(d);
 }
