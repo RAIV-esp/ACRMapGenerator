@@ -57,40 +57,18 @@ def pwsh_call(script: str, *args: str, stages: list[Path] | None = None) -> list
     return ["pwsh", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", line]
 
 
-def installed_with(work: Path, log: Callable[[str], None]) -> list[Path]:
-    """The specs to install: each one whose container is built. A spec without one (left from a build by hand, never
-    built) is left out, said in the log."""
-    out = []
-    for f in sorted(folders.specs_dir(work).glob("*.json")):
-        key = f.stem.lower()
-        if folders.container(key, folders.dist_dir(work)).is_file():
-            out.append(f)
-        else:
-            log(f"  {f.name}: no container built for it ({folders.dist_dir(work)}): left out of the install")
-    return out
-
-
 def lost_ir(work: Path, keep: set[str]) -> str | None:
     """Why the install step would fail, None when it would not: it builds the menu tables from every spec installed
-    with its container, and one whose Stage IR is gone (its project moved or deleted) stops it. `keep`: the ACR ids
-    (lowercase) whose spec is written again before then. Checked before the builds, which take minutes."""
-    lost = []
-    for f in installed_with(work, lambda line: None):
-        if f.stem.lower() in keep:
-            continue
-        try:
-            spec = json.loads(f.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            continue
-        ir = Path(spec.get("IrDir") or "")
-        if not (ir / "stage.json").is_file():
-            lost.append(f"{spec.get('Id') or f.stem} (its Stage IR was in {ir})")
+    with its container, and one whose Stage IR is gone (lost_stages) stops it. `keep`: the ACR ids (lowercase) whose
+    spec is written again before then. Checked before the builds, which take minutes."""
+    lost = status.lost_stages(work, keep)
     if not lost:
         return None
     return (
         "the install also takes the stages already installed, and the Stage IR of "
-        + "; ".join(lost)
-        + " is gone: install it again from its project where it is now, or uninstall it"
+        + "; ".join(f"{s['id']} (its Stage IR was in {s['ir']})" for s in lost)
+        + " is gone: install it again from its project where it is now, or take it out of the game (7 · Install, "
+        "Take out of the game)"
     )
 
 
@@ -311,7 +289,9 @@ def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callabl
         steps.append((sid, "keep spec", keep_spec(spec, work, log)))
 
     def install_all() -> list[str]:  # when the builds are done: a stage installed for the first time has its spec now
-        return pwsh_call("scripts/install-ir-stages.ps1", "-Prefix", folders.PREFIX, stages=installed_with(work, log))
+        return pwsh_call(
+            "scripts/install-ir-stages.ps1", "-Prefix", folders.PREFIX, stages=status.installed_with(work, log)
+        )
 
     steps.append((None, "install", install_all))
     return InstallJob("install", steps, env=environment(game, work, found), cwd=folders.BUILDER, log=log)
@@ -339,7 +319,7 @@ def uninstall_job(acr_ids: list[str], log: Callable[[str], None]) -> InstallJob:
                     f.unlink()
                     log(f"  removed {f}")
 
-    rest = [f for f in installed_with(work, log) if f.stem.lower() not in drop]
+    rest = [f for f in status.installed_with(work, log) if f.stem.lower() not in drop]
     steps = [
         (None, "remove", remove),
         (

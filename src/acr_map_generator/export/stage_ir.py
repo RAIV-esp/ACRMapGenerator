@@ -335,11 +335,11 @@ def _triggers(road: _Road, sec: _Section, g: _Gates, st: np.ndarray) -> list[dic
     ]
 
 
-def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at):
+def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at, surface: np.ndarray):
     """The procedural roadside ([roadside]: ditches shape the verge in the mesh; guardrails, parapets, walls and
     rockfaces become objects), or None; and the ground beside the road as the mesh draws it: smooth along the road
     (banks.BankGround), the ditches' lips held down (terrain_mesh.HeldGround). The mesh, the roadside objects and the
-    scenery all stand on it."""
+    scenery all stand on it. surface: the road's per centreline vertex."""
     cl, s = road.cl, road.s
     rs_plan = None
     if stage.config.roadside.built:  # turned on, or runs placed (built whatever kind is ticked)
@@ -363,6 +363,7 @@ def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at):
             seed=stage.name,
             runs=placed,
             rock_at=rock_at,
+            tarmac=np.array([SURFACES[x].category == "Tarmac" for x in surface]),
         )
         print(f"  roadside (m): {rs_plan.summary() or 'nothing placed'}")
     ground = BankGround(dtm, cl, (road.hl, road.hr))
@@ -370,7 +371,7 @@ def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at):
         from .terrain_mesh import DITCH_RISE, HeldGround
 
         hold, grade = rs_plan.lip_hold()
-        held = HeldGround(ground, cl, (road.hl, road.hr), road.cf, hold, grade)
+        held = HeldGround(ground, cl, (road.hl, road.hr), road.cf, hold, grade, rs_plan.lip_slope())
         if held.held:
             ground = held
             step = float(np.median(np.diff(rs_plan.s)))
@@ -413,6 +414,7 @@ def _terrain_tiles(stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarr
         extra_road=extra,
         verge_mid=rs_plan.verge_mid() if rs_plan is not None else None,
         verge_look=rs_plan.verge_look() if rs_plan is not None else None,
+        verge_open=(rs_plan.excluded["left"], rs_plan.excluded["right"]) if rs_plan is not None else None,
         edge_strip=rs_plan.edge_strip_widths() if rs_plan is not None else None,
         road_lines=paint,
         banks=banks,
@@ -598,7 +600,8 @@ def export_stage_ir(
     # Physics ground: the terrain mesh, cropped to the corridor around the exported centreline
     dtm = load_terrain(area)
     rock_at = rock_at_of(stage)  # bare rock the scenery step found (None: none): drawn as rock, rockfaces on it
-    rs_plan, ground = _roadside_and_ground(stage, road, dtm, rock_at)
+    surface = stage.surface_at(s, cl[:, :2], s)  # per centreline vertex (mixed stages)
+    rs_plan, ground = _roadside_and_ground(stage, road, dtm, rock_at, surface)
     runs = stage.surface_runs(s0, s1, cl[:, :2], s)
     timed = [
         {**r, "from_m": max(r["from_m"], start), "to_m": min(r["to_m"], finish)}
@@ -606,7 +609,6 @@ def export_stage_ir(
         if r["to_m"] > start and r["from_m"] < finish
     ]
     menu_surface = stage.menu_surface(timed)  # ACR menu category and mix over the timed length
-    surface = stage.surface_at(s, cl[:, :2], s)  # per centreline vertex (mixed stages)
     tree = cKDTree(g.c3[:, :2])
     pos, prims = fit_terrain(
         lambda zones: _collision(

@@ -916,13 +916,14 @@ class Api:
 
     @_safe
     def install_states(self) -> dict:
-        """What the builder needs (each ok or not) and per stage of the open file whether it is installed in the game
-        (install.stage_states)."""
+        """What the builder needs (each ok or not), the stages installed whose Stage IR is gone (install.lost_stages)
+        and per stage of the open file whether it is installed in the game (install.stage_states)."""
         from .. import install
 
         out: dict = {
             "requirements": install.requirements(),
             "job": self._install.snapshot() if self._install else None,
+            "lost": install.lost_stages(),
         }
         if self._session:
             loc = self._weather_location()
@@ -997,6 +998,20 @@ class Api:
         s = self._session
         ids = [install.acr_id(s.location["id"], s.stage(k).stage_id) for k in keys]
         self._install = install.uninstall_job(ids, log=s.log.append).start()
+        return self._install.snapshot()
+
+    @_safe
+    def uninstall_lost(self, ids: list) -> dict:
+        """Take these stages (ACR ids) out of the game: ones whose Stage IR is gone (install.lost_stages), so in no
+        project that uninstall could take them from. All of them together: each one left stops the install."""
+        from .. import install
+
+        self._busy()
+        lost = {s["id"] for s in install.lost_stages()}
+        other = [i for i in ids if i not in lost]
+        if other or not ids:
+            raise RuntimeError(f"not a stage whose Stage IR is gone: {', '.join(other) or 'none given'}")
+        self._install = install.uninstall_job(ids, log=self._log()).start()
         return self._install.snapshot()
 
     @_safe

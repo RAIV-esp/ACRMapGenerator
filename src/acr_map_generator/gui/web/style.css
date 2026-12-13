@@ -401,6 +401,8 @@ body.step-install #step-pane { padding: 16px 20px; }
 
 /* Install */
 #inst-error { color: var(--error); margin: 8px 0; white-space: pre-wrap; }
+.inst-lost { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--error); }
+.inst-lost ul { margin: 6px 0; padding-left: 18px; }
 .step-card h3 { font-size: 14px; margin: 18px 0 6px; }
 .inst-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .inst-table th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 4px 8px; }
