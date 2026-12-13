@@ -99,6 +99,7 @@ class Session:
         # writes them into the stage's route file: core/road_edges.py)
         self._road_edges: dict[str, list[dict]] = {}
         self._drawer = None  # draws new lines along the roads (process/draw.py)
+        self.caches_moved: list[str] = []  # the old cache folders moved into _cache/ as the project opened
         self._file_colors: dict[str, str] | None = None  # the line colours in the file
         self._lock = threading.Lock()  # the GUI calls from several threads
         # the OSM roads being downloaded (outside the lock: the edits go on meanwhile, #220): label -> {stage, since};
@@ -109,6 +110,8 @@ class Session:
             from .core import paths
 
             paths.mark_opened(stage_mod.project_dir(self._saved_location))  # the project list: last opened first
+            # an older project's caches into _cache/: the app says so once (Api._file_info)
+            self.caches_moved = stage_mod.move_caches(stage_mod.project_dir(self._saved_location))
 
     @property
     def stages(self) -> list[FileStage]:
@@ -544,8 +547,9 @@ class Session:
         from .process.draw import Drawer
 
         if self._drawer is None:
-            loc = self.location["id"]  # the roads go to the project's _draw/, shared by its stages
-            self._drawer = Drawer(f"{loc}_draw", log=self.log.append, root=stage_mod.project_dir(loc) / "_draw")
+            loc = self.location["id"]  # the roads go to the project's _cache/draw/, shared by its stages
+            root = stage_mod.project_cache(stage_mod.project_dir(loc), stage_mod.DRAW)
+            self._drawer = Drawer(f"{loc}_draw", log=self.log.append, root=root)
         return self._drawer
 
     def add_stage(self, name: str, coords: list, place: str = "") -> str:
@@ -1295,7 +1299,7 @@ class Session:
 
     @staticmethod
     def _lidar_dirs(stage_file: Path) -> list[Path]:
-        """Where the point cloud of a stage's project is: the project's shared _lidar/ (stage.pointcloud_cache) and
+        """Where the point cloud of a stage's project is: the project's shared _cache/lidar/ (stage.pointcloud_cache) and
         the caches its stages kept before it (<build>/pointcloud/cache, moved into it at their next build)."""
         project = stage_file.parent.parent
         return [stage_mod.lidar_dir(project), *sorted(project.glob(f"*/{stage_mod.BUILD_DIR}/pointcloud/cache"))]

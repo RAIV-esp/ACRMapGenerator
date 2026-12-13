@@ -544,7 +544,7 @@ near trees alone used to fill the one cap of 30,000, and the far trees were left
   then made smaller (down to 60 %), else left out; a building loses the strip facing the road, else is left out.
 
 The objects go in the IR's `objects` with the roadside's ([stage-ir.md](stage-ir.md)). The point cloud is read
-whole tile by tile (ICGC: about 350 MB per 1 km sheet), cached in the project's `_lidar/` folder: stages that pass
+whole tile by tile (ICGC: about 350 MB per 1 km sheet), cached in the project's `_cache/lidar/` folder: stages that pass
 near each other download a sheet once (a stage's own `build/pointcloud/cache` from before is moved in at its next
 build).
 

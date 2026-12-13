@@ -424,6 +424,7 @@ class Api:
         project = stage_mod.project_dir(s.location["id"])
         return {
             "warnings": stage_mod.project_warnings(project) if stage_mod.is_project(project) else [],
+            "notice": stage_mod.caches_moved_notice(s.caches_moved) if s.caches_moved else None,
             "project": str(project) if stage_mod.is_project(project) else None,
             "file": str(s.trace_file),
             "name": s.trace_file.name,
