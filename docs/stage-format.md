@@ -553,7 +553,7 @@ build).
 
 ### `[rally]` (optional, on by default)
 
-The rally day along the stage: signs, tape, vehicles, spectators, chicanes (the app's 3 · Props, Rally day;
+The rally day along the stage: signs, tape, vehicles, spectators, chicanes (the app's 3 · Props, Rally items;
 `core/rally.py`). Without the table, or without `objects`, the build places it by the rules.
 
 ```toml

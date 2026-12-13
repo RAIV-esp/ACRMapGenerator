@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Rally items on the Pacenotes map** (4 · Pacenotes, legend, rally items): the signs, tape, barriers, vehicles,
+  marshals and spectators placed in Props show along the stage, as in Props but only to look at (their name on
+  hover; they are changed in Props). Their own switch in the legend, on unless turned off; the guardrails' switch is
+  now "along the road" (was "props"), as Props calls them. In Props, the Rally day heading and tool are now Rally
+  items.
 - **Each stage's credits in a file, CREDITS.md**: the stage and its location, who made it (name, the email only
   when one is given, website), the tool, the licence of the stage's design and the open data it was built from
   (attribution, licence and link of each), then what to keep when sharing it. Build writes it into the Stage IR;
