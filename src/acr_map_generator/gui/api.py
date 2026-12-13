@@ -97,7 +97,9 @@ def _open_path(path: Path, folder: bool = False) -> dict:
 
     if sys.platform == "win32":
         if folder:
-            subprocess.Popen(["explorer", f"/select,{path}"])
+            # one command line, the path in quotes after the comma: explorer does not read "/select,<path>" quoted
+            # as a whole (what a list argument with a space in it becomes), and opens Documents instead
+            subprocess.Popen(f'explorer /select,"{path}"')
         else:
             os.startfile(path)  # noqa: S606 - a file the app wrote, opened by the user's choice
     else:
