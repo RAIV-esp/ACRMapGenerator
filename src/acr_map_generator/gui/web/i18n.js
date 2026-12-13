@@ -1,5 +1,5 @@
-// The app's text in the user's language (#234): i18next (vendor/i18next), one file per language in locales/<lang>.json
-// (i18next's JSON v4: flat keys, {{name}} for what is put in, _one / _few / _many / _other for plurals), English the
+// The app's text in the user's language (#234): i18next (vendor/i18next), a folder per language, locales/<lang>/, with
+// a file for each part of the app (LOCALE_PARTS), read into one set of keys (i18next's JSON v4: flat keys, {{name}} for what is put in, _one / _few / _many / _other for plurals), English the
 // reference and the fallback. The page marks its text: data-i18n (the text), data-i18n-html (text with <b> or <code>),
 // data-i18n-title, data-i18n-placeholder; the English stays in the page too, so it reads before the language is in.
 // Scripts use t("key", {count, ...}), and what they made redraw with onLanguage(fn) when the language changes (Settings:
@@ -7,6 +7,9 @@
 
 // the languages the app has, by code: each its own name (shown in Settings as it is written in that language)
 const LANGUAGES = { en: "English", ko: "한국어" };
+// the parts of the app, a file each in every language's folder: a key is in one of them only (its part's prefix), so
+// the parts are translated, and changed, one at a time
+const LOCALE_PARTS = ["app", "map", "route", "terrain", "props", "pacenotes", "menu", "build", "install"];
 
 // the text of a key in the language chosen ({{name}} filled from opts); before i18next is ready, the key itself
 function t(key, opts) {
@@ -27,7 +30,19 @@ function onLanguage(fn) {
   languageHooks.push(fn);
 }
 
-const loadLanguage = async (code) => (await fetch(`locales/${code}.json`)).json();
+// a language's keys: its parts' files read into one; a part not there yet (a language translated in part) is left out,
+// its keys then read in English. English must have them all.
+async function loadLanguage(code) {
+  const parts = await Promise.all(
+    LOCALE_PARTS.map(async (part) => {
+      const r = await fetch(`locales/${code}/${part}.json`);
+      if (r.ok) return r.json();
+      if (code === "en") throw new Error(`locales/en/${part}.json: ${r.status}`);
+      return {};
+    }),
+  );
+  return Object.assign({}, ...parts);
+}
 
 // a language's strings into i18next, once; false when its file fails to load (it then reads in English)
 async function haveLanguage(code) {

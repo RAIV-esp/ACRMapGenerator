@@ -1,4 +1,4 @@
-"""The app's text in more than English (#234): gui/web/locales/<lang>.json (i18next's JSON v4, flat keys), the page's
+"""The app's text in more than English (#234): gui/web/locales/<lang>/<part>.json (i18next's JSON v4, flat keys), the page's
 marked text (data-i18n, data-i18n-html, data-i18n-title, data-i18n-placeholder) and the language setting."""
 
 import html
@@ -19,12 +19,43 @@ SUFFIX = re.compile(r"_(zero|one|two|few|many|other)$")
 PLACEHOLDER = re.compile(r"{{\s*(\w+)\s*}}")
 
 
+def _parts() -> list[str]:
+    """i18n.js's LOCALE_PARTS: the files of each language's folder."""
+    js = (WEB / "i18n.js").read_text(encoding="utf-8")
+    return re.findall(r'"(\w+)"', re.search(r"const LOCALE_PARTS = \[([^\]]*)\]", js)[1])
+
+
+def _part(code: str, part: str) -> dict[str, str]:
+    f = LOCALES / code / f"{part}.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+
+
 def _load(code: str) -> dict[str, str]:
-    return json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
+    """A language's keys, its parts read into one (as i18n.js loadLanguage)."""
+    out: dict[str, str] = {}
+    for part in _parts():
+        out.update(_part(code, part))
+    return out
 
 
 def _codes() -> list[str]:
-    return sorted(p.stem for p in LOCALES.glob("*.json"))
+    return sorted(p.parent.name for p in LOCALES.glob("*/app.json"))
+
+
+def test_each_language_folder_holds_the_parts_and_a_key_is_in_one_part_only():
+    parts = _parts()
+    assert parts[0] == "app" and len(set(parts)) == len(parts)
+    assert sorted(p.stem for p in (LOCALES / "en").glob("*.json")) == sorted(parts)  # English has every part
+    for code in _codes():
+        assert {p.stem for p in (LOCALES / code).glob("*.json")} <= set(parts), f"{code}: a file not in LOCALE_PARTS"
+    assert not list(LOCALES.glob("*.json")), "a language is a folder now: locales/<lang>/<part>.json"
+    seen: dict[str, str] = {}
+    for part in parts:
+        for key in _part("en", part):
+            assert key not in seen, f"{key} is in both {seen.get(key)}.json and {part}.json"
+            seen[key] = part
+            # a part's keys begin with its name (app.json: the top bar, Settings, About, the update, common words)
+            assert part == "app" or key.startswith(f"{part}."), f"{part}.json: {key} should begin with {part}."
 
 
 def _base(key: str) -> str:
@@ -43,7 +74,7 @@ def test_the_english_has_every_plural_form():
     en = _load("en")
     for base in {_base(k) for k in en if SUFFIX.search(k)}:
         for form in PLURALS["en"]:
-            assert f"{base}_{form}" in en, f"en.json: {base}_{form} is missing"
+            assert f"{base}_{form}" in en, f"en: {base}_{form} is missing"
 
 
 def test_a_translation_has_only_the_english_keys_and_their_placeholders():
@@ -55,7 +86,7 @@ def test_a_translation_has_only_the_english_keys_and_their_placeholders():
             continue
         for key, text in _load(code).items():
             base = _base(key)
-            assert base in en_bases, f"{code}: {key} is not in en.json"
+            assert base in en_bases, f"{code}: {key} is not in the English"
             if base in plural_bases:
                 assert SUFFIX.search(key)[1] in PLURALS[code], f"{code}: {key} is not one of its plural forms"
                 english = en.get(f"{base}_other", "")

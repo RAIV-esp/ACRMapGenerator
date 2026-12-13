@@ -107,13 +107,13 @@ def _open_path(path: Path, folder: bool = False) -> dict:
     return {"path": str(path)}
 
 
-LOCALES = Path(__file__).parent / "web" / "locales"  # the app's text, one file per language (gui/web/i18n.js)
+LOCALES = Path(__file__).parent / "web" / "locales"  # the app's text, a folder per language (gui/web/i18n.js)
 LANGUAGE_SETTING = "language"  # settings.json: the code of the app's language (English when not set)
 
 
 def languages() -> list[str]:
-    """The codes of the languages the app's text is in: a file each in gui/web/locales."""
-    return sorted(p.stem for p in LOCALES.glob("*.json"))
+    """The codes of the languages the app's text is in: a folder each in gui/web/locales, with its app.json."""
+    return sorted(p.parent.name for p in LOCALES.glob("*/app.json"))
 
 
 def _language() -> str:
@@ -272,7 +272,7 @@ class Api:
 
     @_safe
     def set_language(self, code: str) -> dict:
-        """Settings: the language of the app's text (one the app has a file for, gui/web/locales/<code>.json), kept
+        """Settings: the language of the app's text (one the app has a folder for, gui/web/locales/<code>/), kept
         for the next start; the page changes to it at once itself (i18n.js setLanguage)."""
         from ..core import paths
 

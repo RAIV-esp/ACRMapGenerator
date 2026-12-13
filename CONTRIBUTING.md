@@ -12,7 +12,7 @@ Read [docs/architecture.md](docs/architecture.md) first. It describes the struct
 | A new stage, or corrections to one (its line, road surfaces, reference notes) | `examples/<location>/` ([examples/README.md](examples/README.md#adding-one)) | CC BY-SA 4.0 |
 | Open data for another country or region | a provider in `src/acr_map_generator/sources/<kind>/` | MIT OR Apache-2.0 |
 | A new processing or export step | `src/acr_map_generator/`, registered in `pipeline.STEPS` | MIT OR Apache-2.0 |
-| The app's text in your language | `src/acr_map_generator/gui/web/locales/<lang>.json` ([Translating the app](#translating-the-app)) | MIT OR Apache-2.0 |
+| The app's text in your language | `src/acr_map_generator/gui/web/locales/<lang>/` ([Translating the app](#translating-the-app)) | MIT OR Apache-2.0 |
 
 By submitting a contribution you agree that it is licensed under the licence of the part you change
 (inbound = outbound): code under MIT OR Apache-2.0, stage files under CC BY-SA 4.0.
@@ -40,13 +40,17 @@ By submitting a contribution you agree that it is licensed under the licence of 
 
 ## Translating the app
 
-The app's text (menus, buttons, tooltips, messages) is in `src/acr_map_generator/gui/web/locales/`, one file per
-language: `en.json` is the reference, the others follow its keys ([i18next](https://www.i18next.com)'s JSON v4, flat
-keys). A key not translated, or translated as `""`, reads in English. Settings, Language picks one, at once.
+The app's text (menus, buttons, tooltips, messages) is in `src/acr_map_generator/gui/web/locales/`, a folder per
+language with a file for each part of the app: `app.json` (the top bar, Settings, About), `map.json` (the project
+tree and the map), then one per step (`route.json`, `terrain.json`, ... `install.json`). `en/` is the reference, the
+others follow its keys ([i18next](https://www.i18next.com)'s JSON v4, flat keys). A key not translated, a file not
+there, or a value `""` reads in English, so a language can be translated a part at a time. Settings, Language picks
+one, at once.
 
-- **A new language**: copy `en.json` to `<code>.json` (ISO 639-1: `fr`, `es`, `pl`, ...), translate the values, add
-  the code and the language's own name to `LANGUAGES` in `gui/web/i18n.js` and its plural forms to `PLURALS` in
-  `tests/test_i18n.py`. One language per pull request, ideally with someone else who reads it to review.
+- **A new language**: copy `en/` to `<code>/` (ISO 639-1: `fr`, `es`, `pl`, ...), translate the values (all the
+  parts, or `app.json` and some of the others), add the code and the language's own name to `LANGUAGES` in
+  `gui/web/i18n.js` and its plural forms to `PLURALS` in `tests/test_i18n.py`. One language per pull request,
+  ideally with someone else who reads it to review.
 - **Keep** what is between `{{` and `}}` as it is (the app puts a number or a name there), and `<b>` / `<code>` where the
   English has them.
 - **Plurals**: a key with `_one` / `_other` in English takes your language's forms (`_one`, `_few`, `_many`, `_other`
@@ -56,7 +60,7 @@ keys). A key not translated, or translated as `""`, reads in English. Settings, 
   the licence and terms of use (English is the reference).
 
 `tests/test_i18n.py` checks every file: its keys, placeholders and plural forms, and that the English the page holds
-is `en.json`'s.
+is the one in `en/`.
 
 ## AI-assisted contributions
 
