@@ -56,6 +56,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Pacenotes have no named versions any more** (4 · Pacenotes): one set of pacenotes per stage, the one Build uses
+  (`<stage>.pacenotes.json`); Save (Ctrl+S) writes the changes into it and Ctrl+Z undoes them. The Versions row
+  (Load, Keep…, Back) is gone: the version a stage's pacenotes came from could hold older ones than those in use,
+  and loading it replaced them. Versions an earlier app kept (`<stage>.pacenotes.<name>.json`) stay on disk but are
+  not read, and Export this project leaves them out; to use one, copy its content into `<stage>.pacenotes.json`.
 - **Export this project always keeps who made it** (#239): the project file's author and the stages' author keys go
   in the zip as they are; the question whether to leave them out is gone, so a design shared keeps its original
   authors.
