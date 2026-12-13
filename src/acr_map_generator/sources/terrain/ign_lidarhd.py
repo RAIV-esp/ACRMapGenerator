@@ -22,6 +22,9 @@ from ...core.registry import USER_AGENT, SourceInfo, register
 WMS_URL = "https://data.geopf.fr/wms-r/wms"
 LAYER = "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93"
 TILE_PX = 2000  # pixels per request side
+# The Géoplateforme sometimes never answers a request (about 1 in 10 at times) while the same one asked again comes
+# at once: a request with no byte for this long is asked again straight away, not after 120 s.
+WMS_TIMEOUT = (10, 20)  # connect, read (s): a 2000 px GeoTIFF begins in 3-5 s
 NODATA = -99999.0
 CRS = "EPSG:2154"
 # Rough envelope of metropolitan France + Corsica (WGS84). Actual LiDAR HD coverage is checked
@@ -45,8 +48,11 @@ def _get_tile(minx: float, miny: float, maxx: float, maxy: float, w: int, h: int
     r, err = None, None
     for attempt in range(4):
         try:
-            r = requests.get(WMS_URL, params=params, headers={"User-Agent": USER_AGENT}, timeout=120)
-        except (requests.Timeout, requests.ConnectionError) as e:  # the service is slow at times: try again
+            r = requests.get(WMS_URL, params=params, headers={"User-Agent": USER_AGENT}, timeout=WMS_TIMEOUT)
+        except requests.Timeout as e:  # no answer: asked again at once (WMS_TIMEOUT)
+            r, err = None, e
+            continue
+        except requests.ConnectionError as e:  # dropped: a moment, then again
             r, err = None, e
         else:
             if r.ok and r.headers.get("content-type", "").startswith("image/"):

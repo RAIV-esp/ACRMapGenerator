@@ -17,6 +17,11 @@ from ...core.registry import USER_AGENT, MapLayer, SourceInfo, register
 WMS_URL = "https://data.geopf.fr/wms-r/wms"
 LAYER = "ORTHOIMAGERY.ORTHOPHOTOS"
 CRS = "EPSG:2154"
+WMS_TIMEOUT = (
+    10,
+    20,
+)  # connect, read (s): a 2048 px JPEG begins in 2-6 s; with no byte for longer, asked again at once
+# (the Géoplateforme sometimes never answers one request while the same one asked again comes at once)
 NATIVE_RES = 0.2  # m; finer requests are upsampled by the service
 MAX_PX = 4096  # pixels per request side
 # Metropolitan France + Corsica (WGS84), as for the LiDAR HD terrain
@@ -84,8 +89,11 @@ class IgnBdOrtho:
         r, err = None, None
         for attempt in range(4):
             try:
-                r = requests.get(WMS_URL, params=params, headers={"User-Agent": USER_AGENT}, timeout=120)
-            except (requests.Timeout, requests.ConnectionError) as e:  # the service is slow at times: try again
+                r = requests.get(WMS_URL, params=params, headers={"User-Agent": USER_AGENT}, timeout=WMS_TIMEOUT)
+            except requests.Timeout as e:  # no answer: asked again at once (WMS_TIMEOUT)
+                r, err = None, e
+                continue
+            except requests.ConnectionError as e:  # dropped: a moment, then again
                 r, err = None, e
             else:
                 if r.ok and r.headers.get("content-type", "").startswith("image/"):
