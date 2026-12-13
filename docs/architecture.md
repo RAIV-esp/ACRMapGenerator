@@ -33,7 +33,7 @@ src/acr_map_generator/
     copc.py        reading COPC point clouds over HTTP near a line (any provider that serves COPC.LAZ)
     laz.py         reading a whole LAZ/LAS file from the disk (point clouds without an index), in batches, only the
                    fields used; near_kept: the points near a line, without the coordinates of all, kept in
-                   <project>/_lidar/near/, so a later build whose line moved less than KEEP_MARGIN m reads them
+                   <project>/_cache/lidar/near/, so a later build whose line moved less than KEEP_MARGIN m reads them
                    instead of the whole file (the same points), and one with the same line and band takes the last
                    read's selection of them (<file>.<n>.sel)
     warp.py        grids from rasters in any CRS (write_grid), canopy as surface minus terrain (difference)

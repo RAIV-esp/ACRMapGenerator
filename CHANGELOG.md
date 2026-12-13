@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   with a link where it is published; free distribution needs nothing more, selling needs permission first;
   following the data's, the software's and the game's licences is the user's responsibility. Until now the credit
   was a request.
+- **A new version is told** as the app starts: when a newer release is out, the bar shows "v0.x.y is out", and a
+  click opens what is new in every release since yours (their release notes), with a button to the release page.
+  The app asks GitHub for the list of releases (no drafts, no pre-releases); nothing is downloaded or installed, and
+  nothing about you or your projects is sent. Settings, Updates turns it off.
 - **The rally day** (3 · Props): the start, flying finish and STOP signs with their warnings, radio and medical
   points, red and white tape on its poles, no-public signs, barriers, the ambulance and spectators, placed by rules
   taken from the FIA and RFEDA safety guides as far as the game has the pieces: side roads closed with tape and
@@ -38,6 +42,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the status line and the browser's slow tooltip (#219).
 
 ### Changed
+
+- **One folder for a project's caches** (#231): the point cloud (`_lidar/`) and the roads for drawing (`_draw/`)
+  now go in `_cache/lidar/` and `_cache/draw/`, so the project folder says what can be deleted and made again. A
+  project from before moves them as it opens, and the app says so once: a rename (instant, even for many GB), with
+  its download records, so nothing is downloaded again. Not undone: an older app opening the project afterwards finds neither and
+  downloads again ([projects.md](docs/projects.md#layout)).
 
 - **Beside tarmac every ditch keeps its outer lip at 10 cm.** A tarmac road's ditch is dug to one shape, so its outer
   side no longer climbs the cut, however high: the lip, 1.5 m out, is held 10 cm above the road and the ground behind

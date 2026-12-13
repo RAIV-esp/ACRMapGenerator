@@ -23,6 +23,7 @@
   </span>
   <div class="app-id">
     <span id="app-name">ACR Map Generator</span>
+    <a href="#" id="app-update" class="app-update" hidden></a>
     <a href="#" id="app-github" title="The project on GitHub">GitHub</a>
     <button id="log-toggle" type="button" title="The log, under the map: what the app and its builds did (Ctrl+`)">Log</button>
     <button id="settings" title="Settings: the projects folder, the game's folder, the builder's work folder, the project's LiDAR download, exporting the project as a zip">Settings</button>
@@ -454,6 +455,15 @@
     <div class="actions"><button id="about-close" class="primary">Close</button></div>
   </div>
 </dialog>
+<dialog id="update-dialog">
+  <div class="about">
+    <h2 id="update-title"></h2>
+    <p id="update-summary" class="muted"></p>
+    <div id="update-notes" class="update-notes"></div>
+    <p class="muted small">Download the installer from the release page and run it: it installs over this version, and your projects and settings stay. Settings can turn this check off.</p>
+    <div class="actions"><button id="update-close">Later</button><button id="update-open" class="primary">Open the release page</button></div>
+  </div>
+</dialog>
 <dialog id="new-project-dialog" class="small-dialog">
   <form method="dialog">
     <h2 id="np-title">New project</h2>
@@ -489,6 +499,9 @@
     <p id="st-builder-warning" class="warning small" hidden></p>
     <p id="st-install-error" class="error small" hidden></p>
     <div class="actions"><button type="button" id="st-builder-change">Change…</button></div>
+    <label>Updates</label>
+    <label><input type="checkbox" id="st-check-updates"> Check for a new version when the app starts</label>
+    <p class="muted small">The app asks GitHub for the latest release and shows a link to it at the top when it is newer. Nothing is downloaded or installed, and nothing about you or your projects is sent.</p>
     </section>
     <section>
     <h3>This project</h3>
@@ -497,7 +510,7 @@
     <p class="muted small">The classified point cloud, downloaded for the trees, buildings and the road's surface (shared by the project's stages; often hundreds of MB). What was found in it stays, so the stages still build without it; it is downloaded again only when they must be found again (other choices for them, or a new line).</p>
     <div class="actions"><button type="button" id="st-lidar-delete">Delete it</button></div>
     <label>Export</label>
-    <p class="muted small">The project as saved, as one zip to send to someone (a bug report, a stage to build on another computer): its project file and its stages' files, without what Fetch and Build get again (_lidar, _draw, each stage's build and stage_ir). Unzipped into the projects folder, it opens as it was.</p>
+    <p class="muted small">The project as saved, as one zip to send to someone (a bug report, a stage to build on another computer): its project file and its stages' files, without what Fetch and Build get again (_cache, each stage's build and stage_ir). Unzipped into the projects folder, it opens as it was.</p>
     <p id="st-pack-result" class="small" hidden></p>
     <div class="actions"><button type="button" id="st-pack" disabled>Export this project…</button></div>
     </section>

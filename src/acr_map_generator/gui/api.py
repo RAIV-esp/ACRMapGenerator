@@ -218,11 +218,26 @@ class Api:
 
         return self.open_file(str(new_project(name, country)))
 
+    def check_update(self) -> dict | None:
+        """A newer release than the app, as the app starts (core/update.py): {current, latest, url, name}, or None."""
+        from ..core import update
+
+        return update.check()
+
+    @_safe
+    def set_check_updates(self, on: bool) -> dict:
+        """Settings: ask GitHub for a newer release when the app starts, or not."""
+        from ..core import update
+
+        update.set_enabled(bool(on))
+        return self.settings()
+
     def settings(self) -> dict:
-        from ..core import paths
+        from ..core import paths, update
         from ..core import stage as stage_mod
 
         return {
+            "check_updates": update.enabled(),
             "work_dir": str(stage_mod.PROJECTS_DIR.parent),
             "default_work_dir": str(paths.default_work_dir()),
             "projects_dir": str(stage_mod.PROJECTS_DIR),
@@ -409,6 +424,7 @@ class Api:
         project = stage_mod.project_dir(s.location["id"])
         return {
             "warnings": stage_mod.project_warnings(project) if stage_mod.is_project(project) else [],
+            "notice": stage_mod.caches_moved_notice(s.caches_moved) if s.caches_moved else None,
             "project": str(project) if stage_mod.is_project(project) else None,
             "file": str(s.trace_file),
             "name": s.trace_file.name,
