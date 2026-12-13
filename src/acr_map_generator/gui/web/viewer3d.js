@@ -73,8 +73,11 @@ function resize() {
   v3.camera.updateProjectionMatrix();
 }
 
-function status(text) {
-  document.getElementById("v3-status").textContent = text || "";
+// the HUD's line: a key (map.json) and what goes in it, kept to draw it again in another language
+let statusShown = null;
+function status(key, opts) {
+  statusShown = key ? [key, opts] : null;
+  document.getElementById("v3-status").textContent = key ? t(key, opts) : "";
 }
 
 // --- loading stages: one (orbit or drive) or several together (the location) ---
@@ -89,7 +92,7 @@ async function show(keys) {
   v3.key = id;
   clear();
   const run = ++v3.loading;
-  status("Loading the Stage IR…");
+  status("map.v3.loading");
   const scs = [];
   for (const k of keys) {
     try {
@@ -98,14 +101,14 @@ async function show(keys) {
       if (sc.exists) scs.push(sc);
     } catch (e) {
       if (keys.length === 1) {
-        status(`Cannot show it: ${e.message}`);
+        status("map.v3.cannotShow", { error: e.message });
         return;
       }
     }
     if (run !== v3.loading) return;
   }
   if (!scs.length) {
-    status(keys.length > 1 ? "No stage is built yet: build one (Build all builds them all)." : "No Stage IR yet: build the stage (its last step, stage_ir, makes it).");
+    status(keys.length > 1 ? "map.v3.noneBuilt" : "map.v3.noIr");
     return;
   }
   // every stage in the first one's frame (the IRs share a CRS; y is the absolute height)
@@ -144,10 +147,10 @@ async function show(keys) {
   const covered = new Set(); // the CELL m cells the corridors' terrain covers (cellKey), in groups[0]'s frame
   for (let i = 0; i < scs.length; i++) {
     const sc = scs[i];
-    const what = scs.length > 1 ? ` (${i + 1}/${scs.length}: ${sc.name || sc.stage_id})` : "";
+    const what = { what: scs.length > 1 ? ` (${i + 1}/${scs.length}: ${sc.name || sc.stage_id})` : "" };
     let tex = null;
     if (sc.ground) {
-      status(`Loading the aerial imagery${what}…`);
+      status("map.v3.loadingImagery", what);
       tex = await new THREE.TextureLoader().loadAsync(sc.ground.url).catch(() => null);
       if (tex) {
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -155,7 +158,7 @@ async function show(keys) {
       }
     }
     if (run !== v3.loading) return;
-    status(`Loading the terrain${what}…`);
+    status("map.v3.loadingTerrain", what);
     try {
       const gl = await loader.loadAsync(sc.collision);
       if (run !== v3.loading) return;
@@ -177,19 +180,19 @@ async function show(keys) {
       });
       groups[i].add(gl.scene);
     } catch (e) {
-      status(`Terrain: ${e.message}`);
+      status("map.v3.terrainError", { error: e.message });
       if (scs.length === 1) return;
     }
   }
   for (let i = 0; i < scs.length; i++) {
     if (!scs[i].roadside) continue;
-    status("Loading what stands beside the road…");
+    status("map.v3.loadingRoadside");
     await addRoadside(scs[i].roadside, groups[i], loader);
     if (run !== v3.loading) return;
   }
   const vista = scs[0].vista; // one distant terrain: the stages' ones overlap
   if (vista) {
-    status("Loading the distant terrain…");
+    status("map.v3.loadingVista");
     try {
       const gl = await loader.loadAsync(vista);
       if (run !== v3.loading) return;
@@ -211,7 +214,7 @@ async function show(keys) {
       groups[0].add(gl.scene);
     } catch (_) {}
   }
-  status(scs.length > 1 ? `${scs.length} stages · pick one in the list to drive it` : "");
+  status(scs.length > 1 ? "map.v3.stages" : null, { count: scs.length });
 }
 
 function clear() {
@@ -591,7 +594,7 @@ function showMinimap() {
   frame.style.width = frame.style.height = `${MM.size}px`;
   const b = document.getElementById("v3-mm");
   b.classList.toggle("on", MM.on);
-  b.title = `The minimap (the way ahead up; the wheel zooms it, a click on it goes there): ${MM.on ? "on" : "off"}`;
+  b.title = t(MM.on ? "map.v3.minimap.on" : "map.v3.minimap.off");
 }
 
 // --- driving along the centre line ---
@@ -1067,7 +1070,7 @@ let cardFormat = null;
 function makeCard(calls) {
   const f = cardFormat;
   const g = { xs: calls.map((c) => ({ c })) };
-  const card = el("div", { className: "v3-card", title: "Right-click a corner to change it" });
+  const card = el("div", { className: "v3-card", title: t("map.v3.card.title") });
   const lead = calls.find((c) => c.kind === "corner");
   if (lead && CARD_COLORS[lead.severity]) {
     card.classList.add("graded");
@@ -1266,22 +1269,27 @@ async function fillVoices() {
   const short = (name) => name.replace(/^Microsoft /, "").replace(/ (Desktop|Online.*)$/, "").replace(/ - .*$/, "");
   const region = (lang) => (lang.split("-")[1] || lang).toUpperCase();
   const seen = new Set(app.map((v) => short(v.name)));
-  const game = el("optgroup", { label: acr.length ? "the game's co-driver" : "the game's co-driver: acr-map-generator codriver-voice" });
-  game.append(...acr.map((v) => opt(`acr:${v.voice}`, `ACR ${v.voice.replace("voice", "")}`, `Assetto Corsa Rally's co-driver (${v.voice}), from your install`)));
+  const game = el("optgroup", { label: acr.length ? t("map.voice.game") : t("map.voice.gameNone") });
+  game.append(...acr.map((v) => opt(`acr:${v.voice}`, `ACR ${v.voice.replace("voice", "")}`, t("map.voice.game.title", { voice: v.voice }))));
+  // the Piper download, its size kept on it (said again in another language: labelVoices)
+  const piperOpt = () => {
+    const mb = 60 * fetchable.length;
+    const o = opt(FETCH_VOICE, t("map.voice.piper", { mb }), t("map.voice.piper.title"));
+    o.dataset.mb = mb;
+    return o;
+  };
   const options = () => [
     (() => {
       const g = game.cloneNode(true);
       for (const o of g.querySelectorAll("option")) o.selected = o.value === saved;
       return g;
     })(),
-    opt("", "default"),
+    opt("", t("map.voice.default")),
     ...app.filter((v) => /^en/.test(v.lang)).map((v) => opt(`app:${v.name}`, `${short(v.name)} (${region(v.lang)})`, v.name)),
-    ...(fetchable.length
-      ? [opt(FETCH_VOICE, `Piper northern English male: download (${60 * fetchable.length} MB)`, "a natural British voice for the calls, fetched once into the app's data folder")]
-      : []),
+    ...(fetchable.length ? [piperOpt()] : []),
     ...page
       .filter((v) => /^en/.test(v.lang) && !seen.has(short(v.name)))
-      .map((v) => opt(`page:${v.name}`, `${short(v.name)} (${region(v.lang)})`, `${v.name} (the page's voice)`)),
+      .map((v) => opt(`page:${v.name}`, `${short(v.name)} (${region(v.lang)})`, t("map.voice.page.title", { name: v.name }))),
   ];
   // the same list in the drive's bar and in the map's player
   for (const sel of document.querySelectorAll("#v3-voice-pick, #np-voice-pick")) sel.replaceChildren(...options());
@@ -1294,7 +1302,7 @@ async function fetchVoice() {
   for (const sel of lists) {
     sel.disabled = true;
     const o = [...sel.options].find((o) => o.value === FETCH_VOICE);
-    if (o) o.textContent = "Piper northern English male: downloading…";
+    if (o) o.textContent = t("map.voice.piper.downloading");
   }
   let r = {};
   try {
@@ -1308,7 +1316,10 @@ async function fetchVoice() {
     await fillVoices();
     for (const sel of lists) {
       const o = [...sel.options].find((o) => o.value === FETCH_VOICE);
-      if (o) o.textContent = "Piper northern English male: download failed, try again";
+      if (o) {
+        o.textContent = t("map.voice.piper.failed");
+        o.dataset.failed = "1"; // said again in another language (labelVoices)
+      }
       sel.value = localStorage.getItem(VOICE_KEY) || "";
     }
     return;
@@ -1426,7 +1437,7 @@ function icon(id, name) {
 }
 function playIcon() {
   icon("v3-play", v3.count ? "stop" : v3.drive.playing ? "pause" : "play");
-  document.getElementById("v3-play").title = v3.count ? "Stop the countdown (Space)" : v3.drive.playing ? "Pause (Space)" : "Play (Space)";
+  document.getElementById("v3-play").title = t(v3.count ? "map.v3.play.stopCount" : v3.drive.playing ? "map.v3.play.pause" : "map.v3.play.play");
 }
 
 // the voice button and its list, as the voice is (shared with the map's player)
@@ -1436,7 +1447,7 @@ function voiceShow() {
   if (!voice || !pick) return;
   icon("v3-voice", v3.notes.voice ? "voice" : "mute");
   voice.classList.toggle("on", v3.notes.voice);
-  voice.title = `The co-driver's voice: ${v3.notes.voice ? "on" : "off"}`;
+  voice.title = t(v3.notes.voice ? "map.v3.voice.on" : "map.v3.voice.off");
   pick.hidden = !v3.notes.voice;
 }
 
@@ -1470,6 +1481,42 @@ function applyScenery() {
   if (box) box.checked = sceneryShown();
   if (v3.root) v3.root.traverse((o) => o.name === "scenery" && (o.visible = sceneryShown()));
 }
+
+// the countdown's button, as it is set
+function cdShow() {
+  const cd = document.getElementById("v3-countdown");
+  const on = localStorage.getItem(COUNT_KEY) !== "0";
+  cd.classList.toggle("on", on);
+  cd.title = t(on ? "map.v3.countdown.on" : "map.v3.countdown.off");
+}
+// the voice lists' own words (the voices' names are theirs), in another language
+function labelVoices() {
+  for (const sel of document.querySelectorAll("#v3-voice-pick, #np-voice-pick")) {
+    for (const g of sel.querySelectorAll("optgroup")) g.label = g.querySelector("option") ? t("map.voice.game") : t("map.voice.gameNone");
+    for (const o of sel.options) {
+      if (o.value === "") o.textContent = t("map.voice.default");
+      else if (o.value.startsWith("acr:")) o.title = t("map.voice.game.title", { voice: o.value.slice(4) });
+      else if (o.value.startsWith("page:")) o.title = t("map.voice.page.title", { name: o.value.slice(5) });
+      else if (o.value === FETCH_VOICE) {
+        o.title = t("map.voice.piper.title");
+        // its text says how the download goes: going (the list is off meanwhile), failed, or its size
+        o.textContent = sel.disabled ? t("map.voice.piper.downloading") : o.dataset.failed ? t("map.voice.piper.failed") : t("map.voice.piper", { mb: Number(o.dataset.mb) });
+      }
+    }
+  }
+}
+// what the 3D view drew, in another language (once it was made). The voice lists first: the Pacenotes map player's is
+// filled (notes.js) without the 3D view being opened
+onLanguage(() => {
+  labelVoices();
+  if (!v3.renderer) return;
+  if (statusShown) status(...statusShown);
+  playIcon();
+  voiceShow();
+  showMinimap();
+  cdShow();
+  for (const c of document.querySelectorAll(".v3-card")) c.title = t("map.v3.card.title");
+});
 
 function wireHud() {
   document.querySelector("#v3-roadside input").onchange = (e) => {
@@ -1509,11 +1556,6 @@ function wireHud() {
   document.getElementById("v3-mode-drive").onclick = () => setDrive(true);
   document.getElementById("v3-play").onclick = () => togglePlay();
   const cd = document.getElementById("v3-countdown");
-  const cdShow = () => {
-    const on = localStorage.getItem(COUNT_KEY) !== "0";
-    cd.classList.toggle("on", on);
-    cd.title = `Countdown from the start line (3, 2, 1, GO): ${on ? "on" : "off"}`;
-  };
   cdShow();
   cd.onclick = () => {
     localStorage.setItem(COUNT_KEY, localStorage.getItem(COUNT_KEY) === "0" ? "1" : "0");

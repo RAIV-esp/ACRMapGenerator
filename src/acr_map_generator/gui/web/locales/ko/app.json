@@ -1,5 +1,5 @@
 {
-  "bar.new.title": "프로젝트 폴더에 새 프로젝트(장소 하나)를 만듭니다: 빈 프로젝트(그다음 스테이지를 그립니다: 장소를 오른쪽 클릭, New stage) 또는 경로 파일(KML, KMZ, GPX, GeoJSON)에서",
+  "bar.new.title": "프로젝트 폴더에 새 프로젝트(장소 하나)를 만듭니다: 빈 프로젝트(그다음 스테이지를 그립니다: 장소를 오른쪽 클릭, 새 스테이지) 또는 경로 파일(KML, KMZ, GPX, GeoJSON)에서",
   "bar.new": "새 프로젝트…",
   "bar.open.title": "프로젝트 열기(.acrmg 파일)",
   "bar.open": "열기…",

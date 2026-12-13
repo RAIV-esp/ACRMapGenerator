@@ -612,6 +612,7 @@ body.notes-drive #v3-legend { display: none; }
 #v3-legend { position: absolute; right: 10px; top: 10px; background: var(--panel); color: var(--text); border-radius: 6px; padding: 4px 10px;
   font-size: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 #v3-legend span { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-left: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+#v3-legend b { font-weight: normal; } /* the words, marked for translation (#234) */
 /* a dashed line in the legend */
 #legend .dash { width: 18px; height: 0; border-top: 3px dashed; flex: none; align-self: center; outline: 2px solid rgba(29,34,40,.8); outline-offset: 0; }
 #legend .legend-toggle { display: flex; gap: 6px; align-items: center; cursor: pointer; }
