@@ -5,7 +5,8 @@
 **English** | [한국어](README.ko.md)
 
 Builds rally stages for **Assetto Corsa Rally** from open geodata: airborne LiDAR terrain and
-OpenStreetMap roads.
+OpenStreetMap roads. Made so that anyone can build the stages they want to drive, share them and enjoy them
+together.
 
 [![The app's Pacenotes step: the co-driver's calls played along a stage on the map, the next calls as cards on the right, the stage's height below](docs/media/app-step3-play.jpg)](docs/media/app-step3-play.jpg)
 
@@ -213,8 +214,8 @@ Shipped road geometry is measured from LiDAR. OSM is used only to find the route
 that the installer asks you to accept: a stage made with one, whenever it is distributed (free or paid, in any
 form), must keep the credit line the export puts in it ("Made with ACR Map Generator" and this repository's link,
 shown in the ACR location info box), and name ACR Map Generator with a link to this repository where it is
-published (its download page, release notes or description). Free distribution needs nothing more; the terms for
-selling are not set yet: ask first, in an issue.
+published (its download page, release notes or description). Free distribution needs nothing more; sharing is the
+default, so selling needs permission first: ask in an issue.
 Built from source, only the code licence applies, and we ask the same credit.
 
 ## Documentation
@@ -271,5 +272,5 @@ Your support helps keep this project alive. Sponsorships are greatly appreciated
 - Code and docs: MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
 - `builder/`: ACR Extra Stages (cherrymcgerry), MIT OR Apache-2.0, under its own licence files in `builder/`.
 - Stage definitions (project files, stage files and routes, `examples/`): [CC BY-SA 4.0](locations/LICENSE).
-- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form must credit the tool; selling is to be asked about first.
+- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form must credit the tool; selling needs permission first.
 - Stages built with this tool also carry their source data licences. See [docs/licensing.md](docs/licensing.md). Following them, and the game's terms, is the responsibility of whoever distributes a stage ([terms of use](TERMS.md#your-responsibility)).

@@ -5,6 +5,7 @@
 [English](README.md) | **한국어**
 
 공개 지리 데이터(항공 LiDAR 지형과 OpenStreetMap 도로)로 **Assetto Corsa Rally**용 랠리 스테이지를 만드는 도구입니다.
+누구나 달리고 싶은 스테이지를 직접 만들고, 공유하고, 함께 즐길 수 있도록 만들었습니다.
 
 [![앱 Pacenotes 단계: 지도에서 스테이지를 따라 코드라이버 콜을 재생하는 화면, 오른쪽에 다음 콜 카드, 아래에 고도](docs/media/app-step3-play.jpg)](docs/media/app-step3-play.jpg)
 
@@ -186,8 +187,8 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 동의하는 [사용 조건](TERMS.md)(영어)이 붙어 있습니다. 공식 배포판으로 만든 스테이지는 어떤 형태로 배포하든(무료든
 유료든) 예외 없이, 내보낸 결과물에 들어간 도구 표기("Made with ACR Map Generator"와 이 저장소 링크, ACR 로케이션
 정보창에 표시)를 지우지 말고, 배포하는 곳(다운로드 페이지, 릴리스 노트, 설명)에 ACR Map Generator와 이 저장소
-링크를 적어야 합니다. 무료 배포는 이것만 지키면 되고, 판매 조건은 아직 정해지지 않았으니 먼저 이슈로 문의해
-주세요. 소스에서 직접 빌드한 경우에는 코드
+링크를 적어야 합니다. 무료 배포는 이것만 지키면 되고, 공유가 기본이므로 판매는 먼저 이슈로 문의해 허락을 받아야
+합니다. 소스에서 직접 빌드한 경우에는 코드
 라이선스만 적용되며, 같은 표기를 부탁드립니다.
 
 ## 문서
@@ -242,5 +243,5 @@ ESA, LiDAR와 항공사진을 공개하는 각국과 지역의 측량 기관(프
 
 - 코드와 문서: MIT 또는 Apache-2.0 중 선택 ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE))
 - 스테이지 정의(프로젝트 파일, 스테이지 파일과 경로, `examples/`): [CC BY-SA 4.0](locations/LICENSE)
-- 공식 배포판(설치 파일): 무료로 자유롭게 사용, [사용 조건](TERMS.md) 적용. 어떤 형태로 배포하든 도구 표기는 필수이고, 판매는 먼저 문의해 주세요.
+- 공식 배포판(설치 파일): 무료로 자유롭게 사용, [사용 조건](TERMS.md) 적용. 어떤 형태로 배포하든 도구 표기는 필수이고, 판매는 먼저 문의해 허락을 받아야 합니다.
 - 이 도구로 만든 스테이지에는 원본 데이터의 라이선스도 함께 적용됩니다. [docs/licensing.md](docs/licensing.md)를 참고하세요. 이 라이선스와 게임 약관을 지키는 것은 스테이지를 배포하는 사람의 책임입니다 ([사용 조건](TERMS.md#your-responsibility)).

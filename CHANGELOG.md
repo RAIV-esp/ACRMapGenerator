@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Terms of use for the official builds** ([TERMS.md](TERMS.md)): the installer is free to use, and asks you to
   accept that a stage distributed in any form keeps the credit "Made with ACR Map Generator" and names the tool
-  with a link where it is published; free distribution needs nothing more, selling is to be asked about first; following the data's, the software's and
+  with a link where it is published; free distribution needs nothing more, selling needs permission first; following the data's, the software's and
   the game's licences is the user's responsibility. Until now the credit was a request; built
   from source, it still is.
 - **The rally day** (3 · Props): the start, flying finish and STOP signs with their warnings, radio and medical

@@ -1,5 +1,8 @@
 # Terms of use for the official builds
 
+ACR Map Generator is made so that anyone can build the stages they want to drive, share them and enjoy them
+together. These terms keep it that way: share your stages freely, and let others find the tool through the credit.
+
 These terms apply to the official builds of ACR Map Generator: the installer and the files published on the
 project's releases page, <https://github.com/icq4ever/ACRMapGenerator/releases>. By installing or using an official
 build, you accept them.
@@ -25,9 +28,9 @@ Changing a stage by hand afterwards, or any permission to sell it, does not remo
 
 ## Selling a stage
 
-The terms for selling a stage made with an official build, or offering it only for payment, are not set yet. Ask
-first: open an issue at <https://github.com/icq4ever/ACRMapGenerator/issues>. A stage sold must carry the credit
-above all the same.
+Sharing is the default, so selling a stage made with an official build, or offering it only for payment, needs
+permission first: ask in an issue at <https://github.com/icq4ever/ACRMapGenerator/issues>. The terms for selling
+are not set yet. A stage sold with permission must carry the credit above all the same.
 
 ## If you do not follow these terms
 
