@@ -236,13 +236,7 @@ What was found in it stays, so its stages still build. It is downloaded again on
       if (anyEdits()) return; // not saved (cancelled or failed)
     }
     try {
-      const who = state.file.author || {};
-      const keep =
-        !who.name ||
-        confirm(
-          `Put who made it in the zip: ${[who.name, who.email, who.url].filter(Boolean).join(", ")}?\n\nOK: keep it. Cancel: leave the name, email and website out (the project itself keeps them).`,
-        );
-      const r = await api("pack_project", keep);
+      const r = await api("pack_project"); // who made it goes with it: a design shared keeps its authors
       if (r && r.error) return reportError(r.error);
       if (!r) return;
       const what = `${r.files.length} file${r.files.length > 1 ? "s" : ""} (${fmtBytes(r.bytes)}) zipped to ${r.path}`;

@@ -43,6 +43,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Export this project always keeps who made it** (#239): the project file's author and the stages' author keys go
+  in the zip as they are; the question whether to leave them out is gone, so a design shared keeps its original
+  authors.
 - **One folder for a project's caches** (#231): the point cloud (`_lidar/`) and the roads for drawing (`_draw/`)
   now go in `_cache/lidar/` and `_cache/draw/`, so the project folder says what can be deleted and made again. A
   project from before moves them as it opens, and the app says so once: a rename (instant, even for many GB), with
