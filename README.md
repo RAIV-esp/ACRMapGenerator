@@ -8,10 +8,7 @@ Builds rally stages for **Assetto Corsa Rally** from real roads, with open geoda
 OpenStreetMap roads. Made so that anyone can build the stages they want to drive, share them and enjoy them
 together.
 
-[![The app's Pacenotes step: the co-driver's calls played along a stage on the map, the next calls as cards on the right, the stage's height below](docs/media/app-step3-play.jpg)](docs/media/app-step3-play.jpg)
-
-*The app, Pacenotes: the co-driver's calls played along SS2 of the La Fauge example, the next ones as cards, the height
-profile below. Map © OpenStreetMap contributors. More: [Screenshots](https://github.com/icq4ever/ACRMapGenerator/wiki/Screenshots).*
+[![The app's Pacenotes step: one pacenote being changed on a stage over aerial imagery, the list of pacenotes on the left, the stage's height below](docs/media/app-pacenotes-edit.jpg)](docs/media/app-pacenotes-edit.jpg)
 
 ## Download
 
@@ -33,22 +30,22 @@ on the wiki.
 
 ## How it works
 
-One project is one location in the game's menu, and its stages are lines on the map. The app takes them to the game
-in seven steps:
+One project is one location in the game's menu, and its stages are Routes on the map. The app is designed to take
+them into the game in seven steps:
 
 | Step | What you do |
 |---|---|
-| **1. Route** | Draw each stage on the map along the roads (or start from a KML, GPX…), place the start, splits, finish and stop, then **Fetch** the data around it and refine the line |
+| **1. Route** | Draw a stage on the map along the roads, or start from a KML or GPX. Place the start, splits, finish and stop, then **Fetch** the data around it and refine the line |
 | **2. Terrain** | The road's surfaces and look, the ground, the ditches, walls and rockfaces beside the road, the trees and buildings |
-| **3. Props** | Guardrails and fences, and the rally day: signs, tape, barriers, marshals and spectators, placed by safety rules |
-| **4. Pacenotes** | The co-driver's calls, computed from the road: change them, play them, or drive the stage in 3D |
+| **3. Props** | Guardrails and fences, and the rally event's items: signs, tape, barriers, marshals and spectators, placed by safety rules |
+| **4. Pacenotes** | Pacenotes suggested from the road: edit them yourself, and check them by driving the stage in 2D or 3D |
 | **5. Menu** | Images and texts for the game's menu (coming later) |
-| **6. Build** | Makes each stage's **Stage IR**, the stage as data |
-| **7. Install** | Builds the stage mod from it, with your own copy of the game, and installs it next to other stage mods |
+| **6. Build** | Makes each stage's **Stage IR** (the stage as data) |
+| **7. Install** | Builds the stage mod from the Stage IR with your own installed copy of Assetto Corsa Rally, and installs it next to other stage mods |
 
-What the app makes on the way, in plain words: [What ACRMG makes](docs/glossary.md#what-acrmg-makes). Each step in
-detail: [the app on the wiki](https://github.com/icq4ever/ACRMapGenerator/wiki/App). To try it, open the example
-project `la_fauge` (three stages in France) from the app's `examples` folder.
+For what the app makes, see [What ACRMG makes](docs/glossary.md#what-acrmg-makes).<br/>
+For each step in detail, see [the app on the wiki](https://github.com/icq4ever/ACRMapGenerator/wiki/App).<br/>
+For an example, open the example project `la_fauge` (three stages in France) from the app's `examples` folder.
 
 ## Where it works
 
@@ -59,9 +56,9 @@ and satellite imagery elsewhere. All of it: [docs/data-sources.md](docs/data-sou
 
 ## Status
 
-Early, but it works all the way, from a line on the map to a stage driven in the game. The Menu step is still to
-come, and each release improves how the stages look. What changed: [CHANGELOG](CHANGELOG.md). What is next:
-[roadmap](docs/roadmap.md).
+Still in development, but tested all the way, from drawing a Route on the map to driving the stage in the game. The
+Menu step is still to come, and each release improves how the stages look.<br/>
+For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [roadmap](docs/roadmap.md).
 
 ## Credit and licences
 
@@ -73,9 +70,11 @@ come, and each release improves how the stages look. What changed: [CHANGELOG](C
   distribution needs nothing more. Selling needs permission first: ask in an issue.
 - **Credit the open data too.** Their licences require it; it is not optional. Each stage's `build/manifest.json`
   lists what it needs, e.g. **© IGN – LiDAR HD (Etalab 2.0)** and **© OpenStreetMap contributors (ODbL)**.
-- **Each stage's CREDITS.md** holds all of it (who made it, the tool, the design's licence, the open data): Build
-  and Install write it next to the stage's files. Keep it with the stage when you share it.
-- **Sharing a stage's design** (Settings, Export this project) lets others build it; it keeps its original authors.
+- **Each stage's CREDITS.md** holds all of these credits (who made it, the tool, the design's licence, the open
+  data). The Build and Install steps write it as an md file next to the stage's files, so include it when you share
+  the stage.
+- **Sharing a stage's design** (Settings, Export this project) lets others build from it. The original author's
+  details are kept as they are.
 - The code is open source, MIT OR Apache-2.0. The example stage designs are CC BY-SA 4.0. Following the data
   licences and the game's terms is the responsibility of whoever distributes a stage. Everything:
   [Licence](#licence) below and [docs/licensing.md](docs/licensing.md).
@@ -86,16 +85,16 @@ This tool exists because public bodies and communities open their data to everyo
 Union and ESA for Copernicus; to the national and regional mapping agencies that publish their LiDAR and aerial
 imagery: IGN (France), the Welsh Government, Maa- ja Ruumiamet (Estonia), ICGC (Catalonia), swisstopo, basemap.at,
 IGN / CNIG (Spain), ČÚZK (Czechia), USGS, GSI (Japan) and the Government of Québec; and to the OpenStreetMap
-contributors. Please respect their work: credit each source as its licence requires (it is not optional), and go
-easy on their free services.
+contributors. Please respect their work: credit each source as its licence requires (it is not optional), and as
+these services are free, please avoid excessive downloads.
 
 ## Disclaimer
 
 - **Unofficial.** This is a fan-made tool. It is not affiliated with or endorsed by Kunos Simulazioni,
   Supernova Games, 505 Games, the FIA/WRC, or the organisers of any rally. Assetto Corsa Rally and all event
-  names are trademarks of their respective owners. Stage files mention events only as factual references.
-- **Not for real-world use.** Stages approximate real public roads from open data and may be inaccurate. Do not use
-  them for navigation. These roads are open to traffic outside closed rally events, so respect local laws.
+  names are trademarks of their respective owners.
+- **Not for real-world use.** Stages recreate real roads from open data, so they can differ from the real thing. Do
+  not use them for navigation. These roads are open to traffic outside closed rally events, so respect local laws.
 - **Game mods at your own risk.** Building and installing a stage uses your own copy of the game. Mods can stop
   working after game updates, and how they may be shared is governed by the game's terms. Back up before installing.
 - **Offline, single-player.** Stages are meant for offline, single-player play. Stay out of online, leaderboard and
@@ -108,11 +107,18 @@ easy on their free services.
 
 ## Support
 
-Your support helps keep this project alive. Sponsorships are greatly appreciated.
+This tool is open source and free, but it is the work of its developer's time, passion and effort. Support goes to
+development time, testing in the game, and keeping up the tools it needs.
 
 - [GitHub Sponsors](https://github.com/sponsors/icq4ever)
 - Kakao Pay: <br/>
 <img src="assets/kakaoDonation.jpg" alt="Kakao Pay" width="160">
+
+Besides donating, you can help like this:
+
+- Star the repository, and share the stages you make together with their credits.
+- When something goes wrong, tell us in an [issue](https://github.com/icq4ever/ACRMapGenerator/issues) with the log.
+- If you know of open LiDAR or aerial imagery in your country or any other, tell us in [#38](https://github.com/icq4ever/ACRMapGenerator/issues/38).
 
 ---
 
@@ -123,11 +129,12 @@ open data (LiDAR, OSM) ──► generator ──► Stage IR ──► builder 
                            (src/)                     (builder/)
 ```
 
-One repository takes a real road all the way into the game. The **generator** (`src/`, Python) produces road
-geometry, physics ground, gates, timing and distant scenery from open data, written as a **Stage IR**. The
-**builder** (`builder/`) builds the IR into an ACR stage mod with its own menu entry and installs it alongside other
-stage mods. The generator uses only open data and never reads or writes game files. The builder runs on your PC
-with your own copy of the game. No game files are part of this repository.
+With this one repository, a real road becomes a stage you can drive in the game. The **generator** (`src/`,
+Python) makes the road's shape, the physics ground the car drives on, the gates, the timing points (splits) and the
+distant terrain from open data, and writes them as a **Stage IR**. The **builder** (`builder/`) builds the Stage IR
+into an ACR stage mod with its own menu entry and installs it alongside other stage mods. The generator uses only
+open data and never reads or writes game files. The builder runs on your PC with your own copy of the game. No game
+files are part of this repository.
 
 This project is developed with the help of AI coding assistants. Every change is reviewed by the maintainer.
 
@@ -158,8 +165,9 @@ uv run acr-map-generator codriver-voice            # the English co-drivers; --l
 uv run --extra gui acr-map-generator tts-voice     # Linux: a British Piper voice; --list shows the English ones
 ```
 
-To look at the meshes themselves, the build can also make a stage package (add `[export.package]` with an `id` to
-the stage file) that opens in [Blender](https://www.blender.org/) with a drive-through camera (Space to play):
+You can also make a stage package to look at the meshes in detail. Add `[export.package]` with an `id` to the stage
+file and the build makes it. The package opens in [Blender](https://www.blender.org/) and holds a camera that follows
+the stage from the car's view (Space to play).
 
 ```
 blender --python scripts/blender_view_package.py -- <project>/<stage>/build/package/<package id>
@@ -167,11 +175,11 @@ blender --python scripts/blender_view_package.py -- <project>/<stage>/build/pack
 
 ### Building into ACR
 
-`builder/` builds a Stage IR into an ACR stage mod on your PC, using your own copy of the game. It is
-[ACR Extra Stages](https://github.com/cherrymcgerry/acr-extrastages) by cherrymcgerry (MIT OR Apache-2.0),
-included from my fork [icq4ever/acr-extrastages](https://github.com/icq4ever/acr-extrastages), which adds building
-from a Stage IR without any DR2 data, menu registration from the IR, pacenotes and installing next to other stage
-mods. Its licence files and notices are in `builder/`.
+`builder/` builds a Stage IR into an ACR stage mod on your PC, using your own copy of the game. It comes from
+[icq4ever/acr-extrastages](https://github.com/icq4ever/acr-extrastages), a fork of
+[ACR Extra Stages](https://github.com/cherrymcgerry/acr-extrastages) by cherrymcgerry (MIT OR Apache-2.0), which adds
+building from a Stage IR without any DR2 data, menu registration from the IR, pacenotes and installing next to other
+stage mods. The original repository's licence files and notices are in `builder/`.
 
 The app's step 7 runs the commands below for you. By hand you need Windows, the game, the
 [.NET 10 SDK](https://dotnet.microsoft.com/), [PowerShell 7](https://github.com/PowerShell/PowerShell),
@@ -196,10 +204,11 @@ top of every other installed stage mod (e.g. Sando, Thiérache); run it again af
 another stage mod, or after a game update. Logos with event or federation marks go in the git-ignored `local/`
 folder, never in the repository ([docs/menu-images.md](docs/menu-images.md)).
 
-More: [builder/docs/ir-stages.md](builder/docs/ir-stages.md) (setup, spec options, build, install),
-[builder/docs/other-mods.md](builder/docs/other-mods.md) (living next to other stage mods),
-[builder/docs/stage-ir.md](builder/docs/stage-ir.md#irs-from-other-producers-no-dr2-data) (IR contract, "IRs from
-other producers") and [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
+#### More
+- [builder/docs/ir-stages.md](builder/docs/ir-stages.md) (setup, spec options, build, install)
+- [builder/docs/other-mods.md](builder/docs/other-mods.md) (living next to other stage mods)
+- [builder/docs/stage-ir.md](builder/docs/stage-ir.md#irs-from-other-producers-no-dr2-data) (IR contract, "IRs from other producers")
+- [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages)
 
 ### Documentation
 

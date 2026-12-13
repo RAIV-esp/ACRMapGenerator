@@ -7,10 +7,7 @@
 실제 도로를 공개 지리 데이터(항공 LiDAR 지형과 OpenStreetMap 도로)로 **Assetto Corsa Rally**용 랠리 스테이지로 만드는
 도구입니다. 누구나 달리고 싶은 스테이지를 직접 만들고, 공유하고, 함께 즐길 수 있도록 만들었습니다.
 
-[![앱 Pacenotes 단계: 지도에서 스테이지를 따라 코드라이버 콜을 재생하는 화면, 오른쪽에 다음 콜 카드, 아래에 고도](docs/media/app-step3-play.jpg)](docs/media/app-step3-play.jpg)
-
-*앱 Pacenotes 단계: La Fauge 예제의 SS2를 따라 코드라이버 콜을 재생하는 화면. 다음 콜은 카드로, 아래는 고도 그래프.
-지도 © OpenStreetMap contributors. 더 보기: [Screenshots](https://github.com/icq4ever/ACRMapGenerator/wiki/Screenshots).*
+[![앱 Pacenotes 단계: 항공사진 위의 스테이지에서 페이스노트 하나를 고치는 화면, 왼쪽에 페이스노트 목록, 아래에 고도](docs/media/app-pacenotes-edit.jpg)](docs/media/app-pacenotes-edit.jpg)
 
 ## 다운로드
 
@@ -56,7 +53,7 @@
 
 ## 진행 상황
 
-초기 단계지만, 지도 위의 Route를 그리는 것부터 게임에서 달리는 스테이지까지 테스트되었습니다. Menu 단계는 아직 준비
+아직 개발 단계지만, 지도 위의 Route를 그리는 것부터 게임에서 달리는 스테이지까지 테스트되었습니다. Menu 단계는 아직 준비
 중이고, 스테이지의 모습은 버전마다 나아지고 있습니다. <br/>
 변경내역은 [CHANGELOG](CHANGELOG.md)를, 다음 계획은 [roadmap](docs/roadmap.md)을 참고해주세요.
 
@@ -72,7 +69,7 @@
   필요한 표기는 `build/manifest.json`에 정리되어 있습니다. 예: **© IGN – LiDAR HD (Etalab 2.0)**,
   **© OpenStreetMap contributors (ODbL)**.
 - **스테이지마다 CREDITS.md**에 이 모든 표기(제작자, 도구, 설계 라이선스, 공개 데이터)가 들어 있습니다. Build와
-  Install이 스테이지 파일 옆에 써 두니, 공유할 때 함께 넣어 주세요.
+  Install단계에서 스테이지 파일 옆에 md파일로 만들어두니, 공유할 때 함께 넣어 주세요.
 - **스테이지 설계를 공유하면**(Settings, Export this project) 다른 사람이 그것으로 빌드할 수 있습니다. 원래 만든
   사람의 정보는 그대로 유지됩니다.
 - 코드는 오픈소스(MIT 또는 Apache-2.0)이고, 예제 스테이지 설계는 CC BY-SA 4.0입니다. 데이터 라이선스와 게임 약관을
@@ -85,31 +82,37 @@
 ESA, LiDAR와 항공사진을 공개하는 각국과 지역의 측량 기관(프랑스 IGN, 웨일스 정부, 에스토니아 Maa- ja Ruumiamet,
 카탈루냐 ICGC, 스위스 swisstopo, 오스트리아 basemap.at, 스페인 IGN / CNIG, 체코 ČÚZK, 미국 USGS, 일본 국토지리원,
 퀘벡 주정부), 그리고 OpenStreetMap 기여자들께 감사드립니다. 그 노력을 존중해 주세요. 각 출처는 라이선스가 요구하는
-대로 반드시 표기해야 하며(선택이 아닙니다), 무료로 제공되는 서비스에 무리한 부담을 주지 말아 주세요.
+대로 반드시 표기해야 하며(선택이 아닙니다), 무료로 제공되는 서비스이므로 과도한 다운로드는 지양해 주시기 바랍니다.
 
 ## 주의사항
 
 - **비공식 도구입니다.** 팬이 만든 도구이며, Kunos Simulazioni, Supernova Games, 505 Games, FIA/WRC,
   어떤 랠리 주최 측과도 관계가 없고 승인받지 않았습니다. Assetto Corsa Rally와 대회 이름은 각 소유자의 상표입니다.
-  스테이지 파일은 대회 이름을 사실 참고로만 언급합니다.
-- **실제 도로에서 쓰지 마세요.** 스테이지는 공개 데이터로 실제 도로를 근사한 것이라 부정확할 수 있습니다.
+- **실제 도로에서 쓰지 마세요.** 스테이지는 공개 데이터를 바탕으로 실제 도로를 재현한 것이라, 실제와 다를 수 있습니다.
   길 안내용으로 쓰지 마세요. 이 도로들은 대회 기간이 아니면 일반 차량이 다니는 공공 도로이니 현지 법규를 지켜 주세요.
 - **게임 모드는 본인 책임입니다.** 스테이지를 빌드하고 설치할 때는 본인이 가진 게임을 사용합니다. 게임 업데이트 후
   모드가 동작하지 않을 수 있고, 모드를 공유해도 되는지는 게임 약관을 따릅니다. 설치 전에 백업하세요.
 - **오프라인·싱글플레이 전용입니다.** 모드 스테이지를 설치한 상태에서는 온라인, 순위표, 경쟁 모드에 들어가지 마세요.
 - **데이터 서비스를 배려해 주세요.** 앱이 쓰는 지도와 데이터는 모두 공공기관과 커뮤니티가 무료로 제공하는
   서비스입니다([전체 목록](docs/data-sources.md#what-the-tool-uses)). 앱은 받은 데이터를 저장해 두고 필요한 곳만 다시
-  받으며, 서비스가 정한 요청 간격을 지키고, 서버가 바쁘면 기다렸다가 다시 요청합니다. 그래도 강제로 다시 받거나
+  받으며, 각 서비스가 정한 요청 간격을 지키고, 서버가 바쁘면 기다렸다가 다시 요청합니다. 그래도 강제로 다시 받거나
   대량으로 일괄 실행하는 일은 피해 주세요.
 - **보증하지 않습니다.** 이 소프트웨어는 "있는 그대로" 제공됩니다(라이선스 참고).
 
 ## 후원
 
-후원도 가능합니다. 개발에 큰 힘이 됩니다.
+이 도구는 오픈소스이고 무료이지만, 개발자의 시간과 열정, 노력이 들어간 결과물입니다. 후원은 개발 시간, 게임에서의
+테스트, 필요한 도구를 유지하는 데 쓰입니다.
 
 - [GitHub Sponsors](https://github.com/sponsors/icq4ever)
 - 카카오페이: <br/>
 <img src="assets/kakaoDonation.jpg" alt="카카오페이" width="160">
+
+후원 말고도 이렇게 도울 수 있습니다.
+
+- 저장소에 별(Star)을 눌러 주시고, 만든 스테이지를 크레딧과 함께 공유해 주세요.
+- 문제가 생기면 로그와 함께 [이슈](https://github.com/icq4ever/ACRMapGenerator/issues)로 알려 주세요.
+- 우리나라나 다른 나라의 공개 LiDAR·항공사진을 알고 있다면 [#38](https://github.com/icq4ever/ACRMapGenerator/issues/38)에 알려 주세요.
 
 ---
 
@@ -120,13 +123,13 @@ ESA, LiDAR와 항공사진을 공개하는 각국과 지역의 측량 기관(프
                              (src/)                  (builder/)
 ```
 
-이 저장소 하나로 실제 도로를 게임 안까지 가져갑니다. **생성기**(`src/`, Python)는 공개 데이터로 도로 형상,
-차가 달리는 물리 지면, 게이트, 계측 지점, 원경 지형을 만들어 **Stage IR**로 내보냅니다. **빌더**(`builder/`)는 이 IR을
+이 저장소 하나로 실제 도로로 게임에서 달릴 수 있는 스테이지를 만들 수 있습니다. **생성기**(`src/`, Python)는 공개 데이터로 도로의 형상,
+차가 달리는 물리 지면, 게이트, 계측 지점(split), 원경 지형을 만들어 **Stage IR**로 내보냅니다. **빌더**(`builder/`)는 이 Stage IR을
 메뉴 항목이 있는 ACR 스테이지 모드로 빌드하고, 다른 스테이지 모드와 함께 설치합니다. 생성기는 공개 데이터만
 사용하며, 게임 파일은 읽지도 쓰지도 않습니다. 빌더는 본인 PC에서 본인이 가진 게임으로 실행됩니다. 이 저장소에는
 게임 파일이 들어 있지 않습니다.
 
-이 프로젝트는 AI 코딩 도구를 활용해 개발하며, 모든 변경은 관리자가 검토합니다.
+이 프로젝트는 **AI 코딩 도구를 활용해 개발**하며, 모든 변경은 관리자가 직접 검토합니다.
 
 ### 소스에서 실행하기
 
@@ -142,20 +145,21 @@ uv run acr-map-generator build rally_ss1                 # 데이터를 받고 �
 uv run acr-map-generator status rally_ss1                # 무엇이 만들어졌고 무엇이 오래됐는지
 ```
 
-`build`는 바뀐 부분만 다시 실행합니다. 선을 고치면 중심선부터 그 뒤 단계가 다시 만들어지고, 데이터를 받은 자리에서
+`build`는 바뀐 부분만 다시 실행합니다. Route를 수정하면 중심선부터 그 뒤 단계가 다시 만들어지고, 데이터를 받은 자리에서
 10 m 안이면 다시 받지 않습니다. 프로젝트는 프로젝트 폴더(기본: 내 사용자 폴더의 `ACR Map Generator\Projects`)에
 있습니다. 프로젝트 폴더에 무엇이 있는지: [docs/projects.md](docs/projects.md).
 
 Drive의 코드라이버는 Windows 음성(Linux에서는 [Piper](https://github.com/OHF-Voice/piper1-gpl) 목소리)이나, 설치된
-게임에서 뽑아낸 게임 코드라이버로 콜을 읽습니다(.NET SDK 필요, 녹음은 본인 PC에만 남습니다).
+게임에서 뽑아낸 게임 코드라이버의 음성으로 페이스노트를 읽습니다(.NET SDK 필요, 추출된 파일은 본인 PC에만 남습니다).
 
 ```
 uv run acr-map-generator codriver-voice            # 영어 코드라이버; --list로 뱅크의 모든 목소리 보기
 uv run --extra gui acr-map-generator tts-voice     # Linux: 영국 영어 Piper 목소리; --list로 영어 목소리 보기
 ```
 
-메시를 자세히 보려면 빌드가 스테이지 패키지도 만들게 할 수 있습니다(스테이지 파일에 `[export.package]`와 `id`를
-넣기). 이 패키지는 [Blender](https://www.blender.org/)에서 열리며, 차 시점으로 따라가는 카메라가 들어 있습니다(Space로 재생).
+메시를 자세히 살펴볼 수 있도록 스테이지 패키지를 만들 수도 있습니다. 스테이지 파일에 `[export.package]`와 `id`를
+넣으면 빌드할 때 만들어집니다. 이 패키지는 [Blender](https://www.blender.org/)에서 열 수 있고, 차 시점으로 스테이지를
+따라가는 카메라가 들어 있습니다(Space로 재생).
 
 ```
 blender --python scripts/blender_view_package.py -- <project>/<stage>/build/package/<package id>
@@ -164,15 +168,17 @@ blender --python scripts/blender_view_package.py -- <project>/<stage>/build/pack
 ### ACR로 빌드하기
 
 `builder/`는 본인 PC에서 본인이 가진 게임을 사용해 Stage IR을 ACR 스테이지 모드로 빌드합니다. cherrymcgerry의
-[ACR Extra Stages](https://github.com/cherrymcgerry/acr-extrastages)(MIT OR Apache-2.0)를 제 포크
-[icq4ever/acr-extrastages](https://github.com/icq4ever/acr-extrastages)에서 가져온 것입니다. 포크는 DR2 데이터 없이
-Stage IR에서 빌드하기, IR로 메뉴 등록, 페이스노트, 다른 스테이지 모드와 함께 설치하기를 추가했습니다.
-라이선스 파일과 고지문은 `builder/` 안에 있습니다.
+[ACR Extra Stages](https://github.com/cherrymcgerry/acr-extrastages)(MIT OR Apache-2.0) 저장소를 포크한
+[icq4ever/acr-extrastages](https://github.com/icq4ever/acr-extrastages)에서 가져온 것입니다. 원본 저장소와 달리 DR2
+데이터 없이 Stage IR에서 빌드하기, IR로 메뉴 등록하기, 페이스노트 넣기, 다른 스테이지 모드와 함께 설치하기 기능이
+더해져 있습니다.
+원 저장소의 라이선스 파일과 고지문은 `builder/` 안에 있습니다.
+
 
 앱의 7단계가 아래 명령을 대신 실행합니다. 직접 하려면 Windows, 게임, [.NET 10 SDK](https://dotnet.microsoft.com/),
 [PowerShell 7](https://github.com/PowerShell/PowerShell), [Rust](https://rustup.rs/)(retoc과 매핑 도구용), git이
 필요합니다. 빌더는 게임 파일을 하드 링크로 재사용하므로 작업 폴더(`ACRXS_WORK`)가 **게임과 같은 드라이브**에 있어야
-합니다. 처음 한 번 준비할 것: [builder/docs/ir-stages.md](builder/docs/ir-stages.md#one-time-setup).
+합니다. (처음 한 번 준비할 것: [builder/docs/ir-stages.md](builder/docs/ir-stages.md#one-time-setup).)
 
 ```powershell
 $env:ACR_GAME_DIR = '<ACR 폴더>'
@@ -191,10 +197,11 @@ Thiérache 등)의 메뉴 표 위에 ACRMG의 표를 쌓습니다. 다른 스테
 설치를 다시 실행하세요. 대회나 연맹 마크가 들어간 로고는 git에 올라가지 않는 `local/` 폴더에 두고, 저장소에는 넣지
 않습니다([docs/menu-images.md](docs/menu-images.md)).
 
-더 보기: [builder/docs/ir-stages.md](builder/docs/ir-stages.md) (준비, spec 옵션, 빌드, 설치),
-[builder/docs/other-mods.md](builder/docs/other-mods.md) (다른 스테이지 모드와 함께 쓰기),
-[builder/docs/stage-ir.md](builder/docs/stage-ir.md#irs-from-other-producers-no-dr2-data) (IR 규약, "IRs from other
-producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
+#### 더 보기
+- [builder/docs/ir-stages.md](builder/docs/ir-stages.md) (준비, spec 옵션, 빌드, 설치)
+- [builder/docs/other-mods.md](builder/docs/other-mods.md) (다른 스테이지 모드와 함께 쓰기)
+- [builder/docs/stage-ir.md](builder/docs/stage-ir.md#irs-from-other-producers-no-dr2-data) (IR 규약, "IRs from other producers")
+- [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages)
 
 ### 문서
 
