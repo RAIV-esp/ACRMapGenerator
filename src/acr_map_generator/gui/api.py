@@ -272,8 +272,8 @@ class Api:
 
     @_safe
     def set_language(self, code: str) -> dict:
-        """Settings: the language of the app's text (one the app has a file for, gui/web/locales/<code>.json), from
-        the next start."""
+        """Settings: the language of the app's text (one the app has a file for, gui/web/locales/<code>.json), kept
+        for the next start; the page changes to it at once itself (i18n.js setLanguage)."""
         from ..core import paths
 
         code = str(code)

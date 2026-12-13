@@ -39,6 +39,13 @@ def test_every_language_file_is_flat_text_and_has_its_plural_forms():
         assert code in PLURALS, f"{code}: add its plural forms to PLURALS"
 
 
+def test_the_english_has_every_plural_form():
+    en = _load("en")
+    for base in {_base(k) for k in en if SUFFIX.search(k)}:
+        for form in PLURALS["en"]:
+            assert f"{base}_{form}" in en, f"en.json: {base}_{form} is missing"
+
+
 def test_a_translation_has_only_the_english_keys_and_their_placeholders():
     en = _load("en")
     en_bases = {_base(k) for k in en}
@@ -84,6 +91,13 @@ class _Marked(HTMLParser):
         self._open: list[list] = []  # [tag, kind, key, depth, raw]
         self._depth = 0
 
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.VOID:
+            self.handle_endtag(tag)
+
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         for attr, field in (("data-i18n-title", "title"), ("data-i18n-placeholder", "placeholder")):
@@ -91,6 +105,10 @@ class _Marked(HTMLParser):
                 self.found.append((attr, a[attr], a.get(field) or ""))
         for job in self._open:
             job[4] += self.get_starttag_text()
+        if tag in self.VOID:  # no end tag comes: not a level deeper
+            for attr in ("data-i18n", "data-i18n-html"):
+                assert attr not in a, f"<{tag}> with {attr}: it has no text"
+            return
         self._depth += 1
         for attr in ("data-i18n", "data-i18n-html"):
             if attr in a:
@@ -124,6 +142,7 @@ def test_the_english_in_the_page_is_the_one_in_en_json():
     p.feed((WEB / "index.html").read_text(encoding="utf-8"))
     en = _load("en")
     assert len(p.found) > 50
+    assert not p._open, f"marked elements never closed (an end tag left out?): {[j[2] for j in p._open]}"
     for attr, key, english in p.found:
         assert key in en, f"{attr}={key} is not in en.json"
         if attr == "data-i18n":
@@ -136,6 +155,7 @@ def test_no_script_writes_over_marked_text():
     marked English would come back over it."""
     page = (WEB / "index.html").read_text(encoding="utf-8")
     marked = set(re.findall(r'<\w+ [^>]*?id="([^"]+)"[^>]*? data-i18n(?:-html)?="', page))
+    titled = set(re.findall(r'<\w+ [^>]*?id="([^"]+)"[^>]*? data-i18n-title="', page))
     assert marked
     for js in WEB.glob("*.js"):
         text = js.read_text(encoding="utf-8")
@@ -144,6 +164,8 @@ def test_no_script_writes_over_marked_text():
                 f"{js.name} sets #{i}"
             )
             assert not re.search(rf'\$\("{re.escape(i)}"\)\.(replaceChildren|append)\(', text), f"{js.name} fills #{i}"
+        for i in titled:
+            assert not re.search(rf'\$\("{re.escape(i)}"\)\.title\s*=', text), f"{js.name} sets #{i}'s title"
 
 
 def test_the_language_setting(monkeypatch):

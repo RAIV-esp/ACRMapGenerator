@@ -27,7 +27,11 @@ async function askOldProjects() {
 window.addEventListener("pywebviewready", async () => {
   addBackgrounds();
   state.info = await api("info");
-  await initI18n(state.info.language); // the page in the language chosen (Settings), before the rest fills it
+  try {
+    await initI18n(state.info.language); // the page in the language chosen (Settings), before the rest fills it
+  } catch (e) {
+    reportError(`the app's text: ${e.message} (the page stays in English)`); // and the rest is wired all the same
+  }
   // the prompt where the project's file goes, while none is open (muted): the file's path once one is
   const filePrompt = () => $("file").classList.contains("muted") && ($("file").textContent = t("bar.file"));
   filePrompt();
