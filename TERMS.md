@@ -42,6 +42,12 @@ above all the same.
 
 - **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed.
 
+## Respect for open data
+
+Stages made with ACR Map Generator are built from data that public bodies (the European Union's Copernicus
+programme and national and regional mapping agencies) and the OpenStreetMap community open to everyone. Credit
+them as their licences ask, and do not present a stage as made or endorsed by them.
+
 ## Your responsibility
 
 Following the licences and terms that apply to what you make and distribute is your responsibility: those of the

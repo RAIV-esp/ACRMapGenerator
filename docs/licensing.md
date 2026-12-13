@@ -19,6 +19,8 @@ whoever distributes a stage; the authors are not responsible for a stage that do
 
 ## Source data
 
+The stages owe their ground to these open data sources; thanks to each of them (README, "Thanks to open data").
+
 | Source | Licence | Obligation |
 |---|---|---|
 | IGN LiDAR HD (terrain) | Etalab Licence Ouverte 2.0 | attribute "© IGN – LiDAR HD (Etalab 2.0)"; commercial use allowed |
