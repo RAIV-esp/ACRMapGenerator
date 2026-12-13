@@ -51,7 +51,7 @@ jobs:
         run: |
           cd dist/ACRMapGenerator
           export ACRMG_HOME="$RUNNER_TEMP/acrmg-home"
-          unzip -q _internal/examples/la_fauge.zip -d "$RUNNER_TEMP/example"
+          uv run --no-project python -m zipfile -e _internal/examples/la_fauge.zip "$RUNNER_TEMP/example"
           ./acr-map-generator.exe validate "$RUNNER_TEMP/example/la_fauge/ss1/ss1.toml"
           ./acr-map-generator.exe status "$RUNNER_TEMP/example/la_fauge/ss1/ss1.toml"
           ./acr-map-generator.exe sources > /dev/null
