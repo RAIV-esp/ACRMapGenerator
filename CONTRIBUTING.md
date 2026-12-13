@@ -53,7 +53,7 @@ one, at once.
   ideally with someone else who reads it to review.
 - **Terms**: `terms.json` in each language's folder lists the app's things (stage, line, call, rally items, ...):
   in `en/` what each means (`terms.<thing>.note`), in yours the word you use for it, so the whole app calls a thing
-  the same way. Start a new language there. The app does not read it; i18n Ally shows it like the other files.
+  the same way. Start a new language there. The app does not read it.
 - **Keep** what is between `{{` and `}}` as it is (the app puts a number or a name there), and `<b>` / `<code>` where the
   English has them.
 - **Plurals**: a key with `_one` / `_other` in English takes your language's forms (`_one`, `_few`, `_many`, `_other`
@@ -61,10 +61,6 @@ one, at once.
 - **Not translated**: the co-driver's calls and pacenote words (the game's co-driver speaks English, and they are rally
   terms), the stage file's keys, the logs and the command line, the names of data sources (IGN, LiDAR HD, OSM), and
   the licence and terms of use (English is the reference).
-
-In VS Code, the recommended extension [i18n Ally](https://marketplace.visualstudio.com/items?itemName=lokalise.i18n-ally)
-(`.vscode/settings.json` sets it up for these files) shows each key in every language side by side, the keys not yet
-translated, and the text beside each `t("...")` in the code.
 
 `tests/test_i18n.py` checks every file: its keys, placeholders and plural forms, and that the English the page holds
 is the one in `en/`.

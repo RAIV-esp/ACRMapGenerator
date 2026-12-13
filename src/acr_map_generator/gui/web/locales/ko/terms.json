@@ -44,5 +44,9 @@
   "terms.pacenotes": "페이스노트",
   "terms.pacenotes.note": "단계 탭 이름은 Pacenotes 그대로",
   "terms.timing": "계측",
-  "terms.gate": "게이트"
+  "terms.gate": "게이트",
+  "terms.surface.note": "도로의 노면 (타막, 흙길...)",
+  "terms.terrain.note": "지면의 높이 (LiDAR 지형). 2단계의 이름이기도 합니다.",
+  "terms.timing.note": "스테이지의 시작, 스플릿, 종료",
+  "terms.zone.note": "지도상에 그려진 영역 (길 사이드, 관중 등..)"
 }

@@ -26,7 +26,7 @@
   "steps.props": "Props",
   "steps.props.title": "Per stage: what stands along the road, the guardrails and parapets (Ctrl+3)",
   "steps.pacenotes": "Pacenotes",
-  "steps.pacenotes.title": "The co-driver's calls, from the stage's line as fetched, edited on the map (Ctrl+4)",
+  "steps.pacenotes.title": "The co-driver's pacenotes, from the stage's line as fetched, edited on the map (Ctrl+4)",
   "steps.menu": "Menu",
   "steps.menu.title": "Menu images, descriptions and credits (Ctrl+5)",
   "steps.build": "Build",
