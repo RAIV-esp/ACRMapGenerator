@@ -9,6 +9,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The marshals at the start and at the stop zone (fork extension, prototype; seen in game on Perafort SS1): a spec with `Marshals`
+  (`gen-ir-spec.ps1 -Marshals`; `stage-build --marshals-legacy`, `Marshals.cs`, `UnvEdit.cs`) gets Hafren South's own
+  14, among them the one who calls the car to the line and the one who stops it after the finish, with their
+  animation triggers, moved to the stage's road. Copies of the two cells they are in are streamed in as levels of the
+  stage, as the service park is; `ServicePark.AddStreamingLevel` now adds any number of levels. `stage-check` checks
+  them. Without `Marshals` nothing changes.
 - More race sectors than the host level has (fork extension, #209): an IR of three splits or more keeps them all.
   `acr-ref stage-build` copies the host's last split `RaceSector` actor (with its `Trigger` and `SplineLocations`)
   for each split past two, numbers the copies (`RaceSector.Index`, which is how the game tells sectors apart) and the
