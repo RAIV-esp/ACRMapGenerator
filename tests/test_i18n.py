@@ -17,6 +17,9 @@ LOCALES = WEB / "locales"
 PLURALS = {"en": {"one", "other"}, "ko": {"other"}}
 SUFFIX = re.compile(r"_(zero|one|two|few|many|other)$")
 PLACEHOLDER = re.compile(r"{{\s*(\w+)\s*}}")
+TERMS = (
+    "terms"  # locales/<lang>/terms.json: the words for the app's things (stage, line, call, ...), not read by the app
+)
 
 
 def _parts() -> list[str]:
@@ -45,9 +48,10 @@ def _codes() -> list[str]:
 def test_each_language_folder_holds_the_parts_and_a_key_is_in_one_part_only():
     parts = _parts()
     assert parts[0] == "app" and len(set(parts)) == len(parts)
-    assert sorted(p.stem for p in (LOCALES / "en").glob("*.json")) == sorted(parts)  # English has every part
+    files = set(parts) | {TERMS}  # terms.json: for translators, not read by the app
+    assert {p.stem for p in (LOCALES / "en").glob("*.json")} == files  # English has every part
     for code in _codes():
-        assert {p.stem for p in (LOCALES / code).glob("*.json")} <= set(parts), f"{code}: a file not in LOCALE_PARTS"
+        assert {p.stem for p in (LOCALES / code).glob("*.json")} <= files, f"{code}: a file not in LOCALE_PARTS"
     assert not list(LOCALES.glob("*.json")), "a language is a folder now: locales/<lang>/<part>.json"
     seen: dict[str, str] = {}
     for part in parts:
@@ -234,24 +238,13 @@ def test_the_work_folder_problems_are_the_english_install_js_translates(monkeypa
     assert folders.work_problem(inside, None) == en["install.req.work.inApp"].replace("{{path}}", str(inside))
 
 
-def test_the_terms_line_up_with_the_english():
-    """locales/terms/<lang>.toml: each language's words for the app's things, the English's entries in the same order
-    and on the same lines, so two files open side by side line up."""
-    import tomllib
-
-    terms = LOCALES / "terms"
-    en_text = (terms / "en.toml").read_text(encoding="utf-8")
-    en = tomllib.loads(en_text)
-    heads = [i for i, line in enumerate(en_text.splitlines()) if line.startswith("[")]
-    assert en and len(heads) == len(en)
-    for f in sorted(terms.glob("*.toml")):
-        assert f.stem in _codes(), f"{f.name}: no such language (locales/{f.stem}/)"
-        text = f.read_text(encoding="utf-8")
-        got = tomllib.loads(text)
-        assert list(got) == list(en), f"{f.name}: the English's terms, in its order"
-        for key, entry in got.items():
-            assert set(entry) == {"term", "note"} and all(isinstance(v, str) for v in entry.values()), (f.name, key)
-            assert entry["term"], f"{f.name}: {key} has no term"
-        assert [i for i, line in enumerate(text.splitlines()) if line.startswith("[")] == heads, (
-            f"{f.name}: an entry is not on the English's lines (same lines each, so they line up side by side)"
-        )
+def test_the_terms_are_the_englishs():
+    """locales/<lang>/terms.json: each language's word for each of the app's things, the English saying what it is
+    ("terms.<thing>", and "terms.<thing>.note"); i18n Ally shows them side by side like the other files."""
+    en = _part("en", TERMS)
+    assert en and all(k.startswith("terms.") for k in en)
+    assert all(f"{k}.note" in en for k in en if not k.endswith(".note")), "the English says what each term means"
+    for code in _codes():
+        got = _part(code, TERMS)
+        assert set(got) <= set(en), f"{code}: terms not in the English: {sorted(set(got) - set(en))}"
+        assert all(isinstance(v, str) for v in got.values()), code
