@@ -19,7 +19,7 @@ body:
     attributes:
       label: Country and stage
       description: Where the stage is; the data comes from each country's own servers.
-      placeholder: "France, Lozère, ES1"
+      placeholder: "Spain, Catalonia, Perafort SS8 — or France, Lozère, ES1"
   - type: dropdown
     id: step
     attributes:
