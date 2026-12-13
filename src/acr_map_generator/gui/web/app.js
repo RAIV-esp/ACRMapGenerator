@@ -19,7 +19,8 @@ function reportError(msg) {
     window.pywebview && window.pywebview.api.page_error(String(msg));
   } catch (_) {}
   const s = document.getElementById("status");
-  if (s) s.textContent = "Error: " + msg;
+  // in the language chosen once its text is in (an error can come before)
+  if (s) s.textContent = window.i18next && i18next.isInitialized ? t("map.error", { msg }) : "Error: " + msg;
 }
 window.addEventListener("error", (e) => reportError(`${e.message} (${e.filename}:${e.lineno})`));
 window.addEventListener("unhandledrejection", (e) =>
@@ -96,6 +97,8 @@ const SHARPEST = []; // a country's sharpest aerial imagery: what B shows there
 // a country's sharpest aerial in "Aerial / satellite", there only while the view overlaps its area (else its
 // attribution would show far from it): [layer, area]
 const OVER_SATELLITE = [];
+// a background's name in the layers menu: the app's own ones in the language chosen, a country's as its provider names it
+const baseLabel = (name) => (name === "Aerial / satellite" ? t("map.base.aerial") : name);
 const shownBases = () => Object.keys(bases).filter((n) => !NATIONAL[n] || NATIONAL[n].contains(map.getCenter()));
 // whether a point is inside a border (a GeoJSON MultiPolygon, lon/lat): even-odd over each polygon's rings
 function inBorder(geom, ll) {
