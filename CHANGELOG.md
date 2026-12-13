@@ -32,7 +32,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   steeper than 20 degrees, or well above or below the road there, is none. A lined ditch keeps its lining all the way,
   and nothing behind it is road, except at a side road's mouth. Perafort PR87 SS8: 30 % of its 13.4 km of ditch was
   drawn and driven as tarmac, now none; tarmac beyond the road's edge on steep or uneven ground 23,800 -> 2,100 m².
-  The stages need building and installing again. By @aleixpg.
+  The stages need building and installing again. By @aleixpg (#216).
+- Scenery: the step no longer runs out of memory on a long stage with far trees the first time it reads the LiDAR
+  (Perafort SS8: "MemoryError: Unable to allocate 156. MiB"). A LiDAR file read whole keeps only the fields used, 14
+  bytes a point instead of the file's 42, and only the points near the road get coordinates (ICGC and Estonian point
+  clouds): Perafort SS8's scenery step 2.8 GB at most instead of 5.9 GB and 165 s instead of 219 s, with the same
+  trees, buildings and ground cover. A build that finds the points kept is as before. By @aleixpg (#210).
 - **Aerial tiles of a country's own imagery no longer stay grey** (IGN in France, PNOA in Spain, and the others
   cut to their border): a tile the server failed once (busy a moment) was never asked for again, so blocks of the map
   stayed grey until it moved. They are now asked for again 1, 2 and 3 s later, as the other tiles were.
