@@ -222,7 +222,9 @@ class Api:
         saved = s.save_path
         instead = None
         if saved.is_file() and saved.resolve() != Path(path).resolve():
+            moved = s.caches_moved  # the first session moved them: the one kept says so (#266)
             s, instead = Session(saved), Path(path).name
+            s.caches_moved = moved or s.caches_moved
         self._session = s
         info = self._file_info()
         if instead:
