@@ -55,6 +55,27 @@ must keep that credit ("Made with ACR Map Generator" and the repository's link) 
 link to the repository where it is published (its download page, release notes or description). Free distribution
 needs nothing more; sharing is the default, so selling needs permission first: ask in an issue.
 
+## CREDITS.md: the credits that go with a stage
+
+Every stage carries its credits in one file, `CREDITS.md`, Markdown that reads as plain text too: the stage and its
+location, who made it (the project's `[author]`: name, the email only when one is given, website), the tool, the
+licence of the stage's design, and the open data it was built from (each attribution, the data, what it is used for,
+its licence and link, from `build/manifest.json`), then what to keep when sharing it.
+
+- **Build** writes it into the Stage IR: `<stage>/stage_ir/<IR id>/CREDITS.md`.
+- **Install** writes it again from the project as it is then, beside the stage's files:
+  `zz_acrmg_s_<id>_P.CREDITS.md`, named like them, so it goes into the game's `~mods` with them, comes out with
+  them on Remove, and goes along when someone shares the files. 7 · Install opens it (Credits) or shows it in its
+  folder.
+
+The [terms of use](../TERMS.md) ask whoever distributes a stage to keep it with the stage.
+
+## The stage design's licence
+
+A project names the licence of its stage design (its routes, stage files and placements) in its project file,
+`[project] licence`: `CC BY-SA 4.0`, `CC BY 4.0`, `CC0 1.0` or none (the Location panel, Licence of the design).
+A new project starts with **CC BY-SA 4.0**, as the examples are; `CREDITS.md` names it.
+
 ## Stage definitions (CC BY-SA 4.0)
 
 A stage file is a small dataset (route, surfaces, notes). If you publish a stage built from it, credit the stage

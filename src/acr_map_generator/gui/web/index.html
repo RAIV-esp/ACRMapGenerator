@@ -87,6 +87,7 @@
       <label class="field">Name or nickname<input id="author-name" placeholder="shown with the stages"></label>
       <label class="field">Email (optional)<input id="author-email" type="email" placeholder="published with the files"></label>
       <label class="field">Website (optional)<input id="author-url" type="url" placeholder="https://…"></label>
+      <label class="field" title="Under which licence others may use and change the stage's design (its line, timing, surfaces and placements). Each stage's CREDITS.md names it; kept in the project file at once">Licence of the design<select id="loc-licence"></select></label>
       <h4 title="Which of the game's regions the stages' weather comes from: how often it rains, clouds over, fogs or snows, and how warm it is">Weather in the game</h4>
       <div class="muted small">For every stage of the location; kept in the project file at once (installed stages: Update).</div>
       <div id="loc-weather" hidden></div>
@@ -310,6 +311,8 @@
       <div id="build-errors"></div>
       <h4>Steps</h4>
       <ol id="build-steps" class="list steps"></ol>
+      <h4>Stage IR</h4>
+      <div id="build-ir"></div>
       <h4>Measured</h4>
       <div id="build-result"></div>
       <h4>Line</h4>
@@ -318,8 +321,6 @@
       <div id="build-start"></div>
       <h4>Beside the road</h4>
       <div id="build-roadside"></div>
-      <h4>Stage IR</h4>
-      <div id="build-ir"></div>
     </section>
 
   </aside>

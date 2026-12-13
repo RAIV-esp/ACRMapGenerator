@@ -25,7 +25,7 @@ import numpy as np
 from pyproj import Transformer
 from scipy.spatial import cKDTree
 
-from ..core import manifest
+from ..core import credits, manifest
 from ..core.curve import arc_length
 from ..core.files import read_feature
 from ..core.placement import TimingPlan, place_timing
@@ -750,6 +750,7 @@ def export_stage_ir(
         },
     }
     (out / "stage.json").write_text(json.dumps(ir, ensure_ascii=False), encoding="utf-8")
+    credits.write(stage, out / credits.FILE)  # who made it, the tool, the design's licence, the open data
 
     yspan = float(pos[:, 1].max() - pos[:, 1].min())
     ext = _rotated_extent(np.vstack([g.crossing, g.left, g.right])[:, [0, 2]])

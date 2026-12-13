@@ -846,6 +846,59 @@ def set_location_author(folder: Path, author: dict | None) -> bool:
     return True
 
 
+# The licence of a project's stage design (its routes, stage files, placements), in the project file's [project]
+# licence: one of these (the app's choice), or none. A new project starts with DEFAULT_LICENCE, as examples/ are.
+LICENCES = {
+    "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+    "CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
+}
+DEFAULT_LICENCE = "CC BY-SA 4.0"
+
+
+def read_project_meta(folder: Path) -> dict:
+    """The project file's [project] table ({description?, licence?}); {} without one."""
+    path = location_file(folder)
+    if not path.is_file():
+        return {}
+    p = tomllib.loads(path.read_text(encoding="utf-8")).get("project") or {}
+    return {k: str(p[k]) for k in ("description", "licence") if p.get(k)}
+
+
+def read_project_licence(folder: Path) -> str:
+    """The licence of the project's stage design ("" when none is set)."""
+    return read_project_meta(folder).get("licence", "")
+
+
+def project_block(description: str = "", licence: str = "") -> str:
+    """The project file's [project] table for these values ("" when both are empty)."""
+    if not (description or licence):
+        return ""
+    out = "[project]\n"
+    if description:
+        out += f"description = {_q(description)}\n"
+    if licence:
+        out += f"licence = {_q(licence)}  # of the stage design: shown in each stage's CREDITS.md\n"
+    return out
+
+
+def set_project_licence(folder: Path, licence: str) -> bool:
+    """The project file's [project] licence set ("" removes it); True when the file changed."""
+    from ..process.route_import import replace_blocks
+
+    licence = (licence or "").strip()
+    if licence and licence not in LICENCES:
+        raise StageError(f"unknown licence {licence!r}: one of {', '.join(LICENCES)}")
+    path = location_file(folder)
+    meta = read_project_meta(folder)
+    if not path.is_file() or meta.get("licence", "") == licence:
+        return False
+    block = project_block(meta.get("description", ""), licence)
+    text = replace_blocks(path.read_text(encoding="utf-8"), {"project": block}).rstrip("\n") + "\n"
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return True
+
+
 def read_edge_posts(folder: Path) -> bool:
     """The project file's [install] edge_posts: the builder's white posts along both road edges (a check of the road's
     width, not real posts), off without it."""
@@ -882,17 +935,22 @@ def location_text(location: dict, author: dict | None = None) -> str:
         return _q(location.get(key) or "TODO")
 
     return (
-        "# An ACR Map Generator project: one location (ACR DT_TracksLocations), the menu entry its stages are listed\n"
-        "# under. Each folder <stage>/ with a <stage>.toml is one of its stages; logo.png and tile.png here are its\n"
-        "# menu images (docs/menu-images.md).\n\n"
-        'schema = "acrmg/project"\nversion = 1\n'
-        f"app_version = {_q(paths.app_version())}  # the app that saved the project last\n\n"
-        "[location]\n"
-        f'id = {q("id")}  # lowercase id, e.g. "lozere"\n'
-        f'name = {q("name")}  # menu name, e.g. "Lozère"\n'
-        f'country = {q("country")}  # ISO 3166-1 alpha-2, e.g. "FR"\n'
-        '# surface = "Gravel"  # menu category: Gravel, Tarmac or Snow (default: the longer one along each stage)\n'
-    ) + ("\n" + author_text(author) if author_text(author) else "")
+        (
+            "# An ACR Map Generator project: one location (ACR DT_TracksLocations), the menu entry its stages are listed\n"
+            "# under. Each folder <stage>/ with a <stage>.toml is one of its stages; logo.png and tile.png here are its\n"
+            "# menu images (docs/menu-images.md).\n\n"
+            'schema = "acrmg/project"\nversion = 1\n'
+            f"app_version = {_q(paths.app_version())}  # the app that saved the project last\n\n"
+            "[location]\n"
+            f'id = {q("id")}  # lowercase id, e.g. "lozere"\n'
+            f'name = {q("name")}  # menu name, e.g. "Lozère"\n'
+            f'country = {q("country")}  # ISO 3166-1 alpha-2, e.g. "FR"\n'
+            '# surface = "Gravel"  # menu category: Gravel, Tarmac or Snow (default: the longer one along each stage)\n'
+        )
+        + ("\n" + author_text(author) if author_text(author) else "")
+        + "\n"
+        + project_block(licence=DEFAULT_LICENCE)
+    )
 
 
 def project_app_version(folder: Path) -> str:

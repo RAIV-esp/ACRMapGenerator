@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Each stage's credits in a file, CREDITS.md**: the stage and its location, who made it (name, the email only
+  when one is given, website), the tool, the licence of the stage's design and the open data it was built from
+  (attribution, licence and link of each), then what to keep when sharing it. Build writes it into the Stage IR;
+  Install writes it beside the stage's files in the game's `~mods` (`zz_acrmg_s_<id>_P.CREDITS.md`), so it goes
+  along when the files are shared, and 7 · Install opens it (Credits) or shows it in its folder. The terms of use
+  ask to keep it with a distributed stage ([docs/licensing.md](docs/licensing.md#creditsmd-the-credits-that-go-with-a-stage)).
+- **The licence of a stage's design** (Location panel, Licence of the design; `[project] licence` in the project
+  file): CC BY-SA 4.0, CC BY 4.0, CC0 1.0 or none. A new project starts with CC BY-SA 4.0, as the examples are.
 - **Terms of use for the official builds** ([TERMS.md](TERMS.md)): the installer is free to use, and asks you to
   accept that a stage distributed in any form keeps the credit "Made with ACR Map Generator" and names the tool
   with a link where it is published; free distribution needs nothing more, selling needs permission first;

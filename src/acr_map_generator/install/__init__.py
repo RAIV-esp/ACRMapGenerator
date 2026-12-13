@@ -38,6 +38,7 @@ from .folders import (
     WORK_NOT_CHOSEN,
     container,
     content_dir,
+    credits_file,
     dist_dir,
     game_dir,
     in_app_folder,
@@ -63,6 +64,7 @@ from .jobs import (
     pwsh,
     pwsh_call,
     uninstall_job,
+    write_credits,
 )
 from .needs import GAME_EXES, LEGACY_MARK, dotnet_sdk, game_running, ready, requirements, usmap
 from .stage_spec import (
@@ -112,6 +114,7 @@ __all__ = [
     "clash",
     "container",
     "content_dir",
+    "credits_file",
     "dist_dir",
     "dotnet_sdk",
     "environment",
@@ -156,6 +159,7 @@ __all__ = [
     "start_min_width",
     "state_path",
     "uninstall_job",
+    "write_credits",
     "usmap",
     "work_dir",
     "work_problem",

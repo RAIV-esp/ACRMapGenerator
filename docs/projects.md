@@ -73,7 +73,7 @@ ACR Map Generator/              the work folder
           centreline/                   the centre line measured on the data: width, profile, the LiDAR suggestion
           surface/ package/             Build: the road surface as an area; the stage package (optional)
           viewer/ import/               pictures for the app's map
-        stage_ir/<IR id>/             the results: the Stage IR the builder reads (docs/stage-ir.md)
+        stage_ir/<IR id>/             the results: the Stage IR the builder reads (docs/stage-ir.md), with its CREDITS.md
       ss2/
       ...
 ```
