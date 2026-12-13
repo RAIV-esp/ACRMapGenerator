@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   when it was seen before. The tiles are in the app data folder's `tiles/`, fetched again after 90 days; 2 GB at
   most, the oldest go first.
 
+### Fixed
+
+- **The map's aerial photos no longer stay grey for half a minute**: IGN's server sometimes never answers one
+  request (about 1 in 20, however few are asked at once), while the same tile asked again comes at once. The
+  app now asks again when a tile has not come in 4 s (3 tries), instead of waiting 30 s; zooming in and moving
+  around a stage went from about 30 s a view to under 10 s.
+
 ## [0.8.0] - 2026-12-14
 
 0.7.3 was never released: what it named is here.
