@@ -896,11 +896,11 @@ function irCredits(ir) {
     const r = await api("open_ir_credits", ir.stage_id, ir.variant, folder);
     if (r && r.error) alert(r.error);
   };
-  const file = el("button", { textContent: "Credits", title: "Open the stage's CREDITS.md: who made it, the tool, the design's licence and the open data. Install puts it beside the stage's files in the game" });
+  const file = el("button", { textContent: "Open", title: "Open the stage's CREDITS.md: who made it, the tool, the design's licence and the open data. Install puts it beside the stage's files in the game" });
   file.onclick = open(false);
   const folder = el("button", { textContent: "📁", title: "Show CREDITS.md in the Stage IR's folder" });
   folder.onclick = open(true);
-  return el("div", { className: "meta-row wide" }, el("span", { className: "k", textContent: "credits" }), el("span", {}, file, " ", folder));
+  return el("div", { className: "meta-row wide ir-credits" }, el("span", { className: "k", textContent: "credits" }), el("span", {}, file, folder));
 }
 
 function drawIr(ir, g = build.layer) {
