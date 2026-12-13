@@ -434,8 +434,8 @@ notes.draw = function () {
     el("div", { className: "muted", textContent: `${corners.length} corners in ${byCall.size} calls · ${v.edits.length} changed by hand` }),
     el("div", {
       className: "muted hint",
-      textContent: "Click a call to change it, the road to add one.",
-      title: "Click a call to change it, the road to add one; Drive runs it in 3D. Changes wait for Save (Ctrl+S); Update puts the saved ones in the Stage IR.",
+      textContent: "Click a call on the map (or double-click it here) to change it, the road to add one.",
+      title: "Click a call on the map, or double-click it in the list, to change it; click the road to add one; a click in the list goes to it on the map. Drive runs it in 3D. Changes wait for Save (Ctrl+S); Update puts the saved ones in the Stage IR.",
     })
   );
   const surfRows = [...(v.surfaces || [])];
@@ -464,11 +464,15 @@ notes.draw = function () {
           : el("span", { className: "spoken-line", textContent: spokenLine(cs) })
       );
       li.dataset.call = n; // the player marks the call it is at
+      // a click goes to the call on the map and marks it here; a double click (or the call on the map) changes it
       li.onclick = () => {
-        if (!first) return map.setView(ll(cs[0].read), Math.max(map.getZoom(), 16));
-        map.setView(ll(first.mid), Math.max(map.getZoom(), 17));
-        notes.editPopup(first);
+        for (const x of $("notes-list").querySelectorAll("li.current")) x.classList.remove("current");
+        li.classList.add("current");
+        notes.listCall = String(n);
+        map.setView(ll(first ? first.mid : cs[0].read), Math.max(map.getZoom(), first ? 17 : 16));
       };
+      li.ondblclick = () => first && notes.editPopup(first);
+      li.title = "Click: go to it on the map · double-click: change it";
       return li;
     })
   );

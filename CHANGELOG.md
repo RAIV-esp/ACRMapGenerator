@@ -61,6 +61,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **A click in the Pacenotes list goes to the call** (4 · Pacenotes): the map moves to it and the list marks it; the
+  call's panel opens with a double click, or a click on the call on the map, as before.
 - **Spell out the calls is in the Pacenotes panel** (4 · Pacenotes), under the stage's counts, no longer at the foot
   of the map's legend.
 - **Pacenotes have no named versions any more** (4 · Pacenotes): one set of pacenotes per stage, the one Build uses
