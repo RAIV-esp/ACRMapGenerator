@@ -183,14 +183,17 @@ function wireProjects() {
   const sd = $("settings-dialog");
   const showSettings = (s) => {
     $("st-check-updates").checked = s.check_updates !== false;
+    $("st-language").replaceChildren(
+      ...Object.entries(LANGUAGES).map(([code, name]) => el("option", { value: code, textContent: name, selected: code === s.language })),
+    );
     $("st-work-dir").textContent = s.work_dir;
     $("st-default").disabled = s.work_dir === s.default_work_dir;
     $("st-warning").textContent = s.warning ? `⚠ ${s.warning}` : "";
     $("st-warning").hidden = !s.warning;
     // 7 · Install: the game's folder and the builder's work folder
-    $("st-acr-dir").textContent = s.acr_dir || "not found";
+    $("st-acr-dir").textContent = s.acr_dir || t("settings.notFound");
     $("st-acr-default").disabled = !s.acr_dir_chosen;
-    $("st-builder-work").textContent = s.builder_work || "not chosen";
+    $("st-builder-work").textContent = s.builder_work || t("settings.notChosen");
     $("st-builder-warning").textContent = s.builder_work_problem ? `⚠ ${s.builder_work_problem}` : "";
     $("st-builder-warning").hidden = !s.builder_work_problem;
   };
@@ -317,5 +320,10 @@ What was found in it stays, so its stages still build. It is downloaded again on
   $("st-acr-default").onclick = install("set_acr_dir", null);
   $("st-builder-change").onclick = install("choose_builder_work");
   $("st-check-updates").onchange = async (e) => showSettings(await api("set_check_updates", e.target.checked));
+  // the app's language: kept in the settings, the page in it the next time the app starts
+  $("st-language").onchange = async (e) => {
+    showSettings(await api("set_language", e.target.value));
+    setStatus(t("settings.language.changed", { name: LANGUAGES[e.target.value] }));
+  };
   for (const d of [np, sd, $("move-dialog")]) closeOnBackdrop(d);
 }

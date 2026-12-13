@@ -3,7 +3,8 @@
 // A route file is shown as a tree (location > stages > line and placemarks) and all its stages on the map at
 // once ("overview"). Selecting a stage matches it to OSM roads (preview) and draws its route by surface on top.
 //
-// The page is plain scripts sharing one global scope, loaded in index.html's order: app.js (the state, the map),
+// The page is plain scripts sharing one global scope, loaded in index.html's order: i18n.js (t(), the app's text in
+// its language), app.js (the state, the map),
 // helpers.js (api, el, the log, the side panel: early, as the files after it use them as they load), map_tools.js
 // (tape measure, place search), view.js (the map's toggles, tools, keys; stage colours and names), project.js (the
 // tree and overview), fetch.js, stage.js (one stage), sideroads.js, marks.js (placemarks), line.js (the drawn line,

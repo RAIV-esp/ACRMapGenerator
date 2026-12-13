@@ -27,6 +27,7 @@ async function askOldProjects() {
 window.addEventListener("pywebviewready", async () => {
   addBackgrounds();
   state.info = await api("info");
+  await initI18n(state.info.language); // the page in the language chosen (Settings), before the rest fills it
   $("gravel").replaceChildren(...state.info.gravels.map((g) => el("option", { value: g, textContent: g })));
   $("gravel").onchange = () => {
     state.opts.gravel = $("gravel").value;
@@ -59,14 +60,15 @@ window.addEventListener("pywebviewready", async () => {
     .then((u) => {
       if (!u) return;
       const a = $("app-update");
-      a.textContent = `v${u.latest} is out`;
-      a.title = `A new version, ${u.name}, is out (this one is v${u.current}): what is new, and where to download it`;
+      a.textContent = t("update.link", { version: u.latest });
+      a.title = t("update.link.title", { name: u.name, current: u.current });
       const rels = u.releases || [];
       a.onclick = (e) => {
         e.preventDefault();
-        $("update-title").textContent = `ACR Map Generator v${u.latest} is out`;
-        $("update-summary").textContent =
-          `This one is v${u.current}.` + (rels.length > 1 ? ` What is new in the ${rels.length} releases since:` : " What is new:");
+        $("update-title").textContent = t("update.heading", { version: u.latest });
+        $("update-summary").textContent = `${t("update.thisOne", { current: u.current })} ${
+          rels.length > 1 ? t("update.whatsNewSince", { count: rels.length }) : t("update.whatsNew")
+        }`;
         $("update-notes").replaceChildren(
           ...rels.flatMap((r) => [
             el("h3", {}, r.name || `v${r.version}`, el("span", { className: "date", textContent: r.date || "" })),

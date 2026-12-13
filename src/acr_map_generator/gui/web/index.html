@@ -11,40 +11,40 @@
 <body>
 <div id="projectbar">
   <div class="toolbar">
-    <button id="new-project" title="A new project (one location) in the projects folder: empty (then draw its stages: right-click the location, New stage) or from a route file (KML, KMZ, GPX or GeoJSON)">New project…</button>
-    <button id="open" class="primary" title="Open a project (its .acrmg file)">Open…</button>
-    <button id="save" title="Save the edits (Ctrl+S) into the project (each stage's route file, &lt;stage&gt;.route.geojson); a route file opened from elsewhere stays as it was" disabled>Save</button>
-    <button id="export-kml" title="All the location's stages as one KML (Google Earth, My Maps): their lines and placemarks as they are now (no side roads). New project from a route file makes a project of it again" disabled>Export KML…</button>
+    <button id="new-project" title="A new project (one location) in the projects folder: empty (then draw its stages: right-click the location, New stage) or from a route file (KML, KMZ, GPX or GeoJSON)" data-i18n-title="bar.new.title" data-i18n="bar.new">New project…</button>
+    <button id="open" class="primary" title="Open a project (its .acrmg file)" data-i18n-title="bar.open.title" data-i18n="bar.open">Open…</button>
+    <button id="save" title="Save the edits (Ctrl+S) into the project (each stage's route file, &lt;stage&gt;.route.geojson); a route file opened from elsewhere stays as it was" disabled data-i18n-title="bar.save.title" data-i18n="bar.save">Save</button>
+    <button id="export-kml" title="All the location's stages as one KML (Google Earth, My Maps): their lines and placemarks as they are now (no side roads). New project from a route file makes a project of it again" disabled data-i18n-title="bar.exportKml.title" data-i18n="bar.exportKml">Export KML…</button>
   </div>
   <span id="project-title">
-    <span id="project-name" title="The project open: its location and stages"></span>
-    <span id="unsaved" title="Edits not saved yet: Save (Ctrl+S) writes them" hidden>● unsaved</span>
-    <span id="file" class="muted">New project (empty, or from a route file: KML, GPX…), or Open one (.acrmg): a project is a location, its stages are its lines</span>
+    <span id="project-name" title="The project open: its location and stages" data-i18n-title="bar.projectName.title"></span>
+    <span id="unsaved" title="Edits not saved yet: Save (Ctrl+S) writes them" hidden data-i18n-title="bar.unsaved.title" data-i18n="bar.unsaved">● unsaved</span>
+    <span id="file" class="muted" data-i18n="bar.file">New project (empty, or from a route file: KML, GPX…), or Open one (.acrmg): a project is a location, its stages are its lines</span>
   </span>
   <div class="app-id">
     <span id="app-name">ACR Map Generator</span>
     <a href="#" id="app-update" class="app-update" hidden></a>
-    <a href="#" id="app-github" title="The project on GitHub">GitHub</a>
-    <button id="log-toggle" type="button" title="The log, under the map: what the app and its builds did (Ctrl+`)">Log</button>
-    <button id="settings" title="Settings: the projects folder, the game's folder, the builder's work folder, the project's LiDAR download, exporting the project as a zip">Settings</button>
-    <button id="about" title="About this app">About</button>
+    <a href="#" id="app-github" title="The project on GitHub" data-i18n-title="bar.github.title" data-i18n="bar.github">GitHub</a>
+    <button id="log-toggle" type="button" title="The log, under the map: what the app and its builds did (Ctrl+`)" data-i18n-title="bar.log.title" data-i18n="bar.log">Log</button>
+    <button id="settings" title="Settings: the projects folder, the game's folder, the builder's work folder, the project's LiDAR download, exporting the project as a zip" data-i18n-title="bar.settings.title" data-i18n="bar.settings">Settings</button>
+    <button id="about" title="About this app" data-i18n-title="bar.about.title" data-i18n="bar.about">About</button>
   </div>
 </div>
 <div id="topbar">
   <nav id="steps" aria-label="Steps">
-    <button data-step="1" class="step on" title="Draw and mark the route of each stage (Ctrl+1)"><span class="n">1</span>Route</button>
+    <button data-step="1" class="step on" title="Draw and mark the route of each stage (Ctrl+1)" data-i18n-title="steps.route.title"><span class="n">1</span><span data-i18n="steps.route">Route</span></button>
     <span class="link"></span>
-    <button data-step="2" class="step" title="Per stage: the road's surfaces and its look in the game, the ground's look, the ditches, walls and rockfaces beside the road, and the trees and buildings (Ctrl+2)"><span class="n">2</span>Terrain</button>
+    <button data-step="2" class="step" title="Per stage: the road's surfaces and its look in the game, the ground's look, the ditches, walls and rockfaces beside the road, and the trees and buildings (Ctrl+2)" data-i18n-title="steps.terrain.title"><span class="n">2</span><span data-i18n="steps.terrain">Terrain</span></button>
     <span class="link"></span>
-    <button data-step="3" class="step" title="Per stage: what stands along the road, the guardrails and parapets (Ctrl+3)"><span class="n">3</span>Props</button>
+    <button data-step="3" class="step" title="Per stage: what stands along the road, the guardrails and parapets (Ctrl+3)" data-i18n-title="steps.props.title"><span class="n">3</span><span data-i18n="steps.props">Props</span></button>
     <span class="link"></span>
-    <button data-step="4" class="step" title="The co-driver's calls, from the stage's line as fetched, edited on the map (Ctrl+4)"><span class="n">4</span>Pacenotes</button>
+    <button data-step="4" class="step" title="The co-driver's calls, from the stage's line as fetched, edited on the map (Ctrl+4)" data-i18n-title="steps.pacenotes.title"><span class="n">4</span><span data-i18n="steps.pacenotes">Pacenotes</span></button>
     <span class="link"></span>
-    <button data-step="5" class="step" title="Menu images, descriptions and credits (Ctrl+5)"><span class="n">5</span>Menu</button>
+    <button data-step="5" class="step" title="Menu images, descriptions and credits (Ctrl+5)" data-i18n-title="steps.menu.title"><span class="n">5</span><span data-i18n="steps.menu">Menu</span></button>
     <span class="link"></span>
-    <button data-step="6" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+6)"><span class="n">6</span>Build</button>
+    <button data-step="6" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+6)" data-i18n-title="steps.build.title"><span class="n">6</span><span data-i18n="steps.build">Build</span></button>
     <span class="link"></span>
-    <button data-step="7" class="step" title="Build the ACR mod and install it (Ctrl+7)"><span class="n">7</span>Install</button>
+    <button data-step="7" class="step" title="Build the ACR mod and install it (Ctrl+7)" data-i18n-title="steps.install.title"><span class="n">7</span><span data-i18n="steps.install">Install</span></button>
   </nav>
   <div class="toolbar step-tools" data-step="1 2 3"><!-- Route, Terrain and Props: the line (L) and the edges (W) are edited in all three -->
     <button id="fetch-stage" title="Fetch the selected stage's data around its line (terrain, OSM roads, canopy, point cloud, aerial imagery) and measure the line on it (width, heights, the LiDAR suggestion and the stretches to check): when there is none yet, or the line changed (edits are saved first)" disabled>Fetch</button>
@@ -443,14 +443,14 @@
       </div>
     </div>
     <dl>
-      <dt>Made by</dt><dd id="about-author"></dd>
-      <dt>Source</dt><dd><a href="#" class="ext" id="about-repo"></a></dd>
-      <dt>Licence</dt><dd>Code: <span id="about-license">MIT OR Apache-2.0</span>. Stage definitions: CC BY-SA 4.0.</dd>
-      <dt>Data</dt><dd>Roads © OpenStreetMap contributors (ODbL 1.0). Terrain and aerial imagery © IGN (Etalab Licence Ouverte 2.0). Stages you build carry these attributions.</dd>
-      <dt>Uses</dt><dd>Leaflet (BSD-2-Clause), pywebview (BSD-3-Clause) and the Python packages listed in <a href="#" class="ext" id="about-notices">THIRD_PARTY_NOTICES</a>.</dd>
+      <dt data-i18n="about.madeBy">Made by</dt><dd id="about-author"></dd>
+      <dt data-i18n="about.source">Source</dt><dd><a href="#" class="ext" id="about-repo"></a></dd>
+      <dt data-i18n="about.licence">Licence</dt><dd><span data-i18n="about.code">Code:</span> <span id="about-license">MIT OR Apache-2.0</span>. <span data-i18n="about.stages">Stage definitions: CC BY-SA 4.0.</span></dd>
+      <dt data-i18n="about.data">Data</dt><dd data-i18n="about.dataText">Roads © OpenStreetMap contributors (ODbL 1.0). Terrain and aerial imagery © IGN (Etalab Licence Ouverte 2.0). Stages you build carry these attributions.</dd>
+      <dt data-i18n="about.uses">Uses</dt><dd><span data-i18n="about.usesText">Leaflet (BSD-2-Clause), pywebview (BSD-3-Clause) and the Python packages listed in</span> <a href="#" class="ext" id="about-notices">THIRD_PARTY_NOTICES</a>.</dd>
     </dl>
-    <p class="muted small">Assetto Corsa Rally is a trademark of its owners. This tool is not affiliated with them; mods are for offline play, at your own risk.</p>
-    <div class="actions"><button id="about-close" class="primary">Close</button></div>
+    <p class="muted small" data-i18n="about.trademark">Assetto Corsa Rally is a trademark of its owners. This tool is not affiliated with them; mods are for offline play, at your own risk.</p>
+    <div class="actions"><button id="about-close" class="primary" data-i18n="common.close">Close</button></div>
   </div>
 </dialog>
 <dialog id="update-dialog">
@@ -458,8 +458,8 @@
     <h2 id="update-title"></h2>
     <p id="update-summary" class="muted"></p>
     <div id="update-notes" class="update-notes"></div>
-    <p class="muted small">Download the installer from the release page and run it: it installs over this version, and your projects and settings stay. Settings can turn this check off.</p>
-    <div class="actions"><button id="update-close">Later</button><button id="update-open" class="primary">Open the release page</button></div>
+    <p class="muted small" data-i18n="update.help">Download the installer from the release page and run it: it installs over this version, and your projects and settings stay. Settings can turn this check off.</p>
+    <div class="actions"><button id="update-close" data-i18n="update.later">Later</button><button id="update-open" class="primary" data-i18n="update.open">Open the release page</button></div>
   </div>
 </dialog>
 <dialog id="new-project-dialog" class="small-dialog">
@@ -478,42 +478,45 @@
 </dialog>
 <dialog id="settings-dialog" class="small-dialog">
   <form method="dialog">
-    <h2>Settings</h2>
+    <h2 data-i18n="settings.heading">Settings</h2>
     <div class="st-cols">
     <section>
-    <h3>The app</h3>
-    <label>Work folder</label>
+    <h3 data-i18n="settings.app">The app</h3>
+    <label data-i18n="settings.workFolder">Work folder</label>
     <p><code id="st-work-dir"></code></p>
-    <p class="muted small">Projects are kept in its <b>Projects</b> folder: new projects go there, and the projects in it are listed. Changing the work folder moves or copies the projects into the new one's Projects folder (you choose).</p>
+    <p class="muted small" data-i18n-html="settings.workFolder.help">Projects are kept in its <b>Projects</b> folder: new projects go there, and the projects in it are listed. Changing the work folder moves or copies the projects into the new one's Projects folder (you choose).</p>
     <p id="st-warning" class="warning small" hidden></p>
-    <div class="actions"><button type="button" id="st-default">Default</button><button type="button" id="st-change">Change…</button></div>
+    <div class="actions"><button type="button" id="st-default" data-i18n="settings.default">Default</button><button type="button" id="st-change" data-i18n="settings.change">Change…</button></div>
     <label>Assetto Corsa Rally</label>
     <p><code id="st-acr-dir"></code></p>
-    <p class="muted small">The game's folder (the one with <b>acr</b> in it): 7 · Install puts the stages in its mods folder, and the co-driver's voice is read from it. Default: found in the Steam libraries.</p>
-    <div class="actions"><button type="button" id="st-acr-default" title="Find it in the Steam libraries again">Default</button><button type="button" id="st-acr-change">Change…</button></div>
-    <label>Builder work folder</label>
+    <p class="muted small" data-i18n-html="settings.game.help">The game's folder (the one with <b>acr</b> in it): 7 · Install puts the stages in its mods folder, and the co-driver's voice is read from it. Default: found in the Steam libraries.</p>
+    <div class="actions"><button type="button" id="st-acr-default" title="Find it in the Steam libraries again" data-i18n-title="settings.game.default.title" data-i18n="settings.default">Default</button><button type="button" id="st-acr-change" data-i18n="settings.change">Change…</button></div>
+    <label data-i18n="settings.builderFolder">Builder work folder</label>
     <p><code id="st-builder-work"></code></p>
-    <p class="muted small">Where the builder keeps its tools, the game's mappings and the stages it builds (several GB). 7 · Install needs one: choose it <b>on the game's drive</b> (the builder hard-links the game's files), outside the app's folder. Changing it leaves the old one as it is.</p>
+    <p class="muted small" data-i18n-html="settings.builderFolder.help">Where the builder keeps its tools, the game's mappings and the stages it builds (several GB). 7 · Install needs one: choose it <b>on the game's drive</b> (the builder hard-links the game's files), outside the app's folder. Changing it leaves the old one as it is.</p>
     <p id="st-builder-warning" class="warning small" hidden></p>
     <p id="st-install-error" class="error small" hidden></p>
-    <div class="actions"><button type="button" id="st-builder-change">Change…</button></div>
-    <label>Updates</label>
-    <label><input type="checkbox" id="st-check-updates"> Check for a new version when the app starts</label>
-    <p class="muted small">The app asks GitHub for the latest release and shows a link to it at the top when it is newer. Nothing is downloaded or installed, and nothing about you or your projects is sent.</p>
+    <div class="actions"><button type="button" id="st-builder-change" data-i18n="settings.change">Change…</button></div>
+    <label for="st-language" data-i18n="settings.language">Language</label>
+    <p><select id="st-language"></select></p>
+    <p class="muted small" data-i18n="settings.language.help">The app's menus, buttons and messages; the co-driver's calls stay in English, as the game's co-driver speaks them. Applies the next time the app starts.</p>
+    <label data-i18n="settings.updates">Updates</label>
+    <label><input type="checkbox" id="st-check-updates"> <span data-i18n="settings.updates.check">Check for a new version when the app starts</span></label>
+    <p class="muted small" data-i18n="settings.updates.help">The app asks GitHub for the latest release and shows a link to it at the top when it is newer. Nothing is downloaded or installed, and nothing about you or your projects is sent.</p>
     </section>
     <section>
-    <h3>This project</h3>
-    <label>LiDAR download</label>
+    <h3 data-i18n="settings.project">This project</h3>
+    <label data-i18n="settings.lidar">LiDAR download</label>
     <p id="st-lidar" class="small"></p>
-    <p class="muted small">The classified point cloud, downloaded for the trees, buildings and the road's surface (shared by the project's stages; often hundreds of MB). What was found in it stays, so the stages still build without it; it is downloaded again only when they must be found again (other choices for them, or a new line).</p>
-    <div class="actions"><button type="button" id="st-lidar-delete">Delete it</button></div>
-    <label>Export</label>
-    <p class="muted small">The project as saved, as one zip to send to someone (a bug report, a stage to build on another computer): its project file and its stages' files, without what Fetch and Build get again (_cache, each stage's build and stage_ir). Unzipped into the projects folder, it opens as it was.</p>
+    <p class="muted small" data-i18n="settings.lidar.help">The classified point cloud, downloaded for the trees, buildings and the road's surface (shared by the project's stages; often hundreds of MB). What was found in it stays, so the stages still build without it; it is downloaded again only when they must be found again (other choices for them, or a new line).</p>
+    <div class="actions"><button type="button" id="st-lidar-delete" data-i18n="settings.lidar.delete">Delete it</button></div>
+    <label data-i18n="settings.export">Export</label>
+    <p class="muted small" data-i18n="settings.export.help">The project as saved, as one zip to send to someone (a bug report, a stage to build on another computer): its project file and its stages' files, without what Fetch and Build get again (_cache, each stage's build and stage_ir). Unzipped into the projects folder, it opens as it was.</p>
     <p id="st-pack-result" class="small" hidden></p>
-    <div class="actions"><button type="button" id="st-pack" disabled>Export this project…</button></div>
+    <div class="actions"><button type="button" id="st-pack" disabled data-i18n="settings.export.button">Export this project…</button></div>
     </section>
     </div>
-    <div class="actions"><button value="close" class="primary">Close</button></div>
+    <div class="actions"><button value="close" class="primary" data-i18n="common.close">Close</button></div>
   </form>
 </dialog>
 <dialog id="move-dialog" class="small-dialog">
@@ -549,6 +552,8 @@
   <span id="status-detail"></span>
 </footer>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/i18next/i18next.min.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="helpers.js"></script>
 <script src="map_tools.js"></script>

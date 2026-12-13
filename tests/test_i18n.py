@@ -1,0 +1,152 @@
+"""The app's text in more than English (#234): gui/web/locales/<lang>.json (i18next's JSON v4, flat keys), the page's
+marked text (data-i18n, data-i18n-html, data-i18n-title, data-i18n-placeholder) and the language setting."""
+
+import html
+import json
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+WEB = Path(__file__).resolve().parents[1] / "src" / "acr_map_generator" / "gui" / "web"
+LOCALES = WEB / "locales"
+
+# each language's plural forms (CLDR), as i18next names its keys (key_one, key_other, ...): a language added needs its
+# row here, so its plurals are checked
+PLURALS = {"en": {"one", "other"}, "ko": {"other"}}
+SUFFIX = re.compile(r"_(zero|one|two|few|many|other)$")
+PLACEHOLDER = re.compile(r"{{\s*(\w+)\s*}}")
+
+
+def _load(code: str) -> dict[str, str]:
+    return json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
+
+
+def _codes() -> list[str]:
+    return sorted(p.stem for p in LOCALES.glob("*.json"))
+
+
+def _base(key: str) -> str:
+    return SUFFIX.sub("", key)
+
+
+def test_every_language_file_is_flat_text_and_has_its_plural_forms():
+    assert "en" in _codes()
+    for code in _codes():
+        strings = _load(code)
+        assert all(isinstance(v, str) for v in strings.values()), code  # flat: no nested objects
+        assert code in PLURALS, f"{code}: add its plural forms to PLURALS"
+
+
+def test_a_translation_has_only_the_english_keys_and_their_placeholders():
+    en = _load("en")
+    en_bases = {_base(k) for k in en}
+    plural_bases = {_base(k) for k in en if SUFFIX.search(k)}
+    for code in _codes():
+        if code == "en":
+            continue
+        for key, text in _load(code).items():
+            base = _base(key)
+            assert base in en_bases, f"{code}: {key} is not in en.json"
+            if base in plural_bases:
+                assert SUFFIX.search(key)[1] in PLURALS[code], f"{code}: {key} is not one of its plural forms"
+                english = en.get(f"{base}_other", "")
+            else:
+                english = en[key]
+            assert set(PLACEHOLDER.findall(text)) <= set(PLACEHOLDER.findall(english)) | {"count"}, (code, key)
+            assert set(PLACEHOLDER.findall(english)) - {"count"} <= set(PLACEHOLDER.findall(text)), (code, key)
+        # a plural key translated has every form of the language
+        have = set(_load(code))
+        for base in plural_bases:
+            forms = {f"{base}_{f}" for f in PLURALS[code]}
+            assert not (forms & have) or forms <= have, f"{code}: {base} lacks some of {sorted(forms)}"
+
+
+def test_html_in_the_text_is_only_bold_and_code():
+    """The text the page puts in as html (data-i18n-html), in every language: <b> and <code> only."""
+    p = _Marked()
+    p.feed((WEB / "index.html").read_text(encoding="utf-8"))
+    as_html = {key for attr, key, _ in p.found if attr == "data-i18n-html"}
+    assert as_html
+    for code in _codes():
+        for key, text in _load(code).items():
+            if key in as_html:
+                assert not re.search(r"<(?!/?(b|code)>)", text), f"{code}: {key} has other markup"
+
+
+class _Marked(HTMLParser):
+    """The page's marked text: [(attribute, key, English)], the English as the page holds it."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.found: list[tuple[str, str, str]] = []
+        self._open: list[list] = []  # [tag, kind, key, depth, raw]
+        self._depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        for attr, field in (("data-i18n-title", "title"), ("data-i18n-placeholder", "placeholder")):
+            if attr in a:
+                self.found.append((attr, a[attr], a.get(field) or ""))
+        for job in self._open:
+            job[4] += self.get_starttag_text()
+        self._depth += 1
+        for attr in ("data-i18n", "data-i18n-html"):
+            if attr in a:
+                self._open.append([tag, attr, a[attr], self._depth, ""])
+
+    def handle_endtag(self, tag):
+        for job in list(self._open):
+            if job[3] == self._depth and job[0] == tag:
+                self._open.remove(job)
+                text = job[4] if job[1] == "data-i18n-html" else html.unescape(job[4])
+                self.found.append((job[1], job[2], text))
+            else:
+                job[4] += f"</{tag}>"
+        self._depth -= 1
+
+    def handle_data(self, data):
+        for job in self._open:
+            job[4] += data
+
+    def handle_entityref(self, name):
+        self.handle_data(f"&{name};")
+
+    def handle_charref(self, name):
+        self.handle_data(f"&#{name};")
+
+
+def test_the_english_in_the_page_is_the_one_in_en_json():
+    """The page keeps its English, so it reads before the language is in: it must be en.json's, and a key it marks
+    must be there."""
+    p = _Marked()
+    p.feed((WEB / "index.html").read_text(encoding="utf-8"))
+    en = _load("en")
+    assert len(p.found) > 50
+    for attr, key, english in p.found:
+        assert key in en, f"{attr}={key} is not in en.json"
+        if attr == "data-i18n":
+            assert "<" not in english, f"{key}: data-i18n on an element with markup in it: data-i18n-html"
+        assert english == en[key], f"{key}: the page says {english!r}, en.json {en[key]!r}"
+
+
+def test_the_language_setting(monkeypatch):
+    from acr_map_generator.gui import api as api_mod
+
+    a = api_mod.Api()
+    assert a.info()["language"] == "en"  # none chosen
+    assert set(api_mod.languages()) >= {"en", "ko"}
+    assert a.set_language("ko")["language"] == "ko"
+    assert a.info()["language"] == "ko"
+    assert "error" in a.set_language("xx")  # not one the app has
+    assert a.settings()["language"] == "ko"
+
+
+@pytest.mark.parametrize("code", ["en", "ko"])
+def test_i18n_js_knows_each_language_file(code):
+    """Settings lists the languages from i18n.js's LANGUAGES: each file there, each there a file."""
+    js = (WEB / "i18n.js").read_text(encoding="utf-8")
+    listed = set(re.findall(r"(\w+): \"[^\"]+\"", re.search(r"const LANGUAGES = {([^}]*)}", js)[1]))
+    assert listed == set(_codes())
+    assert code in listed
