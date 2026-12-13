@@ -852,6 +852,12 @@ class Session:
         with self._lock:
             self._trash_deleted(project)
             write_project(project, self._parsed(), self._stage_edits(), self.location["id"])
+            places = {
+                k: (self._names.get(k, k), p)
+                for k, p in self._places.items()
+                if k not in self._new and k not in self._deleted
+            }
+        self._places_into_stage_files(places)
         if not out.is_file():
             stage_mod.write_location(project, dict(self.location), author)
         name = self.location.get("name")
@@ -870,6 +876,18 @@ class Session:
         paths.mark_opened(project)
         self._reload(out)
         return out
+
+    def _places_into_stage_files(self, places: dict[str, tuple[str, str]]) -> None:
+        """A place changed (the menu name): into its stage file's [stage] name and title too, which the menu shows; the
+        route file has it already. {label: (its name, its place)}"""
+        from .process.route_import import set_stage_names
+
+        for label, (name, place) in places.items():
+            f = stage_mod.stage_path(self.stage(label).stage_id)
+            if f is not None and f.is_file():
+                f.write_text(
+                    set_stage_names(f.read_text(encoding="utf-8"), name, place), encoding="utf-8", newline="\n"
+                )
 
     def _trash_deleted(self, project: Path) -> None:
         """The deleted stages' folders (route file, stage file, pacenotes, build, Stage IRs) into the recycle bin,

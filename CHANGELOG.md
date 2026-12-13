@@ -98,6 +98,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   answer one tile of the French terrain, canopy or BD ORTHO, or one block of the LiDAR HD point cloud, that step
   failed at once (`ReadTimeout`). A timeout or a dropped connection is now tried again, up to four times with a
   longer wait each time, as a server error already was.
+- **A stage's name changed in the app reaches the game's menu**: the place (the menu name, e.g. "Le Teil") went into
+  the route file but not into the stage file's `[stage] name` and `title`, which the build puts in the menu, so the
+  menu kept the old name. Save now writes it into both.
 - **Tarmac no longer runs over the ditches and up the banks.** Road found in the LiDAR was anything as bright as the
   tarmac within 7 m of the line, and dry soil and rock often are. Now it must also be level with the road: ground
   steeper than 20 degrees, or well above or below the road there, is none. A lined ditch keeps its lining all the way,

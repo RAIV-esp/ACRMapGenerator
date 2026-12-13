@@ -992,3 +992,23 @@ def test_the_edits_go_on_while_the_roads_download(tmp_path, monkeypatch):
     assert s.downloads() == [] and calls == ["testville_ss1"]
     s.preview("SS1 Test", gravel="GravelFine")  # another analysis: the roads already here
     assert calls == ["testville_ss1"]
+
+
+def test_a_place_changed_goes_into_the_stage_file_too(tmp_path):
+    """The menu shows the stage file's [stage] name: a place changed in the app goes there as well as into the route
+    file."""
+    import shutil
+
+    from conftest import EXAMPLE
+
+    from acr_map_generator.core import stage as stage_mod
+
+    p = stage_mod.PROJECTS_DIR / "la_fauge"
+    shutil.copytree(EXAMPLE, p)
+    s = Session(p / "la_fauge.acrmg")
+    s.set_place("SS3", "Chambon Haut")
+    s.save()
+    text = (p / "ss3" / "ss3.toml").read_text(encoding="utf-8")
+    assert 'name = "Chambon Haut"' in text and 'title = "SS3 Chambon Haut"' in text
+    assert stage_mod.load_stage("la_fauge_ss3").config.stage.name == "Chambon Haut"
+    assert 'name = "Maurines"' in (p / "ss1" / "ss1.toml").read_text(encoding="utf-8")  # the others as they were
