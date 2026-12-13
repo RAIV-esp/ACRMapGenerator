@@ -257,7 +257,8 @@ This tool exists because public bodies and communities open their data to everyo
 Union and ESA for Copernicus; to the national and regional mapping agencies that publish their LiDAR and aerial
 imagery: IGN (France), the Welsh Government, Maa- ja Ruumiamet (Estonia), ICGC (Catalonia), swisstopo, basemap.at,
 IGN / CNIG (Spain), ČÚZK (Czechia), USGS, GSI (Japan) and the Government of Québec; and to the OpenStreetMap
-contributors. Credit each source as its licence requires (it is not optional), and do not overload their free services.
+contributors. Please respect their work: credit each source as its licence requires (it is not optional), and go
+easy on their free services.
 
 ## Support
 
