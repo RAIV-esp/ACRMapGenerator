@@ -70,6 +70,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   (Load, Keep…, Back) is gone: the version a stage's pacenotes came from could hold older ones than those in use,
   and loading it replaced them. Versions an earlier app kept (`<stage>.pacenotes.<name>.json`) stay on disk but are
   not read, and Export this project leaves them out; to use one, copy its content into `<stage>.pacenotes.json`.
+- **The example is a zip** (`examples/la_fauge.zip`, as Export this project makes it): unzip it into the projects
+  folder and open `la_fauge.acrmg`, so its builds land there and not in the app's folder. La Fauge is brought up to
+  date: four stages, each with its pacenotes (SS1 a test of the extremes, SS2 worked on in detail, SS3 and SS4 not
+  yet). The `examples/la_fauge/` folder and the Corsica example are gone; the tests keep the earlier La Fauge as
+  `tests/data/la_fauge/`.
 - **Export this project always keeps who made it** (#239): the project file's author and the stages' author keys go
   in the zip as they are; the question whether to leave them out is gone, so a design shared keeps its original
   authors.
