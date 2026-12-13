@@ -67,17 +67,15 @@ function leaveOk() {
   const kept = (f.terrain_unsaved || []).length || (f.pacenotes_unsaved || []).length;
   const lost = state.outlines.some((x) => x.edited) || f.location_edited || !f.saved;
   if (!lost) return true; // only drafts: they wait for it
-  return confirm(
-    `${f.location.name || f.location.id} has Route edits not saved yet: they are lost.` +
-      (kept ? " (Terrain and Pacenotes changes not saved are kept and show again when it opens.)" : "") +
-      " Go on?"
-  );
+  return confirm(t(kept ? "map.leave.confirmKept" : "map.leave.confirm", { name: f.location.name || f.location.id }));
 }
 function wireProjects() {
   const np = $("new-project-dialog");
+  let npFolder = ""; // the projects folder the dialog names
+  const folderLine = () => $("np-folder").replaceChildren(t("map.np.in"), el("span", { className: "mono", textContent: npFolder }));
   const showFolder = async () => {
-    const s = await api("settings");
-    $("np-folder").replaceChildren("In ", el("span", { className: "mono", textContent: s.projects_dir }));
+    npFolder = (await api("settings")).projects_dir;
+    folderLine();
   };
   // the country: typed by name (or code), picked from a list with the flags; #np-country keeps its code
   const cq = $("np-country-q"),
@@ -135,14 +133,25 @@ function wireProjects() {
   };
   pickCountry($("np-country").value);
   let importing = null; // the route file being imported (the dialog then names its project)
+  // the dialog's text for the route file being imported (or none), drawn again in another language
+  const npTexts = () => {
+    const imp = importing;
+    $("np-title").textContent = t(imp ? "map.np.importTitle" : "map.np.title");
+    $("np-from").textContent = imp ? t("map.np.from", { file: imp.file, count: imp.stages }) : "";
+    $("np-from").hidden = !imp;
+  };
+  onLanguage(() => {
+    if (!np.open) return;
+    npTexts();
+    folderLine();
+    if (cq.value && $("np-country").value) cq.value = countryName($("np-country").value);
+  });
   const showDialog = async (imp) => {
     importing = imp;
-    $("np-title").textContent = imp ? "Import as a new project" : "New project";
-    $("np-from").textContent = imp ? `From ${imp.file}: ${imp.stages} stage line${imp.stages === 1 ? "" : "s"}. The file is left as it is.` : "";
-    $("np-from").hidden = !imp;
+    npTexts();
     $("np-name").value = imp ? imp.name : "";
     if (imp && imp.country) pickCountry(imp.country);
-    $("np-error").textContent = imp && imp.exists ? "A project of this name is there already: give it another name" : "";
+    $("np-error").textContent = imp && imp.exists ? t("map.np.exists") : "";
     $("np-error").hidden = !(imp && imp.exists);
     await showFolder();
     if (!np.open) np.showModal();
@@ -164,7 +173,7 @@ function wireProjects() {
     e.preventDefault(); // the dialog stays open on an error
     if (!$("np-name").reportValidity()) return;
     if (!/^[A-Z]{2}$/.test($("np-country").value)) {
-      cq.setCustomValidity("Pick the country from the list");
+      cq.setCustomValidity(t("map.np.pickCountry"));
       cq.reportValidity();
       cq.setCustomValidity("");
       return;
@@ -174,7 +183,7 @@ function wireProjects() {
       const r = importing ? await api("import_route", importing.path, name, $("np-country").value) : await api("new_project", name, $("np-country").value);
       np.close();
       await openFile(r);
-      if (!importing) setStatus(`New project ${r.location.name || r.location.id}: draw its first stage: right-click the location, New stage (or N)`);
+      if (!importing) setStatus(t("map.np.made", { name: r.location.name || r.location.id }));
     } catch (err) {
       $("np-error").textContent = err.message;
       $("np-error").hidden = false;
@@ -272,7 +281,7 @@ What was found in it stays, so its stages still build. It is downloaded again on
       document.execCommand("copy");
       t.remove();
     }
-    setStatus(`Log copied (${text.split("\n").filter(Boolean).length} lines)`);
+    setStatus(t("map.log.copied", { count: text.split("\n").filter(Boolean).length }));
   };
   // the projects in the old folder go with it: move or copy, asked
   const askMove = (a) =>
@@ -281,8 +290,8 @@ What was found in it stays, so its stages still build. It is downloaded again on
       const n = a.projects.length;
       const gb = a.bytes / 1e9;
       const size = gb >= 0.1 ? `${gb.toFixed(1)} GB` : `${Math.max(1, Math.round(a.bytes / 1e6))} MB`;
-      const slow = a.same_drive ? "" : " Another drive: a copy, it can take minutes.";
-      $("mv-what").textContent = `${n} project${n > 1 ? "s" : ""} (${a.projects.join(", ")}; ${size}) to ${a.folder}, in its Projects folder.${slow}`;
+      $("mv-what").textContent =
+        t("map.mv.what", { count: n, projects: a.projects.join(", "), size, folder: a.folder }) + (a.same_drive ? "" : ` ${t("map.mv.slow")}`);
       md.returnValue = "cancel";
       md.addEventListener("close", () => done(md.returnValue), { once: true });
       md.showModal();
@@ -293,9 +302,9 @@ What was found in it stays, so its stages still build. It is downloaded again on
       if (s && s.ask) {
         const mode = await askMove(s.ask);
         if (mode !== "move" && mode !== "copy") return;
-        setStatus(`${mode === "move" ? "Moving" : "Copying"} the projects to ${s.ask.folder}…`);
+        setStatus(t(mode === "move" ? "map.mv.moving" : "map.mv.copying", { folder: s.ask.folder }));
         s = await api("set_work_dir", s.ask.folder, mode);
-        setStatus(`Projects ${mode === "move" ? "moved" : "copied"} to ${s.projects_dir}${s.notes.length ? ` (${s.notes.join("; ")})` : ""}`);
+        setStatus(t(mode === "move" ? "map.projectsMoved" : "map.projectsCopied", { folder: s.projects_dir }) + (s.notes.length ? ` (${s.notes.join("; ")})` : ""));
       }
       if (s) showSettings(s);
       if (s && s.file) await openFile(s.file); // the project open went too
