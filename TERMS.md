@@ -47,6 +47,9 @@ ends. Putting the credit back restores it.
 
 ## Changes to these terms
 
+These terms stay as they are until Assetto Corsa Rally's development and its support for mods are settled. Then
+they will be looked at again, selling a stage and sharing the stage mods first.
+
 Later official builds may come with changed terms; they are published with each release. The terms that came with
 the build you installed apply to it and to the stages made with it.
 
