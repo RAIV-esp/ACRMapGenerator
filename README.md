@@ -209,10 +209,11 @@ Credit the sources in anything made with this tool: **© IGN – LiDAR HD (Etala
 `manifest.json` lists the attribution for each stage.
 Shipped road geometry is measured from LiDAR. OSM is used only to find the route.
 
-**Please credit the tool too.** Exports carry a credit line ("Made with ACR Map Generator", shown in the ACR
-location info box) next to the data attribution. When you publish a stage made with this tool, please keep it, or
-mention ACR Map Generator with a link to this repository in your release notes. The code licence does not require
-this; it is a request.
+**Credit the tool when you distribute a stage.** The official builds are free to use, under [terms of use](TERMS.md)
+that the installer asks you to accept: a stage made with one and distributed in any form (shared, uploaded or sold)
+must keep the credit line the export puts in it ("Made with ACR Map Generator" and this repository's link, shown in
+the ACR location info box), and name ACR Map Generator with a link to this repository where it is published (its
+download page, release notes or description). Built from source, only the code licence applies, and we ask the same.
 
 ## Documentation
 
@@ -260,4 +261,5 @@ Your support helps keep this project alive. Sponsorships are greatly appreciated
 - Code and docs: MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
 - `builder/`: ACR Extra Stages (cherrymcgerry), MIT OR Apache-2.0, under its own licence files in `builder/`.
 - Stage definitions (project files, stage files and routes, `examples/`): [CC BY-SA 4.0](locations/LICENSE).
+- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage you distribute must credit the tool.
 - Stages built with this tool also carry their source data licences. See [docs/licensing.md](docs/licensing.md).

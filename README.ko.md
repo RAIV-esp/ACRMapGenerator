@@ -182,9 +182,11 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 스테이지별 표기 문구는 `manifest.json`에 정리됩니다.
 배포되는 도로 형상은 LiDAR에서 측정한 것이고, OSM은 경로를 찾는 데만 씁니다.
 
-**도구 표기도 부탁드립니다.** 내보낸 결과물에는 데이터 출처 옆에 도구 표기("Made with ACR Map Generator",
-ACR 로케이션 정보창에 표시)가 들어갑니다. 이 도구로 만든 스테이지를 배포할 때는 이 문구를 남겨 두거나,
-릴리스 노트에 ACR Map Generator와 이 저장소 링크를 적어 주세요. 코드 라이선스상 의무는 아니고 요청입니다.
+**스테이지를 배포할 때는 도구를 반드시 표기해야 합니다.** 공식 배포판은 무료로 자유롭게 쓸 수 있으며, 설치할 때
+동의하는 [사용 조건](TERMS.md)(영어)이 붙어 있습니다. 공식 배포판으로 만든 스테이지를 어떤 형태로든 배포할 때(공유,
+업로드, 판매)는 내보낸 결과물에 들어간 도구 표기("Made with ACR Map Generator"와 이 저장소 링크, ACR 로케이션
+정보창에 표시)를 지우지 말고, 배포하는 곳(다운로드 페이지, 릴리스 노트, 설명)에 ACR Map Generator와 이 저장소
+링크를 적어야 합니다. 소스에서 직접 빌드한 경우에는 코드 라이선스만 적용되며, 같은 표기를 부탁드립니다.
 
 ## 문서
 
@@ -230,4 +232,5 @@ ACR 로케이션 정보창에 표시)가 들어갑니다. 이 도구로 만든 �
 
 - 코드와 문서: MIT 또는 Apache-2.0 중 선택 ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE))
 - 스테이지 정의(프로젝트 파일, 스테이지 파일과 경로, `examples/`): [CC BY-SA 4.0](locations/LICENSE)
+- 공식 배포판(설치 파일): 무료로 자유롭게 사용, [사용 조건](TERMS.md) 적용. 배포하는 스테이지에는 도구 표기가 필수입니다.
 - 이 도구로 만든 스테이지에는 원본 데이터의 라이선스도 함께 적용됩니다. [docs/licensing.md](docs/licensing.md)를 참고하세요.
