@@ -13,7 +13,9 @@ What applies to this repository and to stages built with it. This is a summary, 
 | Official builds (the installer on the releases page) | the code licences, plus the [terms of use](../TERMS.md): a stage distributed in any form must credit the tool; selling: ask first |
 
 The licence of a program does not cover what it produces. Stages built with this tool carry the obligations of
-their **source data** and of the **stage definition** they were built from.
+their **source data** and of the **stage definition** they were built from. Following them is the responsibility of
+whoever distributes a stage; the authors are not responsible for a stage that does not
+([terms of use](../TERMS.md#your-responsibility)).
 
 ## Source data
 

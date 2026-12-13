@@ -42,4 +42,12 @@ above all the same.
 
 - **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed.
 
-The official builds are provided "as is", without warranty of any kind, as the licences say.
+## Your responsibility
+
+Following the licences and terms that apply to what you make and distribute is your responsibility: those of the
+source data (its attribution included), of the software the program uses, of Assetto Corsa Rally and of any other
+material you add. The authors and contributors of ACR Map Generator are not responsible for any claim, loss or
+damage that comes from not following them.
+
+The official builds are provided "as is", without warranty of any kind, as the licences say; to the extent the law
+allows, the authors and contributors are not liable for any damage from using them or the stages made with them.

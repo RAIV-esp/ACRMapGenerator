@@ -235,4 +235,4 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 - 코드와 문서: MIT 또는 Apache-2.0 중 선택 ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE))
 - 스테이지 정의(프로젝트 파일, 스테이지 파일과 경로, `examples/`): [CC BY-SA 4.0](locations/LICENSE)
 - 공식 배포판(설치 파일): 무료로 자유롭게 사용, [사용 조건](TERMS.md) 적용. 어떤 형태로 배포하든 도구 표기는 필수이고, 판매는 먼저 문의해 주세요.
-- 이 도구로 만든 스테이지에는 원본 데이터의 라이선스도 함께 적용됩니다. [docs/licensing.md](docs/licensing.md)를 참고하세요.
+- 이 도구로 만든 스테이지에는 원본 데이터의 라이선스도 함께 적용됩니다. [docs/licensing.md](docs/licensing.md)를 참고하세요. 이 라이선스와 게임 약관을 지키는 것은 스테이지를 배포하는 사람의 책임입니다 ([사용 조건](TERMS.md#your-responsibility)).
