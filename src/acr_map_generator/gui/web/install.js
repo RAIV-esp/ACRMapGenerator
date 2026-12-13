@@ -22,8 +22,19 @@ function jobWords(kind) {
 const REQ_TITLES = ["work", "usmap", "legacy", "state", "closed"];
 // a requirement's detail: a path, or a few fixed words (install/needs.py), these in the language chosen
 function reqDetail(d) {
-  const fixed = { "not found": "install.req.notFound", "not found: choose its folder in Settings": "install.req.game.notFound", "Assetto Corsa Rally is running": "install.req.closed.running" };
+  const fixed = {
+    "not found": "install.req.notFound",
+    "not found: choose its folder in Settings": "install.req.game.notFound",
+    "Assetto Corsa Rally is running": "install.req.closed.running",
+    "the builder's work folder is not chosen: choose one on the game's drive in Settings": "install.req.work.notChosen", // install/folders.py
+  };
   if (fixed[d]) return t(fixed[d]);
+  // the work folder's other problems (install/folders.py work_problem): a path in fixed words
+  const inApp = " is in the app's own folder, which is read only: choose another one on the game's drive";
+  if (d.endsWith(inApp)) return t("install.req.work.inApp", { path: d.slice(0, -inApp.length) });
+  const otherDrive = [" is not on the game's drive (", "): the builder hard-links the game's files"];
+  const at = d.indexOf(otherDrive[0]);
+  if (at > 0 && d.endsWith(otherDrive[1])) return t("install.req.work.otherDrive", { path: d.slice(0, at), game: d.slice(at + otherDrive[0].length, -otherDrive[1].length) });
   const note = "; reading them starts the game and closes it";
   if (!d.endsWith(note)) return d;
   let head = d.slice(0, -note.length);
@@ -154,7 +165,7 @@ function roadLookPick(o, s) {
   const auto = s.road_look === "auto" && styled ? short(styled[1][s.surface][1]) : ((inst.states.road_auto || {})[s.surface] || t("install.look.builders")).split(",")[0];
   const pick = el(
     "select",
-    { title: t("install.look.pick.title", { surface: s.surface.toLowerCase(), auto: (inst.states.road_auto || {})[s.surface] || "" }) },
+    { title: t("install.look.pick.title", { surface: s.surface, auto: (inst.states.road_auto || {})[s.surface] || "" }) },
     el("option", { value: "auto", textContent: t("install.look.auto", { look: auto }) }),
     ...ofSurface.map(([value, by]) => el("option", { value, textContent: short(by[s.surface][1]), title: by[s.surface][1] }))
   );
