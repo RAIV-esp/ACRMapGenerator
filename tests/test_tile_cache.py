@@ -28,9 +28,10 @@ def server(monkeypatch):
 
     def get(url, timeout):
         state["asked"].append(url)
-        if isinstance(state["answer"], Exception):
-            raise state["answer"]
-        return state["answer"]
+        answer = state["answer"].pop(0) if isinstance(state["answer"], list) else state["answer"]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
     monkeypatch.setattr(tile_cache._session, "get", get)
     return state
@@ -60,6 +61,18 @@ def test_a_server_that_fails_is_asked_again_next_time(tmp_path, server):
     server["answer"] = _Resp()
     assert tile_cache.get("t", LAYER, 15, 1, 2, root=tmp_path) == b"JPEG"
     assert len(server["asked"]) == 3
+
+
+def test_a_request_the_server_does_not_answer_is_asked_again_at_once(tmp_path, server):
+    """IGN sometimes never answers one request while the same tile asked again comes at once: no 30 s grey square."""
+    assert tile_cache.TIMEOUT[1] <= 5
+    server["answer"] = [requests.ReadTimeout("no answer"), _Resp()]
+    assert tile_cache.get("t", LAYER, 15, 1, 2, root=tmp_path) == b"JPEG"
+    assert len(server["asked"]) == 2
+    server["answer"] = requests.ReadTimeout("no answer")
+    with pytest.raises(requests.Timeout):
+        tile_cache.get("t", LAYER, 15, 1, 3, root=tmp_path)
+    assert len(server["asked"]) == 2 + tile_cache.TRIES
 
 
 def test_an_old_tile_is_asked_again_and_kept_when_the_server_fails(tmp_path, server):

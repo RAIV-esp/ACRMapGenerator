@@ -2,8 +2,8 @@
 cache folder, so moving the map, opening a project again or starting the app again asks the servers nothing new.
 
 The page asks for a tile at the local file server (gui/files.py made_url, "z/x/y", y from the top); this module answers
-from the cache, or asks the provider's server (MapLayer.tile_url: xyz, tms, nrw or a WMS GetMap of the tile) and keeps
-what it gets. A tile the server has none of (404, 204, empty) is remembered as such. A tile older than MAX_AGE_DAYS is
+from the cache, or asks the provider's server (MapLayer.tile_url: xyz, tms, nrw or a WMS GetMap of the tile; asked again at once when it does not
+answer within a few seconds) and keeps what it gets. A tile the server has none of (404, 204, empty) is remembered as such. A tile older than MAX_AGE_DAYS is
 asked again (imagery is flown again every few years); when that fails, the old one is shown. The folder is kept under
 MAX_BYTES (prune: the tiles kept longest go first), as the app starts.
 """
@@ -23,6 +23,11 @@ from ..core.registry import USER_AGENT, MapLayer
 
 MAX_AGE_DAYS = 90
 MAX_BYTES = 2 * 1024**3  # the whole tile cache, about 80,000 tiles of 25 kB
+# A tile server sometimes never answers one request (IGN: about 1 in 10 at times, while the same tile asked again comes
+# in 0.3 s): a tile not begun within READ_TIMEOUT is asked again at once, up to TRIES times, instead of waiting 30 s
+# with a grey square and one of the _reads taken.
+TIMEOUT = (5, 4)  # connect, read (s): the tiles that come take under 1.5 s
+TRIES = 3
 _reads = threading.BoundedSemaphore(6)  # tiles asked of the servers at once (the page asks for a screenful together)
 _session = requests.Session()
 _session.headers["User-Agent"] = USER_AGENT
@@ -54,8 +59,7 @@ def get(name: str, layer: MapLayer, z: int, x: int, y: int, root: Path | None = 
     if _fresh(none):
         return None
     try:
-        with _reads:
-            r = _session.get(layer.tile_url(z, x, y), timeout=30)
+        r = _ask(layer.tile_url(z, x, y))
     except requests.RequestException:
         if f.is_file():  # old, but better than a grey square while offline or the server is down
             return f.read_bytes()
@@ -74,6 +78,18 @@ def get(name: str, layer: MapLayer, z: int, x: int, y: int, root: Path | None = 
     if f.is_file():
         return f.read_bytes()
     raise RuntimeError(f"{r.status_code} {r.headers.get('content-type', '')}")
+
+
+def _ask(url: str) -> requests.Response:
+    """The server's answer, asked again at once when it does not come in time (TIMEOUT, TRIES)."""
+    for n in range(TRIES):
+        try:
+            with _reads:
+                return _session.get(url, timeout=TIMEOUT)
+        except requests.Timeout:
+            if n == TRIES - 1:
+                raise
+    raise AssertionError  # not reached
 
 
 def maker(name: str, layer: MapLayer) -> Callable[[str], bytes | None]:
