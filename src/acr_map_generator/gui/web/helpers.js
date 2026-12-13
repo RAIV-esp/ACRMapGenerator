@@ -91,7 +91,7 @@ function markdownNodes(text) {
       m;
     while ((m = re.exec(s))) {
       if (m.index > at) out.push(s.slice(at, m.index));
-      if (m[1]) out.push(el("strong", { textContent: m[1] }));
+      if (m[1]) out.push(el("strong", {}, ...inline(m[1]))); // a link or code inside bold too
       else if (m[2]) out.push(el("code", { textContent: m[2] }));
       else {
         const url = m[4];
