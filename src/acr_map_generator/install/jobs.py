@@ -240,6 +240,20 @@ def keep_spec(spec: Path, work: Path, log: Callable[[str], None]) -> Callable[[]
     return keep
 
 
+def write_credits(sid: str, acr: str, work: Path) -> Callable[[], None]:
+    """The stage's CREDITS.md written beside its container (folders.credits_file), from the project as it is now
+    (who made it, the design's licence) and the data its build used: the install links it into ~mods."""
+
+    def write() -> None:
+        from ..core import credits
+        from ..core.stage import load_stage
+
+        files = folders.container(acr, Path()).name.replace(".utoc", ".*")
+        credits.write(load_stage(sid), folders.credits_file(acr, folders.dist_dir(work)), files)
+
+    return write
+
+
 def _recorded(ir: Path, acr: str, work: Path, command: list[str]) -> Callable[[], list[str]]:
     """The build step: the Stage IR's content recorded as it starts (status.ir_record), then the build's command line."""
 
@@ -288,6 +302,7 @@ def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callabl
             build.append("-SkipToolBuild")  # acr-ref and acr-additive: built by the first stage's
         steps.append((sid, "build", _recorded(ir, acr, work, pwsh("mods/additive/build.ps1", *build))))
         steps.append((sid, "keep spec", keep_spec(spec, work, log)))
+        steps.append((sid, "credits", write_credits(sid, acr, work)))
 
     def install_all() -> list[str]:  # when the builds are done: a stage installed for the first time has its spec now
         return pwsh_call(

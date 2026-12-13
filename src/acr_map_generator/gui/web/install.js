@@ -280,7 +280,25 @@ function rowActions(o, s) {
     };
     out.push(b);
   }
+  if (s.credits) out.push(...creditsButtons(s)); // the stage's CREDITS.md beside its files in ~mods
   return out;
+}
+
+// Credits: the stage's CREDITS.md opened; its folder button: ~mods shown with the file selected
+function creditsButtons(s) {
+  const open = (folder) => async (e) => {
+    e.stopPropagation();
+    const r = await api("open_credits", s.acr_id, folder);
+    if (r && r.error) alert(r.error);
+  };
+  const file = el("button", {
+    textContent: "Credits",
+    title: "Open the stage's CREDITS.md: who made it, the tool, the design's licence and the open data. Keep it with the stage's files when you share them",
+  });
+  file.onclick = open(false);
+  const folder = el("button", { textContent: "📁", title: "Show CREDITS.md in its folder (the game's ~mods), with the stage's files" });
+  folder.onclick = open(true);
+  return [file, folder];
 }
 
 // The sky the builder gives a stage (install.stage_sky): the sun of its start on a summer day at the game's 15:59

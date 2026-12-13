@@ -435,6 +435,8 @@ class Api:
             "location_edited": s.location_edited,
             "description": s.location_description,
             "author": s.author,
+            "licence": stage_mod.read_project_licence(project) if stage_mod.is_project(project) else "",
+            "licences": list(stage_mod.LICENCES),
             "weather": weather.info(self._weather_location()),
             "stages": [
                 {
@@ -679,6 +681,20 @@ class Api:
         if not stage_mod.is_project(project):
             raise RuntimeError("save the project first (Ctrl+S): the weather is kept in its project file")
         weather.write(project, choice)
+        return {"file": self._file_info()}
+
+    @_safe
+    def set_licence(self, licence: str) -> dict:
+        """The licence of the project's stage design ("" for none; core.stage.LICENCES), written into its project file
+        at once, as the weather: each stage's CREDITS.md names it (written by Build and Install)."""
+        from ..core import stage as stage_mod
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        if not stage_mod.is_project(project):
+            raise RuntimeError("save the project first (Ctrl+S): the licence is kept in its project file")
+        stage_mod.set_project_licence(project, licence)
         return {"file": self._file_info()}
 
     @_safe
@@ -952,6 +968,28 @@ class Api:
 
         out["road_looks"], out["road_auto"] = ROAD_LOOKS, ROAD_AUTO  # Road look's choices per surface
         return out
+
+    @_safe
+    def open_credits(self, acr: str, folder: bool = False) -> dict:
+        """An installed stage's CREDITS.md in ~mods (install.folders.credits_file): opened with the system's app for
+        it, or with folder its folder shown, the file selected."""
+        import subprocess
+        import sys
+
+        from ..install import folders
+
+        game = folders.game_dir()
+        path = folders.credits_file(str(acr), folders.mods_dir(game)) if game else None
+        if path is None or not path.is_file():
+            return {"error": "no CREDITS.md for this stage: install it again to write one"}
+        if sys.platform == "win32":
+            if folder:
+                subprocess.Popen(["explorer", f"/select,{path}"])
+            else:
+                os.startfile(path)  # noqa: S606 - a file the app wrote, opened by the user's choice
+        else:
+            subprocess.Popen(["xdg-open", str(path.parent if folder else path)])
+        return {"path": str(path)}
 
     @_safe
     def set_road_look(self, key: str, kind: str, look: str) -> dict:

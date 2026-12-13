@@ -211,6 +211,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
         if installed:
             at = folders.container(acr, mods).stat().st_mtime
             row["installed_at"] = at
+            if folders.credits_file(acr, mods).is_file():  # installed before the credits were written: none
+                row["credits"] = True
             row["state"] = "installed"
             why = []
             if ir is not None and ir_changed(ir, acr, work, at):

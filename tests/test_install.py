@@ -427,7 +427,7 @@ def test_a_stage_whose_build_does_not_finish_keeps_its_spec(builder, monkeypatch
     installed = install.specs_dir(work)
     (installed / "sone.json").write_text("old s1", encoding="utf-8")
     (installed / "stwo.json").write_text("old s2", encoding="utf-8")
-    assert [n for _, n, _ in job.plan] == ["spec", "build", "keep spec"] * 3 + ["install"]
+    assert [n for _, n, _ in job.plan] == ["spec", "build", "keep spec", "credits"] * 3 + ["install"]
 
     def gen_ir_spec(acr):  # what gen-ir-spec.ps1 writes
         f = install.pending_dir(work) / f"{acr}.json"
@@ -440,6 +440,7 @@ def test_a_stage_whose_build_does_not_finish_keeps_its_spec(builder, monkeypatch
         ("s_two", "build"): py("raise SystemExit(1)"),
         ("s_three", "spec"): gen_ir_spec("sthree"),
         ("s_three", "build"): py("pass"),
+        **{(s, "credits"): py("pass") for s in ("s_one", "s_two", "s_three")},  # no stage files here
         (None, "install"): py("pass"),
     }
     plan = [(s, n, fake.get((s, n), what)) for s, n, what in job.plan]  # the keep spec steps as they are
