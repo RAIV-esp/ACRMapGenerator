@@ -55,6 +55,8 @@ const terrain = {
   saved: [], // the Route step's overlays, hidden while this step shows
   view: null, // roadside_view() of the selected stage
   look: null, // looks() row of the selected stage
+  lookFor: null, // the stage that look and view were read for (another while a newly picked one is being read)
+  previewFor: null, // the stage whose surfaces are being read (loadPreview), null when none is
   roadLooks: {}, // core.stage.ROAD_LOOKS: look -> {surface: [builder style, text]}
   roadAuto: {}, // the builder's own road per surface
   preview: null, // preview() of the selected stage: its route and surface stretches
@@ -202,6 +204,7 @@ terrain.none = function (keepView = true) {
   terrain.cancelAdd(true);
   terrain.view = null;
   terrain.look = null;
+  terrain.lookFor = null;
   terrain.preview = null;
   $("legend").hidden = true; // the side roads' box is a stage's
   terrain.scenery = null;
@@ -243,6 +246,7 @@ terrain.select = async function (o, keepView = false) {
   }
   if (state.stage !== o || !onTerrainStep()) return;
   terrain.look = looks.stages[o.label];
+  terrain.lookFor = o;
   terrain.roadLooks = looks.road_looks;
   terrain.roadAuto = looks.road_auto || {};
   terrain.view = v;
@@ -257,6 +261,7 @@ terrain.select = async function (o, keepView = false) {
 };
 
 terrain.loadPreview = async function (o) {
+  terrain.previewFor = o;
   $("terrain-surf-source").textContent = t("terrain.surf.reading");
   try {
     const p = await api("preview", o.label, state.opts);
@@ -267,6 +272,8 @@ terrain.loadPreview = async function (o) {
   } catch (e) {
     if (state.stage === o) $("terrain-surf-source").textContent = e.message;
     return;
+  } finally {
+    if (terrain.previewFor === o) terrain.previewFor = null;
   }
   if (onTerrainStep()) terrain.render();
 };
@@ -356,6 +363,8 @@ terrain.renderSurfaces = function () {
   $("terrain-surf-add").disabled = !can;
   if (!p) {
     list.replaceChildren();
+    // still being read: say so in the language chosen (an error shown stays)
+    if (terrain.previewFor && terrain.previewFor === state.stage) $("terrain-surf-source").textContent = t("terrain.surf.reading");
     return;
   }
   const from = {
@@ -667,20 +676,27 @@ const stored = (key, fallback) => {
     return fallback;
   }
 };
-// the button shows (and places) this kind
+// the button shows (and places) this kind: its icon and caret, no text (set at load, before the language is in)
 terrain.setKind = function (set, kind) {
   const b = document.getElementById(`tool-set-${set.id}`);
   if (!b) return;
   b.dataset.add = kind;
-  b.title = t("terrain.set.title", { set: set.name, kind: ROADSIDE[kind].name });
-  b.innerHTML = `${toolIcon(kind)}<span class="caret" title="${t("terrain.set.caret.title", { set: set.name })}">▾</span>`;
+  b.innerHTML = `${toolIcon(kind)}<span class="caret">▾</span>`;
+};
+// the button's and its caret's titles in the language chosen (the language hook, the mouse over, a kind picked)
+terrain.setKindTitle = function (set) {
+  const b = document.getElementById(`tool-set-${set.id}`);
+  if (!b) return;
+  b.title = t("terrain.set.title", { set: set.name, kind: ROADSIDE[b.dataset.add].name });
+  const caret = b.querySelector(".caret");
+  if (caret) caret.title = t("terrain.set.caret.title", { set: set.name });
 };
 for (const set of PROP_SETS.filter((s) => s.kinds.length)) {
   const last = stored(PROP_LAST + set.id, null);
   terrain.setKind(set, set.kinds.includes(last) ? last : set.kinds[0]);
   const b = document.getElementById(`tool-set-${set.id}`);
   b.addEventListener("mouseenter", () => {
-    terrain.setKind(set, b.dataset.add); // its title in the language chosen now
+    terrain.setKindTitle(set); // its title in the language chosen now
     if (terrain.picker.hidden) terrain.showRowCard(b.dataset.add, b);
   });
   b.addEventListener("mouseleave", () => (terrain.rowCard.hidden = true));
@@ -699,6 +715,7 @@ terrain.pickerAway = (e) => {
 terrain.pickKind = function (set, kind) {
   terrain.closePicker();
   terrain.setKind(set, kind);
+  terrain.setKindTitle(set);
   localStorage.setItem(PROP_LAST + set.id, JSON.stringify(kind));
   localStorage.setItem(PROP_RECENT + set.id, JSON.stringify([kind, ...stored(PROP_RECENT + set.id, []).filter((k) => k !== kind)].slice(0, 6)));
   terrain.startAdd(kind);
@@ -1501,15 +1518,18 @@ terrain.applyScenery = function () {
 onLanguage(() => {
   terrain.markViews();
   for (const set of PROP_SETS.filter((s) => s.kinds.length)) {
-    const b = document.getElementById(`tool-set-${set.id}`);
-    if (b) terrain.setKind(set, b.dataset.add);
+    terrain.setKindTitle(set);
   }
   terrain.rowCard.hidden = true;
   if (!terrain.picker.hidden) terrain.closePicker();
   if (!onTerrainStep()) return;
   terrain.showPart();
   if (!state.stage) return terrain.none();
-  if (terrain.look) terrain.render();
-  else $("terrain-meta").replaceChildren(el("div", { className: "muted", textContent: t("terrain.reading") }));
+  // only what was read for the stage selected: while another one is being read, its words (and no half-done add or cut
+  // left without its marker: render() draws the map again)
+  if (terrain.look && terrain.lookFor === state.stage) {
+    terrain.cancelAdd(true);
+    terrain.render();
+  } else $("terrain-meta").replaceChildren(el("div", { className: "muted", textContent: t("terrain.reading") }));
   terrain.drawScenery();
 });
