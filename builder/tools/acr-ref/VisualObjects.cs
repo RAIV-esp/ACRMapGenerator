@@ -93,7 +93,7 @@ internal static partial class VisualObjects
         var templates = stage["templates"]!.AsObject();
         var gameMeshes = new JsonObject();   // fork extension: the game meshes read (acr_render), for the report
         var facades = new Facades(templates, sec);   // fork extension: buildings drawn with façades (VisualObjects.Facades.cs)
-        var strips = new Strips(templates, sec);   // fork extension: tape (VisualObjects.Strips.cs)
+        var strips = new Strips(templates, sec, byRef);   // fork extension: tape (VisualObjects.Strips.cs)
         foreach (var (tname, tpl) in templates)   // fork extension: each template's acr_render game mesh
         {
             if (strips.Has(tname)) continue;   // fork extension
@@ -265,6 +265,7 @@ internal static partial class VisualObjects
             }
         }
         decor.Draw(sec, counts, decorRoom, objs.Probe.Road, byRefs, Ue);   // fork extension: decor, within its byte budget
+        strips.DrawWaiting(sec, Ue);   // fork extension: VisualObjects.Strips.cs
 
         // kept colliders above car height over the road (ObjectColliders only checks the car-height band)
         var overhead = new JsonArray();

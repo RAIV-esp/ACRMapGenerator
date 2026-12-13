@@ -562,6 +562,23 @@ along it, its v from the upper edge down. Every strip with the same texture goes
 `objects:strip:<texture>`, drawn through a generated MIC (as the façades; `VisualObjects.Strips.cs`,
 `Visuals.Strips.cs`). The report's `strips` has their number and length.
 
+#### objects.templates.*.acr_tape (fork extension)
+
+```json
+"acrmg_rally_tape_0": {
+  "acr_strip": { ... },
+  "acr_tape": { "poles": ["rally_tape_0_0", "rally_tape_0_1", ...], "ties": [[0, 0.93, 0], [3.1, 0.95, 0.4], ...],
+                "material": "/Game/Props/RallyProps/SafetyNetting/M_NarrowTapes_Inst1", "tension": 0.65 }
+}
+```
+
+With `acr_strip`: the game's own tape in place of the band, which waves and breaks when a car runs into it. `poles` are
+the ids of `knock_over` instances, not scaled, and `ties` where the tape is tied at each (metres, the tape template's
+frame). The poles become `TapePoleActor` actors (`AcrMgTapePole_<n>`) instead of `BC_PhysicsActor_C`, and each two
+neighbours get one `BC_NarrowTapeActor_C` (`AcrMgTape_<n>`) tied to both, 1.2 - 0.4 `tension` times as long as they are
+apart, as in the game's stages. A tape whose poles are not all placed by reference is drawn as its `acr_strip`. The
+report's `knock_over.tapes` lists them; `stage-check` reads their ends back (`GameMeshInstances.Tape.cs`).
+
 #### objects.templates.*.acr_facade (fork extension)
 
 A template with `acr_facade` (ACRMapGenerator's building boxes of two storeys or more) is drawn as its render mesh's

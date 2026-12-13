@@ -44,6 +44,7 @@ internal sealed partial class GameMeshInstances
     {
         if (!_knockTemplates.Contains(template) || Trs(m) is not { } t || TrsError(m, t, Info(mesh)) > 0.5) return false;
         _knock.Add((mesh, material, new(template, id, m)));
+        _knockIds.Add(id);
         return true;
     }
 
@@ -60,12 +61,16 @@ internal sealed partial class GameMeshInstances
         int Class(string script, string cls) => cell.FindOrAddImport("/Script/CoreUObject", "Class", Package(script), cls);
         int Asset(string path, string cls) => cell.FindOrAddImport("/Script/Engine", cls, Package(path), path[(path.LastIndexOf('/') + 1)..]);
 
-        foreach (var name in new[] { KnockActor, "PhysicsActor", "StaticMeshComponent0", KnockGround }) cell.AddExportName(name);   // before an import brings one in as a header-only name
+        foreach (var name in new[] { KnockActor, "PhysicsActor", PoleActor, "PhysicsActorComponent", "StaticMeshComponent0", KnockGround }) cell.AddExportName(name);   // before an import brings one in as a header-only name
         int bp = Package(KnockPackage), actorClass = cell.FindOrAddImport("/Script/Engine", "BlueprintGeneratedClass", bp, KnockClass);
         int actorCdo = cell.FindOrAddImport(KnockPackage, KnockClass, bp, "Default__" + KnockClass);
         int meshClass = Class("/Script/Engine", SmcClass), meshTemplate = cell.FindOrAddImport("/Script/Engine", SmcClass, actorCdo, "StaticMeshComponent0");
         int physClass = Class("/Script/acr", "PhysicsActorComponent");
         int physTemplate = cell.FindOrAddImport("/Script/acr", "PhysicsActorComponent", actorClass, "PhysicsActor_GEN_VARIABLE");
+
+        // a tape's poles are the game's own class for them (GameMeshInstances.Tape.cs)
+        int poleClass = Class("/Script/acr", PoleClass), poleCdo = cell.FindOrAddImport("/Script/acr", PoleClass, Package("/Script/acr"), "Default__" + PoleClass);
+        int polePhys = cell.FindOrAddImport("/Script/acr", "PhysicsActorComponent", poleCdo, "PhysicsActorComponent"), poleMesh = cell.FindOrAddImport("/Script/Engine", SmcClass, poleCdo, "StaticMeshComponent0");
 
         var actors = new List<int>();
         var list = new JsonArray();
@@ -73,16 +78,21 @@ internal sealed partial class GameMeshInstances
         {
             var over = Overrides(material, Info(mesh), m => Asset(m, MaterialClass(m)));
             int meshImport = Asset(mesh, "StaticMesh");
-            int actor = cell.AddExport(actorClass, actorCdo, level + 1, KnockActor, n + 1, 0x8, false, []);
-            int phys = cell.AddExport(physClass, physTemplate, actor, "PhysicsActor", 0, 0, false, props.PhysicsActorComponent());
-            int comp = cell.AddExport(meshClass, meshTemplate, actor, "StaticMeshComponent0", 0, 0x40008, false, props.KnockOverMesh(meshImport, over, Trs(inst.M)!.Value));
-            cell.SetExportData(actor - 1, props.KnockOverActor(phys, comp, inst.Id));
-            cell.SetExportDeps(actor - 1, [], [phys, comp], [actorClass, actorCdo, meshTemplate], [level + 1]);
-            cell.SetExportDeps(phys - 1, [], [], [physTemplate, physClass], [actor]);
-            cell.SetExportDeps(comp - 1, [], [meshImport, .. (over ?? []).Where(x => x != 0).Distinct()], [meshTemplate, meshClass], [actor]);
+            bool pole = _poleIds.Contains(inst.Id);
+            var (cls, cdo, physT, meshT) = pole ? (poleClass, poleCdo, polePhys, poleMesh) : (actorClass, actorCdo, physTemplate, meshTemplate);
+            int actor = cell.AddExport(cls, cdo, level + 1, pole ? PoleActor : KnockActor, n + 1, 0x8, false, []);
+            int phys = cell.AddExport(physClass, physT, actor, pole ? "PhysicsActorComponent" : "PhysicsActor", 0, pole ? 0x40008u : 0, false, pole ? props.PoleComponent() : props.PhysicsActorComponent());
+            int comp = cell.AddExport(meshClass, meshT, actor, "StaticMeshComponent0", 0, 0x40008, false, props.KnockOverMesh(meshImport, over, Trs(inst.M)!.Value));
+            cell.SetExportData(actor - 1, pole ? props.PoleActorData(phys, comp, inst.Id) : props.KnockOverActor(phys, comp, inst.Id));
+            cell.SetExportDeps(actor - 1, [], [phys, comp], pole ? [cls, cdo] : [cls, cdo, meshT], [level + 1]);
+            cell.SetExportDeps(phys - 1, [], [], [physT, physClass], [actor]);
+            cell.SetExportDeps(comp - 1, [], [meshImport, .. (over ?? []).Where(x => x != 0).Distinct()], [meshT, meshClass], [actor]);
+            if (pole) _poles[inst.Id] = (actor, comp, inst.M);
             actors.Add(actor - 1);
             list.Add(new JsonObject { ["export"] = cell.ExportName(actor - 1), ["id"] = inst.Id, ["template"] = inst.Template, ["mesh"] = mesh });
         }
+
+        var tapes = WriteTapes(cell, props, level, actors);
 
         var tiles = Tiles(ground, _knock.Select(k => new Vector2((float)k.inst.M[12], (float)k.inst.M[13])).ToList());
         if (tiles.Count > 0)
@@ -102,8 +112,8 @@ internal sealed partial class GameMeshInstances
         }
         foreach (int a in actors) cell.AddExportDep(level, "CBS", a + 1);
         cell.SetExportData(level, RaceSectors.WithActors(cell, level, [splines], actors));
-        Console.WriteLine($"visuals: {_knock.Count} objects the car knocks over, {tiles.Count} tiles of ground under them");
-        return new JsonObject { ["instances"] = _knock.Count, ["ground_tiles"] = tiles.Count, ["tile_m"] = Tile / 100, ["reach_m"] = Reach / 100, ["list"] = list };
+        Console.WriteLine($"visuals: {_knock.Count} objects the car knocks over, {tapes?.Count ?? 0} lengths of tape it breaks, {tiles.Count} tiles of ground under them");
+        return new JsonObject { ["instances"] = _knock.Count, ["ground_tiles"] = tiles.Count, ["tile_m"] = Tile / 100, ["reach_m"] = Reach / 100, ["list"] = list, ["tapes"] = tapes };
     }
 
     /// The boxes (matrices of the 1 m cube) whose tops are the ground within Reach of the places (UE cm).
@@ -174,18 +184,18 @@ internal sealed partial class GameMeshInstances
         }
 
         /// The blueprint's one property (PhysicsActor, slot 0: it is not in the usmap) comes before StaticMeshActor's.
-        public byte[] KnockOverActor(int phys, int comp, string id) => ActorData(id,
+        public byte[] KnockOverActor(int phys, int comp, string id) => ActorData(id, id,
             new(0, I32(phys)), new(Own("StaticMeshComponent"), I32(comp)), new(Own("RootComponent"), I32(comp)),
             new(Own("bCanBeInCluster", "BoolProperty"), null), new(Own("BlueprintCreatedComponents", "ArrayProperty"), Ints([phys])));
 
         int Own(string prop, string type = "ObjectProperty") => Slot("StaticMeshActor", prop, type).slot + 1;
 
-        public byte[] GroundActor(int comp) => ActorData(KnockGround,
+        public byte[] GroundActor(int comp) => ActorData(KnockGround, KnockGround,
             new(Slot("Actor", "RootComponent", "ObjectProperty").slot, I32(comp)), new(Slot("Actor", "InstanceComponents", "ArrayProperty").slot, Ints([comp])));
 
         /// An actor's properties, then what Hafren's have after them: no object guid, the label, two guids (the first
         /// the actor's own; the second empty).
-        static byte[] ActorData(string label, params KeyValuePair<int, byte[]?>[] values)
+        static byte[] ActorData(string id, string label, params KeyValuePair<int, byte[]?>[] values)
         {
             var v = values.OrderBy(x => x.Key).ToList();
             using var ms = new MemoryStream();
@@ -193,7 +203,7 @@ internal sealed partial class GameMeshInstances
             Unv.WriteHeader(w, v.Select(x => new Unv.Slot(x.Key, x.Value is null)).ToList());
             foreach (var x in v) if (x.Value is not null) w.Write(x.Value);
             w.Write(0); w.Write(1); w.Write(Str(label));
-            w.Write(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes("AcrMg:" + label)));
+            w.Write(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes("AcrMg:" + id)));
             w.Write(new byte[16]);
             return ms.ToArray();
         }
@@ -211,7 +221,7 @@ internal sealed partial class GameMeshInstances
         var exports = Enumerable.Range(0, cell.ExportCount).ToList();
         int level = exports.Single(e => cell.ExportClass(e) == "Level");
         var inLevel = cell.ExportDeps(level).Where(d => d.kind == "CBS").Select(d => d.index).ToHashSet();
-        var actors = exports.Where(e => cell.ExportClass(e) == KnockClass).ToDictionary(cell.ExportName);
+        var actors = exports.Where(e => cell.ExportClass(e) is KnockClass or PoleClass).ToDictionary(cell.ExportName);
         var children = exports.ToLookup(cell.ExportOuter);
         var byId = ir.Objects["instances"]!.AsArray().ToDictionary(i => i!["id"]!.GetValue<string>(), i => i!);
         var known = KnockOverTemplates(ir.Objects);
@@ -223,7 +233,7 @@ internal sealed partial class GameMeshInstances
             string name = x!["export"]!.GetValue<string>(), id = x["id"]!.GetValue<string>(), mesh = x["mesh"]!.GetValue<string>();
             if (!actors.TryGetValue(name, out int a) || !inLevel.Contains(a + 1)) { problems.Add($"{name}: not in the level"); continue; }
             var comps = children[a + 1].ToDictionary(cell.ExportName);
-            if (comps.Count != 2 || !comps.ContainsKey("PhysicsActor") || !comps.TryGetValue("StaticMeshComponent0", out int c)) { problems.Add($"{name}: components {string.Join(", ", comps.Keys)}"); continue; }
+            if (comps.Count != 2 || !comps.ContainsKey(cell.ExportClass(a) == PoleClass ? "PhysicsActorComponent" : "PhysicsActor") || !comps.TryGetValue("StaticMeshComponent0", out int c)) { problems.Add($"{name}: components {string.Join(", ", comps.Keys)}"); continue; }
             var r = Parse(props, SmcClass, cell.GetExportData(c));
             string path = r.Mesh < 0 ? cell.ImportName(-cell.ImportOuter(-r.Mesh - 1) - 1) : "";
             if (r.Error is not null || path != mesh || r.Matrices.Count != 1) { problems.Add($"{name}: mesh {path} {r.Error}"); continue; }
@@ -238,6 +248,6 @@ internal sealed partial class GameMeshInstances
         bool ok = problems.Count == 0 && worst <= 1 && actors.Count == listed.Count && tiles is { Error: null } && tiles.Matrices.Count == report["ground_tiles"]!.GetValue<int>();
         w.WriteLine($"{Advisory.Verdict(ok, "knock over", out var bad)} objects the car knocks over: {listed.Count - problems.Count} of {listed.Count} actors in the level as the IR places them " +
                     $"(max {worst:0.###} cm), {tiles?.Matrices.Count ?? 0} tiles of ground under them {tiles?.Error}" + (problems.Count > 0 ? $"; {string.Join("; ", problems.Take(5))}" : ""));
-        return bad ? 1 : 0;
+        return (bad ? 1 : 0) + CheckTapes(cell, ir, props, report, inLevel, Ue, w);
     }
 }
