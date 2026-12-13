@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Terms of use for the official builds** ([TERMS.md](TERMS.md)): the installer is free to use, and asks you to
+  accept that a stage distributed in any form keeps the credit "Made with ACR Map Generator" and names the tool
+  with a link where it is published; free distribution needs nothing more, selling needs permission first;
+  following the data's, the software's and the game's licences is the user's responsibility. Until now the credit
+  was a request.
 - **A new version is told** as the app starts: when a newer release is out, the bar shows "v0.x.y is out", and a
   click opens what is new in every release since yours (their release notes), with a button to the release page.
   The app asks GitHub for the list of releases (no drafts, no pre-releases); nothing is downloaded or installed, and

@@ -5,7 +5,8 @@
 **English** | [한국어](README.ko.md)
 
 Builds rally stages for **Assetto Corsa Rally** from open geodata: airborne LiDAR terrain and
-OpenStreetMap roads.
+OpenStreetMap roads. Made so that anyone can build the stages they want to drive, share them and enjoy them
+together.
 
 [![The app's Pacenotes step: the co-driver's calls played along a stage on the map, the next calls as cards on the right, the stage's height below](docs/media/app-step3-play.jpg)](docs/media/app-step3-play.jpg)
 
@@ -204,15 +205,18 @@ In `<stage>/build/`:
 | Ground colour, map background (10–50 cm, Switzerland, Austria, Spain, Czechia, Estonia, USA, Japan, Québec) | The countries' own aerial imagery ([docs/data-sources.md](docs/data-sources.md#aerial-imagery)) | each its own (commercial use allowed, with attribution) |
 | Ground colour, map background (10 m, elsewhere) | Copernicus Sentinel-2 satellite imagery (Earth Search on AWS) | Copernicus Sentinel data (commercial use allowed, with attribution) |
 
-Credit the sources in anything made with this tool: **© IGN – LiDAR HD (Etalab 2.0)**,
+Credit the sources in anything made with this tool: their licences require it, it is not optional. **© IGN – LiDAR HD (Etalab 2.0)**,
 **© IGN – BD ORTHO (Etalab 2.0)**, another country's imagery credit or **Contains modified Copernicus Sentinel data** (when the imagery step ran, whichever was used) and **© OpenStreetMap contributors (ODbL)**.
 `manifest.json` lists the attribution for each stage.
 Shipped road geometry is measured from LiDAR. OSM is used only to find the route.
 
-**Please credit the tool too.** Exports carry a credit line ("Made with ACR Map Generator", shown in the ACR
-location info box) next to the data attribution. When you publish a stage made with this tool, please keep it, or
-mention ACR Map Generator with a link to this repository in your release notes. The code licence does not require
-this; it is a request.
+**Credit the tool when you distribute a stage.** The official builds are free to use, under [terms of use](TERMS.md)
+that the installer asks you to accept: a stage made with one, whenever it is distributed (free or paid, in any
+form), must keep the credit line the export puts in it ("Made with ACR Map Generator" and this repository's link,
+shown in the ACR location info box), and name ACR Map Generator with a link to this repository where it is
+published (its download page, release notes or description). Removing the credit is not allowed: a stage without
+it breaks the terms and ends your right to use the official builds. Free distribution needs nothing more; sharing is
+the default, so selling needs permission first: ask in an issue.
 
 ## Documentation
 
@@ -247,6 +251,15 @@ this; it is a request.
   caches everything it downloads; avoid forced re-downloads and large batch runs.
 - **No warranty.** The software is provided "as is" (see the licences).
 
+## Thanks to open data
+
+This tool exists because public bodies and communities open their data to everyone. Our thanks to the European
+Union and ESA for Copernicus; to the national and regional mapping agencies that publish their LiDAR and aerial
+imagery: IGN (France), the Welsh Government, Maa- ja Ruumiamet (Estonia), ICGC (Catalonia), swisstopo, basemap.at,
+IGN / CNIG (Spain), ČÚZK (Czechia), USGS, GSI (Japan) and the Government of Québec; and to the OpenStreetMap
+contributors. Please respect their work: credit each source as its licence requires (it is not optional), and go
+easy on their free services.
+
 ## Support
 
 Your support helps keep this project alive. Sponsorships are greatly appreciated.
@@ -260,4 +273,5 @@ Your support helps keep this project alive. Sponsorships are greatly appreciated
 - Code and docs: MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
 - `builder/`: ACR Extra Stages (cherrymcgerry), MIT OR Apache-2.0, under its own licence files in `builder/`.
 - Stage definitions (project files, stage files and routes, `examples/`): [CC BY-SA 4.0](locations/LICENSE).
-- Stages built with this tool also carry their source data licences. See [docs/licensing.md](docs/licensing.md).
+- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form must credit the tool; selling needs permission first.
+- Stages built with this tool also carry their source data licences. See [docs/licensing.md](docs/licensing.md). Following them, and the game's terms, is the responsibility of whoever distributes a stage ([terms of use](TERMS.md#your-responsibility)).

@@ -5,6 +5,7 @@
 [English](README.md) | **한국어**
 
 공개 지리 데이터(항공 LiDAR 지형과 OpenStreetMap 도로)로 **Assetto Corsa Rally**용 랠리 스테이지를 만드는 도구입니다.
+누구나 달리고 싶은 스테이지를 직접 만들고, 공유하고, 함께 즐길 수 있도록 만들었습니다.
 
 [![앱 Pacenotes 단계: 지도에서 스테이지를 따라 코드라이버 콜을 재생하는 화면, 오른쪽에 다음 콜 카드, 아래에 고도](docs/media/app-step3-play.jpg)](docs/media/app-step3-play.jpg)
 
@@ -177,14 +178,18 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 | 지면 색, 지도 배경 (10–50 cm, 스위스, 오스트리아, 스페인, 체코, 에스토니아, 미국, 일본, 퀘벡) | 각 나라의 항공사진 ([docs/data-sources.md](docs/data-sources.md#aerial-imagery)) | 각자의 라이선스 (상업 사용 가능, 출처 표기) |
 | 지면 색, 지도 배경 (10 m, 그 밖) | Copernicus Sentinel-2 위성사진 (AWS의 Earth Search) | Copernicus Sentinel 데이터 (상업 사용 가능, 출처 표기) |
 
-이 도구로 만든 결과물에는 출처를 표기해 주세요: **© IGN – LiDAR HD (Etalab 2.0)**,
+이 도구로 만든 결과물에는 출처를 반드시 표기해야 합니다. 각 데이터의 라이선스가 요구하는 의무입니다: **© IGN – LiDAR HD (Etalab 2.0)**,
 **© IGN – BD ORTHO (Etalab 2.0)**, 다른 나라 항공사진의 표기 또는 **Contains modified Copernicus Sentinel data** (imagery 단계를 실행한 경우, 쓰인 쪽), **© OpenStreetMap contributors (ODbL)**.
 스테이지별 표기 문구는 `manifest.json`에 정리됩니다.
 배포되는 도로 형상은 LiDAR에서 측정한 것이고, OSM은 경로를 찾는 데만 씁니다.
 
-**도구 표기도 부탁드립니다.** 내보낸 결과물에는 데이터 출처 옆에 도구 표기("Made with ACR Map Generator",
-ACR 로케이션 정보창에 표시)가 들어갑니다. 이 도구로 만든 스테이지를 배포할 때는 이 문구를 남겨 두거나,
-릴리스 노트에 ACR Map Generator와 이 저장소 링크를 적어 주세요. 코드 라이선스상 의무는 아니고 요청입니다.
+**스테이지를 배포할 때는 도구를 반드시 표기해야 합니다.** 공식 배포판은 무료로 자유롭게 쓸 수 있으며, 설치할 때
+동의하는 [사용 조건](TERMS.md)(영어)이 붙어 있습니다. 공식 배포판으로 만든 스테이지는 어떤 형태로 배포하든(무료든
+유료든) 예외 없이, 내보낸 결과물에 들어간 도구 표기("Made with ACR Map Generator"와 이 저장소 링크, ACR 로케이션
+정보창에 표시)를 지우지 말고, 배포하는 곳(다운로드 페이지, 릴리스 노트, 설명)에 ACR Map Generator와 이 저장소
+링크를 적어야 합니다. 도구 표기를 지우는 것은 허용되지 않습니다. 표기가 없는 스테이지는 사용 조건 위반이며, 공식
+배포판을 쓸 권리가 끝납니다. 무료 배포는 이것만 지키면 되고, 공유가 기본이므로 판매는 먼저 이슈로 문의해 허락을
+받아야 합니다.
 
 ## 문서
 
@@ -218,6 +223,14 @@ ACR 로케이션 정보창에 표시)가 들어갑니다. 이 도구로 만든 �
   모두 저장해 두니, 강제로 다시 받거나 대량으로 일괄 실행하는 일은 피해 주세요.
 - **보증하지 않습니다.** 이 소프트웨어는 "있는 그대로" 제공됩니다(라이선스 참고).
 
+## 공개 데이터에 감사하며
+
+이 도구는 공공기관과 커뮤니티가 데이터를 모두에게 공개해 준 덕분에 존재합니다. Copernicus를 운영하는 유럽연합과
+ESA, LiDAR와 항공사진을 공개하는 각국과 지역의 측량 기관(프랑스 IGN, 웨일스 정부, 에스토니아 Maa- ja Ruumiamet,
+카탈루냐 ICGC, 스위스 swisstopo, 오스트리아 basemap.at, 스페인 IGN / CNIG, 체코 ČÚZK, 미국 USGS, 일본 국토지리원,
+퀘벡 주정부), 그리고 OpenStreetMap 기여자들께 감사드립니다. 그 노력을 존중해 주세요. 각 출처는 라이선스가 요구하는
+대로 반드시 표기해야 하며(선택이 아닙니다), 무료로 제공되는 서비스에 무리한 부담을 주지 말아 주세요.
+
 ## 후원
 
 후원도 가능합니다. 개발에 큰 힘이 됩니다.
@@ -230,4 +243,5 @@ ACR 로케이션 정보창에 표시)가 들어갑니다. 이 도구로 만든 �
 
 - 코드와 문서: MIT 또는 Apache-2.0 중 선택 ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE))
 - 스테이지 정의(프로젝트 파일, 스테이지 파일과 경로, `examples/`): [CC BY-SA 4.0](locations/LICENSE)
-- 이 도구로 만든 스테이지에는 원본 데이터의 라이선스도 함께 적용됩니다. [docs/licensing.md](docs/licensing.md)를 참고하세요.
+- 공식 배포판(설치 파일): 무료로 자유롭게 사용, [사용 조건](TERMS.md) 적용. 어떤 형태로 배포하든 도구 표기는 필수이고, 판매는 먼저 문의해 허락을 받아야 합니다.
+- 이 도구로 만든 스테이지에는 원본 데이터의 라이선스도 함께 적용됩니다. [docs/licensing.md](docs/licensing.md)를 참고하세요. 이 라이선스와 게임 약관을 지키는 것은 스테이지를 배포하는 사람의 책임입니다 ([사용 조건](TERMS.md#your-responsibility)).
