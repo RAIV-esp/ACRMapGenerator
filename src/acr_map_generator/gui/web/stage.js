@@ -42,8 +42,11 @@ async function selectStage(o, keepView = false) {
   await loadPreview();
 }
 
+// the stage being matched to OSM roads (its preview asked for), null when none is
+let matching = null;
 async function loadPreview() {
   const o = state.stage;
+  matching = o;
   setStatus(t("route.status.matching", { stage: shown(o) }));
   $("stage-box").hidden = false;
   $("stage-title").textContent = shown(o);
@@ -65,6 +68,7 @@ async function loadPreview() {
     reportError(e.message);
     $("errors").replaceChildren(el("div", { textContent: e.message }));
   } finally {
+    if (matching === o) matching = null;
     pollLog(false);
   }
 }
@@ -199,12 +203,13 @@ onLanguage(() => {
   if (state.stepNo !== STEP.route || !state.stage || $("stage-box").hidden) return;
   if (state.preview) {
     renderPanel(state.preview);
-    drawDetail(state.preview);
-  } else matchingMeta(state.stage);
+    drawDetail(state.preview, true);
+  } else if (matching === state.stage) matchingMeta(state.stage);
   if (state.lineEdit) drawLineHandles();
 });
 
-function drawDetail(p) {
+// relabel: only the text redrawn (another language), nothing fetched again
+function drawDetail(p, relabel = false) {
   layers.route.clearLayers();
   layers.drawn.clearLayers();
   layers.marks.clearLayers();
@@ -255,5 +260,5 @@ function drawDetail(p) {
 
   drawStageMarks();
   drawSideRoads(p);
-  drawLegend(p);
+  drawLegend(p, relabel);
 }

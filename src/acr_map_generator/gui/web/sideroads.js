@@ -232,7 +232,7 @@ function refillButton(o) {
 const sideOpen = new Set();
 function sideRoadsNode(o) {
   const sr = o.side_roads;
-  const li = el("li", { className: sideOpen.has(o.label) ? "" : "collapsed" });
+  const li = el("li", { className: sideOpen.has(o.label) ? "side-roads" : "side-roads collapsed" });
   const twisty = el("span", { className: "twisty", textContent: sideOpen.has(o.label) ? "▼" : "▶" });
   const head = el(
     "div",
@@ -315,6 +315,15 @@ function sideRoadsNode(o) {
   li.append(items);
   return li;
 }
+// another language (Settings): each stage's sideRoads folder made again, the rest of the tree kept (which stages are
+// open; the folder's own state comes from sideOpen, the chosen road from sideSel)
+onLanguage(() => {
+  if (!state.file) return;
+  for (const o of state.outlines) {
+    const old = $("tree").querySelector(`li[data-label="${CSS.escape(o.label)}"] li.side-roads`);
+    if (old && o.side_roads) old.replaceWith(sideRoadsNode(o));
+  }
+});
 // --- side-road zones: a polygon in which the side roads reach a given length (sideRoads folder, "150 m") ---
 const zone = {
   on: false,
@@ -538,7 +547,8 @@ async function setSideRoads(roads) {
   await refreshOutline(o);
 }
 
-function drawLegend(p) {
+// relabel: only the text redrawn (another language), so the stage's road edges are not fetched again
+function drawLegend(p, relabel = false) {
   const names = [...new Set(p.segments.map((s) => s.style))];
   $("legend").replaceChildren(
     ...names.map((n) => {
@@ -573,7 +583,7 @@ function drawLegend(p) {
     if (view.sideRoads === false) map.removeLayer(layers.side);
   }
   $("legend").append(el("div", { className: "legend-sep" }), edgesToggle(t("route.legend.edges"), EDGE_COLOURS[2]));
-  if (state.stage) edgeEdit.showFor(state.stage); // however the stage was selected (a project opened, a step)
+  if (state.stage && !relabel) edgeEdit.showFor(state.stage); // however the stage was selected (a project opened, a step)
   $("legend").hidden = false;
 }
 
