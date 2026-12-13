@@ -19,6 +19,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Beside tarmac every ditch keeps its outer lip at 10 cm.** A tarmac road's ditch is dug to one shape, so its outer
+  side no longer climbs the cut, however high: the lip, 1.5 m out, is held 10 cm above the road and the ground behind
+  graded 1:1.5 up to the terrain, steeper only where that would not meet it within 4 m. On Perafort's seven stages the
+  length of ditch with a lip above 12 cm goes from 36-67 % to 4-10 %, most of what is left the 6 m at a ditch's ends. Beside
+  gravel and snow nothing changes (only the low banks' lips are held), and a mixed stage changes over where its surface
+  does. In front of a wall the mesh's outer row no longer jumps up to the ground behind at some points. The stage needs
+  building again. By @aleixpg (#224).
 - **The app says when it waits for the OSM roads, and the edits go on meanwhile.** Selecting a stage downloads its
   OSM roads from Overpass when they are not there yet, which can take minutes when the servers are busy. A band over
   the map now says so (which stage, for how long, the server's last word) and goes when they are here. The download
@@ -27,9 +34,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Tarmac no longer runs over the ditches and up the banks.** Road found in the LiDAR was anything as bright as the
+  tarmac within 7 m of the line, and dry soil and rock often are. Now it must also be level with the road: ground
+  steeper than 20 degrees, or well above or below the road there, is none. A lined ditch keeps its lining all the way,
+  and nothing behind it is road, except at a side road's mouth. Perafort PR87 SS8: 30 % of its 13.4 km of ditch was
+  drawn and driven as tarmac, now none; tarmac beyond the road's edge on steep or uneven ground 23,800 -> 2,100 m².
+  The stages need building and installing again. By @aleixpg (#216).
+- Scenery: the step no longer runs out of memory on a long stage with far trees the first time it reads the LiDAR
+  (Perafort SS8: "MemoryError: Unable to allocate 156. MiB"). A LiDAR file read whole keeps only the fields used, 14
+  bytes a point instead of the file's 42, and only the points near the road get coordinates (ICGC and Estonian point
+  clouds): Perafort SS8's scenery step 2.8 GB at most instead of 5.9 GB and 165 s instead of 219 s, with the same
+  trees, buildings and ground cover. A build that finds the points kept is as before. By @aleixpg (#210).
 - **Aerial tiles of a country's own imagery no longer stay grey** (IGN in France, PNOA in Spain, and the others
   cut to their border): a tile the server failed once (busy a moment) was never asked for again, so blocks of the map
   stayed grey until it moved. They are now asked for again 1, 2 and 3 s later, as the other tiles were.
+- **No more stretched textures on the ground, the walls and the road.** The game's mesh holds texture positions with
+  few digits, so the further from the stage's origin (the ground, the walls) or from its start (the road), the more
+  they were drawn as long streaks. They are now kept small (`builder/`, `UvWrap.cs`). Installed stages need
+  installing again. By @aleixpg.
+- **The hills behind no longer float.** A ring without ground up to 130 m wide was left between the ground by the road
+  and the distant terrain; the distant terrain now reaches under the ground's edge (`builder/`,
+  `Visuals.VistaCover.cs`). Perafort PR87 SS8: 13,800 triangles more (+0.4 %). Installed stages need installing again.
+  By @aleixpg (#218).
 
 ## [0.7.2] - 2026-12-13
 
@@ -178,13 +204,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The road look menu (Terrain) says what each asphalt looks like, not only its name. Lightest to darkest: Alsace,
   Greece (Elatia: weathered, with patches of soil and gravel), Monte Carlo, Alsace dark. Auto names the one it uses
   (Monte Carlo for tarmac).
-- **Beside tarmac every ditch keeps its outer lip at 10 cm.** A tarmac road's ditch is dug to one shape, so its outer
-  side no longer climbs the cut, however high: the lip, 1.5 m out, is held 10 cm above the road and the ground behind
-  graded 1:1.5 up to the terrain, steeper only where that would not meet it within 4 m. On Perafort's seven stages the
-  length of ditch with a lip above 12 cm goes from 36-67 % to 4-10 %, most of what is left the 6 m at a ditch's ends. Beside
-  gravel and snow nothing changes (only the low banks' lips are held), and a mixed stage changes over where its surface
-  does. In front of a wall the mesh's outer row no longer jumps up to the ground behind at some points. The stage needs
-  building again.
 - **A ditch beside a low bank no longer climbs it.** The terrain model draws a field's edge or a gentle bank
   spilling towards the road, so a ditch's outer side rose up it (on La Fauge SS2, 4.6 km of its 10.8 km of ditches).
   Where the ground 1.5 m beyond the edge is up to 1 m above the road, the ditch's outer lip there is now held 10 cm
