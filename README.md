@@ -73,6 +73,8 @@ come, and each release improves how the stages look. What changed: [CHANGELOG](C
   distribution needs nothing more. Selling needs permission first: ask in an issue.
 - **Credit the open data too.** Their licences require it; it is not optional. Each stage's `build/manifest.json`
   lists what it needs, e.g. **© IGN – LiDAR HD (Etalab 2.0)** and **© OpenStreetMap contributors (ODbL)**.
+- **Each stage's CREDITS.md** holds all of it (who made it, the tool, the design's licence, the open data): Build
+  and Install write it next to the stage's files. Keep it with the stage when you share it.
 - **Sharing a stage's design** (Settings, Export this project) lets others build it; it keeps its original authors.
 - The code is open source, MIT OR Apache-2.0. The example stage designs are CC BY-SA 4.0. Following the data
   licences and the game's terms is the responsibility of whoever distributes a stage. Everything:
@@ -98,8 +100,10 @@ easy on their free services.
   working after game updates, and how they may be shared is governed by the game's terms. Back up before installing.
 - **Offline, single-player.** Stages are meant for offline, single-player play. Stay out of online, leaderboard and
   competitive modes while modded stages are installed.
-- **Be kind to data services.** IGN Géoplateforme and the Overpass API are free public services. The app caches
-  everything it downloads; avoid forced re-downloads and large batch runs.
+- **Be kind to data services.** The maps and data the app uses are all free services run by public bodies and
+  communities ([the full list](docs/data-sources.md#what-the-tool-uses)). The app caches what it downloads and fetches
+  again only where needed, keeps to the gap between requests a service sets, and waits and retries when a server is
+  busy. Still, avoid forced re-downloads and large batch runs.
 - **No warranty.** The software is provided "as is" (see the licences).
 
 ## Support
@@ -108,7 +112,7 @@ Your support helps keep this project alive. Sponsorships are greatly appreciated
 
 - [GitHub Sponsors](https://github.com/sponsors/icq4ever)
 - Kakao Pay: <br/>
-<img src="assets/kakaoDonation.jpg" alt="Kakao Pay" width="300">
+<img src="assets/kakaoDonation.jpg" alt="Kakao Pay" width="160">
 
 ---
 
