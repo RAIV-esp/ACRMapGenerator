@@ -18,7 +18,8 @@ namespace AcrRef;
 ///   stop trigger), its side and its distance to the road's edge (to the centre line for those standing on the road),
 ///   with its feet on this stage's collision. At the stop the group stands on the road (#233): the one who stops the
 ///   car at the middle of it, as the start's stands at its line, and the rest spread across the road, their place on
-///   each side in Hafren compressed into it (Hafren's stop is an open place 30 to 45 m wide). The marshal's animation
+///   each side in Hafren compressed into it (Hafren's stop is an open place 30 to 45 m wide); one that would stand
+///   within GapM of another stands further along the road instead. The marshal's animation
 ///   triggers (SplineEventTrigger, the child actors of the ChildActorComponents ComeCloser and Start) keep their
 ///   distance along the road too.
 /// - The rest of those cells (gantries, spectators and their sounds) is taken out of the copies' actor lists: StageBuild
@@ -39,6 +40,7 @@ internal static class Marshals
     const double CarM = 1.9;          // nearest a marshal stands to the centre line
     const double EdgeM = 0.3;         // a marshal beside the road: this far from its edge
     const double InsideM = 0.5;       // a marshal on the road: this far inside its edge at most
+    const double GapM = 0.8;          // nearest two marshals of the stop stand to each other
     const double StepM = 1.2;         // ground further than this above or below the road: the marshal stands nearer to the road
     const double MaxTiltDeg = 6;       // as Hafren's (up to 5.7), also on a steeper verge
     const double EndMarginM = 3;      // no actor or trigger nearer than this to the ends of the road's line
@@ -113,11 +115,12 @@ internal static class Marshals
             // stand in Hafren, to compress their place on each side into the road
             var sides = !stop ? null : actors.Where(a => IsMarshal(pkg.ExportClass(a.actor)) && !IsStopper(pkg.ExportClass(a.actor)))
                 .Select(a => host.Line.Project(Body(pkg, a.actor, a.comps, mappings).loc).lateral).ToLookup(l => l < 0, Math.Abs);
+            var taken = !stop ? null : new List<(double s, double lat)>();   // where the stop's marshals stand so far
             foreach (var (actor, comps) in actors)
             {
                 var cls = pkg.ExportClass(actor);
                 if (cls is "WorldSettings" or "SplineEventTrigger") continue;
-                if (IsMarshal(cls) && Move(pkg, actor, comps, markers.ToDictionary(m => m, m => stage.Moved[m]), sides, host, road, mappings) is { } moved) marshals.Add(moved);
+                if (IsMarshal(cls) && Move(pkg, actor, comps, markers.ToDictionary(m => m, m => stage.Moved[m]), sides, taken, host, road, mappings) is { } moved) marshals.Add(moved);
                 else if (cls != "Model") left.Add(actor);   // a Model is in the level but not an actor; not in its list
             }
             AsLevel(pkg, name, cell, mappings);
@@ -145,7 +148,7 @@ internal static class Marshals
     }
 
     /// Moves one marshal and its triggers to the stage's road; null when its place is past the ends of the road.
-    static JsonObject? Move(LegacyPackage pkg, int actor, List<int> comps, Dictionary<string, (double host, double here)> markers, ILookup<bool, double>? sides, RoadOf host, RoadOf road, TypeMappings mappings)
+    static JsonObject? Move(LegacyPackage pkg, int actor, List<int> comps, Dictionary<string, (double host, double here)> markers, ILookup<bool, double>? sides, List<(double s, double lat)>? taken, RoadOf host, RoadOf road, TypeMappings mappings)
     {
         double[] Read(int c, string prop) => UnvEdit.Triple(pkg.GetExportData(c), mappings, pkg.ExportClass(c), prop);
         void Write(int c, string prop, double[] v) => pkg.SetExportData(c, UnvEdit.WithTriple(pkg.GetExportData(c), mappings, pkg.ExportClass(c), prop, v));
@@ -179,10 +182,18 @@ internal static class Marshals
             want = CarM * 100 + (sideHi > sideLo ? (off - sideLo) / (sideHi - sideLo) * span : 0);
             nearest = CarM * 100;
         }
-        double lat = want;
-        double roadZ = road.Line.At(s, 0, 0, out double head).Z;
-        double? Step(double l) => road.Ground(road.Line.At(s, side * l, 0, out _)) - roadZ;
-        while (lat > nearest && !(Math.Abs(Step(lat) ?? double.MaxValue) <= StepM * 100)) lat = Math.Max(nearest, lat - 25);
+        double lat, roadZ, head;
+        while (true)
+        {
+            lat = want;
+            roadZ = road.Line.At(s, 0, 0, out head).Z;
+            double? Step(double l) => road.Ground(road.Line.At(s, side * l, 0, out _)) - roadZ;
+            while (lat > nearest && !(Math.Abs(Step(lat) ?? double.MaxValue) <= StepM * 100)) lat = Math.Max(nearest, lat - 25);
+            // the stop's sides, compressed into the road, can bring two together: the later one stands further along it
+            if (taken is null || s + 25 > hi || !taken.Any(t => double.Hypot(s - t.s, side * lat - t.lat) < GapM * 100)) break;
+            s += 25;
+        }
+        taken?.Add((s, side * lat));
         var at = road.Line.At(s, side * lat, 0, out _);
         // on the ground, whatever their height over Hafren's: there all stand on it but the one who starts the car, whose
         // place is on top of a START sign 0.7 m high (he floated here)
