@@ -1,0 +1,144 @@
+# Translation terms: the words the app's text uses for its things, so a translation calls each thing the same
+# way everywhere. One file per language (locales/terms/<lang>.toml), the same entries in the same order and
+# the same lines, so two files open side by side line up (VS Code: Toggle Locked Scrolling). English here
+# says what each term means; another language's file gives its word for it.
+
+[stage]
+term = "stage"
+note = "One timed stage of a location (SS1, SS2...)"
+
+[location]
+term = "location"
+note = "The place a project's stages are listed under in the game's menu"
+
+[project]
+term = "project"
+note = "The folder the app saves: the location, its stages and their data"
+
+["route file"]
+term = "route file"
+note = "The KML/GPX file the lines come from"
+
+[line]
+term = "line"
+note = "A stage's route drawn on the map: the road's centre line"
+
+[edge]
+term = "edge"
+note = "A road edge drawn on the map (W)"
+
+["side road"]
+term = "side road"
+note = "A road leaving the stage's road, kept as scenery"
+
+[placemark]
+term = "placemark"
+note = "A named point on the line: start, split, finish, stop"
+
+[start]
+term = "start"
+note = "The stage's start placemark (the timed start)"
+
+[split]
+term = "split"
+note = "An intermediate timing point"
+
+[finish]
+term = "finish"
+note = "The stage's finish placemark (the timed finish)"
+
+[stop]
+term = "stop"
+note = "Where the car stops after the finish (the STOP board)"
+
+[Fetch]
+term = "Fetch"
+note = "Step 1's action: download the open data around a line"
+
+[Build]
+term = "Build"
+note = "Step 6's action: make the Stage IR from the project"
+
+[Install]
+term = "Install"
+note = "Step 7's action: make the mod and put it in the game"
+
+["Stage IR"]
+term = "Stage IR"
+note = "What a build makes and the builder reads: not translated"
+
+[surface]
+term = "surface"
+note = "The road's surface kind (tarmac, gravel...)"
+
+[look]
+term = "look"
+note = "How a surface or the ground looks in the game"
+
+[terrain]
+term = "terrain"
+note = "The ground's heights (LiDAR terrain); also step 2's name"
+
+[canopy]
+term = "canopy"
+note = "Tree height above the ground (canopy height model)"
+
+["point cloud"]
+term = "point cloud"
+note = "Classified LiDAR points"
+
+["aerial imagery"]
+term = "aerial imagery"
+note = "Aerial photos of the ground"
+
+[roadside]
+term = "roadside"
+note = "What is beside the road: ditches, walls, rockfaces"
+
+[ditch]
+term = "ditch"
+note = ""
+
+[rockface]
+term = "rockface"
+note = ""
+
+[guardrail]
+term = "guardrail"
+note = ""
+
+[parapet]
+term = "parapet"
+note = "A low wall along the road's edge"
+
+["rally items"]
+term = "rally items"
+note = "What the rally puts along a stage: signs, tape, spectators (step 3, Props)"
+
+[spectators]
+term = "spectators"
+note = ""
+
+[marshal]
+term = "marshal"
+note = ""
+
+[zone]
+term = "zone"
+note = "An area drawn on the map (side roads kept, spectators...)"
+
+[call]
+term = "call"
+note = "One pacenote: what the co-driver says for a corner or a hazard"
+
+[pacenotes]
+term = "pacenotes"
+note = "The calls of a stage; also step 4's name"
+
+[timing]
+term = "timing"
+note = "The stage's timed start, splits and finish"
+
+[gate]
+term = "gate"
+note = "A timing gate in the Stage IR"

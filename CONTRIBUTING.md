@@ -51,6 +51,9 @@ one, at once.
   parts, or `app.json` and some of the others), add the code and the language's own name to `LANGUAGES` in
   `gui/web/i18n.js` and its plural forms to `PLURALS` in `tests/test_i18n.py`. One language per pull request,
   ideally with someone else who reads it to review.
+- **Terms**: `locales/terms/en.toml` lists the app's things (stage, line, call, rally items, ...) and what each
+  means; `locales/terms/<code>.toml` gives your language's word for each, so the whole app calls a thing the same
+  way. Start a new language there, then translate with it open beside you (the files line up line by line).
 - **Keep** what is between `{{` and `}}` as it is (the app puts a number or a name there), and `<b>` / `<code>` where the
   English has them.
 - **Plurals**: a key with `_one` / `_other` in English takes your language's forms (`_one`, `_few`, `_many`, `_other`

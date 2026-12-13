@@ -232,3 +232,26 @@ def test_the_work_folder_problems_are_the_english_install_js_translates(monkeypa
     assert folders.work_problem(work, game) == other
     inside = folders.paths.INSTALL_DIR / "work"
     assert folders.work_problem(inside, None) == en["install.req.work.inApp"].replace("{{path}}", str(inside))
+
+
+def test_the_terms_line_up_with_the_english():
+    """locales/terms/<lang>.toml: each language's words for the app's things, the English's entries in the same order
+    and on the same lines, so two files open side by side line up."""
+    import tomllib
+
+    terms = LOCALES / "terms"
+    en_text = (terms / "en.toml").read_text(encoding="utf-8")
+    en = tomllib.loads(en_text)
+    heads = [i for i, line in enumerate(en_text.splitlines()) if line.startswith("[")]
+    assert en and len(heads) == len(en)
+    for f in sorted(terms.glob("*.toml")):
+        assert f.stem in _codes(), f"{f.name}: no such language (locales/{f.stem}/)"
+        text = f.read_text(encoding="utf-8")
+        got = tomllib.loads(text)
+        assert list(got) == list(en), f"{f.name}: the English's terms, in its order"
+        for key, entry in got.items():
+            assert set(entry) == {"term", "note"} and all(isinstance(v, str) for v in entry.values()), (f.name, key)
+            assert entry["term"], f"{f.name}: {key} has no term"
+        assert [i for i, line in enumerate(text.splitlines()) if line.startswith("[")] == heads, (
+            f"{f.name}: an entry is not on the English's lines (same lines each, so they line up side by side)"
+        )
