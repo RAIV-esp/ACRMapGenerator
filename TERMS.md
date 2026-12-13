@@ -2,6 +2,7 @@
 
 ACR Map Generator is made so that anyone can build the stages they want to drive, share them and enjoy them
 together. These terms keep it that way: share your stages freely, and let others find the tool through the credit.
+The tool's credit must stay on every stage.
 
 These terms apply to the official builds of ACR Map Generator: the installer and the files published on the
 project's releases page, <https://github.com/icq4ever/ACRMapGenerator/releases>. By installing or using an official
