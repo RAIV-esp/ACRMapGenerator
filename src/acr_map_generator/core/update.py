@@ -8,6 +8,7 @@ Drafts and pre-releases are never offered."""
 from __future__ import annotations
 
 import json
+import os
 import re
 import urllib.request
 
@@ -16,6 +17,8 @@ from .registry import USER_AGENT
 
 RELEASES = "https://api.github.com/repos/icq4ever/ACRMapGenerator/releases?per_page=30"
 SETTING = "check_updates"  # settings.json: false turns the check off (on by default)
+# to see the notice without a newer release: the app checks as if it were this version ("0.6.0"); for trying it only
+AS_VERSION = "ACRMG_UPDATE_AS"
 
 
 def version_key(v: str) -> tuple[int, ...] | None:
@@ -78,7 +81,8 @@ def check(current: str | None = None) -> dict | None:
     """{"current", "latest", "url", "name", "releases"} when a newer release is out (releases: every one newer than
     the app, newest first, with its notes); None when there is none, when the check is off, when it cannot be told
     (a source tree without a version) or when GitHub cannot be reached."""
-    current = paths.app_version() if current is None else current
+    if current is None:
+        current = os.environ.get(AS_VERSION) or paths.app_version()
     if not enabled() or version_key(current) is None:
         return None
     newer = [r for r in releases() or [] if is_newer(r["version"], current)]

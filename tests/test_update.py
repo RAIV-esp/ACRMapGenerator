@@ -84,3 +84,11 @@ def test_the_releases_are_read_from_githubs_answer(monkeypatch):
 
     monkeypatch.setattr(update.urllib.request, "urlopen", offline)
     assert update.releases() is None
+
+
+def test_the_app_can_check_as_an_older_version_to_try_the_notice(monkeypatch):
+    monkeypatch.setattr(update, "releases", lambda timeout=5.0: [_rel("0.7.2"), _rel("0.7.0")])
+    monkeypatch.setattr(update.paths, "app_version", lambda: "0.7.3")
+    assert update.check() is None
+    monkeypatch.setenv(update.AS_VERSION, "0.6.0")
+    assert update.check()["current"] == "0.6.0" and len(update.check()["releases"]) == 2
