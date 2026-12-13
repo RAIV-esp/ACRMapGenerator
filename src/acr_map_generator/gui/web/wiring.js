@@ -144,7 +144,7 @@ window.addEventListener("pywebviewready", async () => {
     try {
       await api("set_place", o.label, $("stage-place").value);
       await refreshOutline(o);
-      setStatus(`${codeOf(o)}: place ${placeOf(o) || "(none)"} · Save to write it into the file`);
+      setStatus(t("route.place.set", { stage: codeOf(o), place: placeOf(o) || t("route.place.none") }));
     } catch (e) {
       reportError(e.message);
     }
@@ -159,11 +159,11 @@ window.addEventListener("pywebviewready", async () => {
     const o = state.stage,
       list = $("stage-place-list");
     if (!o) return;
-    setStatus(`${codeOf(o)}: asking OpenStreetMap for the places at its start and finish…`);
+    setStatus(t("route.place.asking", { stage: codeOf(o) }));
     try {
       const r = await api("stage_names", o.label);
       if (r.error) return reportError(r.error);
-      if (!r.names.length) return setStatus(`${codeOf(o)}: no village or town found at its start or finish`);
+      if (!r.names.length) return setStatus(t("route.place.noneFound", { stage: codeOf(o) }));
       setStatus("");
       list.replaceChildren(
         ...r.names.map((n) => {
