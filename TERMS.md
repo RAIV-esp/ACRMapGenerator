@@ -1,7 +1,7 @@
 # Terms of use for the official builds
 
 ACR Map Generator is made so that anyone can build the stages they want to drive, share them and enjoy them
-together. These terms keep it that way: share your stages freely, and let others find the tool through the credit.
+together. These terms keep it that way: share your stages freely, and keep the tool's credit on every one of them.
 
 These terms apply to the official builds of ACR Map Generator: the installer and the files published on the
 project's releases page, <https://github.com/icq4ever/ACRMapGenerator/releases>. By installing or using an official
@@ -56,11 +56,12 @@ the build you installed apply to it and to the stages made with it.
 
 - **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed.
 
-## Respect for open data
+## The open data is credited too
 
 Stages made with ACR Map Generator are built from data that public bodies (the European Union's Copernicus
-programme and national and regional mapping agencies) and the OpenStreetMap community open to everyone. Credit
-them as their licences ask, and do not present a stage as made or endorsed by them.
+programme and national and regional mapping agencies) and the OpenStreetMap community open to everyone. Their
+licences require their attribution: a stage distributed without it breaks those licences, whatever these terms
+say. You must not present a stage as made or endorsed by them.
 
 ## Your responsibility
 

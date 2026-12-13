@@ -178,7 +178,7 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 | 지면 색, 지도 배경 (10–50 cm, 스위스, 오스트리아, 스페인, 체코, 에스토니아, 미국, 일본, 퀘벡) | 각 나라의 항공사진 ([docs/data-sources.md](docs/data-sources.md#aerial-imagery)) | 각자의 라이선스 (상업 사용 가능, 출처 표기) |
 | 지면 색, 지도 배경 (10 m, 그 밖) | Copernicus Sentinel-2 위성사진 (AWS의 Earth Search) | Copernicus Sentinel 데이터 (상업 사용 가능, 출처 표기) |
 
-이 도구로 만든 결과물에는 출처를 표기해 주세요: **© IGN – LiDAR HD (Etalab 2.0)**,
+이 도구로 만든 결과물에는 출처를 반드시 표기해야 합니다. 각 데이터의 라이선스가 요구하는 의무입니다: **© IGN – LiDAR HD (Etalab 2.0)**,
 **© IGN – BD ORTHO (Etalab 2.0)**, 다른 나라 항공사진의 표기 또는 **Contains modified Copernicus Sentinel data** (imagery 단계를 실행한 경우, 쓰인 쪽), **© OpenStreetMap contributors (ODbL)**.
 스테이지별 표기 문구는 `manifest.json`에 정리됩니다.
 배포되는 도로 형상은 LiDAR에서 측정한 것이고, OSM은 경로를 찾는 데만 씁니다.
@@ -187,8 +187,9 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 동의하는 [사용 조건](TERMS.md)(영어)이 붙어 있습니다. 공식 배포판으로 만든 스테이지는 어떤 형태로 배포하든(무료든
 유료든) 예외 없이, 내보낸 결과물에 들어간 도구 표기("Made with ACR Map Generator"와 이 저장소 링크, ACR 로케이션
 정보창에 표시)를 지우지 말고, 배포하는 곳(다운로드 페이지, 릴리스 노트, 설명)에 ACR Map Generator와 이 저장소
-링크를 적어야 합니다. 무료 배포는 이것만 지키면 되고, 공유가 기본이므로 판매는 먼저 이슈로 문의해 허락을 받아야
-합니다.
+링크를 적어야 합니다. 도구 표기를 지우는 것은 허용되지 않습니다. 표기가 없는 스테이지는 사용 조건 위반이며, 공식
+배포판을 쓸 권리가 끝납니다. 무료 배포는 이것만 지키면 되고, 공유가 기본이므로 판매는 먼저 이슈로 문의해 허락을
+받아야 합니다.
 
 ## 문서
 
@@ -227,8 +228,8 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 이 도구는 공공기관과 커뮤니티가 데이터를 모두에게 공개해 준 덕분에 존재합니다. Copernicus를 운영하는 유럽연합과
 ESA, LiDAR와 항공사진을 공개하는 각국과 지역의 측량 기관(프랑스 IGN, 웨일스 정부, 에스토니아 Maa- ja Ruumiamet,
 카탈루냐 ICGC, 스위스 swisstopo, 오스트리아 basemap.at, 스페인 IGN / CNIG, 체코 ČÚZK, 미국 USGS, 일본 국토지리원,
-퀘벡 주정부), 그리고 OpenStreetMap 기여자들께 감사드립니다. 그 노력을 존중해 주세요: 각 출처를 라이선스가 요구하는
-대로 표기하고, 무료로 제공되는 서비스에 무리한 부담을 주지 말아 주세요.
+퀘벡 주정부), 그리고 OpenStreetMap 기여자들께 감사드립니다. 각 출처는 라이선스가 요구하는 대로 반드시 표기해야
+하며(선택이 아닙니다), 무료로 제공되는 서비스에 무리한 부담을 주어서는 안 됩니다.
 
 ## 후원
 
