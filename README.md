@@ -216,7 +216,6 @@ form), must keep the credit line the export puts in it ("Made with ACR Map Gener
 shown in the ACR location info box), and name ACR Map Generator with a link to this repository where it is
 published (its download page, release notes or description). Free distribution needs nothing more; sharing is the
 default, so selling needs permission first: ask in an issue.
-Built from source, only the code licence applies, and we ask the same credit.
 
 ## Documentation
 

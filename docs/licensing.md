@@ -55,9 +55,6 @@ must keep that credit ("Made with ACR Map Generator" and the repository's link) 
 link to the repository where it is published (its download page, release notes or description). Free distribution
 needs nothing more; sharing is the default, so selling needs permission first: ask in an issue.
 
-**Built from source**, the program is under the code licence alone, which does not cover what the program
-produces; the credit is still in every export, and we ask the same: keep it, and name the tool where you publish.
-
 ## Stage definitions (CC BY-SA 4.0)
 
 A stage file is a small dataset (route, surfaces, notes). If you publish a stage built from it, credit the stage

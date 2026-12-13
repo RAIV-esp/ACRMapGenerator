@@ -188,8 +188,7 @@ producers"), [docs/stage-ir.md](docs/stage-ir.md#building-with-acr-extrastages).
 유료든) 예외 없이, 내보낸 결과물에 들어간 도구 표기("Made with ACR Map Generator"와 이 저장소 링크, ACR 로케이션
 정보창에 표시)를 지우지 말고, 배포하는 곳(다운로드 페이지, 릴리스 노트, 설명)에 ACR Map Generator와 이 저장소
 링크를 적어야 합니다. 무료 배포는 이것만 지키면 되고, 공유가 기본이므로 판매는 먼저 이슈로 문의해 허락을 받아야
-합니다. 소스에서 직접 빌드한 경우에는 코드
-라이선스만 적용되며, 같은 표기를 부탁드립니다.
+합니다.
 
 ## 문서
 
