@@ -217,6 +217,8 @@
   "build.junction.stop.fork": "{{len}} m, to a fork",
   "build.junction.stop.joins": "{{len}} m, joins another side road",
   "build.junction.stop.branches": "{{len}} m, too many branches",
+  "build.junction.side.left": "left",
+  "build.junction.side.right": "right",
   "build.junction.tip": "Junction at {{at}}, {{side}}: {{what}} · {{stop}}",
   "build.junction.off": "off (not a road for cars)",
   "build.junction.row": "side roads at junctions (OSM, first 40 m): {{junctions}} junctions, {{kept}} kept",

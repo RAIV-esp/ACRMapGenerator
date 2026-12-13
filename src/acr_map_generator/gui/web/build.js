@@ -102,6 +102,7 @@ build.select = async function (o, keepView = false) {
   updateBuildButtons();
   loadSidePreview(o);
   renderRoadside(o);
+  if (build.view && build.view.stage_id !== o.stage_id) build.view = build.ir = null; // another stage's: never drawn as this one's
   await loadBuilt(o, !keepView);
 };
 
@@ -1593,7 +1594,7 @@ function drawJunctions(v, g) {
     const name = r.name ? ` "${r.name}"` : "";
     const stop = t(`build.junction.stop.${r.stop}`, { len: r.length_m, defaultValue: `${r.length_m} m` });
     const tip =
-      t("build.junction.tip", { at: km(r.m / 1000), side: r.side, what: `${r.highway}${name}${r.acr_surface ? ` · ${r.acr_surface}` : ""}`, stop }) +
+      t("build.junction.tip", { at: km(r.m / 1000), side: t(`build.junction.side.${r.side}`, { defaultValue: r.side }), what: `${r.highway}${name}${r.acr_surface ? ` · ${r.acr_surface}` : ""}`, stop }) +
       (r.enabled ? "" : ` · ${t("build.junction.off")}`);
     L.polyline(pts, { color: "#1d2228", weight: r.enabled ? 6 : 4, opacity: 0.6, interactive: false }).addTo(jg);
     L.polyline(pts, { color: r.enabled ? JUNCTION_COLOR : "#c8c8c8", weight: r.enabled ? 3.5 : 2, dashArray: r.enabled ? null : "3 4", opacity: 1 })
@@ -1730,12 +1731,27 @@ const roadRows = (v) => {
 };
 
 // the language changed (Settings): what Build drew, drawn again in it from what it holds (the app is not asked again)
+// text only: no network, no 3D scene, and only what belongs to the selected stage (build.view / build.ir stay the
+// last stage loaded until the selected one's arrive)
 onLanguage(() => {
   if (state.stepNo !== STEP.build) return;
   updateBuildButtons();
   drawStates();
-  if (!state.stage) return showBuildNone();
+  if (!state.stage) {
+    $("build-title").textContent = t("build.title");
+    $("build-meta").replaceChildren(el("div", { className: "muted", textContent: t("build.none") }));
+    return;
+  }
+  const mine = build.view && build.view.stage_id === state.stage.stage_id;
+  if (!mine) return drawRoadside();
   if (build.ir) renderIr(build.ir);
-  if (build.view) renderBuilt(build.view, false);
+  if (build.show === "3d") {
+    // the panels only: drawBuilt would show the 3D scene again
+    renderSteps(buildRows(build.view.status || []));
+    renderResult(build.view);
+    renderStart(build.view);
+    renderChecks(build.view);
+    viewNote(build.view);
+  } else renderBuilt(build.view, false);
   drawRoadside();
 });
