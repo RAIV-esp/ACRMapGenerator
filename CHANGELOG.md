@@ -90,6 +90,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A slow IGN server no longer stops a build.** When the Géoplateforme (data.geopf.fr) took more than 120 s to
+  answer one tile of the French terrain, canopy or BD ORTHO, or one block of the LiDAR HD point cloud, that step
+  failed at once (`ReadTimeout`). A timeout or a dropped connection is now tried again, up to four times with a
+  longer wait each time, as a server error already was.
 - **Tarmac no longer runs over the ditches and up the banks.** Road found in the LiDAR was anything as bright as the
   tarmac within 7 m of the line, and dry soil and rock often are. Now it must also be level with the road: ground
   steeper than 20 degrees, or well above or below the road there, is none. A lined ditch keeps its lining all the way,
