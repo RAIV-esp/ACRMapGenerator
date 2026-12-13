@@ -31,7 +31,7 @@ Values ACR shows in the menu are measured at build time from the LiDAR road, not
 
 ## Example: route file to stage file
 
-The route file [`tests/data/la_fauge/la_fauge.kml`](../tests/data/la_fauge/la_fauge.kml) has one folder per stage: its name
+The route file [`tests/fixtures/la_fauge/la_fauge.kml`](../tests/fixtures/la_fauge/la_fauge.kml) has one folder per stage: its name
 is the stage code and its description the place (the menu name), the line in it is just `route`, the placemarks need no stage code, and a `sideRoads` folder holds the
 side roads (shortened):
 
@@ -79,7 +79,7 @@ edge_posts = true                  # the builder's white posts along both road e
                                    # (not real posts); default: none
 ```
 
-and the first stage, `ss1/ss1.toml` (as in [`tests/data/la_fauge/ss1/ss1.toml`](../tests/data/la_fauge/ss1/ss1.toml);
+and the first stage, `ss1/ss1.toml` (as in [`tests/fixtures/la_fauge/ss1/ss1.toml`](../tests/fixtures/la_fauge/ss1/ss1.toml);
 shortened, comments mark who filled in what):
 
 ```toml

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 # A fixed copy of the La Fauge example as it was (three stages), so that the tests do not follow examples/la_fauge.zip.
-EXAMPLE = Path(__file__).resolve().parent / "data" / "la_fauge"
+EXAMPLE = Path(__file__).resolve().parent / "fixtures" / "la_fauge"
 
 
 @pytest.fixture(autouse=True)
