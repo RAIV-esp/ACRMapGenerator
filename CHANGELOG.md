@@ -19,6 +19,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Beside tarmac every ditch keeps its outer lip at 10 cm.** A tarmac road's ditch is dug to one shape, so its outer
+  side no longer climbs the cut, however high: the lip, 1.5 m out, is held 10 cm above the road and the ground behind
+  graded 1:1.5 up to the terrain, steeper only where that would not meet it within 4 m. On Perafort's seven stages the
+  length of ditch with a lip above 12 cm goes from 36-67 % to 4-10 %, most of what is left the 6 m at a ditch's ends. Beside
+  gravel and snow nothing changes (only the low banks' lips are held), and a mixed stage changes over where its surface
+  does. In front of a wall the mesh's outer row no longer jumps up to the ground behind at some points. The stage needs
+  building again. By @aleixpg (#224).
 - **The app says when it waits for the OSM roads, and the edits go on meanwhile.** Selecting a stage downloads its
   OSM roads from Overpass when they are not there yet, which can take minutes when the servers are busy. A band over
   the map now says so (which stage, for how long, the server's last word) and goes when they are here. The download
