@@ -222,7 +222,9 @@ class Api:
         saved = s.save_path
         instead = None
         if saved.is_file() and saved.resolve() != Path(path).resolve():
+            moved = s.caches_moved  # the first session moved them: the one kept says so (#266)
             s, instead = Session(saved), Path(path).name
+            s.caches_moved = moved or s.caches_moved
         self._session = s
         info = self._file_info()
         if instead:
@@ -440,9 +442,12 @@ class Api:
 
         s = self._session
         project = stage_mod.project_dir(s.location["id"])
+        # said once, in the answer that opens the project: the answers to edits and saves carry this info too (#266)
+        notice = stage_mod.caches_moved_notice(s.caches_moved) if s.caches_moved else None
+        s.caches_moved = []
         return {
             "warnings": stage_mod.project_warnings(project) if stage_mod.is_project(project) else [],
-            "notice": stage_mod.caches_moved_notice(s.caches_moved) if s.caches_moved else None,
+            "notice": notice,
             "project": str(project) if stage_mod.is_project(project) else None,
             "file": str(s.trace_file),
             "name": s.trace_file.name,
