@@ -216,10 +216,10 @@ notes.rallyLegend = function () {
   };
   return el(
     "label",
-    { className: "legend-toggle", title: "The rally day placed in Props (3): signs, tape, barriers, vehicles, marshals, spectators. Show or hide them here; they are changed in Props" },
+    { className: "legend-toggle", title: "The rally items placed in Props (3): signs, tape, barriers, vehicles, marshals, spectators. Show or hide them here; they are changed in Props" },
     box,
     el("span", { className: "swatch", style: "background:repeating-linear-gradient(90deg,#d50000 0 4px,#fff 4px 8px);border:1px solid #888" }),
-    el("span", { textContent: `signs, tape and spectators: ${items.length}` })
+    el("span", { textContent: `rally items: ${items.length}` })
   );
 };
 notes.propsLegend = function () {
