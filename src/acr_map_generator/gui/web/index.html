@@ -58,11 +58,11 @@
     <label class="row tight" title="Run every step again, even those that are up to date" data-i18n-title="build.force.title"><input type="checkbox" id="build-force"> <span data-i18n="build.force">Rebuild all steps</span></label>
   </div>
   <div class="toolbar step-tools" data-step="7" hidden>
-    <button id="install-all" class="primary" title="Build and install every stage of the project that has a Stage IR and is not installed, or is out of date" disabled>Install all</button>
-    <button id="install-cancel" title="Stop after the step that is running (the copy into the game's mods folder, once started, finishes)" hidden>Cancel</button>
+    <button id="install-all" class="primary" title="Build and install every stage of the project that has a Stage IR and is not installed, or is out of date" data-i18n-title="install.all.title" disabled data-i18n="install.all">Install all</button>
+    <button id="install-cancel" title="Stop after the step that is running (the copy into the game's mods folder, once started, finishes)" data-i18n-title="install.cancel.title" hidden data-i18n="install.cancel">Cancel</button>
     <span class="sep"></span>
-    <button id="uninstall-all" title="Take every stage of this project out of the game (other projects' stay)" disabled>Uninstall all</button>
-    <button id="install-check" title="Whether the install is still current: the other stage mods it is stacked on unchanged since (after installing, updating or removing another stage mod, or a game update: install again)">Check</button>
+    <button id="uninstall-all" title="Take every stage of this project out of the game (other projects' stay)" data-i18n-title="install.uninstallAll.title" disabled data-i18n="install.uninstallAll">Uninstall all</button>
+    <button id="install-check" title="Whether the install is still current: the other stage mods it is stacked on unchanged since (after installing, updating or removing another stage mod, or a game update: install again)" data-i18n-title="install.check.title" data-i18n="install.check">Check</button>
   </div>
 </div>
 <div id="file-warnings" hidden></div>
@@ -329,17 +329,15 @@
         <p class="muted" data-i18n="menu.later">Coming later.</p>
       </div>
       <div class="step-card wide" data-step="7" hidden>
-        <h2>7 · Install</h2>
-        <p>Builds each stage's ACR mod from its Stage IR (6 · Build) with the bundled builder, and installs it in the
-        game's <code>~mods</code> folder as <code>zz_acrmg_*</code> files, next to the other stage mods. A stage takes
-        a few minutes; the game must be closed. For offline play only.</p>
+        <h2 data-i18n="install.heading">7 · Install</h2>
+        <p data-i18n-html="install.intro">Builds each stage's ACR mod from its Stage IR (6 · Build) with the bundled builder, and installs it in the game's <code>~mods</code> folder as <code>zz_acrmg_*</code> files, next to the other stage mods. A stage takes a few minutes; the game must be closed. For offline play only.</p>
         <div id="inst-progress" hidden><div class="bar"><span id="inst-bar"></span></div><span id="inst-progress-text" class="muted"></span></div>
         <div id="inst-error" class="error" hidden></div>
         <div id="inst-lost" class="inst-lost" hidden></div>
-        <div id="inst-no-file" class="muted">Open a project to install its stages.</div>
+        <div id="inst-no-file" class="muted" data-i18n="install.noFile">Open a project to install its stages.</div>
         <div id="inst-location" class="inst-location" hidden></div>
         <table id="inst-stages" class="inst-table" hidden>
-          <thead><tr><th>Stage</th><th>Length</th><th>Surface</th><th>Road look</th><th>In the game as</th><th>State</th><th>Sky</th><th title="The game region the stage's weather comes from (Location panel, 1 · Route); its figures on hover">Weather</th><th>Installed</th><th></th></tr></thead>
+          <thead><tr><th data-i18n="install.col.stage">Stage</th><th data-i18n="install.col.length">Length</th><th data-i18n="install.col.surface">Surface</th><th data-i18n="install.col.roadLook">Road look</th><th data-i18n="install.col.inGameAs">In the game as</th><th data-i18n="install.col.state">State</th><th data-i18n="install.col.sky">Sky</th><th title="The game region the stage's weather comes from (Location panel, 1 · Route); its figures on hover" data-i18n-title="install.col.weather.title" data-i18n="install.col.weather">Weather</th><th data-i18n="install.col.installed">Installed</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
         <div id="inst-spec" class="inst-spec" hidden>
@@ -347,10 +345,10 @@
           <pre id="inst-spec-text"></pre>
         </div>
         <details id="inst-reqs-box" class="inst-reqs-box">
-        <summary><b>What the builder needs</b> <span id="inst-reqs-sum" class="muted"></span></summary>
+        <summary><b data-i18n="install.reqs.heading">What the builder needs</b> <span id="inst-reqs-sum" class="muted"></span></summary>
         <ul id="inst-reqs" class="inst-reqs"></ul>
-        <p class="muted small">The game's folder and the builder's work folder (on the game's drive): <a href="#" id="inst-settings">Settings</a>.
-        The builder: <code>builder/</code> (ACR Extra Stages by cherrymcgerry, MIT OR Apache-2.0); by hand: README, "Building into ACR".</p>
+        <p class="muted small"><span data-i18n="install.reqs.folders">The game's folder and the builder's work folder (on the game's drive):</span> <a href="#" id="inst-settings" data-i18n="bar.settings">Settings</a>.
+        <span data-i18n-html="install.reqs.builder">The builder: <code>builder/</code> (ACR Extra Stages by cherrymcgerry, MIT OR Apache-2.0); by hand: README, "Building into ACR".</span></p>
         </details>
       </div>
     </div>
