@@ -5,15 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version is in `pyproject.toml`.
 
-## [0.7.3] - Unreleased
+## [0.8.0] - 2026-12-14
+
+0.7.3 was never released: what it named is here.
 
 ### Added
 
-- **Rally items on the Pacenotes map** (4 · Pacenotes, legend, rally items): the signs, tape, barriers, vehicles,
-  marshals and spectators placed in Props show along the stage, as in Props but only to look at (their name on
-  hover; they are changed in Props). Their own switch in the legend, on unless turned off; the guardrails' switch is
-  now "along the road" (was "props"), as Props calls them. In Props, the Rally day heading and tool are now Rally
-  items.
 - **Each stage's credits in a file, CREDITS.md**: the stage and its location, who made it (name, the email only
   when one is given, website), the tool, the licence of the stage's design and the open data it was built from
   (attribution, licence and link of each), then what to keep when sharing it. Build writes it into the Stage IR;
@@ -31,7 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   click opens what is new in every release since yours (their release notes), with a button to the release page.
   The app asks GitHub for the list of releases (no drafts, no pre-releases); nothing is downloaded or installed, and
   nothing about you or your projects is sent. Settings, Updates turns it off.
-- **The rally day** (3 · Props): the start, flying finish and STOP signs with their warnings, radio and medical
+- **Rally items** (3 · Props): the start, flying finish and STOP signs with their warnings, radio and medical
   points, red and white tape on its poles, no-public signs, barriers, the ambulance and spectators, placed by rules
   taken from the FIA and RFEDA safety guides as far as the game has the pieces: side roads closed with tape and
   barriers, the outside of tight bends taped off, the public only 25 m from the road, 10 m when 1 m above it or 3 m
@@ -42,7 +39,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   have a limit (150, up to 600 in the app; 0: none) and Shuffle puts them elsewhere. New stages and those built
   before have it at the next build; "Signs, tape and spectators" switches it off
   ([`[rally]`](docs/stage-format.md#rally-optional-on-by-default)).
-- **Marshals at the start and the stop** (3 · Props, Rally day; a prototype, off unless ticked): the game's own
+- **Rally items on the Pacenotes map** (4 · Pacenotes, legend, rally items): the signs, tape, barriers, vehicles,
+  marshals and spectators placed in Props show along the stage, as in Props but only to look at (their name on
+  hover; they are changed in Props). Their own switch in the legend, on unless turned off; the guardrails' switch is
+  now "along the road" (was "props"), as Props calls them.
+- **Marshals at the start and the stop** (3 · Props, Rally items; a prototype, off unless ticked): the game's own
   marshals, Hafren South's, at the start and at the stop zone of the stage, moved to its road by the builder (#226):
   the one who calls the car to the line, the one who stops it after the finish, and those around them. Kept in the
   stage file (`[rally] marshals`) and put in at the install, so ticking it needs installing again (7 · Install says
@@ -50,7 +51,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Chicanes by hand** (3 · Props, Chicane): round bales with chevrons to the left or to the right, chevron signs
   and cones, and hay bales, at any point of the map, on the road too; a click on one turns it or changes its
   arrows. The bales are solid.
-
 - **The corners left on the line** (1 · Route, L): a point where the line turns more than a refined curve does
   for its spacing (as a line drawn or imported does) is filled light red; where the line is a curve already, or
   straight, the point is white. Rounding one (a double-click, or a drag) turns it and the points beside it white,
@@ -83,7 +83,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   project from before moves them as it opens, and the app says so once: a rename (instant, even for many GB), with
   its download records, so nothing is downloaded again. Not undone: an older app opening the project afterwards finds neither and
   downloads again ([projects.md](docs/projects.md#layout)).
-
 - **Beside tarmac every ditch keeps its outer lip at 10 cm.** A tarmac road's ditch is dug to one shape, so its outer
   side no longer climbs the cut, however high: the lip, 1.5 m out, is held 10 cm above the road and the ground behind
   graded 1:1.5 up to the terrain, steeper only where that would not meet it within 4 m. On Perafort's seven stages the
