@@ -23,6 +23,7 @@
   </span>
   <div class="app-id">
     <span id="app-name">ACR Map Generator</span>
+    <a href="#" id="app-update" class="app-update" hidden></a>
     <a href="#" id="app-github" title="The project on GitHub">GitHub</a>
     <button id="log-toggle" type="button" title="The log, under the map: what the app and its builds did (Ctrl+`)">Log</button>
     <button id="settings" title="Settings: the projects folder, the game's folder, the builder's work folder, the project's LiDAR download, exporting the project as a zip">Settings</button>
@@ -489,6 +490,9 @@
     <p id="st-builder-warning" class="warning small" hidden></p>
     <p id="st-install-error" class="error small" hidden></p>
     <div class="actions"><button type="button" id="st-builder-change">Change…</button></div>
+    <label>Updates</label>
+    <label><input type="checkbox" id="st-check-updates"> Check for a new version when the app starts</label>
+    <p class="muted small">The app asks GitHub for the latest release and shows a link to it at the top when it is newer. Nothing is downloaded or installed, and nothing about you or your projects is sent.</p>
     </section>
     <section>
     <h3>This project</h3>

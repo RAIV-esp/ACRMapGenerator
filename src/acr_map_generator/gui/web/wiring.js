@@ -54,6 +54,17 @@ window.addEventListener("pywebviewready", async () => {
   };
   $("app-name").textContent = `${app.name || "ACR Map Generator"}${app.version ? ` v${app.version}` : ""}`;
   $("app-github").onclick = openUrl(repo);
+  // a newer release (core/update.py), asked once as the app starts; nothing when the check is off or offline
+  api("check_update")
+    .then((u) => {
+      if (!u) return;
+      const a = $("app-update");
+      a.textContent = `v${u.latest} is out`;
+      a.title = `A new version, ${u.name}, is out (this one is v${u.current}): open its release page to download it. Settings can turn this check off.`;
+      a.onclick = openUrl(u.url);
+      a.hidden = false;
+    })
+    .catch(() => {});
   $("about-title").textContent = $("app-name").textContent;
   $("about-summary").textContent = app.summary || "";
   $("about-author").textContent = app.author || "";
