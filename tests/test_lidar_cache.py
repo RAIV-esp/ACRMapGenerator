@@ -4,7 +4,6 @@ moved in (core.stage.pointcloud_cache)."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from acr_map_generator.core import fetched
 from acr_map_generator.core.area import Area
@@ -94,10 +93,10 @@ def test_a_new_project_has_no_cache_until_one_is_used(tmp_path):
 def test_a_project_opened_in_the_app_moves_its_caches(tmp_path, monkeypatch):
     import shutil
 
-    from acr_map_generator.session import Session
+    from conftest import EXAMPLE as example
 
-    example = Path(__file__).resolve().parents[1] / "examples" / "la_fauge"
     from acr_map_generator.core.stage import PROJECTS_DIR, caches_moved_notice, project_route_file
+    from acr_map_generator.session import Session
 
     p = PROJECTS_DIR / "la_fauge"
     shutil.copytree(example, p)
