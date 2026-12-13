@@ -1271,6 +1271,13 @@ async function fillVoices() {
   const seen = new Set(app.map((v) => short(v.name)));
   const game = el("optgroup", { label: acr.length ? t("map.voice.game") : t("map.voice.gameNone") });
   game.append(...acr.map((v) => opt(`acr:${v.voice}`, `ACR ${v.voice.replace("voice", "")}`, t("map.voice.game.title", { voice: v.voice }))));
+  // the Piper download, its size kept on it (said again in another language: labelVoices)
+  const piperOpt = () => {
+    const mb = 60 * fetchable.length;
+    const o = opt(FETCH_VOICE, t("map.voice.piper", { mb }), t("map.voice.piper.title"));
+    o.dataset.mb = mb;
+    return o;
+  };
   const options = () => [
     (() => {
       const g = game.cloneNode(true);
@@ -1279,9 +1286,7 @@ async function fillVoices() {
     })(),
     opt("", t("map.voice.default")),
     ...app.filter((v) => /^en/.test(v.lang)).map((v) => opt(`app:${v.name}`, `${short(v.name)} (${region(v.lang)})`, v.name)),
-    ...(fetchable.length
-      ? [opt(FETCH_VOICE, t("map.voice.piper", { mb: 60 * fetchable.length }), t("map.voice.piper.title"))]
-      : []),
+    ...(fetchable.length ? [piperOpt()] : []),
     ...page
       .filter((v) => /^en/.test(v.lang) && !seen.has(short(v.name)))
       .map((v) => opt(`page:${v.name}`, `${short(v.name)} (${region(v.lang)})`, t("map.voice.page.title", { name: v.name }))),
@@ -1311,7 +1316,10 @@ async function fetchVoice() {
     await fillVoices();
     for (const sel of lists) {
       const o = [...sel.options].find((o) => o.value === FETCH_VOICE);
-      if (o) o.textContent = t("map.voice.piper.failed");
+      if (o) {
+        o.textContent = t("map.voice.piper.failed");
+        o.dataset.failed = "1"; // said again in another language (labelVoices)
+      }
       sel.value = localStorage.getItem(VOICE_KEY) || "";
     }
     return;
@@ -1489,19 +1497,24 @@ function labelVoices() {
       if (o.value === "") o.textContent = t("map.voice.default");
       else if (o.value.startsWith("acr:")) o.title = t("map.voice.game.title", { voice: o.value.slice(4) });
       else if (o.value.startsWith("page:")) o.title = t("map.voice.page.title", { name: o.value.slice(5) });
-      else if (o.value === FETCH_VOICE) o.title = t("map.voice.piper.title"); // its text says how the download goes
+      else if (o.value === FETCH_VOICE) {
+        o.title = t("map.voice.piper.title");
+        // its text says how the download goes: going (the list is off meanwhile), failed, or its size
+        o.textContent = sel.disabled ? t("map.voice.piper.downloading") : o.dataset.failed ? t("map.voice.piper.failed") : t("map.voice.piper", { mb: Number(o.dataset.mb) });
+      }
     }
   }
 }
-// what the 3D view drew, in another language (once it was made)
+// what the 3D view drew, in another language (once it was made). The voice lists first: the Pacenotes map player's is
+// filled (notes.js) without the 3D view being opened
 onLanguage(() => {
+  labelVoices();
   if (!v3.renderer) return;
   if (statusShown) status(...statusShown);
   playIcon();
   voiceShow();
   showMinimap();
   cdShow();
-  labelVoices();
   for (const c of document.querySelectorAll(".v3-card")) c.title = t("map.v3.card.title");
 });
 

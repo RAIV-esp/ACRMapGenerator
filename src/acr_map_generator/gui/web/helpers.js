@@ -226,10 +226,6 @@ function countryTag(code) {
   if (!code) return "";
   return el("span", { title: countryName(code) }, el("span", { className: "flag", textContent: flagOf(code) }), ` ${code}`);
 }
-// the location panel's line under its fields: the location's id and country
-function locationMeta(f) {
-  return f.location.country ? t("map.loc.meta", { id: f.location.id, country: f.location.country }) : t("map.loc.metaNoCountry", { id: f.location.id });
-}
 function pollLog(on) {
   if (!on) pullLog(); // while a call runs, the status bar polls the log (setBusy)
 }

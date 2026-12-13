@@ -203,13 +203,11 @@ window.addEventListener("pywebviewready", async () => {
     attributes: true,
     attributeFilter: ["hidden"],
   });
-  // the location panel in another language: what the app drew in it (its fields keep what is typed; hidden, it is
-  // drawn again too, as it shows again without being drawn)
+  // the location panel in another language: its weather list (its fields keep what is typed; hidden, it is drawn again
+  // too, as it shows again without being drawn). Its licence and id lines are fetch.js's, translated with Route.
   onLanguage(() => {
     if (!state.file) return;
-    renderLicence();
     renderWeather();
-    $("loc-meta").textContent = locationMeta(state.file);
   });
   await askOldProjects(); // before a project is opened: it may be one of them
   if (state.info.initial_file) {

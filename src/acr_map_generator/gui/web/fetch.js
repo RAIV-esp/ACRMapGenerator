@@ -36,8 +36,7 @@ function updateRouteViews() {
     const ok = !!(f && (f.have || []).includes(VIEW_NEEDS[k]));
     const none = !ok && !!(f && (f.none || []).includes(VIEW_NEEDS[k]));
     b.disabled = !ok;
-    // its title from its key (map.json), and why it is off
-    b.title = t(`map.rv.${k}.title`) + (ok ? "" : ` (${t(none ? "map.rv.noData" : VIEW_BUILT.includes(k) ? "map.rv.buildFirst" : "map.rv.fetchFirst")})`);
+    b.title = b.title.replace(/ \((?:Fetch first|Build first|no such data here yet)\)$/, "") + (ok ? "" : none ? " (no such data here yet)" : VIEW_BUILT.includes(k) ? " (Build first)" : " (Fetch first)");
     if (!ok && (k === "3d" ? state.route3d : map.hasLayer(lidarLayers[k]))) setRouteView("");
   }
 }
@@ -303,7 +302,7 @@ function showLocation() {
   $("author-url").value = a.url || "";
   renderLicence();
   renderWeather(); // weather.js
-  $("loc-meta").textContent = locationMeta(f); // helpers.js
+  $("loc-meta").textContent = `id ${f.location.id}` + (f.location.country ? ` · country ${f.location.country} (from the position)` : " · country: set in the stage files");
   $("location-edit").hidden = false;
 }
 
@@ -312,7 +311,7 @@ function renderLicence() {
   const f = state.file;
   const pick = $("loc-licence");
   const names = f.licences || [];
-  pick.replaceChildren(el("option", { value: "", textContent: t("map.loc.licence.none") }), ...names.map((n) => el("option", { value: n, textContent: n })));
+  pick.replaceChildren(el("option", { value: "", textContent: "None given" }), ...names.map((n) => el("option", { value: n, textContent: n })));
   pick.value = f.licence || "";
   pick.disabled = !f.project;
   pick.onchange = async () => {
@@ -323,7 +322,7 @@ function renderLicence() {
       return;
     }
     state.file = r.file;
-    setStatus(pick.value ? t("map.loc.licence.set", { licence: pick.value }) : t("map.loc.licence.unset"));
+    setStatus(pick.value ? `Licence of the design: ${pick.value} · each stage's CREDITS.md names it` : "No licence given for the design");
   };
 }
 
@@ -359,7 +358,7 @@ async function applyLocation() {
       buildTree();
       updateSave();
     }
-    setStatus(state.file.location_edited ? t("map.loc.changed") : "");
+    setStatus(state.file.location_edited ? "Location changed · Save (Ctrl+S) keeps it" : "");
     return true;
   } catch (e) {
     reportError(e.message);
