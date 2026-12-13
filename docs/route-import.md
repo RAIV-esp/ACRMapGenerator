@@ -108,6 +108,10 @@ styles are ignored. Files over 64 MB are refused.
 1. **Roads.** OSM roads around the line (1 km margin, or the stage's `[terrain] margin`) are fetched from Overpass
    into `<stage>/build/import/`. `--roads <file.geojson>` uses a file instead (OSM roads in the working CRS, e.g.
    `<stage>/build/roads/overpass.geojson`).
+   In the app, selecting a stage does this when its roads are not there yet. A band over the map says so, for how
+   long and what the server last said (busy servers are tried again, then the next one); the download runs beside
+   the edits, so the line, the placemarks and the rest can be edited meanwhile, and the line is matched once the
+   roads are here.
 2. **The line is the road.** The build uses the line as the road's centre line as it is: it is not snapped to OSM
    or smoothed, so draw it along the road (the app's Route step follows OSM roads while you draw; Build refines the
    line on the terrain, the point cloud and the aerial imagery).
@@ -161,7 +165,9 @@ It fixes, with a warning:
   further back to keep the start where it is.
 - **Short end** (less than **15 m** after `stop`, or **150 m** after `finish` when there is no `stop`): draw the line
   further on.
-- **One `split`:** ignored; the build puts two at 1/3 and 2/3 (ACR has three sectors).
+- **One `split`:** ignored; the build puts two at 1/3 and 2/3 (a stage of two sectors is not built yet).
+- **More than 5 `split`s:** kept, with a warning: the game's own stages have at most 5 (6 sectors), and more has
+  not been checked in the game yet (#209). Two to five splits need no warning.
 
 It also warns about surface stretches shorter than 50 m and a placemark with the stage's code but an unknown
 name. A surface placemark that repeats the surface before it changes nothing and is left out, without a warning

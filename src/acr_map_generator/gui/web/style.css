@@ -249,6 +249,8 @@ div.measure-label { position: absolute; left: 0; bottom: 10px; transform: transl
 .vtx.end { width: 18px; height: 18px; border-width: 3px; border-radius: 50%; cursor: pointer; }
 .vtx.end.sel { background: #d93025; box-shadow: 0 0 0 4px rgba(217,48,37,.35); }
 .vtx.edge { border-color: #3ddc84; }
+.vtx.raw { background: #ffb3a8; } /* a point of the line not refined yet (#219) */
+.leaflet-tooltip.vtx-tip { font-size: 11px; padding: 2px 6px; }
 .mid.edge { border-color: #3ddc84; }
 .mid { width: 10px; height: 10px; background: rgba(255,255,255,.7); border: 1.5px solid #d93025; border-radius: 50%; box-sizing: border-box; opacity: .75; cursor: copy; }
 .mid:hover { opacity: 1; }
@@ -655,7 +657,9 @@ body.notes-drive #v3-mode-orbit, body.notes-drive #v3-mode-drive { display: none
 #v3-recce-box { position: absolute; right: 10px; top: 58px; background: var(--panel); color: var(--text); border-radius: 8px; padding: 8px 10px;
   box-shadow: 0 2px 10px rgba(0,0,0,.35); max-width: 320px; }
 #v3-recce-box[hidden] { display: none; }
-#v3-recce-box:has(.note-popup.wide) { max-width: 600px; }
+/* a corner's box (before | corner | after) is wider than the panel's corner: centred, all of it shown, above the play
+   bar (#v3-bar) and under the drive's call cards at the top */
+#v3-recce-box:has(.note-popup.wide) { right: auto; left: 50%; top: auto; bottom: 80px; transform: translateX(-50%); max-width: calc(100% - 20px); }
 #v3-recce-box .close { float: right; }
 #view-switch, #route-views, #terrain-views { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 660; display: flex;
   border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
@@ -882,3 +886,9 @@ button.todo:hover { background: #ffc233; border-color: #ffc233; }
 .wx-track { height: 6px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .wx-track span { display: block; height: 100%; }
 .wx-pct { text-align: right; font-variant-numeric: tabular-nums; }
+#st-pack-result { overflow-wrap: anywhere; } /* a long path in the Settings column */
+/* the OSM roads being downloaded (#220): over the map, at the top, out of the way of the mode banner */
+#download-notice { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 665; max-width: min(760px, 90%);
+  background: rgba(29, 34, 40, 0.92); color: #fff; border-left: 4px solid #f5a623; border-radius: 6px; padding: 6px 12px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+#download-notice[hidden] { display: none; }
+#download-notice .muted { color: #c9d1d9; margin-top: 2px; }
