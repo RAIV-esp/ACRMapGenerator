@@ -741,10 +741,9 @@ class Api:
         return {"path": str(out), "stages": len(s.stages)}
 
     @_safe
-    def pack_project(self, author: bool = True) -> dict | None:
+    def pack_project(self) -> dict | None:
         """The project as saved, as one zip where the user chooses: its files without the downloads and the builds
-        (core/pack.py), to send to someone (a bug report, a stage to build elsewhere). `author` False leaves out
-        the name, email and website of who made it."""
+        (core/pack.py), to send to someone (a bug report, a stage to build elsewhere), who made it with it."""
         import webview
 
         from ..core import stage as stage_mod
@@ -763,7 +762,7 @@ class Api:
         path = chosen if isinstance(chosen, str) else chosen[0]
         if not path.lower().endswith(".zip"):
             path += ".zip"
-        return s.pack(path, author=author)
+        return s.pack(path)
 
     @_safe
     def preview(self, key: str, opts: dict | None = None) -> dict:

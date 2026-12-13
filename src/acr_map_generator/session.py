@@ -756,12 +756,12 @@ class Session:
         name = self.location.get("name") or self.location["id"]
         return location_kml(stages, out, name, self.location_description, self.author)
 
-    def pack(self, out: str | Path, author: bool = True) -> dict:
-        """The project as saved, as one zip to share without its downloads and builds (core/pack.py); `author`
-        False leaves out who made it. Edits not saved are not in it."""
+    def pack(self, out: str | Path) -> dict:
+        """The project as saved, as one zip to share without its downloads and builds (core/pack.py), who made it
+        with it. Edits not saved are not in it."""
         from .core.pack import pack_project
 
-        return pack_project(self.save_path.parent, Path(out), author=author)
+        return pack_project(self.save_path.parent, Path(out))
 
     @property
     def save_path(self) -> Path:

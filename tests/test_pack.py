@@ -55,20 +55,13 @@ def test_the_zip_leaves_out_downloads_and_builds(tmp_path):
     assert not (tmp_path / "out.zip.part").exists()
 
 
-def test_the_author_stays_unless_left_out(tmp_path):
+def test_who_made_it_always_goes_with_it(tmp_path):
     p = _project(tmp_path)
     with zipfile.ZipFile(pack_project(p, tmp_path / "with.zip")["path"]) as z:
-        assert tomllib.loads(z.read("la_test/la_test.acrmg").decode())["author"]["email"] == AUTHOR["email"]
-    with zipfile.ZipFile(pack_project(p, tmp_path / "without.zip", author=False)["path"]) as z:
-        project = z.read("la_test/la_test.acrmg").decode()
-        stage = z.read("la_test/ss1/ss1.toml").decode()
-    assert "someone" not in project.lower() and "author" not in tomllib.loads(project)
-    assert "someone" not in stage.lower()
-    src = tomllib.loads(stage)["source"]
-    assert src == {"file": "x.kml"} and tomllib.loads(project)["location"]["id"] == "la_test"
-    # the project on disk keeps them
-    assert stage_mod.read_location_author(p)["email"] == AUTHOR["email"]
-    assert "author_email" in (p / "ss1" / "ss1.toml").read_text(encoding="utf-8")
+        project = tomllib.loads(z.read("la_test/la_test.acrmg").decode())
+        stage = tomllib.loads(z.read("la_test/ss1/ss1.toml").decode())
+    assert project["author"]["email"] == AUTHOR["email"]
+    assert stage["source"]["author"] == "Someone" and stage["source"]["author_email"] == AUTHOR["email"]
 
 
 def test_a_folder_that_is_not_a_project(tmp_path):

@@ -134,9 +134,9 @@ The four, in plain words: [glossary.md](glossary.md#what-acrmg-makes).
 - **Export this project** (Settings, This project) writes the project as saved to one zip, to send to someone (a bug report, a stage
   to build on another computer): what you make, without the results and the cache (`_cache/`,
   `.manifest.json`, each stage's `build/` and `stage_ir/`), pacenote drafts not saved or backups (`*.bak*`). A project
-  of 2 GB on disk is a zip of a few hundred kB. Edits not saved are saved first. When the project names who made it,
-  the app asks whether to keep the name, email and website in the zip: Cancel leaves them out of the zip (the
-  project file's `[author]` and the stages' `[source]` author keys), the project itself keeps them. Unzipped into
+  of 2 GB on disk is a zip of a few hundred kB. Edits not saved are saved first. Who made it always goes with it (the
+  project file's `[author]` and the stages' `[source]` author keys): a design shared keeps its original authors.
+  Unzipped into
   the projects folder, it opens as it was; Fetch and Build get the data again.
 - **What is saved when:**
 
