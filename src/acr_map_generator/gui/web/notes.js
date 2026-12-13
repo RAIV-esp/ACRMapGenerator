@@ -473,14 +473,7 @@ notes.draw = function () {
     })
   );
   const surfBox = el("input", { type: "checkbox", id: "legend-note-surfaces", checked: showSurf });
-  const styleBox = el("input", { type: "checkbox", checked: !noteStyle() });
-  styleBox.onchange = () => {
-    view.noteStyle = !styleBox.checked; // spelled out when ticked
-    saveView();
-    notes.cardFormat();
-    notes.play.cardKey = null; // the map's cards drawn again
-    notes.draw();
-  };
+  $("notes-spell").checked = !noteStyle();
   surfBox.onchange = () => {
     view.noteSurfaces = surfBox.checked;
     saveView();
@@ -493,8 +486,7 @@ notes.draw = function () {
     el("label", { className: "legend-toggle", title: "Show or hide the surfaces: where each starts, on the map and in the list, the road between the corners and the timeline's band in their colour (S)" }, surfBox, el("span", { className: "tbadge surface", textContent: "GH" }), el("span", { textContent: "surfaces (S)" })),
     edgesToggle("road edges drawn", EDGE_COLOURS[2]),
     ...[terrain.sceneryLegend()].filter(Boolean), // the trees and buildings the last build placed (Terrain's)
-    ...[notes.propsLegend(), notes.rallyLegend()].filter(Boolean), // the guardrails and other props, the rally day (Props')
-    el("label", { className: "legend-toggle", title: "The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ places, / over); the wiki's Pacenotes page explains it" }, styleBox, el("span", { textContent: "spell out (for newcomers)" }))
+    ...[notes.propsLegend(), notes.rallyLegend()].filter(Boolean) // the guardrails and other props, the rally day (Props')
   );
   $("legend").hidden = notes.drive;
   if (state.stage) edgeEdit.showFor(state.stage);
@@ -1538,6 +1530,14 @@ notes.closeRecce = function () {
   $("v3-recce-box").replaceChildren();
 };
 window.addEventListener("pywebviewready", () => {
+  // the calls in words (the panel's switch), or in the pacenote notation
+  $("notes-spell").onchange = () => {
+    view.noteStyle = !$("notes-spell").checked; // spelled out when ticked
+    saveView();
+    notes.cardFormat();
+    notes.play.cardKey = null; // the map's cards drawn again
+    notes.draw();
+  };
   for (const b of document.querySelectorAll("#notes-switch button")) b.onclick = () => notes.setMode(b.dataset.nshow);
   $("v3-recce").onclick = () => notes.recce();
   if (window.viewer3d) window.viewer3d.onCall = notes.openCall;
