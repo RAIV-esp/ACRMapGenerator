@@ -1,8 +1,9 @@
 """Is there a newer release? The app asks GitHub for the project's latest release when it starts (Settings can turn it
-off) and shows a link to it when it is newer than the app. Nothing is downloaded or installed; nothing about the user
-or their projects is sent: one anonymous request with the app's generic User-Agent.
+off) and shows a link to it when it is newer than the app, with the notes of every release since the app's (someone
+who skipped a few sees them all). Nothing is downloaded or installed; nothing about the user or their projects is sent:
+one anonymous request with the app's generic User-Agent.
 
-The latest release is GitHub's "latest": the newest one that is not a draft or a pre-release."""
+Drafts and pre-releases are never offered."""
 
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ import urllib.request
 from . import paths
 from .registry import USER_AGENT
 
-LATEST = "https://api.github.com/repos/icq4ever/ACRMapGenerator/releases/latest"
+RELEASES = "https://api.github.com/repos/icq4ever/ACRMapGenerator/releases?per_page=30"
 SETTING = "check_updates"  # settings.json: false turns the check off (on by default)
 
 
@@ -44,28 +45,44 @@ def set_enabled(on: bool) -> None:
     paths.save_settings(s)
 
 
-def latest_release(timeout: float = 5.0) -> dict | None:
-    """{"version", "url", "name"} of the latest release, or None (offline, GitHub not answering, no release)."""
-    req = urllib.request.Request(LATEST, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
+def releases(timeout: float = 5.0) -> list[dict] | None:
+    """The published releases, newest first: [{"version", "url", "name", "date", "notes"}] (notes: the release's text,
+    Markdown); None when GitHub cannot be reached."""
+    req = urllib.request.Request(RELEASES, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads(r.read().decode("utf-8"))
     except (OSError, ValueError):
         return None
-    tag = str(data.get("tag_name") or "")
-    url = str(data.get("html_url") or "")
-    if not tag or not url.startswith("https://github.com/"):
-        return None
-    return {"version": tag.lstrip("v"), "url": url, "name": str(data.get("name") or tag)}
+    out = []
+    for rel in data if isinstance(data, list) else []:
+        tag, url = str(rel.get("tag_name") or ""), str(rel.get("html_url") or "")
+        if rel.get("draft") or rel.get("prerelease") or version_key(tag) is None:
+            continue
+        if not url.startswith("https://github.com/"):
+            continue
+        out.append(
+            {
+                "version": tag.lstrip("v"),
+                "url": url,
+                "name": str(rel.get("name") or tag),
+                "date": str(rel.get("published_at") or "")[:10],
+                "notes": str(rel.get("body") or ""),
+            }
+        )
+    out.sort(key=lambda r: version_key(r["version"]), reverse=True)
+    return out
 
 
 def check(current: str | None = None) -> dict | None:
-    """{"current", "latest", "url", "name"} when a newer release is out; None when it is not, when the check is off,
-    when it cannot be told (a source tree without a version) or when GitHub cannot be reached."""
+    """{"current", "latest", "url", "name", "releases"} when a newer release is out (releases: every one newer than
+    the app, newest first, with its notes); None when there is none, when the check is off, when it cannot be told
+    (a source tree without a version) or when GitHub cannot be reached."""
     current = paths.app_version() if current is None else current
     if not enabled() or version_key(current) is None:
         return None
-    rel = latest_release()
-    if rel is None or not is_newer(rel["version"], current):
+    newer = [r for r in releases() or [] if is_newer(r["version"], current)]
+    if not newer:
         return None
-    return {"current": current, "latest": rel["version"], "url": rel["url"], "name": rel["name"]}
+    top = newer[0]
+    return {"current": current, "latest": top["version"], "url": top["url"], "name": top["name"], "releases": newer}

@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **A new version is told** as the app starts: when a newer release is out, the bar shows "v0.x.y is out", and a
+  click opens what is new in every release since yours (their release notes), with a button to the release page.
+  The app asks GitHub for the list of releases (no drafts, no pre-releases); nothing is downloaded or installed, and
+  nothing about you or your projects is sent. Settings, Updates turns it off.
 - **The rally day** (3 · Props): the start, flying finish and STOP signs with their warnings, radio and medical
   points, red and white tape on its poles, no-public signs, barriers, the ambulance and spectators, placed by rules
   taken from the FIA and RFEDA safety guides as far as the game has the pieces: side roads closed with tape and
