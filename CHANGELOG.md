@@ -10,9 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **The app in Korean** (Settings, Language; #234): the top bar, the step tabs, Settings and About, with the other
-  steps to follow. English stays the default and the reference; the co-driver's calls stay in English, as the game's
-  co-driver speaks them. Applies the next time the app starts. The text is in `gui/web/locales/<lang>.json`
-  ([i18next](https://www.i18next.com), vendored), so other languages can be added
+  steps to follow; the language changes at once. English stays the default and the reference. The co-driver's calls
+  stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
+  is in `gui/web/locales/<lang>.json` ([i18next](https://www.i18next.com), vendored), so other languages can be added
   ([CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app)).
 
 ### Changed

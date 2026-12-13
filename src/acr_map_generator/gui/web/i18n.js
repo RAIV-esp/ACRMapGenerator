@@ -2,7 +2,8 @@
 // (i18next's JSON v4: flat keys, {{name}} for what is put in, _one / _few / _many / _other for plurals), English the
 // reference and the fallback. The page marks its text: data-i18n (the text), data-i18n-html (text with <b> or <code>),
 // data-i18n-title, data-i18n-placeholder; the English stays in the page too, so it reads before the language is in.
-// Scripts use t("key", {count, ...}). Not translated: the co-driver's calls, the stage file's keys, the logs.
+// Scripts use t("key", {count, ...}), and what they made redraw with onLanguage(fn) when the language changes (Settings:
+// at once). Not translated: the co-driver's calls, the stage file's keys, the logs.
 
 // the languages the app has, by code: each its own name (shown in Settings as it is written in that language)
 const LANGUAGES = { en: "English", ko: "한국어" };
@@ -20,28 +21,52 @@ function translatePage(root = document) {
   for (const e of root.querySelectorAll("[data-i18n-placeholder]")) e.placeholder = t(e.dataset.i18nPlaceholder);
 }
 
+// what the scripts made with t(), drawn again when the language changes: fn() each, after the page's marked text
+const languageHooks = [];
+function onLanguage(fn) {
+  languageHooks.push(fn);
+}
+
+const loadLanguage = async (code) => (await fetch(`locales/${code}.json`)).json();
+
+// a language's strings into i18next, once; false when its file fails to load (it then reads in English)
+async function haveLanguage(code) {
+  if (i18next.hasResourceBundle(code, "translation")) return true;
+  try {
+    i18next.addResourceBundle(code, "translation", await loadLanguage(code));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // i18next with the language chosen (Settings; English when it is not one the app has), then the page in it.
 // Resolves when the text is in; a language file that fails to load leaves the page in English.
 async function initI18n(lang) {
-  const code = LANGUAGES[lang] ? lang : "en";
-  const load = async (c) => (await fetch(`locales/${c}.json`)).json();
-  const resources = { en: { translation: await load("en") } };
-  if (code !== "en") {
-    try {
-      resources[code] = { translation: await load(code) };
-    } catch {
-      /* the English, then */
-    }
-  }
   await i18next.init({
-    lng: code,
+    lng: "en",
     fallbackLng: "en",
     keySeparator: false, // flat keys: "settings.workFolder" and "settings.workFolder.help" side by side
     nsSeparator: false, // a ":" in a key is not a namespace
-    resources,
+    resources: { en: { translation: await loadLanguage("en") } },
     interpolation: { escapeValue: false }, // put in with textContent, or html the app's own files hold
     returnEmptyString: false, // a key not translated yet ("") reads in English
   });
+  await setLanguage(lang);
+}
+
+// the page in another language, at once: its marked text, then what the scripts made (onLanguage); the code used
+async function setLanguage(lang) {
+  const code = LANGUAGES[lang] && (await haveLanguage(lang)) ? lang : "en";
+  await i18next.changeLanguage(code);
   document.documentElement.lang = code;
   translatePage();
+  for (const fn of languageHooks) {
+    try {
+      fn(code);
+    } catch (e) {
+      reportError(`redrawing in ${code}: ${e.message}`);
+    }
+  }
+  return code;
 }

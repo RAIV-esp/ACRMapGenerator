@@ -181,7 +181,9 @@ function wireProjects() {
     }
   };
   const sd = $("settings-dialog");
+  let shown = null; // the settings last shown: drawn again in another language
   const showSettings = (s) => {
+    shown = s;
     $("st-check-updates").checked = s.check_updates !== false;
     $("st-language").replaceChildren(
       ...Object.entries(LANGUAGES).map(([code, name]) => el("option", { value: code, textContent: name, selected: code === s.language })),
@@ -320,10 +322,14 @@ What was found in it stays, so its stages still build. It is downloaded again on
   $("st-acr-default").onclick = install("set_acr_dir", null);
   $("st-builder-change").onclick = install("choose_builder_work");
   $("st-check-updates").onchange = async (e) => showSettings(await api("set_check_updates", e.target.checked));
-  // the app's language: kept in the settings, the page in it the next time the app starts
+  // the app's language: kept in the settings, and the page in it at once
+  onLanguage(() => shown && showSettings(shown));
   $("st-language").onchange = async (e) => {
-    showSettings(await api("set_language", e.target.value));
-    setStatus(t("settings.language.changed", { name: LANGUAGES[e.target.value] }));
+    const s = await api("set_language", e.target.value);
+    if (s.error) return reportError(s.error);
+    shown = s; // drawn again in the new language with its own choice in the list
+    const code = await setLanguage(s.language);
+    setStatus(t("settings.language.changed", { name: LANGUAGES[code] }));
   };
   for (const d of [np, sd, $("move-dialog")]) closeOnBackdrop(d);
 }

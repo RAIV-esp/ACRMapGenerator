@@ -28,6 +28,10 @@ window.addEventListener("pywebviewready", async () => {
   addBackgrounds();
   state.info = await api("info");
   await initI18n(state.info.language); // the page in the language chosen (Settings), before the rest fills it
+  // the prompt where the project's file goes, while none is open (muted): the file's path once one is
+  const filePrompt = () => $("file").classList.contains("muted") && ($("file").textContent = t("bar.file"));
+  filePrompt();
+  onLanguage(filePrompt);
   $("gravel").replaceChildren(...state.info.gravels.map((g) => el("option", { value: g, textContent: g })));
   $("gravel").onchange = () => {
     state.opts.gravel = $("gravel").value;
@@ -60,8 +64,12 @@ window.addEventListener("pywebviewready", async () => {
     .then((u) => {
       if (!u) return;
       const a = $("app-update");
-      a.textContent = t("update.link", { version: u.latest });
-      a.title = t("update.link.title", { name: u.name, current: u.current });
+      const label = () => {
+        a.textContent = t("update.link", { version: u.latest });
+        a.title = t("update.link.title", { name: u.name, current: u.current });
+      };
+      label();
+      onLanguage(label);
       const rels = u.releases || [];
       a.onclick = (e) => {
         e.preventDefault();

@@ -131,6 +131,21 @@ def test_the_english_in_the_page_is_the_one_in_en_json():
         assert english == en[key], f"{key}: the page says {english!r}, en.json {en[key]!r}"
 
 
+def test_no_script_writes_over_marked_text():
+    """The language changes at once (translatePage): an element whose text a script sets must not be marked, or the
+    marked English would come back over it."""
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    marked = set(re.findall(r'<\w+ [^>]*?id="([^"]+)"[^>]*? data-i18n(?:-html)?="', page))
+    assert marked
+    for js in WEB.glob("*.js"):
+        text = js.read_text(encoding="utf-8")
+        for i in marked:
+            assert not re.search(rf'\$\("{re.escape(i)}"\)\.(textContent|innerHTML|innerText)\s*=', text), (
+                f"{js.name} sets #{i}"
+            )
+            assert not re.search(rf'\$\("{re.escape(i)}"\)\.(replaceChildren|append)\(', text), f"{js.name} fills #{i}"
+
+
 def test_the_language_setting(monkeypatch):
     from acr_map_generator.gui import api as api_mod
 

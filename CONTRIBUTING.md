@@ -42,8 +42,7 @@ By submitting a contribution you agree that it is licensed under the licence of 
 
 The app's text (menus, buttons, tooltips, messages) is in `src/acr_map_generator/gui/web/locales/`, one file per
 language: `en.json` is the reference, the others follow its keys ([i18next](https://www.i18next.com)'s JSON v4, flat
-keys). A key not translated, or translated as `""`, reads in English. Settings, Language picks one; it applies the next
-time the app starts.
+keys). A key not translated, or translated as `""`, reads in English. Settings, Language picks one, at once.
 
 - **A new language**: copy `en.json` to `<code>.json` (ISO 639-1: `fr`, `es`, `pl`, ...), translate the values, add
   the code and the language's own name to `LANGUAGES` in `gui/web/i18n.js` and its plural forms to `PLURALS` in
