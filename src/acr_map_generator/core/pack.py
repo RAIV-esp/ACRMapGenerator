@@ -1,6 +1,6 @@
 """A project as one zip to share: what its author made, without what the app downloads or computes again.
 
-Left out: the project's own folders whose name starts with "_" (_lidar/ the point cloud, _draw/ the roads fetched
+Left out: the project's own folders whose name starts with "_" (_cache/: lidar/ the point cloud, draw/ the roads fetched
 for drawing), each stage's build/ and stage_ir/, the record of those downloads (.manifest.json), links to other
 folders, pacenote edits not saved (*.~draft.json: the zip is the project as saved) and backups (a name with ".bak",
 made by hand: an old KML may hold its author). Everything else goes in as it is on disk: the project file, the

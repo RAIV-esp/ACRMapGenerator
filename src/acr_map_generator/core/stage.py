@@ -6,7 +6,9 @@ A project is one location, a folder named after its id (core/paths.py says where
       la_fauge.acrmg          the project file: the menu location ([location]: id, name, country), [author],
                               app_version (the app that saved it last)
       .manifest.json          records the app keeps for the whole project
-      _draw/                  OSM roads fetched for drawing lines (Route)
+      _cache/                 what the stages share and the app can make again (project_cache):
+        lidar/                  the point cloud files the stages downloaded, and near/ (the points kept by the road)
+        draw/                   OSM roads fetched for drawing lines (Route)
       ss2/                    a stage: stage id "<location>_<stage folder>", la_fauge_ss2
         ss2.toml              the stage file; files that belong to it start with its name (ss2.pacenotes.json)
         ss2.route.geojson     its route as drawn and refined in the app: line, marks, side roads (core/route_store.py)
@@ -1338,17 +1340,58 @@ def build_dir(stage_file: Path) -> Path:
     return stage_file.parent / BUILD_DIR
 
 
-LIDAR_DIR = "_lidar"  # in a project folder: the point cloud files its stages downloaded, shared by them
+CACHE_DIR = "_cache"  # in a project folder: what its stages share and the app can make again (not a stage: "_")
+LIDAR = "lidar"  # <project>/_cache/lidar/: the point cloud files its stages downloaded, and near/, the points kept
+DRAW = "draw"  # <project>/_cache/draw/: the OSM roads fetched for drawing lines (1 · Route)
+
+
+def project_cache(project: Path, name: str) -> Path:
+    """One of a project's caches: <project>/_cache/<name>/. Where an older app kept it, <project>/_<name>/, it is
+    moved in the first time (a rename: instant, whatever its size; where both have it, merged as _move_into does),
+    with its records in the download record (core/fetched.py), so nothing counts as never fetched. Every reader and
+    writer of a cache gets its folder here, so none of them finds the old place first."""
+    new = project / CACHE_DIR / name
+    old = project / f"_{name}"
+    if old.is_dir():
+        from . import fetched
+
+        new.parent.mkdir(parents=True, exist_ok=True)
+        if new.exists():
+            _move_into(old, new)
+        else:
+            os.replace(old, new)
+        fetched.rename_prefix(project, old.name, f"{CACHE_DIR}/{name}")
+    return new
+
+
+def move_caches(project: Path) -> list[str]:
+    """An older project's caches (_lidar/, _draw/) into _cache/, as the project opens in the app (so it can say
+    so). A build or a fetch from the command line moves each as it first uses it (project_cache). Returns the old folders moved ("_lidar", ...):
+    none for a project laid out already."""
+    moved = [f"_{name}" for name in (LIDAR, DRAW) if (project / f"_{name}").is_dir()]
+    for name in (LIDAR, DRAW):
+        project_cache(project, name)
+    return moved
+
+
+def caches_moved_notice(moved: list[str]) -> str:
+    """What the app says when a project's caches moved as it opened (move_caches)."""
+    old = " and ".join(f"{m}/" for m in moved)
+    return (
+        f"This project's downloaded data ({old}) moved into its _cache/ folder, where ACR Map Generator keeps it from "
+        "0.7.3 on: nothing is downloaded again. An app older than 0.7.3 opening this project would not find it and "
+        "would download it again."
+    )
 
 
 def lidar_dir(project: Path) -> Path:
-    """A project's shared point cloud downloads: <project>/_lidar/ (not a stage: its name starts with "_")."""
-    return project / LIDAR_DIR
+    """A project's shared point cloud downloads: <project>/_cache/lidar/."""
+    return project_cache(project, LIDAR)
 
 
 def pointcloud_cache(area: Area) -> Path:
     """Where the point cloud files are downloaded to and read from. For a stage (its area's root is its build folder),
-    its project's _lidar/, shared by the project's stages: stages that pass near each other read the same 1 km tiles,
+    its project's _cache/lidar/, shared by the project's stages: stages that pass near each other read the same 1 km tiles,
     downloaded once. A stage's own cache from before (<build>/pointcloud/cache/) is moved in the first time. Any other
     area (a view): its own pointcloud/cache/."""
     root = area.root
