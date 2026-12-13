@@ -534,7 +534,7 @@ reaching into the road corridor. `stage-check`'s road corridor checks skip what 
 
 #### objects.templates.*.knock_over (fork extension)
 
-A template with `"knock_over": true` (ACRMapGenerator's rally signs and cones) is placed as the game's stages place their
+A template with `"knock_over": true` (ACRMapGenerator's rally signs, cones and barriers) is placed as the game's stages place their
 loose props, so the car knocks it over: each instance is a `BC_PhysicsActor_C` actor of its own in the gameplay cell
 (`AcrMgKnockOver_<n>`: a `StaticMeshComponent` that simulates, asleep until it is hit, and a `PhysicsActorComponent`),
 not an instance in a component placed by reference. The level's `BC_PhysicsActorsManager_C` is the host's. It needs what
@@ -543,7 +543,8 @@ drawn as before. The mesh needs simple collision, as the game's signs and cones 
 
 A stage's ground has no Unreal collision (the car drives on BakedData), so a prop knocked over would fall out of the
 world: the ground within 15 m of each one is laid with 3 m boxes of the engine's cube, not drawn, their tops 1 cm under
-the ground drawn (`AcrMgKnockOverGround`, one instanced component). The report's `knock_over` has the instances and tiles;
+the ground drawn, of two roads over each other the one the prop stands on (`AcrMgKnockOverGround`, one instanced
+component). The report's `knock_over` has the instances and tiles;
 `stage-check` reads the actors, their meshes and places back (`GameMeshInstances.KnockOver.cs`).
 
 #### objects.templates.*.acr_strip (fork extension)

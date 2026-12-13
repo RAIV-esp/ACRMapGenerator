@@ -8,8 +8,8 @@ using static AcrRef.Splines;
 
 namespace AcrRef;
 
-/// fork extension (IR stages): templates with `knock_over: true` (ACRMapGenerator's rally signs and cones): the game's
-/// own loose props, which the car knocks over, instead of a picture of them it drives through.
+/// fork extension (IR stages): templates with `knock_over: true` (ACRMapGenerator's rally signs, cones, barriers): the
+/// game's own loose props, which the car knocks over, instead of a picture of them it drives through.
 ///
 /// The game's stages place such a prop as an actor of its own, BC_PhysicsActor_C (Hafren South has 257: signs, cones):
 /// a StaticMeshActor with a PhysicsActorComponent, whose StaticMeshComponent simulates (Chaos, profile PhysicsActor,
@@ -94,7 +94,7 @@ internal sealed partial class GameMeshInstances
 
         var tapes = WriteTapes(cell, props, level, actors);
 
-        var tiles = Tiles(ground, _knock.Select(k => new Vector2((float)k.inst.M[12], (float)k.inst.M[13])).ToList());
+        var tiles = Tiles(ground, _knock.Select(k => new V3(k.inst.M[12], k.inst.M[13], k.inst.M[14])).ToList());
         if (tiles.Count > 0)
         {
             int actorBase = Class("/Script/Engine", "Actor"), actorBaseCdo = cell.FindOrAddImport("/Script/Engine", "Actor", Package("/Script/Engine"), "Default__Actor");
@@ -110,26 +110,34 @@ internal sealed partial class GameMeshInstances
             cell.SetExportDeps(comp - 1, [], [cube], [hism, hismCdo], [actor]);
             actors.Add(actor - 1);
         }
-        foreach (int a in actors) cell.AddExportDep(level, "CBS", a + 1);
+        cell.AddExportDeps(level, "CBS", actors.Select(a => a + 1));
         cell.SetExportData(level, RaceSectors.WithActors(cell, level, [splines], actors));
         Console.WriteLine($"visuals: {_knock.Count} objects the car knocks over, {tapes?.Count ?? 0} lengths of tape it breaks, {tiles.Count} tiles of ground under them");
         return new JsonObject { ["instances"] = _knock.Count, ["ground_tiles"] = tiles.Count, ["tile_m"] = Tile / 100, ["reach_m"] = Reach / 100, ["list"] = list, ["tapes"] = tapes };
     }
 
     /// The boxes (matrices of the 1 m cube) whose tops are the ground within Reach of the places (UE cm).
-    static List<double[]> Tiles(IReadOnlyList<ProcMesh.Section> ground, List<Vector2> places)
+    static List<double[]> Tiles(IReadOnlyList<ProcMesh.Section> ground, List<V3> places)
     {
-        var cells = new SortedSet<(int x, int y)>();
+        var cells = new SortedDictionary<(int x, int y), (double d, double z)>();   // each with its nearest place: how far (squared), how high
         int r = (int)Math.Ceiling(Reach / Tile);
         foreach (var p in places)
         {
             int cx = (int)Math.Floor(p.X / Tile), cy = (int)Math.Floor(p.Y / Tile);
             for (int x = cx - r; x <= cx + r; x++)
                 for (int y = cy - r; y <= cy + r; y++)
-                    if (Math.Pow((x + 0.5) * Tile - p.X, 2) + Math.Pow((y + 0.5) * Tile - p.Y, 2) <= Reach * Reach) cells.Add((x, y));
+                {
+                    double d = Math.Pow((x + 0.5) * Tile - p.X, 2) + Math.Pow((y + 0.5) * Tile - p.Y, 2);
+                    if (d <= Reach * Reach && !(cells.TryGetValue((x, y), out var c) && c.d <= d)) cells[(x, y)] = (d, p.Z);
+                }
         }
-        // the lattice's corners in use, each with the highest triangle over it
-        var z = cells.SelectMany(c => new[] { c, (c.x + 1, c.y), (c.x, c.y + 1), (c.x + 1, c.y + 1) }).Distinct().ToDictionary(c => c, _ => double.NaN);
+        // the lattice's corners in use: the height of the place nearest them, and of the ground nearest to that (a road
+        // over another one)
+        var at = new Dictionary<(int x, int y), (double d, double z)>();
+        foreach (var ((x, y), c) in cells)
+            foreach (var k in new[] { (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1) })
+                if (!at.TryGetValue(k, out var known) || c.d < known.d) at[k] = c;
+        var z = at.Keys.ToDictionary(k => k, _ => double.NaN);
         foreach (var s in ground)
             for (int t = 0; t + 2 < s.Idx.Count; t += 3)
             {
@@ -144,11 +152,12 @@ internal sealed partial class GameMeshInstances
                         double u = ((b.Y - c.Y) * (px - c.X) + (c.X - b.X) * (py - c.Y)) / d, v = ((c.Y - a.Y) * (px - c.X) + (a.X - c.X) * (py - c.Y)) / d;
                         if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
                         double h = u * a.Z + v * b.Z + (1 - u - v) * c.Z;
-                        if (!(h <= known)) z[(x, y)] = h;
+                        double near = at[(x, y)].z;
+                        if (!(Math.Abs(h - near) >= Math.Abs(known - near))) z[(x, y)] = h;
                     }
             }
         var tiles = new List<double[]>();
-        foreach (var (x, y) in cells)
+        foreach (var (x, y) in cells.Keys)
         {
             double h00 = z[(x, y)], h10 = z[(x + 1, y)], h01 = z[(x, y + 1)], h11 = z[(x + 1, y + 1)];
             double gx = (h10 + h11 - h00 - h01) / 2 / Tile, gy = (h01 + h11 - h00 - h10) / 2 / Tile;
@@ -160,6 +169,24 @@ internal sealed partial class GameMeshInstances
         }
         return tiles;
         static V3 Unit(V3 v) => v * (1 / v.Length);
+    }
+
+    /// Tiles on two sheets of ground over each other, 0 and 6 m up, for a prop on either (StageSelfTest.Fork.cs).
+    internal static string? SelfTestTiles()
+    {
+        var s = new ProcMesh.Section();
+        foreach (float z in new[] { 0f, 600f })
+        {
+            uint b = (uint)s.Pos.Count;
+            s.Pos.AddRange([new(-3000, -3000, z), new(3000, -3000, z), new(3000, 3000, z), new(-3000, 3000, z)]);
+            s.Idx.AddRange([b, b + 1, b + 2, b, b + 2, b + 3]);
+        }
+        foreach (double z in new[] { 0.0, 600.0 })
+        {
+            var tops = Tiles([s], [new V3(50, 50, z + 5)]).Select(m => Apply(m, 0, 0, 50).Z).ToList();
+            if (tops.Count == 0 || tops.Any(t => Math.Abs(t - (z - Sink)) > 1e-6)) return $"prop at {z} cm: {tops.Count} tiles at {string.Join(", ", tops.Distinct().Take(3))}";
+        }
+        return Tiles([s], [new V3(20000, 0, 0)]).Count == 0 ? null : "tiles where there is no ground";
     }
 
     sealed partial class Props
