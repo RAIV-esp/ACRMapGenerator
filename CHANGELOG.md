@@ -85,6 +85,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The false holes in the terrain data are filled.** Catalonia's LiDAR terrain (ICGC) has points far under the ground:
+  single cells over 700 m down and, on Perafort SS8, a shaft 10 m wide and 130 m deep 24 m from the road, where the
+  aerial photo shows whole ground. They were built as they were, in what is seen and in what the car hits. A hole closed
+  all round and far deeper than it is wide is now filled from the ground round it; cliffs, gorges, hollows and ditches
+  are left as they are. The next build of a stage already fetched does it with no download (SS8: 7 s, once) and
+  makes the steps that use the terrain again; a stage with such holes has to be installed again.
 - **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
