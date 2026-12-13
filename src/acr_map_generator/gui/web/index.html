@@ -47,9 +47,9 @@
     <button data-step="7" class="step" title="Build the ACR mod and install it (Ctrl+7)" data-i18n-title="steps.install.title"><span class="n">7</span><span data-i18n="steps.install">Install</span></button>
   </nav>
   <div class="toolbar step-tools" data-step="1 2 3"><!-- Route, Terrain and Props: the line (L) and the edges (W) are edited in all three -->
-    <button id="fetch-stage" data-i18n-title="map.fetch.title" title="Fetch the selected stage's data around its line (terrain, OSM roads, canopy, point cloud, aerial imagery) and measure the line on it (width, heights, the LiDAR suggestion and the stretches to check): when there is none yet, or the line changed (edits are saved first)" disabled>Fetch</button>
-    <button id="fetch-all" data-i18n-title="map.fetchAll.title" title="Fetch the data of every stage that needs it, one after the other" disabled>Fetch all</button>
-    <button id="fetch-cancel" title="Stop after the step that is running" hidden data-i18n-title="map.fetchCancel.title" data-i18n="map.cancel">Cancel</button>
+    <button id="fetch-stage" data-i18n-title="route.fetch.stage.title" title="Fetch the selected stage's data around its line (terrain, OSM roads, canopy, point cloud, aerial imagery) and measure the line on it (width, heights, the LiDAR suggestion and the stretches to check): when there is none yet, or the line changed (edits are saved first)" disabled>Fetch</button>
+    <button id="fetch-all" data-i18n-title="route.fetch.all.title" title="Fetch the data of every stage that needs it, one after the other" disabled>Fetch all</button>
+    <button id="fetch-cancel" title="Stop after the step that is running" hidden data-i18n-title="route.fetch.cancel.title" data-i18n="route.fetch.cancel">Cancel</button>
   </div>
   <div class="toolbar step-tools" data-step="6" hidden>
     <button id="build-stage" class="primary" title="Build the selected stage from the project as saved (edits are saved first): LiDAR terrain, centre line, Stage IR" disabled>Build stage</button>
@@ -97,38 +97,38 @@
 
     <section id="stage-box" hidden>
       <h3 id="stage-title"></h3>
-      <label class="field place-field">Place (the stage's menu name)<span class="place-row"><input id="stage-place" placeholder="e.g. Maurines" autocomplete="off"><button type="button" id="stage-place-suggest" title="Names from the places at the stage's start and finish (OpenStreetMap), to pick from">Suggest</button></span><ul id="stage-place-list" class="pick-list" hidden></ul></label>
+      <label class="field place-field"><span data-i18n="route.place">Place (the stage's menu name)</span><span class="place-row"><input id="stage-place" placeholder="e.g. Maurines" autocomplete="off" data-i18n-placeholder="route.place.placeholder"><button type="button" id="stage-place-suggest" title="Names from the places at the stage's start and finish (OpenStreetMap), to pick from" data-i18n-title="route.place.suggest.title" data-i18n="route.place.suggest">Suggest</button></span><ul id="stage-place-list" class="pick-list" hidden></ul></label>
       <div id="stage-meta" class="muted"></div>
       <div id="errors"></div>
 
-      <h4 title="The stage's data, fetched around its line (Fetch): what the build makes the road from">Data</h4>
+      <h4 title="The stage's data, fetched around its line (Fetch): what the build makes the road from" data-i18n-title="route.data.title" data-i18n="route.data">Data</h4>
       <ol id="fetch-steps" class="list steps"></ol>
 
-      <h4 title="What Fetch found measuring the line on the LiDAR (its centre line step): where the LiDAR suggests another line, and the stretches to look at; a click shows one on the map">Checks</h4>
+      <h4 title="What Fetch found measuring the line on the LiDAR (its centre line step): where the LiDAR suggests another line, and the stretches to look at; a click shows one on the map" data-i18n-title="route.checks.title" data-i18n="route.checks">Checks</h4>
       <div id="fetch-checks"></div>
 
-      <h4>Surfaces</h4>
+      <h4 data-i18n="route.surfaces">Surfaces</h4>
       <div id="surface-source" class="muted"></div>
-      <label class="row">Unpaved roads as
+      <label class="row"><span data-i18n="route.gravel">Unpaved roads as</span>
         <select id="gravel"></select>
       </label>
       <ol id="surface-list" class="list"></ol>
-      <button id="osm-to-marks" title="Turn OSM's surface changes into surface placemarks, to move or change them on the map" hidden>Add as placemarks</button>
+      <button id="osm-to-marks" title="Turn OSM's surface changes into surface placemarks, to move or change them on the map" hidden data-i18n-title="route.osmToMarks.title" data-i18n="route.osmToMarks">Add as placemarks</button>
 
-      <h4>Timing</h4>
+      <h4 data-i18n="route.timing">Timing</h4>
       <ol id="marks" class="list"></ol>
 
       <div id="warnings-box" hidden>
-        <h4>Warnings</h4>
+        <h4 data-i18n="route.warnings">Warnings</h4>
         <ul id="warnings" class="list"></ul>
       </div>
 
       <div class="actions">
-        <button id="show-toml" title="Show or hide what the stage file will hold: Save keeps the edits, Build writes the route's part">Stage file preview</button>
+        <button id="show-toml" title="Show or hide what the stage file will hold: Save keeps the edits, Build writes the route's part" data-i18n-title="route.showToml.title" data-i18n="route.showToml">Stage file preview</button>
       </div>
       <div class="actions">
-        <button id="edit" title="Move, delete and add placemarks on the map (E)">Edit placemarks</button>
-        <button id="revert" title="Back to the placemarks in the file" hidden>Revert</button>
+        <button id="edit" title="Move, delete and add placemarks on the map (E)" data-i18n-title="route.edit.title">Edit placemarks</button>
+        <button id="revert" title="Back to the placemarks in the file" hidden data-i18n-title="route.revert.title">Revert</button>
       </div>
     </section>
 

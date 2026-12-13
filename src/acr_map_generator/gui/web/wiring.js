@@ -148,7 +148,7 @@ window.addEventListener("pywebviewready", async () => {
     try {
       await api("set_place", o.label, $("stage-place").value);
       await refreshOutline(o);
-      setStatus(t("map.place.set", { stage: codeOf(o), place: placeOf(o) || t("map.place.none") }));
+      setStatus(t("route.place.set", { stage: codeOf(o), place: placeOf(o) || t("route.place.none") }));
     } catch (e) {
       reportError(e.message);
     }
@@ -163,11 +163,11 @@ window.addEventListener("pywebviewready", async () => {
     const o = state.stage,
       list = $("stage-place-list");
     if (!o) return;
-    setStatus(t("map.place.asking", { stage: codeOf(o) }));
+    setStatus(t("route.place.asking", { stage: codeOf(o) }));
     try {
       const r = await api("stage_names", o.label);
       if (r.error) return reportError(r.error);
-      if (!r.names.length) return setStatus(t("map.place.noneFound", { stage: codeOf(o) }));
+      if (!r.names.length) return setStatus(t("route.place.noneFound", { stage: codeOf(o) }));
       setStatus("");
       list.replaceChildren(
         ...r.names.map((n) => {

@@ -1,7 +1,4 @@
 {
-  "map.fetch.title": "Fetch the selected stage's data around its line (terrain, OSM roads, canopy, point cloud, aerial imagery) and measure the line on it (width, heights, the LiDAR suggestion and the stretches to check): when there is none yet, or the line changed (edits are saved first)",
-  "map.fetchAll.title": "Fetch the data of every stage that needs it, one after the other",
-  "map.fetchCancel.title": "Stop after the step that is running",
   "map.cancel": "Cancel",
   "map.tree.heading": "Stages",
   "map.tree.oneColour.title": "Draw every stage in one colour (a view setting, not saved in the file)",
@@ -187,10 +184,6 @@
   "map.op.what_other": "Move {{count}} projects ({{projects}}; {{size}}) into {{folder}}?",
   "map.projectsMoved": "Projects moved to {{folder}}",
   "map.projectsCopied": "Projects copied to {{folder}}",
-  "map.place.set": "{{stage}}: place {{place}} · Save to write it into the file",
-  "map.place.none": "(none)",
-  "map.place.asking": "{{stage}}: asking OpenStreetMap for the places at its start and finish…",
-  "map.place.noneFound": "{{stage}}: no village or town found at its start or finish",
   "map.np.in": "In ",
   "map.np.title": "New project",
   "map.np.importTitle": "Import as a new project",
