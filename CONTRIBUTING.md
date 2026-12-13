@@ -59,6 +59,10 @@ one, at once.
   terms), the stage file's keys, the logs and the command line, the names of data sources (IGN, LiDAR HD, OSM), and
   the licence and terms of use (English is the reference).
 
+In VS Code, the recommended extension [i18n Ally](https://marketplace.visualstudio.com/items?itemName=lokalise.i18n-ally)
+(`.vscode/settings.json` sets it up for these files) shows each key in every language side by side, the keys not yet
+translated, and the text beside each `t("...")` in the code.
+
 `tests/test_i18n.py` checks every file: its keys, placeholders and plural forms, and that the English the page holds
 is the one in `en/`.
 
