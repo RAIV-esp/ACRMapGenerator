@@ -61,6 +61,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Spell out the calls is in the Pacenotes panel** (4 · Pacenotes), under the stage's counts, no longer at the foot
+  of the map's legend.
 - **Pacenotes have no named versions any more** (4 · Pacenotes): one set of pacenotes per stage, the one Build uses
   (`<stage>.pacenotes.json`); Save (Ctrl+S) writes the changes into it and Ctrl+Z undoes them. The Versions row
   (Load, Keep…, Back) is gone: the version a stage's pacenotes came from could hold older ones than those in use,
