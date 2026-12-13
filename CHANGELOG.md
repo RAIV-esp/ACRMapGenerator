@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   request (about 1 in 20, however few are asked at once), while the same tile asked again comes at once. The
   app now asks again when a tile has not come in 4 s (3 tries), instead of waiting 30 s; zooming in and moving
   around a stage went from about 30 s a view to under 10 s.
+- **Fetch no longer waits 2 minutes on an IGN request that gets no answer**: the same server silence hits the
+  build's downloads (terrain, canopy and aerial imagery by WMS, the point cloud's COPC ranges; up to 1 in 7 in a
+  test). Such a request was dropped after 120 s and asked again, or the build failed with "Read timed out"; it is
+  now asked again at once after 20 s (WMS) or 15 s (point cloud) with no answer, twice; the last two tries wait
+  60 s and 120 s, for a busy server that is slow to make an image. A dropped connection or a busy server (429)
+  still waits a moment first.
 - **"Downloaded data moved into _cache/" is said once** ([#266](https://github.com/icq4ever/ACRMapGenerator/issues/266)):
   opening a project made before 0.8.0 says its `_lidar/` or `_draw/` moved; it came up again after each edit or
   save until the project was opened again.
