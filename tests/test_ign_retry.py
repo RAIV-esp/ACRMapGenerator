@@ -95,11 +95,11 @@ def test_a_wms_request_with_no_answer_is_asked_again_at_once(monkeypatch):
     """The Géoplateforme sometimes never answers one request: not 120 s for it, nor a pause before the next try."""
     seen = _timeouts_then(monkeypatch, ign_lidarhd, _Resp(_geotiff()))
     ign_lidarhd._get_tile(0, 0, 1, 1, 2, 2)
-    assert seen["timeouts"] == [ign_lidarhd.WMS_TIMEOUT] * 3 and ign_lidarhd.WMS_TIMEOUT[1] <= 30
+    assert seen["timeouts"] == [(10, r) for r in ign_lidarhd.WMS_READS[:3]] and ign_lidarhd.WMS_READS[0] <= 30
     assert seen["sleeps"] == []
     seen = _timeouts_then(monkeypatch, ign_bdortho, _Resp(b"jpeg", "image/jpeg"))
     assert ign_bdortho.IgnBdOrtho().fetch_jpeg((0, 0, 1, 1), 2) == b"jpeg"
-    assert seen["timeouts"] == [ign_bdortho.WMS_TIMEOUT] * 3 and ign_bdortho.WMS_TIMEOUT[1] <= 30
+    assert seen["timeouts"] == [(10, r) for r in ign_bdortho.WMS_READS[:3]] and ign_bdortho.WMS_READS[0] <= 30
     assert seen["sleeps"] == []
 
 
@@ -108,8 +108,16 @@ def test_a_copc_range_with_no_answer_is_asked_again_at_once(monkeypatch, tmp_pat
 
     seen = _timeouts_then(monkeypatch, copc, _Resp(b"chunk", "application/octet-stream"))
     assert copc.Reader().get("https://example.invalid/a.copc.laz", tmp_path, store=False) == b"chunk"
-    assert seen["timeouts"] == [copc.TIMEOUT] * 3 and copc.TIMEOUT[1] <= 30
+    assert seen["timeouts"] == [(10, r) for r in copc.READS[:3]] and copc.READS[0] <= 30
     assert seen["sleeps"] == []  # gap 0: no wait between requests either
+
+
+def test_a_slow_render_still_has_a_long_try():
+    """A busy server may take over 20 s to render a WMS image: the later tries wait as long as before (120 s)."""
+    from acr_map_generator.core import copc
+
+    for reads in (ign_lidarhd.WMS_READS, ign_bdortho.WMS_READS, copc.READS):
+        assert reads[0] <= 30 and max(reads) >= 120
 
 
 def test_a_dropped_connection_or_a_busy_server_still_waits_before_the_next_try(monkeypatch, tmp_path):

@@ -29,7 +29,7 @@ MERGE_GAP = 256 * 1024  # bytes: chunks closer than this are fetched in one requ
 HEAD_BYTES = 65536  # header and VLRs (COPC info, LAZ VLR) fit in this
 # A server (the Géoplateforme) sometimes never answers a request (about 1 in 10 at times) while the same one asked again comes
 # at once: a request with no byte for this long is asked again straight away, not after 120 s.
-TIMEOUT = (10, 15)  # connect, read (s): a range begins in about 1 s
+READS = (15, 15, 60, 120)  # the read timeout of each try (s): a range begins in about 1 s; later tries wait longer
 
 
 def _point_dtype(record_len: int) -> np.dtype:
@@ -116,13 +116,13 @@ class Reader:
         if rng:
             headers["Range"] = f"bytes={rng[0]}-{rng[1] - 1}"
         r, err = None, None
-        for attempt in range(4):
+        for attempt, read in enumerate(READS):
             with self._lock:
                 wait = self.gap - (time.time() - self._last)
                 if wait > 0:
                     time.sleep(wait)
                 try:
-                    r = requests.get(url, params=params, headers=headers, timeout=TIMEOUT)
+                    r = requests.get(url, params=params, headers=headers, timeout=(10, read))
                 except (requests.Timeout, requests.ConnectionError) as e:
                     r, err = None, e
                 self._last = time.time()

@@ -24,8 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Fetch no longer waits 2 minutes on an IGN request that gets no answer**: the same server silence hits the
   build's downloads (terrain, canopy and aerial imagery by WMS, the point cloud's COPC ranges; up to 1 in 7 in a
   test). Such a request was dropped after 120 s and asked again, or the build failed with "Read timed out"; it is
-  now asked again at once after 20 s (WMS) or 15 s (point cloud) with no answer. A dropped connection or a busy
-  server (429) still waits a moment first.
+  now asked again at once after 20 s (WMS) or 15 s (point cloud) with no answer, twice; the last two tries wait
+  60 s and 120 s, for a busy server that is slow to make an image. A dropped connection or a busy server (429)
+  still waits a moment first.
 
 ## [0.8.0] - 2026-12-14
 
