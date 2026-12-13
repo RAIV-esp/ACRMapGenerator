@@ -169,6 +169,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
         else:
             error = None
         row: dict = {"acr_id": acr}
+        if ir is not None and (ir / "CREDITS.md").is_file():  # Build's; the installed copy (credits) comes first
+            row["ir_credits"] = True
         if error:
             row["error"] = error
         head = stage_spec.ir_head(ir) if ir is not None else None

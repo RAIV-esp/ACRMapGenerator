@@ -280,23 +280,26 @@ function rowActions(o, s) {
     };
     out.push(b);
   }
-  if (s.credits) out.push(...creditsButtons(s)); // the stage's CREDITS.md beside its files in ~mods
+  if (s.credits || s.ir_credits) out.push(...creditsButtons(o, s)); // the installed CREDITS.md, else the Stage IR's
   return out;
 }
 
-// Credits: the stage's CREDITS.md opened; its folder button: ~mods shown with the file selected
-function creditsButtons(s) {
+// Credits: the stage's CREDITS.md opened, the one installed beside its files in ~mods (s.credits), else its Stage
+// IR's (installed before the credits were written, or not installed); its folder button: the folder shown, the file
+// selected
+function creditsButtons(o, s) {
   const open = (folder) => async (e) => {
     e.stopPropagation();
-    const r = await api("open_credits", s.acr_id, folder);
+    const r = s.credits ? await api("open_credits", s.acr_id, folder) : await api("open_ir_credits", o.stage_id, "", folder);
     if (r && r.error) alert(r.error);
   };
+  const where = s.credits ? "the game's ~mods, with the stage's files" : "the Stage IR's folder; Install puts it beside the stage's files in the game";
   const file = el("button", {
     textContent: "Credits",
-    title: "Open the stage's CREDITS.md: who made it, the tool, the design's licence and the open data. Keep it with the stage's files when you share them",
+    title: `Open the stage's CREDITS.md (${where}): who made it, the tool, the design's licence and the open data. Keep it with the stage's files when you share them`,
   });
   file.onclick = open(false);
-  const folder = el("button", { textContent: "📁", title: "Show CREDITS.md in its folder (the game's ~mods), with the stage's files" });
+  const folder = el("button", { textContent: "📁", title: `Show CREDITS.md in its folder (${where})` });
   folder.onclick = open(true);
   return [file, folder];
 }

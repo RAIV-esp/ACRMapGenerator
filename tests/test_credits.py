@@ -137,3 +137,18 @@ def test_the_install_page_shows_the_credits_of_a_stage_installed_with_them(examp
     assert row["installed_at"] <= time.time() and "credits" not in row  # installed before the credits
     install.credits_file(acr, mods).write_text("# credits", encoding="utf-8")
     assert install.stage_states([("T", "x_t")], "x", {})["T"]["credits"] is True
+
+
+def test_the_install_page_offers_the_stage_irs_credits_too(example_location, tmp_path, monkeypatch):
+    """A stage not installed, or installed before the credits were written: its Stage IR's CREDITS.md (Build's)."""
+    stage = _stage(example_location)
+    monkeypatch.setattr(install.folders, "game_dir", lambda: None)
+    monkeypatch.setattr(install.folders, "work_dir", lambda: None)
+    ir = tmp_path / "ir"
+    ir.mkdir()
+    monkeypatch.setattr(install.stage_spec, "ir_folder", lambda stage_id: ir)
+    monkeypatch.setattr(install.stage_spec, "ir_head", lambda ir: None)
+    assert "ir_credits" not in install.stage_states([("T", "x_t")], "x", {})["T"]
+    credits.write(stage, ir / credits.FILE)
+    row = install.stage_states([("T", "x_t")], "x", {})["T"]
+    assert row["ir_credits"] is True and "credits" not in row
