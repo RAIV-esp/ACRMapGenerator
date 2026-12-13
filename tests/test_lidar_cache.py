@@ -125,5 +125,5 @@ def test_the_app_says_the_caches_moved_once_not_after_each_edit(tmp_path):
     api = Api()
     opened = api.open_file(str(p / "la_fauge.acrmg"))
     assert "_lidar/" in opened["notice"]
-    assert api.delete_stage(api._session.stages[0].label)["file"]["notice"] is None  # an edit
+    assert api.edit_location(None, "Edited")["file"]["notice"] is None  # an edit
     assert api.save()["file"]["notice"] is None
