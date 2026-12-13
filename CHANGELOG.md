@@ -14,8 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   closed with tape and barriers, the outside of tight bends taped off, the public only 25 m from the road, 10 m when
   1 m above it or 3 m when 2 m above, never below it, outside a bend or after a crest. All of it can be moved, turned,
   added, removed, cleared or placed by the rules again, group by group, with undo. The signs stand level with the road, or on its edge
-  where a ditch or a slope leaves no such ground; everything rests on the ground as built; and the car knocks signs and
-  cones over, as in the game's own stages. Spectators have a limit (150, up to
+  where a ditch or a slope leaves no such ground; everything rests on the ground as built; and the car knocks signs,
+  cones, barriers and the tape's poles over and breaks the tape, as in the game's own stages. Spectators have a limit (150, up to
   600 in the app; 0: none) and Shuffle puts them elsewhere. New stages and those built before have it at the next
   build; "Signs, tape and spectators" switches it off ([`[rally]`](docs/stage-format.md#rally-optional-on-by-default)).
 - **Chicanes by hand** (3 · Props, Chicane): round bales with chevrons to the left or to the right, chevron signs and

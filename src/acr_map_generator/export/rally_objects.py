@@ -1,12 +1,12 @@
 """The rally day's objects ([rally]): from the stage file's list, or by the rules (rally.py), to the Stage IR's `objects`
 and the app's map.
 
-Each piece is one of the game's own meshes, drawn where it is by the builder (acr_render). What a car can hit (bales,
-barriers, vehicles) has a collider; signs and cones are the game's loose props, which the car knocks over (`knock_over`,
-by the builder); poles and people are decor. `on_road` on a template lets it stand on
-the road (the builder otherwise leaves out what reaches into it): a chicane is placed there by hand. The tape is drawn
-by the builder along a line (`acr_strip`) with the generator's own texture, render/rally_tape.dds: the game's tape is a
-material of its net meshes, not a piece that can follow a line.
+Each piece is one of the game's own meshes, drawn where it is by the builder (acr_render). As in the game's own stages,
+bales and vehicles are solid (a collider), and signs, cones, plastic barriers and the tape's poles are loose props the
+car knocks over (`knock_over`, by the builder), with a tape between the poles that breaks (`acr_tape`). People are decor.
+`on_road` on a template lets it stand on the road (the builder otherwise leaves out what reaches into it): a chicane is
+placed there by hand. The tape is the game's own, stretched by the builder from pole to pole; a build that cannot place
+it draws a band along a line instead (`acr_strip`) with the generator's texture, render/rally_tape.dds.
 
 Measured with the game's files (acr-ref mesh-uv): the signs' front is the mesh's +Y, the vehicles' nose +X. A template's
 frame is x = mesh X, y = mesh Z, z = mesh Y; unturned, its z points south.
@@ -32,7 +32,7 @@ CROWD = "/Game/Data/Crowd/CrowdMeshes/"
 PREFIX = "acrmg_rally_"
 TAPE_TEXTURE = "render/rally_tape.dds"
 
-HAY, PLASTIC, BODY = "PM_WallHayBale", "PM_WallPlasticBarrier", "PM_WallBasic"
+HAY, BODY = "PM_WallHayBale", "PM_WallBasic"
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,7 @@ PIECES: dict[str, Piece] = {
     "no_public": _sign("SM_NopublicSign", 0.25, 1.8, bottom=-0.25),
     "plastic_barrier": Piece(
         PROPS + "PlasticBarrierA/SM_PlasticBarrierAFix", (-0.76, 0.76, 0.0, 0.81, -0.27, 0.27), "rally_white",
-        solid=("sPlastic", PLASTIC), tilt=True,
+        tilt=True, loose=True,
     ),
     "hay_bale": Piece(
         "/Game/Props/WalesProps/WalHafHaybaleA/SM_WalHafHaybaleA1", (-0.75, 0.75, 0.0, 1.5, -0.92, 0.83), "rally_hay",
@@ -107,14 +107,21 @@ BALE_FLIP = 1.13  # m up once upside down: what was 0.09 m in the ground is agai
 # the tape's poles: the red and white tube on its black foot (tarmac, a side road), the wooden stake (soft ground; not the one
 # with a striped top, whose tape material cannot be instanced: a component for each of some hundreds)
 POLES = {
-    "pole": Piece(PROPS + "TapePlasticPoleA/SM_PlasticTapePoleA", (-0.03, 0.03, 0.0, 1.03, -0.03, 0.03), "rally_red"),
+    "pole": Piece(
+        PROPS + "TapePlasticPoleA/SM_PlasticTapePoleA", (-0.03, 0.03, 0.0, 1.03, -0.03, 0.03), "rally_red", loose=True
+    ),
     "stake": Piece(
-        PROPS + "WoodenNarrowBeam/SM_WoodenNarrowBeamShort", (-0.03, 0.03, 0.0, 1.0, -0.03, 0.03), "rally_wood"
+        PROPS + "WoodenNarrowBeam/SM_WoodenNarrowBeamShort",
+        (-0.03, 0.03, 0.0, 1.0, -0.03, 0.03),
+        "rally_wood",
+        loose=True,
     ),
 }
 STAKE_LIFT = 0.5  # m: the stake's mesh is centred on its middle
 TAPE_TOP, TAPE_H, TAPE_SAG = 0.97, 0.08, 0.05  # m: its upper edge at a pole, its height, how much it hangs between two
 POLE_GAP = 4.0  # m between two poles at most
+TAPE_GAME = PROPS + "SafetyNetting/M_NarrowTapes_Inst1"  # the game's tape: red and white
+TAPE_TENSION = 0.65  # of the game's (0.5 to 0.8): how tight it is between two poles
 TAPE_REPEAT = 0.4  # m of tape per repeat of its texture: a red and a white stripe
 
 # the game's spectators: mesh folder -> (material name's stem, its hands-in-pockets set); by their clothes
@@ -287,13 +294,18 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
         for k, ((e, n, h), stake) in enumerate(zip(poles, in_ground)):
             used.add(w := "stake" if stake else "pole")
             add(f"tape_{i}_{k}", w, e, n, h, [0.0, 0.0, 0.0, 1.0])
+        ids = [f"rally_tape_{i}_{k}" for k in range(len(poles))]
         # a template of its own: the line in metres from its first pole
         e0, n0, z0 = poles[0]
         line = np.round(np.column_stack([edge[:, 0] - e0, edge[:, 2] - z0, n0 - edge[:, 1]]), 3)
+        ties = np.round(
+            np.column_stack([poles[:, 0] - e0, poles[:, 2] - z0 + TAPE_TOP - TAPE_H / 2, n0 - poles[:, 1]]), 3
+        )
         key = f"{PREFIX}tape_{i}"
         strips[key] = {
             "on_road": True,
             "acr_strip": {"texture": TAPE_TEXTURE, "height_m": TAPE_H, "repeat_m": TAPE_REPEAT, "line": line.tolist()},
+            "acr_tape": {"poles": ids, "ties": ties.tolist(), "material": TAPE_GAME, "tension": TAPE_TENSION},
             **template(key, "acr-map-generator rally day", [], None, decor=True),
         }
         meshes[key] = (*_ribbon(line), "rally_tape")

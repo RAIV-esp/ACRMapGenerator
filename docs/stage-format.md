@@ -590,9 +590,10 @@ The signs along the road stand beside it where the ground is level with it (with
 stands on the ground as built (the collision mesh: ditches, verges and road included), and what has a flat foot lies on
 its slope.
 
-The bales, barriers and vehicles are solid. Signs and cones are the game's loose props: the car knocks them over. The
-car goes through poles, tape and people. What the rules had no room for
-is in the app's panel and the build's log. They are a help to dress a stage for the game, not a safety plan.
+As in the game's own stages, the bales and vehicles are solid; signs, cones, plastic barriers and the tape's poles are
+loose, so the car knocks them over, and the tape between the poles waves and breaks. The car goes through people. What
+the rules had no room for is in the app's panel and the build's log. They are a help to dress a stage for the game, not
+a safety plan.
 
 ### `[native_ground]` (optional, off unless enabled)
 

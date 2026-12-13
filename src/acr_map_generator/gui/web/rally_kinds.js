@@ -93,11 +93,11 @@ const RALLY_PICTURE = {
   medical_warning: ["A medical point is coming, 100 m before it", rpBoard("#fdd835", RP.cross, 18, 24)],
   medical_point: ["A medical point, by its ambulance", rpBoard("#64b5f6", RP.cross, 18, 24)],
   tape: [
-    "Red and white tape, 1 m high, on a pole every 4 m at most: stakes in soft ground, plastic poles on their foot on a road",
+    "Red and white tape, 1 m high, on a pole every 4 m at most: stakes in soft ground, plastic poles on their foot on a road. The car breaks it and knocks its poles over",
     RP_GROUND + '<path d="M84 41v21M116 41v21M148 41v21" stroke="#8d6e3f" stroke-width="1.6"/><path d="M84 43q16 2.5 32 0t32 0" fill="none" stroke="#fff" stroke-width="3"/><path d="M84 43q16 2.5 32 0t32 0" fill="none" stroke="#d32f2f" stroke-width="3" stroke-dasharray="4 4"/>',
   ],
   no_public: ["No spectators here", `${RP_GROUND}<path d="M100 40v22" stroke="#8d6e3f" stroke-width="2"/><g transform="translate(100 34)">${RP.no}</g>`],
-  plastic_barrier: ["A white plastic barrier, 1.5 m wide. Solid", RP_GROUND + '<path d="M85 62l3-16h24l3 16z" fill="#f5f5f5" stroke="#555"/>'],
+  plastic_barrier: ["A white plastic barrier, 1.5 m wide: the car knocks it over", RP_GROUND + '<path d="M85 62l3-16h24l3 16z" fill="#f5f5f5" stroke="#555"/>'],
   hay_bale: [
     "A round bale of hay, 1.5 m. Solid",
     RP_GROUND + '<circle cx="100" cy="47" r="15" fill="#d4a94a" stroke="#7a5a1c"/><circle cx="100" cy="47" r="9" fill="none" stroke="#7a5a1c"/><circle cx="100" cy="47" r="4" fill="none" stroke="#7a5a1c"/>',

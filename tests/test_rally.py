@@ -189,6 +189,12 @@ def test_objects_the_builder_reads():
     poles = [i for i in inst.values() if i["template"] in ("acrmg_rally_stake", "acrmg_rally_pole")]
     assert len(poles) == 4  # 10 m, one at most every 4 m
     assert line[:, 1].max() == pytest.approx(ro.TAPE_TOP) and line[:, 1].min() < ro.TAPE_TOP  # it hangs a little
+    # the game's own tape, tied from pole to pole: the car breaks it and knocks them over
+    key, tape = next((k, v["acr_tape"]) for k, v in tpl.items() if "acr_tape" in v)
+    at = np.array(inst["rally_" + key.removeprefix(ro.PREFIX)]["transform"]["position"])
+    assert tape["poles"] == [i["id"] for i in poles] and all(tpl[i["template"]]["knock_over"] for i in poles)
+    feet = np.array([i["transform"]["position"] for i in poles])
+    assert np.allclose(at + tape["ties"] - feet, [0, ro.TAPE_TOP - ro.TAPE_H / 2, 0], atol=2e-3)
     assert ro.build([], t, (0, 0)) == (None, {})
 
 
@@ -226,10 +232,18 @@ def test_everything_stands_on_the_ground_as_built():
     assert tilt == pytest.approx({"radio_point": 11.31, "hay_bale": 11.31, "no_public": 0.0}, abs=0.01)
 
 
-def test_the_car_knocks_over_signs_and_cones_only():
+def test_the_car_knocks_over_what_the_game_has_loose():
     loose = {k for k, p in ro.PIECES.items() if p.loose}
-    assert loose == {*GROUPS["signs"], *GROUPS["points"], "no_public", "chevron_left", "chevron_right", "cone"}
-    assert not any(ro.PIECES[k].solid for k in loose)
+    assert loose == {
+        *GROUPS["signs"],
+        *GROUPS["points"],
+        "no_public",
+        "chevron_left",
+        "chevron_right",
+        "cone",
+        "plastic_barrier",
+    }
+    assert not any(ro.PIECES[k].solid for k in loose) and all(p.loose for p in ro.POLES.values())
     tpl = ro.templates({"start", "hay_bale"}, (), "Spain")
     assert tpl["acrmg_rally_start"]["knock_over"] is True and "knock_over" not in tpl["acrmg_rally_hay_bale"]
 
