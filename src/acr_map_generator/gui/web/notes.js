@@ -219,7 +219,7 @@ notes.rallyLegend = function () {
     { className: "legend-toggle", title: "The rally day placed in Props (3): signs, tape, barriers, vehicles, marshals, spectators. Show or hide them here; they are changed in Props" },
     box,
     el("span", { className: "swatch", style: "background:repeating-linear-gradient(90deg,#d50000 0 4px,#fff 4px 8px);border:1px solid #888" }),
-    el("span", { textContent: `rally day: ${items.length}` })
+    el("span", { textContent: `signs, tape and spectators: ${items.length}` })
   );
 };
 notes.propsLegend = function () {
@@ -237,7 +237,7 @@ notes.propsLegend = function () {
     { className: "legend-toggle", title: "The props placed in Props (3): guardrails, parapets, fences, crowd barriers. Show or hide them here; they are changed in Props" },
     box,
     el("span", { className: "swatch", style: `background:${ROADSIDE.guardrail.color};border:1px solid ${ROADSIDE.guardrail.casing}` }),
-    el("span", { textContent: `props: ${runs.length} (${metres} m)` })
+    el("span", { textContent: `along the road: ${runs.length} (${metres} m)` })
   );
 };
 
