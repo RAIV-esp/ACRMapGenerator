@@ -45,6 +45,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   few digits, so the further from the stage's origin (the ground, the walls) or from its start (the road), the more
   they were drawn as long streaks. They are now kept small (`builder/`, `UvWrap.cs`). Installed stages need
   installing again. By @aleixpg.
+- **The hills behind no longer float.** A ring without ground up to 130 m wide was left between the ground by the road
+  and the distant terrain; the distant terrain now reaches under the ground's edge (`builder/`,
+  `Visuals.VistaCover.cs`). Perafort PR87 SS8: 13,800 triangles more (+0.4 %). Installed stages need installing again.
+  By @aleixpg (#218).
 
 ## [0.7.2] - 2026-12-13
 
