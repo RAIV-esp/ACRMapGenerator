@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from .. import native_terrain_texturing as ntt
@@ -99,6 +100,39 @@ def ir_changed(ir: Path, acr: str, work: Path, installed_at: float) -> bool:
     except OSError:
         pass
     return False
+
+
+def installed_with(work: Path, log: Callable[[str], None]) -> list[Path]:
+    """The specs to install: each one whose container is built. A spec without one (left from a build by hand, never
+    built) is left out, said in the log."""
+    out = []
+    for f in sorted(folders.specs_dir(work).glob("*.json")):
+        key = f.stem.lower()
+        if folders.container(key, folders.dist_dir(work)).is_file():
+            out.append(f)
+        else:
+            log(f"  {f.name}: no container built for it ({folders.dist_dir(work)}): left out of the install")
+    return out
+
+
+def lost_stages(work: Path | None = None, keep: set[str] = frozenset()) -> list[dict]:
+    """The stages installed whose Stage IR is gone (the stage or its project deleted or moved): {id, ir}, its ACR id and
+    where its Stage IR was. `keep`: the ACR ids (lowercase) not looked at."""
+    work = work or folders.work_dir()
+    if work is None:
+        return []  # nothing installed by the app on this PC yet
+    lost = []
+    for f in installed_with(work, lambda line: None):
+        if f.stem.lower() in keep:
+            continue
+        try:
+            spec = json.loads(f.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        ir = Path(spec.get("IrDir") or "")
+        if not (ir / "stage.json").is_file():
+            lost.append({"id": spec.get("Id") or f.stem, "ir": str(ir)})
+    return lost
 
 
 def menu_location(location: dict, options: dict, rows: dict) -> dict:

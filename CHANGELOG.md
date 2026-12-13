@@ -45,6 +45,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   bytes a point instead of the file's 42, and only the points near the road get coordinates (ICGC and Estonian point
   clouds): Perafort SS8's scenery step 2.8 GB at most instead of 5.9 GB and 165 s instead of 219 s, with the same
   trees, buildings and ground cover. A build that finds the points kept is as before. By @aleixpg (#210).
+- **A stage deleted from its project while installed no longer blocks 7 · Install.** It stayed in the game, every
+  install and uninstall stopped on its missing Stage IR and said to uninstall it, and nothing in the app could: it had
+  no row any more. The Install page now lists such stages, with a button that takes them out of the game. Its list
+  of what the builder needs also takes half the time (0.55 -> 0.30 s: it looked for the running game twice). By
+  @aleixpg (#225).
 - **Aerial tiles of a country's own imagery no longer stay grey** (IGN in France, PNOA in Spain, and the others
   cut to their border): a tile the server failed once (busy a moment) was never asked for again, so blocks of the map
   stayed grey until it moved. They are now asked for again 1, 2 and 3 s later, as the other tiles were.
