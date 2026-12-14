@@ -605,6 +605,22 @@ def test_opening_the_route_file_again_opens_the_saved_one(tmp_path):
     assert info["file"] == str(saved) and "opened_instead_of" not in info
 
 
+def test_the_route_file_opening_the_saved_project_says_its_caches_moved(tmp_path):
+    """#266: opening the route file makes a session for it first, which moves an older project's caches, then opens
+    the project's saved copy instead: the notice comes with that one."""
+    from acr_map_generator.gui.api import Api
+
+    kml, roads = _files(tmp_path)
+    s = Session(kml, roads_file=roads)
+    o = s.outline("SS1 Test")
+    s.set_marks("SS1 Test", [{"name": m["name"], "lon": m["lon"], "lat": m["lat"]} for m in o["marks"][:2]])
+    saved = s.save()
+    (saved.parent / "_lidar").mkdir()  # as an app before 0.8.0 left it
+    info = Api().open_file(str(kml))
+    assert info["opened_instead_of"] == kml.name and "_lidar/" in info["notice"]
+    assert not (saved.parent / "_lidar").exists()
+
+
 def test_the_locations_author_follows_the_route_files(tmp_path, monkeypatch):
     from acr_map_generator.core import stage as stage_mod
 

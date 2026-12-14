@@ -7,8 +7,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The app in Korean** (Settings, Language; #234): every step, Settings, About and the dialogs; the language
+  changes at once. English stays the default and the reference. The co-driver's calls
+  stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
+  is in `gui/web/locales/<lang>/`, a file per part of the app ([i18next](https://www.i18next.com), vendored), so
+  other languages can be added, a part at a time ([CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app)).
+
+### Changed
+
+- **The map's aerial photos are kept on disk** ([#260](https://github.com/icq4ever/ACRMapGenerator/issues/260)):
+  a national aerial tile (IGN, PNOA, ...) is fetched once by the app and shown from the disk after that, so
+  moving around the same place asks the server nothing, and a tile the server is too busy to send is still shown
+  when it was seen before. The tiles are in the app data folder's `tiles/`, fetched again after 90 days; 2 GB at
+  most, the oldest go first.
+
 ### Fixed
 
+- **The map's aerial photos no longer stay grey for half a minute**: IGN's server sometimes never answers one
+  request (about 1 in 20, however few are asked at once), while the same tile asked again comes at once. The
+  app now asks again when a tile has not come in 4 s (3 tries), instead of waiting 30 s; zooming in and moving
+  around a stage went from about 30 s a view to under 10 s.
+- **Fetch no longer waits 2 minutes on an IGN request that gets no answer**: the same server silence hits the
+  build's downloads (terrain, canopy and aerial imagery by WMS, the point cloud's COPC ranges; up to 1 in 7 in a
+  test). Such a request was dropped after 120 s and asked again, or the build failed with "Read timed out"; it is
+  now asked again at once after 20 s (WMS) or 15 s (point cloud) with no answer, twice; the last two tries wait
+  60 s and 120 s, for a busy server that is slow to make an image. A dropped connection or a busy server (429)
+  still waits a moment first.
+- **"Downloaded data moved into _cache/" is said once** ([#266](https://github.com/icq4ever/ACRMapGenerator/issues/266)):
+  opening a project made before 0.8.0 says its `_lidar/` or `_draw/` moved; it came up again after each edit or
+  save until the project was opened again.
 - **Marshals at the stop stand on the road** (#233): the group put at the stop zone stood beside the road, Hafren's
   open place carried over; now it stands on the road, the one who stops the car at the middle of it, as the start's
   stands at its line, and the rest spread across it. The marshals go in at the install: a stage installed with them
