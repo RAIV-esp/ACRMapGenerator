@@ -168,7 +168,11 @@ def test_nobody_and_nothing_stands_in_a_building():
     side = np.where(np.arange(n) % 2, 1.0, -1.0)
     off = HALF + rng.uniform(5, 25, n)
     houses = np.column_stack([at, side * off, rng.uniform(6, 16, n), rng.uniform(5, 10, n), rng.uniform(0, np.pi, n)])
-    w = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0, buildings=houses)
+    # side roads to the north and south with a house on the corner of each mouth, where its tape and barriers go
+    sides = [(np.array([[x, k * HALF], [x, k * 60.0]]), 2.0) for x, k in ((1015.0, 1), (2015.0, -1), (3015.0, 1))]
+    corners = [(x + 3.5, k * (HALF + 4.0), 5.0, 6.0, 0.0) for x, k in ((1015.0, 1), (2015.0, -1), (3015.0, 1))]
+    houses = np.vstack([houses, corners])
+    w = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0, side_roads=sides, buildings=houses)
     t, objs, _ = rules(w, max_spectators=300, seed=2)
 
     def inside(xy, margin):
@@ -181,6 +185,13 @@ def test_nobody_and_nothing_stands_in_a_building():
     assert len(people) > 40 and not inside(people, 0.99).any()
     things = [o["xy"] for o in objs if o["kind"] not in ("spectator", "tape")]
     assert not inside(things, 0.0).any()
+    tapes = of(objs, "tape")
+    assert len(tapes) > 3
+    for o in tapes:  # its poles: each point, and every 4 m between them
+        line = np.asarray(o["line"], float)
+        seg = np.hypot(*np.diff(line, axis=0).T)
+        poles = np.vstack([np.linspace(a, b, int(np.ceil(d / 0.5)) + 1) for a, b, d in zip(line, line[1:], seg)])
+        assert not inside(poles, 0.29).any()
     bare = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0)
     alone = np.array([o["xy"] for o in of(rules(bare, max_spectators=300, seed=2)[1], "spectator")])
     assert inside(alone, 0.99).any()  # without the check some would be in one

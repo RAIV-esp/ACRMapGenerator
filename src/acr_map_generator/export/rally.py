@@ -23,7 +23,8 @@ The rules:
 - **The outside of tight bends** taped off where there is room, with no-public signs behind the tape.
 - **Spectators** in groups behind a tape, at random (the seed), up to max_spectators: 25 m from the edge at the road's
   level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend, within 100 m after a crest, in
-  a side road or among the trees; nobody and nothing in a building, nor within a metre of its walls.
+  a side road or among the trees; nobody and nothing in a building, nor within a metre of its walls, and no tape
+  through one.
 """
 
 from __future__ import annotations
@@ -69,6 +70,7 @@ CAR_OFF = (6.0, 14.0)  # m beyond the edge where an ambulance may stand (its mid
 CAR_LEVEL = 0.5  # m its footprint may rise or fall
 # m clear of a building's walls, as [scenery] draws it (#275): a spectator, a vehicle's footprint, a sign beside the road
 PERSON_CLEAR, CAR_CLEAR, SIGN_CLEAR = 1.0, 0.5, 0.5
+TAPE_CLEAR, TAPE_MIN = 0.3, 2.0  # m: a tape stops this far from a wall; a piece of it shorter than this is dropped
 
 GROUP = (4, 15)  # spectators in a group
 STEEP = 0.5  # m per m: the steepest ground they stand on
@@ -482,6 +484,23 @@ class _Placer:
         ok[i] = ~self.in_building(xy[i], PERSON_CLEAR)
         return ok
 
+    def out_of_buildings(self) -> None:
+        """Last (#275): the tapes cut where they would run through a building, the barriers and no-public signs of
+        side roads and bends that would stand in one left out."""
+        if self.houses is None:
+            return
+        out = []
+        for o in self.out:
+            if o["kind"] == "tape":
+                line = np.asarray(o["line"], float)
+                pieces = _outside(line, lambda p: self.in_building(p, TAPE_CLEAR))
+                out += [{**o, "line": p} for p in pieces]
+            elif o["kind"] in ("plastic_barrier", "no_public") and self.in_building(o["xy"], TAPE_CLEAR)[0]:
+                continue
+            else:
+                out.append(o)
+        self.out = out
+
     def spectators(self, most: int) -> None:
         t, w = self.t, self.w
         if most <= 0:
@@ -546,6 +565,24 @@ class _Placer:
                 self.out.append({"kind": "tape", "line": line})
 
 
+def _outside(line: np.ndarray, inside, step: float = 0.25) -> list[np.ndarray]:
+    """The pieces of a line out of what `inside` (points -> bool) says, each its own vertices and the points where it
+    meets a wall; pieces under TAPE_MIN m dropped."""
+    s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]
+    if s[-1] <= 0:
+        return []
+    u = np.linspace(0, s[-1], max(2, int(np.ceil(s[-1] / step)) + 1))
+    at = np.column_stack([np.interp(u, s, line[:, 0]), np.interp(u, s, line[:, 1])])
+    out = []
+    for a, b in _mask_runs(~inside(at)):
+        lo, hi = u[a], u[b]
+        if hi - lo < TAPE_MIN:
+            continue
+        mid = (s > lo) & (s < hi)
+        out.append(np.vstack([at[a], line[mid], at[b]]))
+    return out
+
+
 def place(track: Track, where: Where, cfg) -> tuple[list[dict], list[str]]:
     """Everything the rules place (see the module), and notes on what had no room."""
     p = _Placer(track, where, cfg)
@@ -554,4 +591,5 @@ def place(track: Track, where: Where, cfg) -> tuple[list[dict], list[str]]:
     p.side_roads()
     p.bends()
     p.spectators(cfg.max_spectators)
+    p.out_of_buildings()
     return p.out, p.notes
