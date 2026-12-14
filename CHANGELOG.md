@@ -38,6 +38,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **"Downloaded data moved into _cache/" is said once** ([#266](https://github.com/icq4ever/ACRMapGenerator/issues/266)):
   opening a project made before 0.8.0 says its `_lidar/` or `_draw/` moved; it came up again after each edit or
   save until the project was opened again.
+- **Marshals at the stop stand on the road** (#233): the group put at the stop zone stood beside the road, Hafren's
+  open place carried over; now it stands on the road, the one who stops the car at the middle of it, as the start's
+  stands at its line, and the rest spread across it. The marshals go in at the install: a stage installed with them
+  keeps the old place until it is installed again.
 
 ## [0.8.0] - 2026-12-14
 
