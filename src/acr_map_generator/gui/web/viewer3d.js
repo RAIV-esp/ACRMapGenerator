@@ -59,6 +59,7 @@ function init() {
   v3.controls.screenSpacePanning = false;
   canvas.addEventListener("dblclick", (e) => focusAt(e));
   canvas.addEventListener("click", (e) => pickCall(e));
+  wirePivot(canvas);
   new ResizeObserver(resize).observe(v3.box);
   wireHud();
   requestAnimationFrame(tick);
@@ -500,14 +501,79 @@ function pickCall(e) {
   if (hit) window.viewer3d.onCall(hit.object.userData.call);
 }
 
-// a double click puts the orbit centre on the ground there
-function focusAt(e) {
-  if (!v3.root || v3.drive.on) return;
+// the ground (or a tree, a building) under the cursor: the first mesh a ray from the camera meets, or null
+function groundAt(e) {
   const r = v3.renderer.domElement.getBoundingClientRect();
   const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   const ray = new THREE.Raycaster();
   ray.setFromCamera(ndc, v3.camera);
-  const hit = ray.intersectObjects(v3.root.children, true).find((h) => h.object.isMesh);
+  return ray.intersectObjects(v3.root.children, true).find((h) => h.object.isMesh && h.object.visible) || null;
+}
+
+// turning (left drag) goes around the spot clicked, not the orbit centre (#276): the camera and the centre turn about
+// it together, so nothing jumps and the wheel and the right drag go on from there. Left and right turn about the
+// vertical, up and down about the camera's own horizontal axis; never under the spot nor past looking straight down,
+// nor up at the sky (the orbit's limits). Off the ground (the sky) the orbit turns as before.
+const PIVOT_SPEED = (2 * Math.PI) / 1.0; // radians for a drag the canvas's height tall (OrbitControls' rotateSpeed 1)
+const pivot = { at: null, x: 0, y: 0, id: null };
+function wirePivot(canvas) {
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => {
+      // the left button alone turns (with Ctrl, Shift or Meta the orbit pans)
+      if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || !v3.root || v3.drive.on || !v3.controls.enabled) return;
+      const hit = groundAt(e);
+      if (!hit) return;
+      Object.assign(pivot, { at: hit.point.clone(), x: e.clientX, y: e.clientY, id: e.pointerId });
+      v3.controls.enableRotate = false; // this drag is ours
+      canvas.setPointerCapture(e.pointerId); // off the canvas too
+    },
+    { capture: true } // before the orbit's own handler
+  );
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pivot.at || e.pointerId !== pivot.id) return;
+    const h = canvas.clientHeight || 1;
+    turnAbout(pivot.at, (-PIVOT_SPEED * (e.clientX - pivot.x)) / h, (-PIVOT_SPEED * (e.clientY - pivot.y)) / h);
+    pivot.x = e.clientX;
+    pivot.y = e.clientY;
+  });
+  const end = (e) => {
+    if (e.pointerId !== pivot.id) return;
+    // the orbit centre ahead, as far as the spot turned about (on the line of sight: nothing moves): the wheel then
+    // zooms as fast as near what was looked at (the ground in the middle of a low view can be kilometres away)
+    const cam = v3.camera.position;
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(v3.camera.quaternion);
+    v3.controls.target.copy(cam).addScaledVector(fwd, cam.distanceTo(pivot.at));
+    v3.controls.update();
+    pivot.at = pivot.id = null;
+    v3.controls.enableRotate = true;
+  };
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+}
+// the camera and the orbit centre turned about p: yaw about the vertical, pitch about the camera's horizontal axis
+function turnAbout(p, yaw, pitch) {
+  const cam = v3.camera,
+    tgt = v3.controls.target;
+  const turn = (q) => {
+    cam.position.sub(p).applyQuaternion(q).add(p);
+    tgt.sub(p).applyQuaternion(q).add(p);
+    cam.quaternion.premultiply(q);
+  };
+  turn(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+  const q = new THREE.Quaternion().setFromAxisAngle(right, pitch);
+  // tried first: kept only above the spot, looking down (not up at the sky, not past straight down)
+  const pos = cam.position.clone().sub(p).applyQuaternion(q).add(p);
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion.clone().premultiply(q));
+  if (pos.y > p.y + 0.5 && fwd.y < -0.02 && fwd.y > -0.9995) turn(q);
+  v3.controls.update();
+}
+
+// a double click puts the orbit centre on the ground there
+function focusAt(e) {
+  if (!v3.root || v3.drive.on) return;
+  const hit = groundAt(e);
   if (!hit) return;
   const shift = hit.point.clone().sub(v3.controls.target);
   v3.controls.target.add(shift);

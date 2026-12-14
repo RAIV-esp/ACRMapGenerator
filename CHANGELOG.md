@@ -35,6 +35,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The 3D view turns around the spot you click** ([#276](https://github.com/icq4ever/ACRMapGenerator/issues/276)):
+  a left drag turned the view around the orbit centre (on opening, the middle of the whole stage, often far off
+  screen or in the air), so what you wanted to look at swung out of view. It now turns around the ground (or tree,
+  building) under the cursor where the drag starts, which stays under the cursor; off the ground (the sky) it turns as
+  before. In Route, Terrain, Props, Pacenotes and Build; not while driving.
 - **Signs with no level ground beside them stand just off the road**
   ([#271](https://github.com/icq4ever/ACRMapGenerator/issues/271)): a control, radio or medical sign with a ditch or a
   slope beside the road stood on the asphalt, at its edge, which narrowed a narrow road; now it stands just beyond the
