@@ -766,6 +766,9 @@ button.todo { background: #ffb300; border-color: #ffb300; color: #1d1d1d; font-w
 button.todo:hover { background: #ffc233; border-color: #ffc233; }
 /* finding a place (Ctrl+F): over the map, top left, level with the view switch */
 .place-search { position: relative; width: 170px; transition: width .15s; }
+/* above the map's tools below it: each Leaflet control is its own stack at z-index 800, the later one on top, so the
+   results list would go behind the tool buttons */
+.leaflet-control.place-search { z-index: 801; }
 .place-search:focus-within { width: 230px; } /* wider while typing */
 .place-search input { text-overflow: ellipsis; }
 .place-search input { width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;

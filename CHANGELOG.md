@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **"Find a place" is in Route only** ([#279](https://github.com/icq4ever/ACRMapGenerator/issues/279)): the search
+  box and Ctrl+F are for finding where a route goes; in Terrain and Props the box sat over the 3D view's layer toggles.
 - **The map's aerial photos are kept on disk** ([#260](https://github.com/icq4ever/ACRMapGenerator/issues/260)):
   a national aerial tile (IGN, PNOA, ...) is fetched once by the app and shown from the disk after that, so
   moving around the same place asks the server nothing, and a tile the server is too busy to send is still shown

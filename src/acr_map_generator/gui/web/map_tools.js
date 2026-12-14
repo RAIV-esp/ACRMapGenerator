@@ -262,6 +262,15 @@ const placeSearch = {
     this.input.focus();
     this.input.select();
   },
+  // shown in Route only: elsewhere it would sit over the 3D view's layer toggles (#279)
+  show(on) {
+    if (!this.box) return;
+    this.box.hidden = !on;
+    if (!on) {
+      this.list.hidden = true;
+      this.input.blur();
+    }
+  },
 };
 // top left, level with the view switch; the map's tools under it
 const SearchControl = L.Control.extend({

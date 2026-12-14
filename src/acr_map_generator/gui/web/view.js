@@ -317,7 +317,7 @@ document.addEventListener("keydown", (e) => {
     undoEdit();
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !$("map").hidden && $("map").style.visibility !== "hidden") {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && state.stepNo === STEP.route && !$("map").hidden) {
     e.preventDefault();
     placeSearch.focus();
     return;
