@@ -165,10 +165,17 @@ function flagOf(code) {
 function legendRow(color, text, dash = false) {
   return el("div", {}, el("span", { className: dash ? "dash" : "swatch", style: dash ? `border-color:${color}` : `background:${color}` }), el("span", { textContent: text }));
 }
-// the map's legend with these rows, shown
+// the map's legend with these rows, shown (Build's: the map's boxes under them, boxes.js)
+let legendRows = [];
 function showLegend(...rows) {
-  $("legend").replaceChildren(...rows);
+  legendRows = rows;
+  fillLegend();
   $("legend").hidden = false;
+}
+// the legend's rows again, with the boxes as they are now (shown or hidden as it was)
+function fillLegend() {
+  const more = state.stepNo === STEP.build && typeof boxes !== "undefined" ? boxes.rows() : [];
+  $("legend").replaceChildren(...legendRows, ...(legendRows.length && more.length ? [el("div", { className: "legend-sep" })] : []), ...more);
 }
 // a country's name, in the app's language (lang: another one)
 function countryName(code, lang = appLanguage()) {

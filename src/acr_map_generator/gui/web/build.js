@@ -101,6 +101,7 @@ build.select = async function (o, keepView = false) {
   $("build-meta").replaceChildren(el("div", { className: "muted", textContent: o.file }));
   updateBuildButtons();
   loadSidePreview(o);
+  boxes.load(o); // the props and rally items the legend's boxes show
   renderRoadside(o);
   if (build.view && build.view.stage_id !== o.stage_id) build.view = build.ir = null; // another stage's: never drawn as this one's
   await loadBuilt(o, !keepView);
@@ -410,6 +411,7 @@ function set3d(on) {
 
 function drawBuilt(v) {
   if (!state.stage) return; // between reopening the project (after a save) and selecting the stage again
+  build.sideDrawn = false; // the view's side roads (drawJunctions): the legend's first box
   set3d(build.show === "3d");
   if (build.show === "3d") return;
   if (build.show === "terrain") {
@@ -565,8 +567,7 @@ function drawBuildLegend() {
     el("div", { className: "legend-head", textContent: t("build.legend.road") }),
     ...roadRows(build.view),
     el("div", { className: "legend-sep" }),
-    suggestionRow(t("build.legend.suggestion")),
-    junctionRow(build.view)
+    suggestionRow(t("build.legend.suggestion"))
   );
 }
 
@@ -1013,7 +1014,6 @@ async function drawPointcloud(v) {
     el("div", { className: "muted", textContent: t("build.pc.faint") }),
     el("div", { className: "legend-sep" }),
     ...roadRows(v),
-    junctionRow(v),
     el("div", { className: "muted", textContent: t("build.pc.stats", { road, points: (s.ground_points / 1e6).toFixed(1), mb: ((s.bytes || 0) / 1e6).toFixed(0) }) })
   );
 }
@@ -1456,8 +1456,7 @@ async function drawSurface(v) {
     ...(sf.surfaces || [{ surface: t("build.surface.road"), color: "rgba(255,138,61,0.6)" }]).map((s) => legendRow(s.color, s.surface)),
     el("div", { className: "muted", textContent: t("build.surface.trees") }),
     el("div", { className: "legend-sep" }),
-    ...roadRows(v),
-    junctionRow(v)
+    ...roadRows(v)
   );
 }
 
@@ -1512,8 +1511,7 @@ async function drawCanopy(v) {
     el("div", { className: "legend-sep" }),
     ...roadRows(v),
     legendRow("#9be15d", underKm ? t("build.canopy.roadUnderKm", { km: underKm.toFixed(2) }) : t("build.canopy.roadUnder"), true),
-    ...roadRows(v),
-    junctionRow(v)
+    ...roadRows(v)
   );
 }
 
@@ -1545,8 +1543,7 @@ async function drawTerrain(v) {
     el("div", { className: "muted", textContent: t("build.terrain.res", { res: hs.res, buffer: hs.buffer_m }) }),
     el("div", { className: "legend-sep" }),
     ...roadRows(v),
-    suggestionRow(t("build.terrain.suggestion")),
-    junctionRow(v)
+    suggestionRow(t("build.terrain.suggestion"))
   );
 }
 
@@ -1568,6 +1565,7 @@ const JUNCTION_COLOR = "#ff8a3d";
 // in Route (a click: their settings); without them yet, those of the last build
 function drawJunctions(v, g) {
   const jg = toggleGroup("junctions", g);
+  build.sideDrawn = true;
   const sr = state.preview && state.stage && state.preview.label === state.stage.label && state.preview.side_roads;
   if (sr) {
     sr.roads.forEach((r, i) => {
@@ -1620,6 +1618,7 @@ async function loadSidePreview(o) {
     state.preview = p;
     redrawJunctions();
     fillRoad();
+    boxes.legend(); // the side roads' and surfaces' boxes
   } catch (_) {} // the stage's roads not matched (no file yet): the last build's side roads stay
 }
 const junctionRow = (v) => {
@@ -1631,19 +1630,21 @@ const junctionRow = (v) => {
 };
 
 // lines the legend shows or hides with a checkbox, without a redraw: each in its own group; view[key] is kept
-// between runs (suggest: the LiDAR suggestion, osm: the OpenStreetMap road)
+// between runs (suggest: the LiDAR suggestion, osm: the OpenStreetMap road; junctions: the side roads, the map's box
+// the other steps share, boxes.js)
 const toggles = { suggest: { group: null, host: null }, osm: { group: null, host: null }, junctions: { group: null, host: null } };
+const toggleKey = (key) => (key === "junctions" ? BOX_KEYS.side : key);
 function toggleGroup(key, host) {
   const t = toggles[key];
   t.group = L.layerGroup();
   t.host = host;
-  if (view[key] !== false) t.group.addTo(host);
+  if (view[toggleKey(key)] !== false) t.group.addTo(host);
   return t.group;
 }
 function toggleRow(key, color, text, title) {
-  const box = el("input", { type: "checkbox", id: `legend-${key}`, checked: view[key] !== false });
+  const box = el("input", { type: "checkbox", id: `legend-${key}`, checked: view[toggleKey(key)] !== false });
   box.addEventListener("change", () => {
-    view[key] = box.checked;
+    view[toggleKey(key)] = box.checked;
     saveView();
     const { group, host } = toggles[key];
     if (group && host) box.checked ? group.addTo(host) : host.removeLayer(group);
@@ -1684,7 +1685,7 @@ function fillRoad() {
     }
   }
   const p = state.preview;
-  const segs = p && p.label === o.label && p.segments;
+  const segs = p && p.label === o.label && boxOn("surfaces") && p.segments; // hidden: the legend's box
   if (!segs) {
     L.polyline(o.trace.map(ll), { color: "#1d2228", weight: 6, opacity: 0.6, interactive: false }).addTo(g);
     L.polyline(o.trace.map(ll), { color: "#ffd400", weight: 3, opacity: 1, interactive: false }).addTo(g);

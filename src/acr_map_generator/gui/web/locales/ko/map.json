@@ -234,5 +234,19 @@
   "map.voice.piper.title": "콜을 읽는 자연스러운 영국 음성, 앱 데이터 폴더에 한 번 내려받음",
   "map.voice.piper.downloading": "Piper 북부 영국 남성: 내려받는 중…",
   "map.voice.piper.failed": "Piper 북부 영국 남성: 내려받기 실패, 다시 시도하세요",
-  "map.voice.page.title": "{{name}}(페이지 음성)"
+  "map.voice.page.title": "{{name}}(페이지 음성)",
+  "map.box.side": "갈림길: {{n}}",
+  "map.box.side.title": "스테이지의 갈림길(경로에서 편집): 지도에서 보이거나 숨기기",
+  "map.box.scenery": "나무, 건물: {{trees}} · {{buildings}}",
+  "map.box.scenery.title": "마지막 빌드가 배치한 나무(점)와 건물(바닥 윤곽): 지도와 3D 보기에서 보이거나 숨기기",
+  "map.box.surfaces": "노면",
+  "map.box.surfaces.title": "도로의 노면을 구간마다 그 색으로 보이거나 숨기기(페이스노트에서는 각 노면이 시작하는 곳, 목록의 노면 줄, 타임라인 띠도: S)",
+  "map.box.edges": "그린 도로 가장자리",
+  "map.box.edges.title": "직접 그린 도로 가장자리(경로에서 W): 지도와 3D 보기에서 보이거나 숨기기",
+  "map.box.props": "도로변: {{n}} ({{metres}} m)",
+  "map.box.props.title": "도로변 소품(소품에서 편집): 가드레일, 난간, 펜스, 관중 바리케이드. 지도와 3D 보기에서 보이거나 숨기기",
+  "map.box.rally": "랠리 물건: {{n}}",
+  "map.box.rally.title": "랠리 데이 물건(소품에서 편집): 표지판, 테이프, 바리케이드, 차량, 마셜, 관중. 지도와 3D 보기에서 보이거나 숨기기",
+  "map.v3.rally": "랠리 물건",
+  "map.v3.rally.title": "Stage IR이 놓는 랠리 데이 물건: 표지판, 테이프, 바리케이드, 차량, 마셜, 관중(간단한 대체 모양)"
 }

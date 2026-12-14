@@ -70,7 +70,6 @@ const terrain = {
   scenery: null, // scenery() of the selected stage: its [scenery] choices and whether its data can place them
   sceneryView: null, // scenery_view() of the selected stage: the trees and buildings its last build placed
   sceneryLayer: L.layerGroup(), // those on the map (Show on the map)
-  sceneryOn: view.mapScenery === true, // the legend's trees and buildings box (kept, in Terrain, Props and Pacenotes)
   sceneryFor: null, // the stage whose scenery is loaded (Pacenotes loads it when it is another)
 };
 
@@ -253,6 +252,7 @@ terrain.select = async function (o, keepView = false) {
   // the surfaces: Route's preview when it is this stage's, else read now (the first time matches it to OSM roads)
   terrain.preview = state.preview && state.preview.label === o.label ? state.preview : null;
   terrain.loadScenery(o); // its own calls: the rest does not wait for them
+  boxes.load(o); // the rally items Terrain shows (the legend's counts)
   if (v && terrain.part() === "props") rally.load(o);
   terrain.render(!keepView);
   $("terrain-views").hidden = false;
@@ -564,7 +564,7 @@ terrain.cancelCut = function (quiet = false) {
 // the road (right-click removes it)
 terrain.drawSurfaces = function () {
   const p = terrain.preview;
-  if (!p) return;
+  if (!p || !boxOn("surfaces")) return; // hidden: the legend's box
   const st = terrain.stretches();
   for (const s of st) {
     L.polyline(terrain.routeBetween(s.km, s.to_km), { color: surfaceColor(s.surface), weight: 9, opacity: 0.55 })
@@ -902,12 +902,11 @@ terrain.sideName = (side) => t(`terrain.side.${side}`, { defaultValue: side });
 
 // --- the map ---
 // the stage's side roads, to see where the roadside meets them (read only: they are edited in Route); the legend's
-// box shows or hides them (view.terrainSideRoads, kept)
+// box shows or hides them (boxes.js)
 terrain.drawSideRoads = function () {
-  terrain.sideLegend = null;
   const sr = terrain.preview && terrain.preview.side_roads;
   if (!sr || !sr.roads.length) return;
-  if (view.terrainSideRoads !== false)
+  if (boxOn("side"))
     for (const r of sr.roads) {
       const pts = r.coords.map(ll);
       L.polyline(pts, { color: SIDE_COLOR, weight: 7, opacity: 0.9, interactive: false }).addTo(terrain.layer);
@@ -915,24 +914,11 @@ terrain.drawSideRoads = function () {
         .bindTooltip(t("terrain.sideRoad.tip", { name: r.name || t("terrain.sideRoad.noName"), surface: r.surface || t("terrain.sideRoad.noSurface") }), { sticky: true })
         .addTo(terrain.layer);
     }
-  const box = el("input", { type: "checkbox", checked: view.terrainSideRoads !== false });
-  box.onchange = () => {
-    view.terrainSideRoads = box.checked;
-    saveView();
-    terrain.draw();
-  };
-  terrain.sideLegend = el(
-    "label",
-    { className: "legend-toggle", title: t("terrain.sideRoad.legend.title") },
-    box,
-    el("span", { className: "swatch", style: `background:${SIDE_COLOR}` }),
-    el("span", { textContent: t("terrain.sideRoad.legend", { count: sr.roads.length }) })
-  );
 };
-// the map's legend in Terrain and Props: the side roads' box and the trees and buildings' box, when there are any
+// the map's legend in Terrain and Props: the map's boxes (boxes.js), when there are any
 terrain.legend = function () {
   if (!onTerrainStep(state.stepNo)) return;
-  const rows = [terrain.sideLegend, terrain.sceneryLegend()].filter(Boolean);
+  const rows = boxes.rows();
   $("legend").replaceChildren(...rows);
   $("legend").hidden = !rows.length;
 };
@@ -953,6 +939,7 @@ terrain.draw = function () {
   L.polyline(line, { color: stageColor(o), weight: 3, opacity: 0.8, interactive: false }).addTo(terrain.layer);
   for (const r of v.runs || []) {
     if (r.from_m === null || r.off_road) continue;
+    if (PART_KINDS.props.includes(r.kind) && !boxOn("props")) continue; // hidden: the legend's box
     const kind = ROADSIDE[r.kind];
     const pts = terrain.offsetLine(r.kind, r.side, r.from_m, r.to_m);
     if (!terrain.here(r.kind)) {
@@ -1484,32 +1471,19 @@ terrain.drawScenery = function () {
         .addTo(g);
   }
   terrain.applyScenery();
-  terrain.legend();
-  if (state.stepNo === STEP.notes && typeof notes !== "undefined") queueMicrotask(() => notes.draw()); // its legend has the box (not inside a draw of its own)
+  queueMicrotask(() => boxes.legend()); // the legend's box (not inside a draw of its own)
 };
-// the box in the map's legend (Terrain, Props, Pacenotes), or null when the last build placed none
+// the box in the map's legend (boxes.js), or null when the last build placed none
 terrain.sceneryLegend = function () {
   const v = terrain.sceneryView;
   const nt = v && v.trees ? v.trees.length : 0;
   const nb = v && v.buildings ? v.buildings.length : 0;
   if (!(nt + nb) || terrain.sceneryFor !== state.stage) return null;
-  const box = el("input", { type: "checkbox", checked: terrain.sceneryOn });
-  box.onchange = () => {
-    terrain.sceneryOn = view.mapScenery = box.checked;
-    saveView();
-    terrain.applyScenery();
-  };
-  return el(
-    "label",
-    { className: "legend-toggle", title: t("terrain.scenery.legend.title") },
-    box,
-    el("span", { className: "swatch", style: "background:#43a047" }),
-    el("span", { textContent: t("terrain.scenery.legend", { trees: nt, buildings: nb }) })
-  );
+  return boxRow("scenery", boxSwatch("background:#43a047"), t("map.box.scenery", { trees: nt, buildings: nb }), t("map.box.scenery.title"));
 };
 terrain.applyScenery = function () {
-  const step = onTerrainStep(state.stepNo) || state.stepNo === STEP.notes;
-  const on = terrain.sceneryOn && step && terrain.sceneryFor === state.stage && terrain.sceneryLayer.getLayers().length > 0;
+  const step = onBoxStep();
+  const on = boxOn("scenery") && step && terrain.sceneryFor === state.stage && terrain.sceneryLayer.getLayers().length > 0;
   if (on) terrain.sceneryLayer.addTo(map);
   else map.removeLayer(terrain.sceneryLayer);
 };

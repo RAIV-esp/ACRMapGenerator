@@ -115,6 +115,7 @@ async function show(keys) {
   const o0 = scs[0].origin;
   v3.root = new THREE.Group();
   v3.scene.add(v3.root);
+  document.getElementById("v3-rally").hidden = true; // until a stage has rally items
   const groups = scs.map((sc) => {
     const g = new THREE.Group();
     g.position.set(sc.origin.easting - o0.easting, 0, -(sc.origin.northing - o0.northing));
@@ -393,10 +394,14 @@ async function addRoadside(rs, parent, loader) {
   } catch (_) {
     return;
   }
-  const group = new THREE.Group();
+  // the rally day's pieces (acrmg_rally_*) in their own group: the legend's rally items box
+  const group = new THREE.Group(),
+    day = new THREE.Group();
   group.name = "roadside";
   group.visible = roadsideShown();
-  parent.add(group);
+  day.name = "rally";
+  day.visible = rallyShown();
+  parent.add(group, day);
   const m = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     p = new THREE.Vector3(),
@@ -410,8 +415,9 @@ async function addRoadside(rs, parent, loader) {
       m.compose(p.set(x, y, z), q.set(qx, qy, qz, qw), k.set(sx, sy, sz));
       mesh.setMatrixAt(i, m);
     });
-    group.add(mesh);
+    (tpl.startsWith("acrmg_rally") ? day : group).add(mesh);
   }
+  if (day.children.length) document.getElementById("v3-rally").hidden = false;
 }
 
 // the trees and buildings the Stage IR places, as simple shapes (builds.ir_scenery): a conifer a cone, a broadleaf a
@@ -1462,9 +1468,23 @@ function applyEdges() {
 }
 window.applyEdges = applyEdges; // the map legends' toggle (build.js) sets it here too
 
-// the roadside toggle (kept between sessions)
+// the map's boxes (boxes.js): one setting each, the map legends' and these
+const boxShown = (key) => typeof view === "undefined" || view[key] !== false;
+function setBox(name, on) {
+  view[BOX_KEYS[name]] = on;
+  saveView();
+  if (typeof boxes !== "undefined") boxes.apply(name); // the map's too, and these (applyBoxes3d)
+}
+window.applyBoxes3d = () => {
+  applyEdges();
+  applyRoadside();
+  applyScenery();
+  applyRally();
+};
+
+// the roadside toggle: the map's "along the road" box
 function roadsideShown() {
-  return localStorage.getItem("acrmg.v3.roadside") !== "0";
+  return boxShown("mapProps");
 }
 function applyRoadside() {
   const box = document.querySelector("#v3-roadside input");
@@ -1472,9 +1492,19 @@ function applyRoadside() {
   if (v3.root) v3.root.traverse((o) => o.name === "roadside" && (o.visible = roadsideShown()));
 }
 
-// the trees and buildings toggle (kept between sessions)
+// the rally items toggle: the map's box
+function rallyShown() {
+  return boxShown("mapRally");
+}
+function applyRally() {
+  const box = document.querySelector("#v3-rally input");
+  if (box) box.checked = rallyShown();
+  if (v3.root) v3.root.traverse((o) => o.name === "rally" && (o.visible = rallyShown()));
+}
+
+// the trees and buildings toggle: the map's box
 function sceneryShown() {
-  return localStorage.getItem("acrmg.v3.scenery") !== "0";
+  return boxShown("mapScenery");
 }
 function applyScenery() {
   const box = document.querySelector("#v3-scenery input");
@@ -1519,22 +1549,11 @@ onLanguage(() => {
 });
 
 function wireHud() {
-  document.querySelector("#v3-roadside input").onchange = (e) => {
-    localStorage.setItem("acrmg.v3.roadside", e.target.checked ? "1" : "0");
-    applyRoadside();
-  };
-  applyRoadside();
-  document.querySelector("#v3-scenery input").onchange = (e) => {
-    localStorage.setItem("acrmg.v3.scenery", e.target.checked ? "1" : "0");
-    applyScenery();
-  };
-  applyScenery();
-  document.querySelector("#v3-edges input").onchange = (e) => {
-    view.roadEdges = e.target.checked;
-    saveView();
-    applyEdges();
-    if (typeof edgeEdit !== "undefined") edgeEdit.applyShown(); // the map's too
-  };
+  document.querySelector("#v3-roadside input").onchange = (e) => setBox("props", e.target.checked);
+  document.querySelector("#v3-rally input").onchange = (e) => setBox("rally", e.target.checked);
+  document.querySelector("#v3-scenery input").onchange = (e) => setBox("scenery", e.target.checked);
+  document.querySelector("#v3-edges input").onchange = (e) => setBox("edges", e.target.checked);
+  window.applyBoxes3d();
   icon("v3-start", "start");
   icon("v3-countdown", "countdown");
   icon("v3-recce", "recce");

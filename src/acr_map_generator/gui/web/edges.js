@@ -107,6 +107,7 @@ const edgeEdit = {
       Object.assign(this, { label: o.label, view: v, undoStack: [] });
       this.take(v.drawn || []);
       this.passive();
+      if (typeof boxes !== "undefined") boxes.legend(); // its road edges drawn box
     } catch (e) {
       reportError(e.message);
     }

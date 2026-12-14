@@ -241,5 +241,19 @@
   "map.voice.piper.title": "a natural British voice for the calls, fetched once into the app's data folder",
   "map.voice.piper.downloading": "Piper northern English male: downloading…",
   "map.voice.piper.failed": "Piper northern English male: download failed, try again",
-  "map.voice.page.title": "{{name}} (the page's voice)"
+  "map.voice.page.title": "{{name}} (the page's voice)",
+  "map.box.side": "side roads: {{n}}",
+  "map.box.side.title": "The stage's side roads (changed in Route): show or hide them on the map",
+  "map.box.scenery": "trees, buildings: {{trees}} · {{buildings}}",
+  "map.box.scenery.title": "The trees (dots) and buildings (footprints) the last build placed: show or hide them on the map and in the 3D view",
+  "map.box.surfaces": "surfaces",
+  "map.box.surfaces.title": "Show or hide the road's surfaces, each stretch in its colour (in Pacenotes also where each starts, the list's surface rows and the timeline's band: S)",
+  "map.box.edges": "road edges drawn",
+  "map.box.edges.title": "Show or hide the road's edges drawn by hand (W in Route), on the map and in the 3D view",
+  "map.box.props": "along the road: {{n}} ({{metres}} m)",
+  "map.box.props.title": "The props along the road (changed in Props): guardrails, parapets, fences, crowd barriers. Show or hide them on the map and in the 3D view",
+  "map.box.rally": "rally items: {{n}}",
+  "map.box.rally.title": "The rally day's items (changed in Props): signs, tape, barriers, vehicles, marshals, spectators. Show or hide them on the map and in the 3D view",
+  "map.v3.rally": "rally items",
+  "map.v3.rally.title": "The rally day's items the Stage IR places: signs, tape, barriers, vehicles, marshals, spectators (simple stand-ins)"
 }

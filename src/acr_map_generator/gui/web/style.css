@@ -593,7 +593,11 @@ body.no-profile #notes-mapplay { bottom: 30px; } /* above the map's attribution 
 #v3-layers .v3-check { font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
 #v3-layers .v3-check input { margin: 0; }
 #v3-layers .v3-check::after { content: ""; width: 14px; height: 3px; border-radius: 2px; background: #3ddc84; margin-left: auto; }
-#v3-layers #v3-scenery::after { height: 8px; width: 8px; border-radius: 50%; background: #3f7a3a; }
+#v3-layers .v3-check[hidden] { display: none; }
+#v3-layers #v3-scenery::after { height: 8px; width: 8px; border-radius: 50%; background: #43a047; }
+/* the same order and swatches as the map legend's boxes (boxes.js) */
+#v3-layers #v3-roadside::after { height: 6px; background: #cfd8dc; border: 1px solid #37474f; }
+#v3-layers #v3-rally::after { height: 6px; background: repeating-linear-gradient(90deg, #d50000 0 4px, #fff 4px 8px); border: 1px solid #888; }
 /* the map's legend (side roads, trees and buildings) is the map's: not over the 3D view, where the column above is */
 #map-wrap:has(#view3d:not([hidden])) #legend { display: none; }
 #v3-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
