@@ -112,7 +112,7 @@ def test_nothing_by_the_rules_stands_on_the_road():
     assert not of(objs, *(k for g in rally.BY_HAND for k in GROUPS[g]))  # what is placed by hand only
 
 
-def test_signs_stand_level_with_the_road_or_on_its_edge():
+def test_signs_stand_level_with_the_road_or_just_off_its_edge():
     w = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0)
     w.runs = [{"kind": "ditch", "side": "right", "from_m": 4000, "to_m": 5000}]
 
@@ -131,9 +131,15 @@ def test_signs_stand_level_with_the_road_or_on_its_edge():
         return [float(t.locate(sorted(at, key=lambda p: sg * p[1])[0])[2][0]) for sg in (-1, 1)]
 
     assert edges("start") == pytest.approx([1.0, 1.0])  # left: 8 m before, where the ground is level
-    assert edges("zone_end") == pytest.approx([-0.45, 1.0])  # none near: on the asphalt's edge
-    assert edges("finish") == pytest.approx([-0.45, -0.45])  # a ditch on the other side
+    assert edges("zone_end") == pytest.approx([0.45, 1.0])  # none near: just off the asphalt (#271)
+    assert edges("finish") == pytest.approx([0.45, 0.45])  # a ditch on the other side
     assert all(t.locate(o["xy"])[2][0] > 0 for o in of(objs, "radio_point")[:1])  # one side will do: the level one
+
+    # on a bridge there is no room off the road: on the asphalt, at its edge
+    w.structures = [{"from_m": 4660.0, "to_m": 4740.0}]
+    objs, notes = place(t, w, RallyConfig(max_spectators=0))
+    assert not notes
+    assert edges("finish") == pytest.approx([-0.45, -0.45])
 
 
 def test_radio_points_at_least_every_two_kilometres():

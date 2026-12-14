@@ -27,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Signs with no level ground beside them stand just off the road**
+  ([#271](https://github.com/icq4ever/ACRMapGenerator/issues/271)): a control, radio or medical sign with a ditch or a
+  slope beside the road stood on the asphalt, at its edge, which narrowed a narrow road; now it stands just beyond the
+  edge (behind a guardrail there is), and on the asphalt only on a bridge or by a wall. Place the rally day again
+  (3 · Props, Rally day) for a stage placed before.
 - **Spectators no longer stand inside buildings**
   ([#275](https://github.com/icq4ever/ACRMapGenerator/issues/275)): the rally day's rules kept them clear of a
   building's middle only, so they could stand in a house anywhere off it (37 of 600 on La Fauge SS2). They now stay

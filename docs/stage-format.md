@@ -589,10 +589,11 @@ at most: the plastic pole on tarmac, the wooden stake in the ground).
 | spectator | 25 m from the edge at the road's level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend under 120 m of radius, within 100 m after a crest, in a side road, among trees, on ground steeper than 1 in 2, or in a building `[scenery]` draws or within 1 m of its walls |
 | bale_left, bale_right, chevron_left, chevron_right, cone, hay_bale | by hand only: chicanes and bales, anywhere, on the road too. The bales' arrows point left or right as a driver sees them |
 
-The signs along the road stand beside it where the ground is level with it (within 0.15 m of its edge, no ditch), at most
-10 m from where they belong; where it is not, on the asphalt, at its edge. Everything, placed by the rules or by hand,
-stands on the ground as built (the collision mesh: ditches, verges and road included), and what has a flat foot lies on
-its slope.
+The signs along the road stand beside it where the ground is level with it (within 0.15 m of its edge, no ditch), at
+most 10 m from where they belong; where it is not, just beyond the edge (the sign's middle 0.45 m out, behind a
+guardrail there is), and on the asphalt at its edge only where there is no room off it (a bridge, a wall). Everything,
+placed by the rules or by hand, stands on the ground as built (the collision mesh: ditches, verges and road included),
+and what has a flat foot lies on its slope.
 
 As in the game's own stages, the bales and vehicles are solid; signs, cones, plastic barriers and the tape's poles are
 loose, so the car knocks them over, and the tape between the poles waves and breaks. The car goes through people. What
