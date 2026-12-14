@@ -162,6 +162,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- IR stages (fork extension): a short stretch of another surface is drawn as road (#272). The road was drawn from
+  the surface codes under 5 % or more of the centreline, so 340 m of GravelHard on a 7 km tarmac stage (3 %) was
+  drawn as the ground, grass where the road is. The codes an IR's `surface_segments` gives are now road whatever
+  their share (`RoadSurfaces.For`, `Ir.RoadCodes`). DR2 stages build as before.
 - The marshals at the stop (fork extension, prototype): they stand on the road (#233). The group a spec with
   `Marshals` puts at the stop zone stood beside the road, Hafren's open place carried over; now the one who stops
   the car stands at the middle of the road, as the start's stands at its line, and the rest spread across it, their
