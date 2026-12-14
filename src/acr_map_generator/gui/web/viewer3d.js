@@ -143,7 +143,7 @@ async function show(keys) {
     route.renderOrder = 4;
     v3.root.add(route);
     applyNotes();
-    document.getElementById("v3-bar").hidden = false; // Play: orbiting the car, or driving
+    document.getElementById("v3-bar").hidden = !v3.drive.on; // Play: driving only (looking around, the mouse moves the view)
     placeCar(false); // the car at the start, the view as placed
   }
   const loader = new GLTFLoader();
@@ -233,7 +233,6 @@ function clear() {
   }
   v3.root = null;
   v3.line = null;
-  v3.car = null; // with the scene
   v3.profile = null;
   v3.notes.group = null;
   v3.notes.calls = [];
@@ -511,11 +510,13 @@ function groundAt(e) {
   return ray.intersectObjects(v3.root.children, true).find((h) => h.object.isMesh && h.object.visible) || null;
 }
 
-// turning (left drag) goes around the spot clicked, not the orbit centre (#276): the camera and the centre turn about
-// it together, so nothing jumps and the wheel and the right drag go on from there. Left and right turn about the
-// vertical, up and down about the camera's own horizontal axis; never under the spot nor past looking straight down,
-// nor up at the sky (the orbit's limits). Off the ground (the sky) the orbit turns as before.
-const PIVOT_SPEED = (2 * Math.PI) / 1.0; // radians for a drag the canvas's height tall (OrbitControls' rotateSpeed 1)
+// turning (left drag) goes around the spot clicked, not the orbit centre (#276): left and right turn the camera and the
+// centre together about the vertical through that spot, so it stays under the cursor and nothing jumps. Up and down
+// tilt the camera where it stands (it looks up or down, the centre with it): turned about a spot far away, the camera
+// flew hundreds of metres up and down. Never looking up at the sky nor past straight down (the orbit's limits). Off
+// the ground (the sky) the orbit turns as before.
+const PIVOT_SPEED = 2 * Math.PI; // radians for a drag the canvas's height wide (OrbitControls' rotateSpeed 1)
+const TILT_SPEED = Math.PI; // ... and tall: the view tilted where it stands, half as fast (0.4 degree a pixel was jumpy)
 const pivot = { at: null, x: 0, y: 0, id: null };
 function wirePivot(canvas) {
   canvas.addEventListener(
@@ -534,7 +535,7 @@ function wirePivot(canvas) {
   canvas.addEventListener("pointermove", (e) => {
     if (!pivot.at || e.pointerId !== pivot.id) return;
     const h = canvas.clientHeight || 1;
-    turnAbout(pivot.at, (-PIVOT_SPEED * (e.clientX - pivot.x)) / h, (-PIVOT_SPEED * (e.clientY - pivot.y)) / h);
+    turnAbout(pivot.at, (-PIVOT_SPEED * (e.clientX - pivot.x)) / h, (-TILT_SPEED * (e.clientY - pivot.y)) / h);
     pivot.x = e.clientX;
     pivot.y = e.clientY;
   });
@@ -569,22 +570,25 @@ function wirePivot(canvas) {
     { capture: true, passive: true } // before the orbit's own zoom
   );
 }
-// the camera and the orbit centre turned about p: yaw about the vertical, pitch about the camera's horizontal axis
+// the camera and the orbit centre: turned about the vertical through p (yaw), then tilted where the camera stands
+// (pitch, about its own horizontal axis), the tilt held within looking a little down and straight down
+const TILT_MIN = Math.asin(0.02), // radians below the horizon at least (the orbit's maxPolarAngle: not up at the sky)
+  TILT_MAX = Math.asin(0.9995); // ... and at most (not past straight down)
 function turnAbout(p, yaw, pitch) {
   const cam = v3.camera,
     tgt = v3.controls.target;
-  const turn = (q) => {
-    cam.position.sub(p).applyQuaternion(q).add(p);
-    tgt.sub(p).applyQuaternion(q).add(p);
-    cam.quaternion.premultiply(q);
-  };
-  turn(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
+  const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  cam.position.sub(p).applyQuaternion(qy).add(p);
+  tgt.sub(p).applyQuaternion(qy).add(p);
+  cam.quaternion.premultiply(qy);
+  // the tilt now (below the horizon) and the one wanted, held to the limits: a drag past them stops there
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+  const now = Math.asin(Math.max(-1, Math.min(1, -fwd.y)));
+  const want = Math.max(TILT_MIN, Math.min(TILT_MAX, now - pitch));
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-  const q = new THREE.Quaternion().setFromAxisAngle(right, pitch);
-  // tried first: kept only above the spot, looking down (not up at the sky, not past straight down)
-  const pos = cam.position.clone().sub(p).applyQuaternion(q).add(p);
-  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion.clone().premultiply(q));
-  if (pos.y > p.y + 0.5 && fwd.y < -0.02 && fwd.y > -0.9995) turn(q);
+  const qp = new THREE.Quaternion().setFromAxisAngle(right, now - want);
+  tgt.sub(cam.position).applyQuaternion(qp).add(cam.position);
+  cam.quaternion.premultiply(qp);
   v3.controls.update();
 }
 
@@ -701,56 +705,14 @@ function placeDriver() {
   const q = pointAt(v3.drive.s + AHEAD).add(new THREE.Vector3(0, EYE * 0.7, 0));
   v3.camera.position.copy(p);
   v3.camera.lookAt(q);
-  if (v3.car) v3.car.visible = false; // the driver's seat: no car to see
   hud();
 }
-// a small car, see-through: a hot hatch's proportions (4.08 x 1.80 x 1.44 m, wheelbase 2.58 m), not any maker's
-// design: its side drawn (length along x, height y) and drawn out to its width; the nose along +z
-function makeCar() {
-  const g = new THREE.Group();
-  const paint = new THREE.MeshLambertMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.6, depthWrite: false });
-  const glass = new THREE.MeshLambertMaterial({ color: 0x1b2a38, transparent: true, opacity: 0.65, depthWrite: false });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.8, depthWrite: false });
-  const side = (pts, width, mat, bevel = 0.06) => {
-    const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: width - 2 * bevel, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 });
-    geo.translate(0, 0, -(width - 2 * bevel) / 2);
-    const m = new THREE.Mesh(geo, mat);
-    m.rotation.y = -Math.PI / 2; // its length (x) along +z
-    g.add(m);
-  };
-  // the body to the belt line: the rear bumper, the belt rising a little, the bonnet sloping to the nose
-  side([[-2.0, 0.24], [-2.02, 0.62], [-1.98, 0.96], [0.95, 1.0], [1.75, 0.86], [2.0, 0.7], [2.0, 0.34], [1.85, 0.24]], 1.8, paint);
-  // the glasshouse, narrower: the steep hatch, the roof, the raked windscreen
-  side([[-1.95, 0.98], [-1.66, 1.38], [-1.5, 1.44], [0.12, 1.44], [0.95, 1.0]], 1.5, glass, 0.08);
-  // a roof spoiler over the hatch
-  const sp = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.06, 0.34), paint);
-  sp.position.set(0, 1.46, -1.72);
-  sp.rotation.x = -0.12;
-  g.add(sp);
-  for (const x of [-0.8, 0.8])
-    for (const z of [-1.29, 1.29]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20), dark);
-      w.rotation.z = Math.PI / 2;
-      w.position.set(x, 0.32, z);
-      g.add(w);
-    }
-  g.renderOrder = 10;
-  return g;
-}
-// where the car is, in either view: the driver's seat (Drive), or orbiting the car on the road, the view following it
+// where the car is: the driver's seat (Drive); orbiting, no car (the mouse moves the view), the view taken to that
+// point of the road when asked (a call picked in Pacenotes, back from driving)
 function placeCar(follow = true) {
   if (!v3.line) return;
   if (v3.drive.on) return placeDriver();
-  if (!v3.car) {
-    v3.car = makeCar();
-    v3.root.add(v3.car);
-  }
   const p = pointAt(v3.drive.s).add(new THREE.Vector3(0, -0.15, 0)); // on the road (the line is lifted a little)
-  const q = pointAt(v3.drive.s + 3).add(new THREE.Vector3(0, -0.15, 0));
-  v3.car.visible = true;
-  v3.car.position.copy(p);
-  v3.car.lookAt(q);
   if (v3.controls && follow) {
     const d = p.clone().sub(v3.controls.target);
     v3.controls.target.add(d);
@@ -780,7 +742,7 @@ function setDrive(on) {
   if (v3.controls) v3.controls.enabled = !v3.drive.on;
   document.getElementById("v3-mode-orbit").classList.toggle("on", !v3.drive.on);
   document.getElementById("v3-mode-drive").classList.toggle("on", v3.drive.on);
-  document.getElementById("v3-bar").hidden = !v3.line; // played in both: driving, or orbiting the car
+  document.getElementById("v3-bar").hidden = !v3.drive.on; // played driving only: orbiting, no car nor playback
   document.getElementById("v3-mm").hidden = !v3.drive.on;
   if (window.viewer3d && window.viewer3d.onMode) window.viewer3d.onMode(v3.drive.on ? "drive" : "3d");
   showMinimap();
@@ -1749,7 +1711,7 @@ window.viewer3d = {
   isPlaying: () => v3.drive.playing || !!v3.count,
   hush: () => hush(),
   clear: () => ((v3.key = null), clear()),
-  space: () => (v3.line ? togglePlay() : null),
+  space: () => (v3.line && v3.drive.on ? togglePlay() : null),
   state: v3, // for checks
   acr: { voices: ACR.voices, clips: acrClips }, // for checks
 };

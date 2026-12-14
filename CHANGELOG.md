@@ -40,8 +40,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   (on opening, the middle of the whole stage, often far off screen or in the air), and the wheel zoomed toward it, so
   what you wanted to look at swung out of view. A drag now turns around the ground (or tree, building) under the cursor
   where it starts, and the wheel zooms toward the ground under the cursor, a share of the way to it each step; that
-  spot stays under the cursor. Off the ground (the sky) both work as before. In Route, Terrain, Props, Pacenotes and
-  Build; not while driving.
+  spot stays under the cursor. Up and down tilt the view where the camera stands (turned about a spot far away, the
+  camera flew hundreds of metres up and down). Off the ground (the sky) both work as before. In Route, Terrain, Props,
+  Pacenotes and Build; not while driving.
+- **The 3D view plays the stage in Drive only** ([#277](https://github.com/icq4ever/ACRMapGenerator/issues/277)):
+  looking around (Orbit) showed the car and the playback bar (play, the position slider, speed, countdown, voice) in
+  every step, and the slider moved the view away from where you were looking. Orbit is now moved with the mouse only,
+  with no car; Drive has the bar.
 - **Signs with no level ground beside them stand just off the road**
   ([#271](https://github.com/icq4ever/ACRMapGenerator/issues/271)): a control, radio or medical sign with a ditch or a
   slope beside the road stood on the asphalt, at its edge, which narrowed a narrow road; now it stands just beyond the
