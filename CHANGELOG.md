@@ -25,6 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A short stretch of another surface is drawn as road, not as grass**
+  ([#272](https://github.com/icq4ever/ACRMapGenerator/issues/272)): on a stage mostly of one surface, a stretch of
+  another under 5 % of its length (340 m of gravel on a 7 km tarmac stage) was drawn in the game as the ground beside
+  it, grass in the middle of the road; the car still drove on gravel there. Install the stage again.
 - **The map's aerial photos no longer stay grey for half a minute**: IGN's server sometimes never answers one
   request (about 1 in 20, however few are asked at once), while the same tile asked again comes at once. The
   app now asks again when a tile has not come in 4 s (3 tries), instead of waiting 30 s; zooming in and moving
