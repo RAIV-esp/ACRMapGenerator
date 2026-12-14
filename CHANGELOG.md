@@ -27,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The 3D view's layer toggles and legend are no longer covered**
+  ([#278](https://github.com/icq4ever/ACRMapGenerator/issues/278)): road edges, roadside, trees and buildings, and
+  what the lines are (centre line, gates, start, splits, finish, steep), are one column at the bottom left, as the
+  map's legend, above the Drive bar when it shows. At the top they went under "Find a place" and the view switch in
+  Terrain and Props. The map's own legend is not shown over the 3D view.
 - **Spectators no longer stand inside buildings**
   ([#275](https://github.com/icq4ever/ACRMapGenerator/issues/275)): the rally day's rules kept them clear of a
   building's middle only, so they could stand in a house anywhere off it (37 of 600 on La Fauge SS2). They now stay

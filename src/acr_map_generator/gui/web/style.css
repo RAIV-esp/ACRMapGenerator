@@ -586,9 +586,16 @@ body.no-profile #notes-mapplay { bottom: 30px; } /* above the map's attribution 
 #v3-hud button, #v3-hud select { background: var(--panel); }
 #v3-hud button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 #v3-hud .sep { width: 1px; height: 20px; background: var(--line); }
-#v3-hud .v3-check { background: var(--panel); color: var(--text); border-radius: 4px; padding: 3px 8px; font-size: 12px; display: flex; align-items: center; gap: 4px; cursor: pointer; }
-#v3-hud .v3-check::after { content: ""; width: 14px; height: 3px; border-radius: 2px; background: #3ddc84; }
-#v3-hud #v3-scenery::after { height: 8px; width: 8px; border-radius: 50%; background: #3f7a3a; }
+/* the layers: a column at the bottom left, as the map's legend (#278); above the Drive bar when it is shown */
+#v3-layers { position: absolute; left: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 4px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+#view3d:has(#v3-bar:not([hidden])) #v3-layers { bottom: 72px; }
+#v3-layers .v3-check { font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#v3-layers .v3-check input { margin: 0; }
+#v3-layers .v3-check::after { content: ""; width: 14px; height: 3px; border-radius: 2px; background: #3ddc84; margin-left: auto; }
+#v3-layers #v3-scenery::after { height: 8px; width: 8px; border-radius: 50%; background: #3f7a3a; }
+/* the map's legend (side roads, trees and buildings) is the map's: not over the 3D view, where the column above is */
+#map-wrap:has(#view3d:not([hidden])) #legend { display: none; }
 #v3-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
   background: rgba(20,24,28,.84); color: #fff; border-radius: 12px; padding: 5px 10px; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
 #v3-bar[hidden] { display: none; }
@@ -609,9 +616,10 @@ body.no-profile #notes-mapplay { bottom: 30px; } /* above the map's attribution 
 #v3-km, #v3-status { background: var(--panel); color: var(--text); border-radius: 4px; padding: 2px 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 #v3-status:empty { display: none; }
 body.notes-drive #v3-legend { display: none; }
-#v3-legend { position: absolute; right: 10px; top: 10px; background: var(--panel); color: var(--text); border-radius: 6px; padding: 4px 10px;
-  font-size: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-#v3-legend span { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-left: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+/* what the lines are: under the layers, in the same column (#278; top right it went under the view switch) */
+#v3-legend { font-size: 12px; display: grid; grid-template-columns: 14px auto; gap: 3px 8px; align-items: center;
+  border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+#v3-legend span { display: inline-block; width: 14px; height: 4px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
 #v3-legend b { font-weight: normal; } /* the words, marked for translation (#234) */
 /* a dashed line in the legend */
 #legend .dash { width: 18px; height: 0; border-top: 3px dashed; flex: none; align-self: center; outline: 2px solid rgba(29,34,40,.8); outline-offset: 0; }
