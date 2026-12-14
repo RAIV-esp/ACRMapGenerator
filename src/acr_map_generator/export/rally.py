@@ -4,13 +4,14 @@ the Stage IR's objects of them).
 
 Everything here is in the working CRS (E, N): an object is {"kind", "xy": (E, N), "heading"} (degrees clockwise from
 north, where its front looks: the side a sign is read from, a vehicle's nose, a person's face), a tape {"kind": "tape",
-"line": (n, 2)}. By the rules only the signs with no level ground beside the road stand on it; what is placed by hand
+"line": (n, 2)}. By the rules only the signs with no room beside the road stand on it; what is placed by hand
 (chicanes, cones, hay bales) goes anywhere.
 
 The rules:
 
 - **Signs along the road** (control, radio, medical) stand on ground level with the road beside them, the nearest
-  place to where they belong; with a ditch or a slope there, on the asphalt itself, at its edge. The car knocks them over.
+  place to where they belong; with a ditch or a slope there, just beyond the edge, and on the asphalt at its edge only where
+  there is no room off it (a bridge, a wall). The car knocks them over.
 - **Control signs**, on both sides of the road, facing the drivers: the start, the end of the control 25 m after it, the
   clock before it; the flying finish with its warning 100 m before; the STOP with its three boards before it (three,
   two, one stripe: 150, 100, 50 m, closer together where the stop is close to the finish).
@@ -47,7 +48,8 @@ SIGN_GAP = 2.5  # m between two of those signs at least
 REACH = 24.0  # m a sign may move along the road to a free place (not on a bridge, a side road's mouth or in a wall)
 LEVEL = 0.15  # m its ground may be above or below the road's edge
 LEVEL_REACH = 10.0  # m it moves along the road to find such ground
-ON_ROAD = 0.45  # m inside the edge: the middle of a sign that stands on the asphalt
+EDGE_OFF = 0.45  # m beyond the edge: the middle of a sign with no level ground near, just off the asphalt
+ON_ROAD = 0.45  # m inside the edge: the middle of a sign with no room off it (a bridge, a wall), on the asphalt
 FOOT = 0.4  # m around its middle: the ground a sign needs
 
 ZONE_END = 25.0  # m after the start: the end of the control zone
@@ -236,8 +238,9 @@ class _Placer:
 
     def spot(self, m: float, side: str, off: float, on_road=True) -> tuple[float, np.ndarray] | None:
         """Where a sign that belongs at m goes on a side: (m, point). The nearest place (before rather than after) level
-        with the road, `off` beyond the edge (behind a rail there is); without one near (LEVEL_REACH) the nearest on the
-        road, at its edge, if `on_road`. None: no room on the built road within REACH."""
+        with the road, `off` beyond the edge (behind a rail there is); without one near (LEVEL_REACH) the nearest
+        free place just beyond the edge (EDGE_OFF, behind a rail), and with none of those (a bridge, a wall) on the road
+        at its edge, if `on_road`. None: no room on the built road within REACH."""
         s = self.t.s
         near = np.flatnonzero((np.abs(s - m) <= REACH) & (s >= self.w.s0) & (s <= self.w.s1) & ~self.mouth[side])
         near = near[np.argsort(np.abs(s[near] - m) + 0.1 * (s[near] > m), kind="stable")]
@@ -250,9 +253,13 @@ class _Placer:
         if not ok.any():
             if not on_road:
                 return None
-            k = near
-            p = self.t.point(s[k], side, -ON_ROAD)
-            ok = self.apart(p)
+            k = near[self.free[side][near]]
+            p = self.t.point(s[k], side, EDGE_OFF + RAIL_EXTRA * self.rail[side][k])
+            ok = (self.t.locate(p)[2] > EDGE_OFF - 0.35) & self.apart(p) & ~self.in_building(p, SIGN_CLEAR)
+            if not ok.any():
+                k = near
+                p = self.t.point(s[k], side, -ON_ROAD)
+                ok = self.apart(p)
         if not ok.any():
             return None
         i = int(np.argmax(ok))

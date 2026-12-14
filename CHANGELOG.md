@@ -27,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Signs with no level ground beside them stand just off the road**
+  ([#271](https://github.com/icq4ever/ACRMapGenerator/issues/271)): a control, radio or medical sign with a ditch or a
+  slope beside the road stood on the asphalt, at its edge, which narrowed a narrow road; now it stands just beyond the
+  edge (behind a guardrail there is), and on the asphalt only on a bridge or by a wall. Place the rally day again
+  (3 · Props, Rally day) for a stage placed before.
 - **The 3D view's layer toggles and legend are no longer covered**
   ([#278](https://github.com/icq4ever/ACRMapGenerator/issues/278)): road edges, roadside, trees and buildings, and
   what the lines are (centre line, gates, start, splits, finish, steep), are one column at the bottom left, as the
