@@ -57,6 +57,7 @@ function init() {
   v3.controls.enableDamping = true;
   v3.controls.maxPolarAngle = Math.PI * 0.495;
   v3.controls.screenSpacePanning = false;
+  v3.controls.zoomToCursor = true; // the wheel zooms toward what is under the cursor (#276; its pace: wirePivot)
   canvas.addEventListener("dblclick", (e) => focusAt(e));
   canvas.addEventListener("click", (e) => pickCall(e));
   wirePivot(canvas);
@@ -550,6 +551,23 @@ function wirePivot(canvas) {
   };
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
+  // the wheel: the orbit centre first on the line of sight, as far as the ground under the cursor (nothing moves), so
+  // each step is a share of the way to what the cursor is on, never past it into the ground; the ray once in a while
+  // (a wheel sends many events)
+  let asked = 0;
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!v3.root || v3.drive.on || !v3.controls.enabled || e.timeStamp - asked < 120) return;
+      asked = e.timeStamp;
+      const hit = groundAt(e);
+      if (!hit) return;
+      const cam = v3.camera.position;
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(v3.camera.quaternion);
+      v3.controls.target.copy(cam).addScaledVector(fwd, cam.distanceTo(hit.point));
+    },
+    { capture: true, passive: true } // before the orbit's own zoom
+  );
 }
 // the camera and the orbit centre turned about p: yaw about the vertical, pitch about the camera's horizontal axis
 function turnAbout(p, yaw, pitch) {
