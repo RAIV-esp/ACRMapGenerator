@@ -113,13 +113,32 @@ boxes.rows = function () {
   return rows.filter(Boolean);
 };
 
-// the step's legend made again (a box's count or presence changed)
+// the step's legend made again (a box's count or presence changed), and the 3D view's toggles with it
 boxes.legend = function () {
   const n = state.stepNo;
   if (onTerrainStep(n)) terrain.legend();
   else if (n === STEP.notes) notes.legend();
   else if (n === STEP.build) fillLegend();
+  boxes.label3d();
 };
+// the 3D view's toggles in the map's words and counts (the selected stage's; without one, their names alone)
+boxes.label3d = function () {
+  const text = (id, s) => {
+    const sp = document.querySelector(`#${id} span`);
+    if (sp) sp.textContent = s;
+  };
+  const on = state.stage && onBoxStep();
+  const v = terrain.sceneryView;
+  const nt = (v && v.trees && v.trees.length) || 0,
+    nb = (v && v.buildings && v.buildings.length) || 0;
+  text("v3-scenery", on && nt + nb && terrain.sceneryFor === state.stage ? t("map.box.scenery", { trees: nt, buildings: nb }) : t("map.v3.scenery"));
+  const { runs } = on ? boxes.propRuns() : { runs: [] };
+  const metres = Math.round(runs.reduce((a, r) => a + (r.to_m - r.from_m), 0));
+  text("v3-roadside", runs.length ? t("map.box.props", { n: runs.length, metres }) : t("map.v3.roadside"));
+  const items = on ? boxes.rallyItems() : [];
+  text("v3-rally", items.length ? t("map.box.rally", { n: items.length }) : t("map.v3.rally"));
+};
+onLanguage(() => boxes.label3d()); // after the page's own words (data-i18n)
 
 // a box turned on or off: what it names drawn again or shown or hidden, in the step and the 3D view
 boxes.apply = function (name) {

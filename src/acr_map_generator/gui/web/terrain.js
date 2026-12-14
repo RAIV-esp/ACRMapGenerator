@@ -187,6 +187,7 @@ terrain.applyShow = function () {
   if (k === "3d") terrain.cancelAdd(true); // adding is on the map
   if (k === "3d" || terrain.on3d) set3d(k === "3d");
   terrain.on3d = k === "3d";
+  terrain.legend(); // the view's own rows gone (the Stage IR's), and back from 3D (it hid the legend) at once
   const built = terrain.view && terrain.view.built;
   terrain.addButtons().forEach((b) => b.classList.toggle("disabled", !built || k === "3d"));
 };
@@ -915,12 +916,13 @@ terrain.drawSideRoads = function () {
         .addTo(terrain.layer);
     }
 };
-// the map's legend in Terrain and Props: the map's boxes (boxes.js), when there are any
+// the map's legend in Terrain and Props: the map's boxes (boxes.js), when there are any; under the Stage IR's rows
+// while that view shows (drawIr)
 terrain.legend = function () {
   if (!onTerrainStep(state.stepNo)) return;
-  const rows = boxes.rows();
-  $("legend").replaceChildren(...rows);
-  $("legend").hidden = !rows.length;
+  if (!map.hasLayer(lidarLayers.ir)) legendRows = [];
+  fillLegend();
+  $("legend").hidden = !$("legend").children.length || terrain.on3d;
 };
 
 terrain.draw = function () {

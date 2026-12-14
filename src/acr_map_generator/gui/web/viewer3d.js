@@ -1476,6 +1476,7 @@ function setBox(name, on) {
   if (typeof boxes !== "undefined") boxes.apply(name); // the map's too, and these (applyBoxes3d)
 }
 window.applyBoxes3d = () => {
+  if (typeof boxes !== "undefined") boxes.label3d(); // their words and counts, as the map's
   applyEdges();
   applyRoadside();
   applyScenery();
