@@ -688,9 +688,12 @@ class Api:
         return {}
 
     @_safe
-    def draw_through(self, points: list, moved: int | None = None, follow_roads: bool = True) -> dict:
-        """The legs through a point of a line that was moved, put in or taken out and those beside it, which stay."""
-        return self._session.drawer().through(points, moved, follow_roads)
+    def draw_through(
+        self, points: list, moved: int | None = None, follow_roads: bool = True, ways: list | None = None
+    ) -> dict:
+        """The legs through a point of a line that was moved, put in or taken out and those beside it, which stay; `ways`:
+        those legs as they were (their detours stay)."""
+        return self._session.drawer().through(points, moved, follow_roads, ways)
 
     @_safe
     def add_stage(self, name: str, coords: list, place: str = "") -> dict:

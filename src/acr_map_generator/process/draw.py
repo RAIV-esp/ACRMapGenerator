@@ -7,7 +7,9 @@ near a point, or no way between them, or roads are not wanted, the leg is a stra
 
 A point of the line can be moved, put in or taken out afterwards (`Drawer.through`): only the legs either side of it
 are made again. The points beside it stay exactly where they are, also between two road nodes (a line refined on the
-LiDAR, an imported one), so the rest of the line still joins them.
+LiDAR, an imported one), so the rest of the line still joins them. A leg made again keeps what the roads alone do not
+explain: a line that goes the long way round, or where there is no road, is not given the shorter way because a point
+further on moved (`Drawer._kept`).
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ from pyproj import Transformer
 
 from ..core import registry
 from ..core.area import Area
+from ..core.curve import arc_length, resample
+from ..core.placement import project
 from .route import OFF_ROUTE_PENALTY, Node, RoadGraph, _dijkstra, _key
 from .route_import import _cached_roads, default_crs
 
@@ -29,6 +33,7 @@ SNAP_MAX_M = 150.0  # a point further than this from any road node is not snappe
 # (road nodes are OSM vertices, sparse on long straight roads)
 ON_ROAD_M = 1.0  # a leg's end this close to a road is on it (a point dropped between two nodes): it stays there
 JOIN_M = 10.0  # a point of the line this close to its road stands for the road there: the leg starts at it
+FOLLOW_M = 20.0  # a line this close to the shortest way all along goes that way (a refined or imported one is m off it)
 
 
 class _Site(NamedTuple):
@@ -37,6 +42,20 @@ class _Site(NamedTuple):
     node: Node
     ends: tuple[Node, Node]  # the road's nodes either side of it
     dist: float  # m from the point it was asked for
+
+
+def _along(way: np.ndarray, line: np.ndarray) -> tuple[int, float]:
+    """How far a way goes along a line from the start of both: (its last point on it, metres along the line there).
+    Followed step by step, as the line may pass a place twice."""
+    s, dense = resample(line, 1.0)
+    n = at = 0
+    for k, step in enumerate(np.hypot(*np.diff(way, axis=0).T), start=1):
+        d = np.hypot(*(dense[at : at + int(1.2 * step + JOIN_M) + 1] - way[k]).T)
+        j = int(d.argmin())
+        if d[j] > JOIN_M or j < step / 2:
+            break
+        n, at = k, at + j
+    return n, float(s[at])
 
 
 class Drawer:
@@ -95,15 +114,16 @@ class Drawer:
         with self._lock:
             self._ensure([self._project(p) for p in points])
 
-    def through(self, points: list, moved: int | None = None, follow_roads: bool = True) -> dict:
+    def through(self, points: list, moved: int | None = None, follow_roads: bool = True, ways=None) -> dict:
         """The legs through a few points of a line ((lon, lat), in order): the one changed, `moved` (its index; None
         when one was taken out), and those beside it, which stay where they are. The moved one goes on the nearest
-        road (within SNAP_MAX_M). Returns {points: as given, the moved one where it went, legs: [[[lon, lat], ...]
-        from each point to the next], on_roads: whether every leg follows the roads}."""
+        road (within SNAP_MAX_M). `ways`: the line as it was, per leg, from each point to the next (the moved one where
+        it was, or where the line was grabbed): its detours stay. Returns {points: as given, the moved one where it
+        went, legs: [[[lon, lat], ...] from each point to the next], on_roads: whether every leg follows the roads}."""
         with self._lock:
-            return self._through([[float(c) for c in p] for p in points], moved, follow_roads)
+            return self._through([[float(c) for c in p] for p in points], moved, follow_roads, ways)
 
-    def _through(self, points: list, moved: int | None, follow_roads: bool) -> dict:
+    def _through(self, points: list, moved: int | None, follow_roads: bool, ways: list | None) -> dict:
         if not follow_roads:
             return {"points": points, "legs": [[a, b] for a, b in zip(points, points[1:])], "on_roads": False}
         xy = [self._project(p) for p in points]
@@ -112,19 +132,63 @@ class Drawer:
         if moved is not None and sites[moved] is not None:
             points[moved] = self._lonlat(sites[moved].node)
             sites[moved] = sites[moved]._replace(dist=0.0)
-        legs, on_roads = [], True
-        for (a, sa), (b, sb) in zip(zip(points, sites), zip(points[1:], sites[1:])):
-            way = self._way(sa, sb) if sa and sb else None
-            if way is None:
-                legs.append([a, b])
-                on_roads = False
-                continue
-            leg = [self._lonlat(n) for n in way]
-            # from the points themselves: in place of the road's, or before it when they are some way off it
-            leg = [a] + (leg[1:] if sa.dist <= JOIN_M else leg)
-            leg = (leg[:-1] if sb.dist <= JOIN_M and len(leg) > 1 else leg) + [b]
-            legs.append(leg)
+        ends = list(zip(points, sites))
+        legs = [self._join(a, sa, b, sb) for (a, sa), (b, sb) in zip(ends, ends[1:])]
+        on_roads = None not in legs
+        for k, way in enumerate(ways or []):
+            if legs[k] and way and len(way) > 2 and moved in (k, k + 1):
+                back = moved == k  # from the point that stays to the moved one, either way
+                again = self._again(way[::-1] if back else way, *ends[moved])
+                legs[k] = (again[::-1] if back else again) if again else legs[k]
+        legs = [leg or [a, b] for leg, a, b in zip(legs, points, points[1:])]
         return {"points": points, "legs": legs, "on_roads": on_roads}
+
+    def _join(self, a: list, sa: _Site | None, b: list, sb: _Site | None) -> list | None:
+        """The way along the roads from a to b (lon, lat; their places on the roads), a and b its ends: in place of the
+        road's, or beyond them when they are some way off it. None when there is none."""
+        way = self._way(sa, sb) if sa and sb else None
+        if way is None:
+            return None
+        leg = [self._lonlat(n) for n in way]
+        leg = [a] + (leg[1:] if sa.dist <= JOIN_M else leg)
+        return (leg[:-1] if sb.dist <= JOIN_M and len(leg) > 1 else leg) + [b]
+
+    def _again(self, way: list, to: list, site: _Site) -> list | None:
+        """A leg made again to where its end went, `to`: `way`, as it was, up to where the roads explain the rest of it,
+        and from there the shortest way. None when there is nothing to keep (or no way from there)."""
+        xy = np.column_stack(self.t.transform(*np.array(way, dtype=float)[:, :2].T))
+        i = self._kept(xy)
+        rest = self._join(way[i], self._site(xy[i]), to, site) if i else None
+        if not rest:
+            return None
+        # the shortest way there may go back along what was kept: then it is kept only up to where that way leaves it
+        # (not where the line itself went there and back, and the way goes on as it did)
+        new = np.column_stack(self.t.transform(*np.array(rest).T))
+        n, back = (0, 0.0) if _along(resample(new, 5.0)[1], xy[i:])[0] else _along(new, xy[i::-1])
+        s = arc_length(xy[: i + 1])
+        return [p for p, at in zip(way, s) if at < s[-1] - back - 1e-6] + rest[n:]
+
+    def _kept(self, xy: np.ndarray) -> int:
+        """How much of a leg as it was stays when its end moves: up to its point of this index (0: nothing, the roads'
+        shortest way is the whole leg). The end of the leg that is the shortest way by itself is what can change; half
+        of it is kept too, as from its very start another way is as short."""
+
+        def explained(i: int) -> bool:
+            a, b = self._site(xy[i]), self._site(xy[-1])
+            way = self._way(a, b) if a and b else None
+            if way is None:
+                return False
+            old, new = xy[i:], np.array(way if len(way) > 1 else way * 2)  # one place: there and back again
+            return all(project(p, q, arc_length(q))[1].max() <= FOLLOW_M for p, q in ((old, new), (new, old)))
+
+        lo, hi = 0, len(xy) - 2
+        if explained(lo) or not explained(hi):  # all of it; or its end is away from the roads: drawn there by hand
+            return 0
+        while hi - lo > 1:  # a part of a shortest way is one too: what is explained goes on to the end
+            mid = (lo + hi) // 2
+            lo, hi = (lo, mid) if explained(mid) else (mid, hi)
+        s = arc_length(xy)
+        return int(np.searchsorted(s, (s[hi] + s[-1]) / 2))
 
     def _lonlat(self, node: Node) -> list[float]:
         return list(self.inv.transform(*node))

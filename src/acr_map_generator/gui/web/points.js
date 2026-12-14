@@ -18,14 +18,36 @@ function lineThrough(pts) {
   return out;
 }
 
+// a leg in two, at its place nearest to `at`
+function splitLeg(leg, at) {
+  const m = metres(at[1]);
+  const xy = ([lon, lat]) => L.point(m({ lon, lat }));
+  const line = leg.map(xy),
+    q = xy(at);
+  let best = 1,
+    bd = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const d = L.LineUtil.pointToSegmentDistance(q, line[i - 1], line[i]);
+    if (d < bd) (bd = d), (best = i);
+  }
+  const c = L.LineUtil.closestPointOnSegment(q, line[best - 1], line[best]);
+  const [a, b] = [line[best - 1], line[best]];
+  const f = a.distanceTo(c) / (a.distanceTo(b) || 1);
+  const p = [0, 1].map((k) => leg[best - 1][k] + f * (leg[best][k] - leg[best - 1][k]));
+  return [[...leg.slice(0, best), p], [p, ...leg.slice(best)]];
+}
+
 // the points after a change at i, the legs beside it along the roads (or straight): `to`, where the point i goes
-// (null: it is taken out); insert: a new point before i. -> {pts, onRoads}
-async function changePoint(pts, i, to, { insert = false, follow = true } = {}) {
+// (null: it is taken out); insert: a new point before i, pulled out of the line at `insert` ([lon, lat]). A leg that
+// went the long way round keeps its detour when its point moves; taking the point out lets go of it. -> {pts, onRoads}
+async function changePoint(pts, i, to, { insert = null, follow = true } = {}) {
   const before = pts[i - 1],
     after = pts[insert ? i : i + 1];
   const given = [before && before.p, to, after && after.p].filter(Boolean);
   const moved = to ? (before ? 1 : 0) : null;
-  const r = to || given.length > 1 ? await api("draw_through", given, moved, follow) : { points: given, legs: [], on_roads: true };
+  // the legs as they were, from the point before and to the one after
+  const ways = !to ? null : insert ? splitLeg(pts[i].leg, insert) : [before && pts[i].leg, after && after.leg].filter(Boolean);
+  const r = to || given.length > 1 ? await api("draw_through", given, moved, follow, ways) : { points: given, legs: [], on_roads: true };
   const legs = [...r.legs];
   const made = [];
   if (to) made.push({ p: r.points[moved], leg: before ? legs.shift() : [] });
@@ -41,7 +63,8 @@ const pointPins = {
   lines: [], // a line per leg, at its point's index
   grab: null, // the point under the mouse on the line, to drag a new one out of it
   dragging: false,
-  // {layer, pts, colour, on: whether they can be changed now, change(i, to, insert), remove(i), click(latlng)?,
+  // {layer, pts, colour, on: whether they can be changed now, change(i, to, insert: where the line
+  // was grabbed for a new point, null for the point i), remove(i), click(latlng)?,
   // dblclick()?, context()?: a right-click on the line}
   draw(opts) {
     this.clear();
@@ -80,8 +103,11 @@ const pointPins = {
     const opts = this.opts;
     const { layer, pts, colour, change, click, dblclick } = opts;
     const beside = [pts[i - 1], pts[insert ? i : i + 1]].map((q) => q && ll(q.p));
-    let preview = null;
+    let preview = null,
+      from = null;
     m.on("dragstart", () => {
+      const { lng, lat } = m.getLatLng();
+      from = [lng, lat];
       this.dragging = true;
       m.closeTooltip();
       m.unbindTooltip();
@@ -95,7 +121,7 @@ const pointPins = {
       setTimeout(() => {
         if (this.opts !== opts) return; // drawn again meanwhile (Ctrl+Z while dragging): other points now
         this.dragging = false;
-        change(i, [lng, lat], insert);
+        change(i, [lng, lat], insert ? from : null);
       }, 0);
     });
     if (click) m.on("click", (e) => click(map.mouseEventToLatLng(e.originalEvent)));
@@ -206,7 +232,7 @@ const routePoints = {
       colour: "#d93025",
       on: !this.busy,
       change: (i, to, insert) => this.change(o, pts, i, to, insert),
-      remove: (i) => pts.length > 2 && this.change(o, pts, i, null, false),
+      remove: (i) => pts.length > 2 && this.change(o, pts, i, null, null),
     });
   },
   async change(o, pts, i, to, insert) {

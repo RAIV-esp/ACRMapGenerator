@@ -412,7 +412,7 @@ const drawing = {
       colour: view.colour,
       on: !this.busy && !pending.length,
       change: (i, to, insert) => this.change(i, to, insert),
-      remove: (i) => (i === this.pts.length - 1 ? this.undo() : this.change(i, null, false)),
+      remove: (i) => (i === this.pts.length - 1 ? this.undo() : this.change(i, null, null)),
       click: (at) => this.add(at), // as on the map: a stage can pass the same place again
       dblclick: () => setTimeout(() => this.finish(), 0),
       context: () => this.undo(),

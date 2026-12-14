@@ -129,3 +129,54 @@ def test_the_long_way_round_stays_in_another_session(monkeypatch, tmp_path):
     for line in (opened.outline("SS1")["trace"], shown, built):
         xy = _xy(line)
         assert np.allclose(np.hypot(*np.diff(xy, axis=0).T).sum(), 1200, atol=1) and xy[:, 1].max() > 99
+
+
+def _length(leg):
+    return np.hypot(*np.diff(_xy(leg), axis=0).T).sum()
+
+
+def _round_by_the_upper_road():
+    """A leg from (0, 0) by the upper road to (900, 0) on the lower one: 1300 m, 900 m by the lower road."""
+    return [_ll(0, 0)] + [_ll(x, 100) for x in range(0, 1001, 50)] + [_ll(x, 0) for x in (1000, 950, 900)]
+
+
+def test_a_detour_stays_when_the_point_after_it_moves(monkeypatch):
+    d = _drawer(monkeypatch)
+    way = _round_by_the_upper_road()
+    to = _ll(850, 5)
+    assert np.isclose(_length(d.through([way[0], to], moved=1)["legs"][0]), 850, atol=1)  # the shorter way alone
+    leg = d.through([way[0], to], moved=1, ways=[way])["legs"][0]
+    assert np.isclose(_length(leg), 1350, atol=1) and leg[:15] == way[:15]
+    # the same from the other end, and in the middle of a line
+    back = d.through([to, way[0]], moved=0, ways=[way[::-1]])["legs"][0]
+    assert np.allclose(_xy(back[::-1]), _xy(leg), atol=0.01)
+    both = d.through([way[0], to, _ll(500, 0)], moved=1, ways=[way, [way[-1], _ll(700, 0), _ll(500, 0)]])["legs"]
+    assert np.isclose(_length(both[0]), 1350, atol=1) and np.isclose(_length(both[1]), 350, atol=1)
+
+
+def test_a_kept_detour_does_not_turn_back_on_itself(monkeypatch):
+    d = _drawer(monkeypatch)
+    way = _round_by_the_upper_road()
+    for x, y in ((100, 0), (300, 100), (0, 60), (700, 100)):  # to where the way back is the shorter one
+        leg = d.through([way[0], _ll(x, y)], moved=1, ways=[way])["legs"][0]
+        xy = _xy(leg)
+        steps = np.diff(xy[np.r_[True, np.hypot(*np.diff(xy, axis=0).T) > 0.01]], axis=0)
+        turn = (steps[1:] * steps[:-1]).sum(axis=1) / np.hypot(*steps[1:].T) / np.hypot(*steps[:-1].T)
+        assert (turn > -0.5).all(), (x, y)
+        assert np.allclose(xy[0], 0, atol=0.01) and np.allclose(xy[-1], [x, y], atol=0.01)
+
+
+def test_a_stretch_drawn_where_there_is_no_road_stays(monkeypatch):
+    d = _drawer(monkeypatch)
+    way = [_ll(0, 0), _ll(200, 0), _ll(300, -90), _ll(400, 0)] + [_ll(x, 0) for x in range(450, 901, 50)]
+    leg = d.through([way[0], _ll(800, 0)], moved=1, ways=[way])["legs"][0]
+    assert leg[:4] == way[:4] and np.isclose(_length(leg), _length(way) - 100, atol=1)
+
+
+def test_a_way_there_and_back_stays(monkeypatch):
+    d = _drawer(monkeypatch)
+    out = [_ll(x, 0) for x in range(200, 601, 50)]
+    for past in (0, 100):  # the point at the place the line set out from, or on its way back to it
+        way = out + [_ll(x, 0) for x in range(550, 199 + past, -50)]
+        leg = d.through([way[0], _ll(100, 0)], moved=1, ways=[way])["legs"][0]
+        assert np.isclose(_length(leg), 900, atol=1) and np.isclose(_xy(leg)[:, 0].max(), 600, atol=0.1)
