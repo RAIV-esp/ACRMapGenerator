@@ -159,6 +159,44 @@ def test_spectators_stand_high_or_far_behind_a_tape():
     assert not of(rules(max_spectators=0)[1], "spectator")
 
 
+def test_nobody_and_nothing_stands_in_a_building():
+    """#275: buildings beside the road, turned every way: no spectator within a metre of their walls, no vehicle or
+    sign in one; the spectators still find places between them."""
+    rng = np.random.default_rng(7)
+    n = 160
+    at = np.arange(n) * 30.0 + 120
+    side = np.where(np.arange(n) % 2, 1.0, -1.0)
+    off = HALF + rng.uniform(5, 25, n)
+    houses = np.column_stack([at, side * off, rng.uniform(6, 16, n), rng.uniform(5, 10, n), rng.uniform(0, np.pi, n)])
+    # side roads to the north and south with a house on the corner of each mouth, where its tape and barriers go
+    sides = [(np.array([[x, k * HALF], [x, k * 60.0]]), 2.0) for x, k in ((1015.0, 1), (2015.0, -1), (3015.0, 1))]
+    corners = [(x + 3.5, k * (HALF + 4.0), 5.0, 6.0, 0.0) for x, k in ((1015.0, 1), (2015.0, -1), (3015.0, 1))]
+    houses = np.vstack([houses, corners])
+    w = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0, side_roads=sides, buildings=houses)
+    t, objs, _ = rules(w, max_spectators=300, seed=2)
+
+    def inside(xy, margin):
+        d = np.asarray(xy, float)[:, None] - houses[:, :2]
+        c, s = np.cos(houses[:, 4]), np.sin(houses[:, 4])
+        u, v = d[..., 0] * c + d[..., 1] * s, -d[..., 0] * s + d[..., 1] * c
+        return ((np.abs(u) <= houses[:, 2] / 2 + margin) & (np.abs(v) <= houses[:, 3] / 2 + margin)).any(1)
+
+    people = np.array([o["xy"] for o in of(objs, "spectator")])
+    assert len(people) > 40 and not inside(people, 0.99).any()
+    things = [o["xy"] for o in objs if o["kind"] not in ("spectator", "tape")]
+    assert not inside(things, 0.0).any()
+    tapes = of(objs, "tape")
+    assert len(tapes) > 3
+    for o in tapes:  # its poles: each point, and every 4 m between them
+        line = np.asarray(o["line"], float)
+        seg = np.hypot(*np.diff(line, axis=0).T)
+        poles = np.vstack([np.linspace(a, b, int(np.ceil(d / 0.5)) + 1) for a, b, d in zip(line, line[1:], seg)])
+        assert not inside(poles, 0.29).any()
+    bare = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0)
+    alone = np.array([o["xy"] for o in of(rules(bare, max_spectators=300, seed=2)[1], "spectator")])
+    assert inside(alone, 0.99).any()  # without the check some would be in one
+
+
 def test_objects_the_builder_reads():
     t = road(400.0)
     objs = [

@@ -25,6 +25,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Spectators no longer stand inside buildings**
+  ([#275](https://github.com/icq4ever/ACRMapGenerator/issues/275)): the rally day's rules kept them clear of a
+  building's middle only, so they could stand in a house anywhere off it (37 of 600 on La Fauge SS2). They now stay
+  1 m clear of each building's walls as `[scenery]` draws it; the ambulance, the intervention car and the signs
+  beside the road keep out of buildings too, and a tape that would run through one (a side road's, at a house on its
+  corner) stops at its wall. The rally day is kept in the stage file as placed: place it again in 3 · Props, Rally
+  day, then build.
 - **A short stretch of another surface is drawn as road, not as grass**
   ([#272](https://github.com/icq4ever/ACRMapGenerator/issues/272)): on a stage mostly of one surface, a stretch of
   another under 5 % of its length (340 m of gravel on a 7 km tarmac stage) was drawn in the game as the ground beside
