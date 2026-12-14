@@ -159,92 +159,6 @@ const callText = (c) =>
         ? `→ ${c.distance_call_m} m`
         : "finish";
 
-// the props along the road (Props, step 3: guardrails, parapets, fences, crowd barriers), to see while calling the
-// road: read-only, under the calls; the legend's box shows or hides them (kept)
-map.createPane("notes-props").style.zIndex = 450; // above the lines (overlay 400), under the calls' labels (markers 600)
-notes.propsLayer = L.layerGroup();
-notes.propsOn = view.notesProps === true;
-notes.rallyOn = view.notesRally !== false; // the rally day's items: shown unless turned off
-notes.propsView = null;
-notes.loadProps = async function (o) {
-  notes.propsView = notes.rallyView = null;
-  notes.propsLayer.clearLayers();
-  // the roadside's runs and the rally day's items (signs, tape, vehicles, marshals, spectators), as Props placed them
-  const [v, d] = await Promise.all([api("roadside_view", o.label).catch(() => null), api("rally_view", o.label).catch(() => null)]);
-  if (state.stage !== o || state.stepNo !== STEP.notes) return;
-  notes.propsView = v && v.built ? v : null;
-  notes.rallyView = d && d.config && d.config.enabled && d.objects ? d : null;
-  notes.drawProps();
-  if (notes.view) notes.draw(); // the legend's box, with how many
-};
-const rallyItems = () => (notes.rallyView && notes.rallyView.objects) || [];
-const propRuns = () => ((notes.propsView && notes.propsView.runs) || []).filter((r) => r.from_m !== null && !r.off_road && PART_KINDS.props.includes(r.kind));
-notes.drawProps = function () {
-  notes.propsLayer.clearLayers();
-  // the rally day's items, as seen in Props but only to look at: their name on hover, a click goes on to the map
-  for (const o of notes.rallyOn ? rallyItems() : []) {
-    const tip = `${RALLY[o.kind] ? RALLY[o.kind].name : o.kind}<br><span class="muted">${t("pacenotes.changedInProps")}</span>`;
-    if (o.kind === "tape") {
-      const pts = o.line.map((p) => [p[1], p[0]]);
-      L.polyline(pts, { pane: "notes-props", color: "#fff", weight: 4, interactive: false }).addTo(notes.propsLayer);
-      L.polyline(pts, { pane: "notes-props", color: "#d50000", weight: 4, dashArray: "6 6", lineCap: "butt", bubblingMouseEvents: true })
-        .bindTooltip(tip, { sticky: true })
-        .addTo(notes.propsLayer);
-    } else if (RALLY[o.kind]) {
-      L.marker([o.at[1], o.at[0]], { pane: "notes-props", icon: rally.icon(o, false), keyboard: false, bubblingMouseEvents: true })
-        .bindTooltip(tip)
-        .addTo(notes.propsLayer);
-    }
-  }
-  if (!notes.propsOn || !notes.propsView) return;
-  for (const r of propRuns()) {
-    const kind = ROADSIDE[r.kind];
-    const pts = terrain.offsetLineOf(notes.propsView, r.kind, r.side, r.from_m, r.to_m);
-    // what it is on hover; a click goes on to the map (bubbles), so the road under it still takes a new call
-    L.polyline(pts, { pane: "notes-props", color: kind.casing, weight: 6, opacity: 0.9, bubblingMouseEvents: true })
-      .bindTooltip(`${t("pacenotes.props.run", { name: kind.name, side: sideName(r.side), from: km(r.from_m / 1000), to: km(r.to_m / 1000), metres: Math.round(r.to_m - r.from_m) })}<br><span class="muted">${t("pacenotes.changedInProps")}</span>`, { sticky: true })
-      .addTo(notes.propsLayer);
-    L.polyline(pts, { pane: "notes-props", color: kind.color, weight: 3, opacity: 1, interactive: false }).addTo(notes.propsLayer);
-  }
-};
-// the rally day's items are drawn at their size where the zoom shows it (rally.icon): drawn again as it changes
-map.on("zoomend", () => state.stepNo === STEP.notes && notes.rallyOn && rallyItems().length && notes.drawProps());
-notes.rallyLegend = function () {
-  const items = rallyItems();
-  if (!items.length) return null;
-  const box = el("input", { type: "checkbox", checked: notes.rallyOn });
-  box.onchange = () => {
-    notes.rallyOn = view.notesRally = box.checked;
-    saveView();
-    notes.drawProps();
-  };
-  return el(
-    "label",
-    { className: "legend-toggle", title: t("pacenotes.rally.legend.title") },
-    box,
-    el("span", { className: "swatch", style: "background:repeating-linear-gradient(90deg,#d50000 0 4px,#fff 4px 8px);border:1px solid #888" }),
-    el("span", { textContent: t("pacenotes.rally.legend", { n: items.length }) })
-  );
-};
-notes.propsLegend = function () {
-  const runs = propRuns();
-  if (!runs.length) return null;
-  const box = el("input", { type: "checkbox", checked: notes.propsOn });
-  box.onchange = () => {
-    notes.propsOn = view.notesProps = box.checked;
-    saveView();
-    notes.drawProps();
-  };
-  const metres = Math.round(runs.reduce((a, r) => a + (r.to_m - r.from_m), 0));
-  return el(
-    "label",
-    { className: "legend-toggle", title: t("pacenotes.props.legend.title") },
-    box,
-    el("span", { className: "swatch", style: `background:${ROADSIDE.guardrail.color};border:1px solid ${ROADSIDE.guardrail.casing}` }),
-    el("span", { textContent: t("pacenotes.props.legend", { n: runs.length, metres }) })
-  );
-};
-
 notes.enter = function () {
   for (const id of ["tools-view", "tools-edit"]) {
     const b = document.getElementById(id);
@@ -257,7 +171,6 @@ notes.enter = function () {
   notes.saved = step1.filter((g) => map.hasLayer(g));
   notes.saved.forEach((g) => map.removeLayer(g));
   notes.layer.addTo(map);
-  notes.propsLayer.addTo(map);
   for (const id of ["stage-box", "location-edit", "toml-panel"]) $(id).hidden = true;
   $("legend").hidden = true;
   $("notes-box").hidden = false;
@@ -283,7 +196,6 @@ notes.leave = function () {
   }
   map.closePopup();
   map.removeLayer(notes.layer);
-  map.removeLayer(notes.propsLayer);
   notes.saved.forEach((g) => g.addTo(map));
   notes.saved = [];
   $("notes-box").hidden = true;
@@ -345,7 +257,7 @@ notes.select = async function (o, keepView = false) {
   notes.lastError = null;
   notes.view = v;
   notes.draw();
-  notes.loadProps(o); // its own call: the calls do not wait for it
+  boxes.load(o); // the props, rally items and side roads the legend shows: the calls do not wait for them
   notes.showSaved();
   if (notes.drive && !ir3dNeed(o.label)) notes.show3d();
   else if (notes.drive) {
@@ -370,6 +282,18 @@ notes.showSaved = function () {
     updateSave();
   }
 };
+// the map's legend: the corners' colours, then the map's boxes (boxes.js)
+notes.legend = function () {
+  const v = notes.view;
+  if (state.stepNo !== STEP.notes || !v || !v.built || v.error) return;
+  const corners = v.calls.filter((c) => c.kind === "corner");
+  const more = boxes.rows();
+  $("legend").replaceChildren(
+    el("div", { className: "legend-head", textContent: "Pacenotes", title: t("pacenotes.legend.title") }),
+    ...["6", "5", "4", "3", "2", "1", "square", "hairpin", ...Object.keys(grades()).filter((s) => !/^[1-6]$|^square$|^hairpin$/.test(s) && corners.some((c) => c.severity === s))].map((s) => legendRow(SEV_COLORS[s], sevName(s))),
+    ...(more.length ? [el("div", { className: "legend-sep" }), ...more] : [])
+  );
+};
 notes.draw = function () {
   if (state.stage && terrain.sceneryFor !== state.stage) terrain.loadScenery(state.stage); // the legend's box: draws again once in
   notes.listCall = null; // the list is made again: its current call is marked again on the next move
@@ -389,7 +313,7 @@ notes.draw = function () {
   L.polyline(v.line.map(ll), { color: "#1d2228", weight: 9, opacity: 0.55, interactive: false }).addTo(notes.layer);
   const road = L.polyline(v.line.map(ll), { color: "#cfd8dc", weight: 5, opacity: 0.9 }).bindTooltip(t("pacenotes.road.title"), { sticky: true }).addTo(notes.layer);
   // the road between the corners in its surface's colour (as Route), with the surfaces shown (S); clicks go through
-  if (view.noteSurfaces !== false)
+  if (boxOn("surfaces"))
     for (const [a, b, surface] of notes.surfaceSpans(v))
       L.polyline(v.line.slice(a, b + 1).map(ll), { color: surfaceColor(surface), weight: 5, opacity: 0.95, interactive: false }).addTo(notes.layer);
   road.on("click", (e) => {
@@ -429,7 +353,7 @@ notes.draw = function () {
     }
   }
   // the surface tags where each surface starts (a legend checkbox shows or hides them, and the list's surface rows)
-  const showSurf = view.noteSurfaces !== false;
+  const showSurf = boxOn("surfaces");
   notes.surfLayer = L.layerGroup();
   for (const r of v.surfaces || []) {
     mapBadge({ lat: r.at[1], lon: r.at[0], surface: r.surface }, null, { title: `${t("pacenotes.surface.fromHere", { surface: r.surface })} (${km(r.from_m / 1000)})` }).addTo(notes.surfLayer);
@@ -484,22 +408,8 @@ notes.draw = function () {
       return li;
     })
   );
-  const surfBox = el("input", { type: "checkbox", id: "legend-note-surfaces", checked: showSurf });
   $("notes-spell").checked = !noteStyle();
-  surfBox.onchange = () => {
-    view.noteSurfaces = surfBox.checked;
-    saveView();
-    notes.draw(); // the map's tags and the list's surface rows
-  };
-  $("legend").replaceChildren(
-    el("div", { className: "legend-head", textContent: "Pacenotes", title: t("pacenotes.legend.title") }),
-    ...["6", "5", "4", "3", "2", "1", "square", "hairpin", ...Object.keys(grades()).filter((s) => !/^[1-6]$|^square$|^hairpin$/.test(s) && corners.some((c) => c.severity === s))].map((s) => legendRow(SEV_COLORS[s], sevName(s))),
-    el("div", { className: "legend-sep" }),
-    el("label", { className: "legend-toggle", title: t("pacenotes.legend.surfaces.title") }, surfBox, el("span", { className: "tbadge surface", textContent: "GH" }), el("span", { textContent: t("pacenotes.legend.surfaces") })),
-    edgesToggle(t("pacenotes.legend.edges"), EDGE_COLOURS[2]),
-    ...[terrain.sceneryLegend()].filter(Boolean), // the trees and buildings the last build placed (Terrain's)
-    ...[notes.propsLegend(), notes.rallyLegend()].filter(Boolean) // the guardrails and other props, the rally day (Props')
-  );
+  notes.legend();
   $("legend").hidden = notes.drive;
   if (state.stage) edgeEdit.showFor(state.stage);
   notes.timeline();
@@ -1058,7 +968,7 @@ notes.timeline = function () {
     }
   }
   // the surfaces along the bottom: a thin band in each one's colour (with the surfaces shown: S)
-  if (view.noteSurfaces !== false)
+  if (boxOn("surfaces"))
     for (const [a, b, surface] of notes.surfaceSpans(v)) {
       const xa = x(Math.max(m0, a * 4)),
         xb = x(Math.min(m1, b * 4));
@@ -1546,7 +1456,7 @@ notes.closeRecce = function () {
 // call to the app); a popup or the Recce box open stays as it is until opened again
 onLanguage(() => {
   if (state.stepNo !== STEP.notes) return;
-  notes.drawProps(); // the props' and rally items' tooltips (no API call; empty views draw nothing)
+  boxes.draw(); // the props' and rally items' tooltips (no API call)
   if (notes.view) {
     notes.draw();
     notes.showSaved();

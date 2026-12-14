@@ -400,11 +400,12 @@
         <button id="v3-mode-drive" title="Ride along the centre line at eye height (Space: play / pause)" data-i18n-title="map.v3.drive.title" data-i18n="map.v3.drive">Drive</button>
         <span id="v3-status"></span>
       </div>
-      <!-- the 3D view's layers: a column at the bottom left, as the map's legend (#278) -->
+      <!-- the 3D view's layers: a column at the bottom left, as the map's legend (#278); their words are the map's boxes' (boxes.js label3d) -->
       <div id="v3-layers">
+        <label id="v3-scenery" class="v3-check" title="The trees and buildings the Stage IR places, as simple shapes at their measured height: a conifer a cone, a broadleaf a round crown, a building a box" data-i18n-title="map.v3.scenery.title"><input type="checkbox" checked> <span>trees, buildings</span></label>
         <label id="v3-edges" class="v3-check" title="The road's edges as the Stage IR has them (those drawn by hand, W in Route, once built)" data-i18n-title="map.v3.edges.title"><input type="checkbox" checked> <span data-i18n="map.v3.edges">road edges</span></label>
-        <label id="v3-roadside" class="v3-check" title="What stands beside the road as the Stage IR places it: guardrails, parapets, walls, rockfaces, fences and barriers (simple stand-ins: the game draws its own meshes)" data-i18n-title="map.v3.roadside.title"><input type="checkbox" checked> <span data-i18n="map.v3.roadside">roadside</span></label>
-        <label id="v3-scenery" class="v3-check" title="The trees and buildings the Stage IR places, as simple shapes at their measured height: a conifer a cone, a broadleaf a round crown, a building a box" data-i18n-title="map.v3.scenery.title"><input type="checkbox" checked> <span data-i18n="map.v3.scenery">trees, buildings</span></label>
+        <label id="v3-roadside" class="v3-check" title="What stands beside the road as the Stage IR places it: guardrails, parapets, walls, rockfaces, fences and barriers (simple stand-ins: the game draws its own meshes)" data-i18n-title="map.v3.roadside.title"><input type="checkbox" checked> <span>roadside</span></label>
+        <label id="v3-rally" class="v3-check" title="The rally day's items the Stage IR places: signs, tape, barriers, vehicles, marshals, spectators (simple stand-ins)" data-i18n-title="map.v3.rally.title" hidden><input type="checkbox" checked> <span>rally items</span></label>
         <div id="v3-legend"><span style="background:#ffd400"></span><b data-i18n="map.v3.legend.centreLine">centre line</b> <span style="background:#fff"></span><b data-i18n="map.v3.legend.gates">gates</b> <span style="background:#2e9d47"></span><b data-i18n="map.v3.legend.start">start</b> <span style="background:#e08a00"></span><b data-i18n="map.v3.legend.splits">splits</b> <span style="background:#d93025"></span><b data-i18n="map.v3.legend.finish">finish</b> <span style="background:#ff2fb4"></span><b data-i18n="map.v3.legend.steep">steep (&gt; 20 %)</b></div>
       </div>
       <div id="v3-bar" hidden>
@@ -575,6 +576,7 @@
 <script src="terrain.js"></script>
 <script src="native_ground.js"></script>
 <script src="rally.js"></script>
+<script src="boxes.js"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
 <script type="module" src="viewer3d.js"></script>
 </body>

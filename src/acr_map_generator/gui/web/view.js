@@ -364,7 +364,7 @@ document.addEventListener("keydown", (e) => {
   if (state.stepNo === STEP.notes) {
     // the map's B (background) and D (measure), as in Route; S the surfaces' colours
     if (!e.repeat && k === "b") nextBase();
-    else if (!e.repeat && k === "s" && !e.ctrlKey && !e.metaKey) $("legend-note-surfaces") && $("legend-note-surfaces").click();
+    else if (!e.repeat && k === "s" && !e.ctrlKey && !e.metaKey) $("legend-box-surfaces") && $("legend-box-surfaces").click();
     else if (!e.repeat && k === "g") toggleProfile();
     else if (!e.repeat && k === "d") measure.toggle();
     else if (k === "escape" && (measure.on || measure.points.length)) measure.escape();

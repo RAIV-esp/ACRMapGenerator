@@ -17,6 +17,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The map's legend has the same boxes in Terrain, Props, Pacenotes and Build**
+  ([#280](https://github.com/icq4ever/ACRMapGenerator/issues/280)): side roads, trees and buildings, surfaces, road
+  edges drawn, along the road (guardrails and the other props) and rally items, in that order, each shown where there
+  is something to show; before, each step had its own few. A box is one setting for all the steps: what is off in one
+  is off in the others. Build keeps its own rows (the road, its views'), the boxes go under them; the 3D view's
+  toggles are the same settings, in the map's words and counts, with the rally items now a toggle of their own; Terrain's
+  and Props' Stage IR view has its own rows with the boxes under them, as Build's. Each box is on until turned off:
+  the trees and buildings, off on the map until now, show at first.
 - **"Find a place" is in Route only** ([#279](https://github.com/icq4ever/ACRMapGenerator/issues/279)): the search
   box and Ctrl+F are for finding where a route goes; in Terrain and Props the box sat over the 3D view's layer toggles.
 - **The map's aerial photos are kept on disk** ([#260](https://github.com/icq4ever/ACRMapGenerator/issues/260)):

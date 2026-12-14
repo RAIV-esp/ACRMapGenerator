@@ -41,6 +41,7 @@ rally.show = function (o) {
   if (state.stage !== o || !onTerrainStep()) return;
   rally.render();
   rally.draw();
+  terrain.legend(); // its rally items box, with how many
 };
 
 // --- changes: into the Terrain draft; what was there before is kept for Ctrl+Z (terrain.undo: {rally}) ---
@@ -195,7 +196,7 @@ rally.icon = function (o, picked) {
 rally.draw = function () {
   rally.layer.clearLayers();
   rally.handle = null;
-  if (!rally.on() || !rally.here() || rally.label !== (state.stage || {}).label) return;
+  if (!rally.on() || !rally.here() || rally.label !== (state.stage || {}).label || !boxOn("rally")) return; // hidden: the legend's box
   rally.layer.addTo(terrain.layer);
   const box = map.getBounds().pad(0.3); // what the map shows: a long stage has hundreds
   rally.drawn = box;
