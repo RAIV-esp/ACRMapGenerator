@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The app in Korean** (Settings, Language; #234): every step, Settings, About and the dialogs; the language
+  changes at once. English stays the default and the reference. The co-driver's calls
+  stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
+  is in `gui/web/locales/<lang>/`, a file per part of the app ([i18next](https://www.i18next.com), vendored), so
+  other languages can be added, a part at a time ([CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app)).
+
 ### Changed
 
 - **The map's aerial photos are kept on disk** ([#260](https://github.com/icq4ever/ACRMapGenerator/issues/260)):
