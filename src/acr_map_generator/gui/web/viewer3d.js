@@ -510,13 +510,12 @@ function groundAt(e) {
   return ray.intersectObjects(v3.root.children, true).find((h) => h.object.isMesh && h.object.visible) || null;
 }
 
-// turning (left drag) goes around the spot clicked, not the orbit centre (#276): left and right turn the camera and the
-// centre together about the vertical through that spot, so it stays under the cursor and nothing jumps. Up and down
-// tilt the camera where it stands (it looks up or down, the centre with it): turned about a spot far away, the camera
-// flew hundreds of metres up and down. Never looking up at the sky nor past straight down (the orbit's limits). Off
-// the ground (the sky) the orbit turns as before.
-const PIVOT_SPEED = 2 * Math.PI; // radians for a drag the canvas's height wide (OrbitControls' rotateSpeed 1)
-const TILT_SPEED = Math.PI; // ... and tall: the view tilted where it stands, half as fast (0.4 degree a pixel was jumpy)
+// turning (left drag) goes around the spot clicked, not the orbit centre (#276): the camera and the centre turn about
+// it together, so it stays under the cursor and nothing jumps. Left and right turn about the vertical, up and down
+// about the camera's own horizontal axis (tilting the view where the camera stood instead felt wrong: the spot slid
+// away). Held at the limits, not dropped there: never looking up at the sky nor past straight down (the orbit's), never
+// under the spot. Off the ground (the sky) the orbit turns as before.
+const PIVOT_SPEED = 2 * Math.PI; // radians for a drag the canvas's height (OrbitControls' rotateSpeed 1)
 const pivot = { at: null, x: 0, y: 0, id: null };
 function wirePivot(canvas) {
   canvas.addEventListener(
@@ -535,7 +534,7 @@ function wirePivot(canvas) {
   canvas.addEventListener("pointermove", (e) => {
     if (!pivot.at || e.pointerId !== pivot.id) return;
     const h = canvas.clientHeight || 1;
-    turnAbout(pivot.at, (-PIVOT_SPEED * (e.clientX - pivot.x)) / h, (-TILT_SPEED * (e.clientY - pivot.y)) / h);
+    turnAbout(pivot.at, (-PIVOT_SPEED * (e.clientX - pivot.x)) / h, (-PIVOT_SPEED * (e.clientY - pivot.y)) / h);
     pivot.x = e.clientX;
     pivot.y = e.clientY;
   });
@@ -570,25 +569,27 @@ function wirePivot(canvas) {
     { capture: true, passive: true } // before the orbit's own zoom
   );
 }
-// the camera and the orbit centre: turned about the vertical through p (yaw), then tilted where the camera stands
-// (pitch, about its own horizontal axis), the tilt held within looking a little down and straight down
+// the camera and the orbit centre turned about p: about the vertical (yaw), then about the camera's horizontal axis
+// (pitch), the pitch held to the limits: looking a little down at least, straight down at most, the camera above p
 const TILT_MIN = Math.asin(0.02), // radians below the horizon at least (the orbit's maxPolarAngle: not up at the sky)
   TILT_MAX = Math.asin(0.9995); // ... and at most (not past straight down)
 function turnAbout(p, yaw, pitch) {
   const cam = v3.camera,
     tgt = v3.controls.target;
-  const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-  cam.position.sub(p).applyQuaternion(qy).add(p);
-  tgt.sub(p).applyQuaternion(qy).add(p);
-  cam.quaternion.premultiply(qy);
-  // the tilt now (below the horizon) and the one wanted, held to the limits: a drag past them stops there
+  const turn = (q) => {
+    cam.position.sub(p).applyQuaternion(q).add(p);
+    tgt.sub(p).applyQuaternion(q).add(p);
+    cam.quaternion.premultiply(q);
+  };
+  turn(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
+  // a turn about a horizontal axis tilts the view by as much: the tilt wanted, held to the limits
   const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
   const now = Math.asin(Math.max(-1, Math.min(1, -fwd.y)));
-  const want = Math.max(TILT_MIN, Math.min(TILT_MAX, now - pitch));
+  let a = now - Math.max(TILT_MIN, Math.min(TILT_MAX, now - pitch));
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-  const qp = new THREE.Quaternion().setFromAxisAngle(right, now - want);
-  tgt.sub(cam.position).applyQuaternion(qp).add(cam.position);
-  cam.quaternion.premultiply(qp);
+  const above = (ang) => cam.position.clone().sub(p).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(right, ang)).y > 0.5;
+  for (let k = 0; k < 8 && a && !above(a); k++) a /= 2; // not under the spot: as far as there is room
+  if (above(a)) turn(new THREE.Quaternion().setFromAxisAngle(right, a));
   v3.controls.update();
 }
 
