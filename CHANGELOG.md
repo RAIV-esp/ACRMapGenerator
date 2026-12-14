@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
   is in `gui/web/locales/<lang>/`, a file per part of the app ([i18next](https://www.i18next.com), vendored), so
   other languages can be added, a part at a time ([CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app)).
+- **The route's points can be dragged**: while a stage is drawn, and on one there already with the new P tool in
+  Route. Drag a point and only the stretch between the point before and the one after is made again, along the roads
+  (straight with F); grab the line between two points and drag, and a new point is put in there; right-click takes one
+  out. The rest of the line stays as it was, refined or not. A stage not drawn since the app started gets a point every
+  500 m. While drawing, Ctrl+Z takes back the last change. L still reshapes the line itself.
 
 ### Changed
 
