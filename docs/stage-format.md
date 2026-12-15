@@ -342,10 +342,10 @@ them only when it has no edits, so calls changed by hand before there were any s
 
 A call moved in the app is a `delete` where it was found and an `add` where it was dropped. In the app, each change
 goes into `<stage>.pacenotes.~draft.json` (the build does not read it) until the project's Save (Ctrl+S) puts it in
-`<stage>.pacenotes.json`, the edits the build uses; Ctrl+Z undoes a change. "Generate the calls again" keeps the
-calls as they were in the same file, as `"other": {"is": "earlier", "crests": false, "edits": [...]}` (or `"is": "new"` when the earlier
-ones are in use); the build does not read it. There are no named versions: the ones an
-earlier app kept beside it (`<stage>.pacenotes.<name>.json`) stay on disk but are not read, and Export this project
+`<stage>.pacenotes.json`, the edits the build uses; Ctrl+Z undoes a change. The stage's other versions of its calls are in
+the same file: `"name"` is the one in use, whose `"edits"` the build reads, `"others"` the rest (each `{"name": "Automatic",
+"crests": true, "edits": [...]}`), `"at"` the place of the one in use in the app's list. The named versions an earlier
+app kept beside it (`<stage>.pacenotes.<name>.json`) stay on disk but are not read, and Export this project
 leaves them out; to use one, copy its content into `<stage>.pacenotes.json`. A `"based_on"` key an earlier app wrote
 is ignored. Edits from the earlier place, `[[pacenotes.edits]]` in the stage file, still
 load and move to the JSON file the first time the app saves.

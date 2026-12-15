@@ -12,10 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
   there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
   moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Calls
-  changed by hand before this version stay as they were: Generate the calls again makes a set with them.
-- **Generate the calls again** (4 · Pacenotes): every call as the app finds it on the road, as a new set beside the
-  calls as they were. Earlier and New change between the two, on the map, in 3D and while driving; each can be changed
-  on its own, both are saved, and Build uses the one shown at Save. "Keep only these" ends the comparison.
+  changed by hand before this version stay as they were: Generate new makes a version with them.
+- **Versions of a stage's pacenotes** (4 · Pacenotes): a list above the calls. Generate new makes one with every call as
+  the app finds it on the road, Copy this one starts from the calls in use; a click changes between them, on the map, in
+  3D and while driving. Each is changed on its own and has its own name; all are saved, and Build uses the one in use.
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
 
 ## [0.9.0] - 2026-12-16

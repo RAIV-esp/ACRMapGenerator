@@ -1000,10 +1000,15 @@ button.todo:hover { background: #ffc233; border-color: #ffc233; }
 #download-notice[hidden] { display: none; }
 #download-notice .muted { color: #c9d1d9; margin-top: 2px; }
 
-/* Pacenotes: the earlier and the new calls, one of them shown */
-#notes-sets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
-#notes-sets[hidden] { display: none; }
-#notes-sets .sets { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-#notes-sets .sets button { border: none; border-radius: 0; white-space: nowrap; }
-#notes-sets .sets button + button { border-left: 1px solid var(--line); }
-#notes-sets .sets button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+/* Pacenotes: the stage's versions of its calls, one of them in use */
+#notes-versions { margin: 8px 0; }
+#notes-versions[hidden] { display: none; }
+#notes-versions-list { list-style: none; margin: 4px 0 6px; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+#notes-versions-list li { display: flex; align-items: center; gap: 2px; padding-right: 4px; }
+#notes-versions-list li + li { border-top: 1px solid var(--line); }
+#notes-versions-list li.on { background: var(--sel); box-shadow: inset 3px 0 var(--accent); }
+#notes-versions-list .use { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 8px; border: 0; border-radius: 0; background: none; text-align: left; font-weight: 400; padding: 6px 10px; }
+#notes-versions-list .use b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#notes-versions-list li.on .use b { font-weight: 600; }
+#notes-versions-list .use span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+#notes-versions-list input { flex: 1; min-width: 0; margin: 3px 6px; }
