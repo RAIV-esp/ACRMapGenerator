@@ -17,6 +17,8 @@ namespace AcrRef;
 ///   road_edge_ground = "<texture>": that texture (the stones, or a gravel road's own gravel) into the stage's grass, the line
 ///     road_edge_rim_m out from the edge (0: on it), in a copy of the game's edge material with the two textures changed
 ///     (Dr2Materials.EdgeMic; "road:verge_<style>"). Only with the native ground, whose grass it takes.
+/// road_edge_mask_m is the mask's size across: the larger, the wider the two textures are mixed (a gravel road's stones
+/// thin out over a metre, asphalt ends within a hand's width).
 /// Both lines wander along the road besides the mask's own unevenness (road_edge_wear_m, road_edge_wander_m).
 /// The edge is where a road triangle (or a painted line's) meets ground, side roads' too. It gets no strip beside the linings of
 /// road_edge_not_over (a concrete ditch), where the road's look changes (RoadLooks' patches), nor beside a look without
@@ -249,7 +251,7 @@ internal sealed class RoadEdges
                 for (int k = 1; k + 1 < rest.Count; k++)
                     foreach (var c in new[] { rest[0], rest[k], rest[k + 1] }) keep.Add(Vertex(s, c, added));
             }
-            float repeat = Cm(roads[style].cfg, "road_edge_along_m"), wave = Cm(roads[style].cfg, "road_edge_wander_every_m"), mask = Cm(roads[style].cfg, "road_edge_width_m");
+            float repeat = Cm(roads[style].cfg, "road_edge_along_m"), wave = Cm(roads[style].cfg, "road_edge_wander_every_m"), mask = Cm(roads[style].cfg, "road_edge_mask_m");
             for (int n = 0; n < of.Count; n++)
             {
                 var b = of[n];
