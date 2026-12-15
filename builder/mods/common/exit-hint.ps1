@@ -12,5 +12,6 @@ function Get-ExitHint([string]$Exe, [int]$Code) {
     if ($oodle -and (Test-Path "$oodle.kept")) {
         return "$hint Its Oodle library may be damaged: delete this file and try again with internet on, it is downloaded again:`n  $oodle"
     }
-    "$hint Try again; if it stays, the CPU or the RAM may be unstable: turn off any overclock, undervolt and XMP/EXPO. If it still stops at the same place, please report it with your CPU model."
+    # an old CPU is given another Oodle library (OodleFile.cs, #328); one stopping here anyway is worth knowing
+    "$hint The CPU was given an instruction it does not have. If it stops at the same place each time, please report it with your CPU model. If not, the CPU or the RAM may be unstable: turn off any overclock, undervolt and XMP/EXPO."
 }

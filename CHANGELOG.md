@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-16
+
 ### Added
 
 - **Tape along the road** (3 · Props, Side props, Road lines): the rally day's red and white tape on its poles, in two
@@ -14,7 +16,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   white, all red or all green.
 - **How far from the road, before drawing**: the tape's, fences' and crowd barriers' card opens with the tool, so the
   first one already stands where you want it. A click on one placed still changes it.
+- **Theme** (Settings): light, dark, or as the system has it, as until now unless you choose. It changes at once.
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
+
+### Changed
+
+- **Settings' header stays while the rest scrolls**, with the language and the theme at its right.
+- **The light colours are calmer**: a blue-grey instead of white and bright blue, and a softer orange on the buttons that
+  wait for work. The dark colours stay; the checkboxes are in the app's blue in both.
+
+### Fixed
+
+- **Calls changed by hand could not be read on a light background** (4 · Pacenotes): the list had them in yellow on
+  white. They are brown there now; on the dark background they stay yellow.
+- **Build and Install on an older CPU** ([#328](https://github.com/icq4ever/ACRMapGenerator/issues/328)): on one without
+  AVX2 and BMI2 (before about 2013, such as a Xeon E5 v2 or a third generation Core i7) they stopped with
+  `0xC000001D`. The Oodle library they used, which unpacks the game's files, does not run there. Another one that does, already
+  on the PC for another tool, is used on these CPUs.
 
 ## [0.9.0] - 2026-12-16
 
