@@ -182,6 +182,14 @@ const rallyGlyph = (kind) =>
   SIGN_ART[kind]
     ? `<svg viewBox="2 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SIGN_ART[kind]}</svg>`
     : `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
+// an object's size, shape and colour from above: its model's and its paint's where its kind has several
+rally.looks = function (o) {
+  const d = RALLY[o.kind];
+  const models = rally.data && rally.data.models && rally.data.models[o.kind];
+  if (!models) return d;
+  const model = o.model || Object.keys(models)[0];
+  return { ...RALLY_MODELS[model], model, paint: o.color || models[model][0], color: RALLY_PAINT[o.color || models[model][0]] };
+};
 // far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
 // its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
 // colour, a vehicle in its shape
@@ -193,14 +201,15 @@ rally.icon = function (o, picked) {
   const turn = `rotate(${o.heading || 0}deg)`;
   if (map.getZoom() < RALLY_FAR) return L.divIcon({ className: `rally-mk rk-dot${sel}`, iconSize: [20, 20], html: `<b style="background:${cat.color}"></b>` });
   const px = 1 / metresPerPixel();
-  const [w, l] = d.size.map((m) => m * px);
+  const look = rally.looks(o);
+  const [w, l] = look.size.map((m) => m * px);
   if (Math.max(w, l) < RALLY_BADGE)
     return L.divIcon({
       className: `rally-mk rk-badge${sel}`,
       iconSize: [20, 20],
       html: `<s style="transform:${turn}">${nose}</s><b style="background:${cat.color};color:${cat.ink}">${rallyGlyph(o.kind)}</b>`,
     });
-  const shape = d.top && `<svg viewBox="0 0 24 60" preserveAspectRatio="none" style="color:${d.color};stroke:${cat.color}">${RALLY_TOP[d.top]}</svg>`;
+  const shape = look.top && `<svg viewBox="0 0 24 60" preserveAspectRatio="none" style="color:${look.color};stroke:${cat.color}">${RALLY_TOP[look.top]}</svg>`;
   const arrow = d.other ? `<u>${o.kind.endsWith("left") ? "◄" : "►"}</u>` : "";
   return L.divIcon({
     className: `rally-mk rk-foot${shape ? " rk-top" : ""}${RALLY_ROUND.includes(o.kind) ? " round" : ""}${sel}`,
@@ -375,6 +384,24 @@ rally.card = function (i) {
     cars.onclick = () => turn(rally.facing("", L.latLng(o.at[1], o.at[0])), t("props.did.facing", { name: d.name }));
     rows.push(el("div", { className: "row tight" }, t("props.card.looks"), " ", deg, "° ", cars));
   }
+  const look = rally.looks(o);
+  if (look.model) {
+    const models = rally.data.models[o.kind];
+    const pick = (label, key, values, now, what) => {
+      const s = el("select", {}, ...values.map((v) => el("option", { value: v, textContent: t(`${key}.${v}`), selected: v === now })));
+      s.onchange = () => {
+        rally.change((a) => Object.assign(a[i], what(s.value)), t(label === "props.card.model" ? "props.did.model" : "props.did.coloured", { name: d.name }));
+        rally.card(i);
+      };
+      return [t(label), " ", s];
+    };
+    const row = el("div", { className: "row tight" });
+    // another model keeps the colour where it has it
+    if (Object.keys(models).length > 1)
+      row.append(...pick("props.card.model", "props.model", Object.keys(models), look.model, (model) => ({ model, color: models[model].includes(look.paint) ? look.paint : models[model][0] })), " ");
+    row.append(...pick("props.card.color", "props.card.color", models[look.model], look.paint, (color) => ({ model: look.model, color })));
+    rows.unshift(row);
+  }
   if (d.other) {
     const arrows = el("div", { className: "row tight" }, t("props.card.arrows"), " ");
     for (const side of ["left", "right"]) {
@@ -389,7 +416,7 @@ rally.card = function (i) {
     rows.unshift(arrows);
   }
   const more = el("button", { textContent: t("props.card.more"), title: t("props.card.more.title") });
-  more.onclick = () => rally.startAdd(o.kind, o.heading, o.color);
+  more.onclick = () => rally.startAdd(o.kind, o.heading, o);
   const del = el("button", { textContent: t("props.card.remove") });
   del.onclick = () => rally.remove(i);
   rows.push(el("div", { className: "row tight" }, more, del));
@@ -425,13 +452,14 @@ rally.facing = function (kind, at) {
 };
 
 // --- adding: the kind stays picked, each click one more; Esc ends ---
-rally.startAdd = function (kind, heading = null, color = undefined) {
+// like: one whose model and colour each has; without, a vehicle's are picked by chance (they stay as put: its card)
+rally.startAdd = function (kind, heading = null, { model, color } = {}) {
   if (!rally.data || !rally.data.config || !terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
   if (!rally.on()) return setStatus(t("props.status.turnOn"));
   if (rally.adding && rally.adding.kind === kind && heading === null) return terrain.cancelAdd();
   terrain.cancelAdd(true);
   rally.closeCard();
-  rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, heading };
+  rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, heading, model, color };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
   map.on("click", rally.addClick);
@@ -447,6 +475,12 @@ rally.addClick = function (e) {
   if (map.distance(e.latlng, [L_.lat[i], L_.lon[i]]) > 190) return setStatus(t("props.status.tooFar"));
   if (!a.pts) {
     const o = { kind: a.kind, at, heading: a.heading === null ? rally.facing(a.kind, e.latlng) : a.heading };
+    const models = rally.data.models && rally.data.models[a.kind];
+    if (models) {
+      const any = (list) => list[Math.floor(Math.random() * list.length)];
+      o.model = a.model || any(Object.keys(models));
+      o.color = a.color || any(models[o.model]);
+    }
     return rally.change((list) => list.push(o), t("props.did.added", { name: RALLY[a.kind].name }));
   }
   const last = a.pts[a.pts.length - 1];

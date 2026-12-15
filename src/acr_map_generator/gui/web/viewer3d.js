@@ -389,6 +389,16 @@ const ROADSIDE_COLOURS = {
   rally_hay: 0xd4a94a,
   rally_cone: 0xff6d2e,
   rally_person: 0x4f6fb5,
+  // the parked vehicles' (rally_kinds.js RALLY_PAINT)
+  rally_paint_white: 0xf2f2f2,
+  rally_paint_gray: 0x757f81,
+  rally_paint_black: 0x26282a,
+  rally_paint_blue: 0x1f5f99,
+  rally_paint_red: 0xa82020,
+  rally_paint_beige: 0xb5a78f,
+  rally_paint_brown: 0x5d3b17,
+  rally_paint_yellow: 0xe8b82b,
+  rally_paint_green: 0x1b6b2a,
 };
 async function addRoadside(rs, parent, loader) {
   let gl;

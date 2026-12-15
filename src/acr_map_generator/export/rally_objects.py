@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..core.rally import GROUPS, LINES, RallyConfig
+from ..core.rally import GROUPS, LINES, MODELS, RallyConfig
 from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
 from .rally import SideRoads, Track, Where, place
 from .roadside import LINE_PROPS, line_prop_mesh, piece_transform
@@ -55,6 +55,7 @@ class Piece:
     tilt: bool = False  # lies on the ground's slope (the others stand upright)
     loose: bool = False  # the car knocks it over
     round: bool = False  # the collider is a cylinder
+    materials: tuple[str | None, ...] = ()  # in place of the mesh's own, by its slots (None: its own)
 
 
 def _sign(name: str, half: float = 0.38, top: float = 0.73, look: str = "rally_sign", bottom: float = 0.0) -> Piece:
@@ -113,6 +114,58 @@ PIECES: dict[str, Piece] = {
         "x", solid=(BARRIER.shape_class, BARRIER.wall),
     ),
 }  # fmt: skip
+
+
+def _vehicles() -> dict[str, Piece]:
+    """The pieces of core.rally.MODELS, by name(): the game's parked vehicles, painted with its own materials."""
+    # model: mesh, extent, LOD, the body's slot (of three) and its material's stem, color -> what is after it
+    cars = {
+        "hatchback": ("HatchbackA/SM_HatchbackA", (-2.19, 2.22, 0.0, 1.46, -0.99, 0.99), 1, 2, "MI_HatchbackAMain",
+                      {"white": "White1", "black": "BlackMetal", "blue": "BlueMetal", "red": "RedMetal"}),
+        "sedan": ("SedanB/SM_SedanB", (-2.37, 2.38, 0.0, 1.47, -1.03, 1.03), 2, 0, "MI_SedanBMain",
+                  {"white": "White1", "gray": "Gray2", "black": "Black", "blue": "Blue", "beige": "Cappuccino"}),
+        "estate": ("StationWagonA/SM_StationWagon", (-2.34, 2.39, 0.0, 1.47, -1.03, 1.03), 2, 0,
+                   "MI_StationWagonAMain",
+                   {"white": "White", "gray": "Gray", "black": "Black", "blue": "Blue", "red": "Red"}),
+        "mpv": ("MpvA/SM_MpvA", (-2.56, 2.45, 0.0, 1.94, -1.12, 1.12), 2, 0, "MI_MpvAMain",
+                {"white": "White", "black": "Black", "blue": "Blue", "beige": "Cream", "red": "Red"}),
+        "suv": ("SuvA/SM_SuvA", (-2.55, 2.55, 0.0, 1.88, -1.19, 1.19), 2, 0, "MI_SuvAMain",
+                {"white": "1", "gray": "4", "blue": "2", "red": "", "beige": "3", "brown": "5", "yellow": "9"}),
+        "motorhome": ("MotorhomeA/SM_MotorhomeA", (-3.46, 3.47, 0.0, 3.1, -1.26, 1.26), 2, 0, "MI_MotorhomeAMain",
+                      {"white": "", "beige": "1", "gray": "4", "blue": "5"}),
+        **{m: (f"VanA/SM_Van{m.title()}", (-3.12, 2.96, 0.0, 2.7, -1.24, 1.24), 2, 2, "MI_VanAMain",
+               {"white": "02", "gray": "01", "black": "03", "blue": "05", "red": "06"}) for m in ("cargo", "passenger")},
+        "tractor": ("TractorA/SM_TractorA", (-2.78, 2.66, 0.0, 3.45, -1.36, 1.36), 2, 0, "MI_TractorAMain",
+                    {"green": "Green", "red": "Red", "blue": "Blue2"}),
+    }  # fmt: skip
+    out = {}
+    for kind, models in MODELS.items():
+        for model, colors in models.items():
+            mesh, size, lod, slot, stem, paint = cars[model]
+            folder = CARS + mesh.split("/")[0] + "/"
+            for c in colors:
+                own: list[str | None] = [None, None, None]
+                own[slot] = f"{folder}{stem}{paint[c]}"
+                if model == "mpv":  # its own has every light on, the indicators too
+                    own[1] = f"{folder}MI_MpvAMiscAllLightsOff"
+                out[f"{kind}_{model}_{c}"] = Piece(
+                    CARS + mesh, size, f"rally_paint_{c}", "x", lod, ("sMetalCar", BODY), True, materials=tuple(own)
+                )
+    return out
+
+
+PIECES |= _vehicles()
+
+
+def name(o: dict) -> str:
+    """An object's piece: its kind, with its model and colour where it has several (the first when not given)."""
+    models = MODELS.get(o["kind"])
+    if not models:
+        return o["kind"]
+    model = o.get("model") or next(iter(models))
+    return f"{o['kind']}_{model}_{o.get('color') or models[model][0]}"
+
+
 BALE_FLIP = 1.13  # m up once upside down: what was 0.09 m in the ground is again
 
 # the tape's poles: the red and white tube on its black foot (tarmac, a side road), the wooden stake (soft ground; not the one
@@ -189,6 +242,8 @@ def templates(kinds, people, livery: str) -> dict[str, dict]:
     for k in sorted(kinds):
         p = PIECES.get(k) or POLES[k]
         g = game_mesh(p.mesh, p.lod)
+        if p.materials:
+            g["materials"] = list(p.materials)
         if k == "bale_right":
             g["transform"]["position"], g["transform"]["rotation"] = [0.0, BALE_FLIP, 0.0], [0.0, 0.0, 1.0, 0.0]
         if k == "crowd_barrier":
@@ -315,11 +370,9 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
     tapes = {i: _poles(np.asarray(o["line"], float)[:, :2]) for i, o in enumerate(objects) if o["kind"] == "tape"}
     p = np.vstack([np.empty((0, 2)), *tapes.values()])  # every tape's poles
     xy = np.array([o["xy"] for _, o in points], float).reshape(-1, 2)
-    lie = np.array([getattr(PIECES.get(o["kind"]), "tilt", False) for _, o in points], bool)
+    lie = np.array([getattr(PIECES.get(name(o)), "tilt", False) for _, o in points], bool)
     # the ground under each, and about what lies on it (its slope): as far out as the piece reaches, 0.3 to 1.2 m
-    far = np.array(
-        [np.clip(PIECES[o["kind"]].size[1], 0.3, 1.2) if t else 0.0 for (_, o), t in zip(points, lie)], float
-    )
+    far = np.array([np.clip(PIECES[name(o)].size[1], 0.3, 1.2) if t else 0.0 for (_, o), t in zip(points, lie)], float)
     about = xy[lie] + far[lie, None] * np.array([[1, 0], [-1, 0], [0, 1], [0, -1]], float)[:, None]
     z, around, foot = np.split(stand(np.vstack([xy, about.reshape(-1, 2), p])), np.cumsum([len(xy), 4 * lie.sum()]))
     around, grade = around.reshape(4, -1), np.zeros((len(xy), 2))
@@ -327,14 +380,14 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
     for (i, o), (e, n), h, t, g in zip(points, xy, z, lie, grade):
         kind = o["kind"]
         if kind == "spectator":
-            name, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
-            people.add((name, pose))
-            add(f"{kind}_{i}", f"person_{name}_{pose}", e, n, h, yaw_quat(_turn(o["heading"], "y")))
+            person, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
+            people.add((person, pose))
+            add(f"{kind}_{i}", f"person_{person}_{pose}", e, n, h, yaw_quat(_turn(o["heading"], "y")))
             continue
-        used.add(kind)
-        yaw = _turn(o["heading"], PIECES[kind].front)
+        used.add(piece := name(o))
+        yaw = _turn(o["heading"], PIECES[piece].front)
         rot = _lying(yaw, *g) if t else yaw_quat(yaw)
-        add(f"{kind}_{i}", kind, e, n, h, rot)
+        add(f"{kind}_{i}", piece, e, n, h, rot)
         if kind == "ambulance":
             add(f"{kind}_{i}_lights", "ambulance_lights", e, n, h, rot)
 
@@ -505,7 +558,7 @@ def placed(stage, cfg: RallyConfig) -> list[dict]:
         out.append(
             {"kind": o.kind, "line": q, "color": o.color}
             if o.line
-            else {"kind": o.kind, "xy": tuple(q[0]), "heading": o.heading}
+            else {"kind": o.kind, "xy": tuple(q[0]), "heading": o.heading, "model": o.model, "color": o.color}
         )
     return out
 

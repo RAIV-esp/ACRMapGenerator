@@ -28,6 +28,9 @@ const RALLY = {
   ambulance: { name: "Ambulance", plural: "Ambulances", color: "#ffffff", size: [2.5, 6], top: "ambulance" },
   intervention_car: { name: "Intervention car", plural: "Intervention cars", color: "#ef5350", size: [2.4, 5.1], top: "suv" },
   service_car: { name: "Security car", plural: "Security cars", color: "#90caf9", size: [2.2, 5.1], top: "sedan" },
+  parked_car: { name: "Parked car", plural: "Parked cars", color: "#f2f2f2", size: [2.05, 4.75], top: "sedan" },
+  crew_van: { name: "Crew van", plural: "Crew vans", color: "#f2f2f2", size: [2.5, 6.1], top: "van" },
+  recovery_tractor: { name: "Recovery tractor", plural: "Recovery tractors", color: "#1b6b2a", size: [2.7, 5.4], top: "tractor" },
   bale_left: { name: "Chicane bale ◄", plural: "Chicane bales ◄", color: "#e53935", size: [1.6, 1.6], other: "bale_right" },
   bale_right: { name: "Chicane bale ►", plural: "Chicane bales ►", color: "#e53935", size: [1.6, 1.6], other: "bale_left" },
   chevron_left: { name: "Chevron board ◄", plural: "Chevron boards ◄", color: "#e53935", size: [0.9, 0.1], other: "chevron_right" },
@@ -58,7 +61,7 @@ const RALLY_CATEGORIES = {
   safety: { color: "#1e88e5", kinds: ["radio_warning", "radio_point", "medical_warning", "medical_point"] },
   course: { color: "#8e24aa", kinds: ["no_public", "plastic_barrier"] },
   chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
-  vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car"] },
+  vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator"] },
   lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
 };
@@ -69,9 +72,9 @@ const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_
 const TAPE_COLORS = { "": "#d50000", red: "#b71c1c", green: "#2e7d32" };
 // drawn as a line, point by point (core/rally.py LINES); the others are put at a place
 const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
-const RALLY_BY_HAND = ["chicane", "crowd_barriers"]; // the groups no rule places (core/rally.py BY_HAND)
+const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked"]; // the groups no rule places (core/rally.py BY_HAND)
 const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator"];
-const RALLY_CARS = ["ambulance", "intervention_car", "service_car"];
+const RALLY_CARS = RALLY_CATEGORIES.vehicles.kinds;
 // the vehicles from above, in a box of 24 x 60 stretched to their size, the nose up: bonnet, windscreen, roof, rear window
 const rallyTop = (body, glass, more = "") => `<path class="body" d="${body}"/><path class="glass" d="${glass}"/>${more}`;
 const RT_CAR = "M5 2Q12 0 19 2Q22 4 22 9V52Q22 57 19 58.5Q12 60 5 58.5Q2 57 2 52V9Q2 4 5 2Z";
@@ -80,8 +83,26 @@ const RT_VAN_GLASS = "M3.5 12Q12 7 20.5 12L19 18.5Q12 16 5 18.5Z";
 const RALLY_TOP = {
   sedan: rallyTop(RT_CAR, "M4 21Q12 16 20 21L18 28Q12 25.5 6 28ZM6 45Q12 47 18 45L19.5 51Q12 54 4.5 51Z"),
   suv: rallyTop(RT_CAR, "M4 19Q12 14 20 19L18.5 26Q12 23.5 5.5 26ZM6 53.5Q12 55 18 53.5L19 57Q12 58.5 5 57Z", '<path class="line" d="M5 29V51M19 29V51"/>'),
+  hatchback: rallyTop(RT_CAR, "M4 21Q12 16 20 21L18 28Q12 25.5 6 28ZM6 52Q12 54 18 52L19 56.5Q12 58.5 5 56.5Z"),
+  van: rallyTop(RT_VAN, RT_VAN_GLASS, '<path class="line" d="M4 24H20M4 54H20"/>'),
+  motorhome: rallyTop(RT_VAN, "M4 6Q12 3 20 6L19 9Q12 7 5 9Z", '<path class="line" d="M3 13H21M8 22h8v7H8zM8 42h8v7H8z"/>'),
+  tractor: rallyTop("M8.5 3Q12 1 15.5 3L16 24H20V50H16V57H8V50H4V24H8Z", "M6 27H18L17 31H7Z", '<path d="M1 8h5v13H1zM18 8h5v13h-5zM0 33h5v22H0zM19 33h5v22h-5z" fill="#212121"/>'),
   ambulance: rallyTop(RT_VAN, RT_VAN_GLASS, '<path d="M4 21h7v3.5H4zM13 21h7v3.5h-7z" fill="#1e66ff"/><path d="M10 32h4v5h5v5h-5v5h-4v-5H5v-5h5z" fill="#d32f2f"/>'),
 };
+// the models of the kinds that have several (core/rally.py MODELS: which, and in what colours, comes with the stage's
+// rally day): their size and shape, named props.model.<model>; and the colours' on the map (props.card.color.<color>)
+const RALLY_MODELS = {
+  hatchback: { size: [1.97, 4.4], top: "hatchback" },
+  sedan: { size: [2.07, 4.75], top: "sedan" },
+  estate: { size: [2.07, 4.72], top: "hatchback" },
+  mpv: { size: [2.24, 5.0], top: "suv" },
+  suv: { size: [2.38, 5.1], top: "suv" },
+  motorhome: { size: [2.52, 6.93], top: "motorhome" },
+  cargo: { size: [2.48, 6.08], top: "van" },
+  passenger: { size: [2.48, 6.08], top: "van" },
+  tractor: { size: [2.72, 5.44], top: "tractor" },
+};
+const RALLY_PAINT = { white: "#f2f2f2", gray: "#757f81", black: "#26282a", blue: "#1f5f99", red: "#a82020", beige: "#b5a78f", brown: "#5d3b17", yellow: "#e8b82b", green: "#1b6b2a" };
 // the panel's rows: the server's groups (core/rally.py GROUPS) -> the icon's kind; the row's name and what Place by
 // rules does are props.group.<group> and props.group.<group>.title (drawn after the language is in)
 const RALLY_GROUPS = {
@@ -92,6 +113,7 @@ const RALLY_GROUPS = {
   no_public: "no_public",
   barriers: "plastic_barrier",
   vehicles: "ambulance",
+  parked: "parked_car",
   chicane: "bale_left",
   public: "spectator",
 };
@@ -157,6 +179,12 @@ const RALLY_PICTURE = {
   ambulance: ["The ambulance, in the livery of the stage's country. Solid", rpCar("#fff", true, '<path d="M100 24h4v5h5v4h-5v5h-4v-5h-5v-4h5z" fill="#d32f2f"/>')],
   intervention_car: ["The intervention car: an SUV. Solid", rpCar("#ef5350", false)],
   service_car: ["The security car. Solid", rpCar("#90caf9", false)],
+  parked_car: ["A car parked: hatchback, saloon, estate, MPV, SUV or motorhome, each its own colour (on its card). Solid", rpCar("#b5a78f", false)],
+  crew_van: ["A van, for goods or with windows, in five colours (on its card). Solid", rpCar("#757f81", true)],
+  recovery_tractor: [
+    "A farm tractor to pull cars out, green, red or blue (on its card). Solid",
+    RP_GROUND + '<path d="M88 44V20h26l4 20h24l6 6v10H88z" fill="#1b6b2a" stroke="#222"/><path d="M93 24h18l3 15H93z" fill="#cfd8dc" stroke="#222"/><circle cx="96" cy="46" r="16" fill="#222"/><circle cx="96" cy="46" r="8" fill="#eee"/><circle cx="138" cy="52" r="10" fill="#222"/><circle cx="138" cy="52" r="5" fill="#eee"/>',
+  ],
   bale_left: ["The chicane's round bale with red and white chevrons pointing left, 1.6 m wide. Solid", RP_GROUND + rpChevrons(84, 37, 32, 25, true)],
   bale_right: ["The chicane's round bale with red and white chevrons pointing right, 1.6 m wide. Solid", RP_GROUND + rpChevrons(84, 37, 32, 25, false)],
   chevron_left: ["A board with chevrons pointing left, 0.9 m wide", RP_GROUND + rpChevrons(91, 42, 19, 14, true) + RP_FEET],
