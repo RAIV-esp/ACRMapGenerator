@@ -247,15 +247,7 @@ internal sealed class Dr2Materials
         foreach (var (i, to) in Places("edge_mic_spare_texture", first).Concat(Places("edge_mic_trim_texture", second)).ToList()) Put(i, to);
         Rename(_cfg.Str("dr2_textures", "edge_mic_spare_tint"), "Base_Tint");
         Rename(_cfg.Str("dr2_textures", "edge_mic_spare_tiling"), "BaseTiling");
-        var data = pkg.GetExportData(0);
-        // a parameter in the export data: its name, association 2 (global), index -1, its value
-        void Set(string parameter, params float[] value)
-        {
-            var key = new byte[13]; BinaryPrimitives.WriteInt32LittleEndian(key, Find(parameter)); key[8] = 2; key.AsSpan(9).Fill(0xFF);
-            int p = data.AsSpan().IndexOf(key);
-            if (p < 0 || data.AsSpan(p + 1).IndexOf(key) >= 0) throw new InvalidDataException($"{tpl}: parameter {parameter} is not there once");
-            for (int i = 0; i < value.Length; i++) BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(p + 13 + i * 4), value[i]);
-        }
+        void Set(string parameter, params float[] value) => SetParameter(pkg, tpl, parameter, value);
         float world = (float)_cfg.Num("dr2_textures", "edge_mic_world_m"), gain = (float)_cfg.Num("dr2_textures", "edge_mic_ground_tint");
         Set("Base_Tint", first.Tint ?? [1, 1, 1]);
         Set("BaseTiling", (float)(world / first.TileM));
@@ -267,6 +259,60 @@ internal sealed class Dr2Materials
         pkg.SaveTo(Path.Combine(_outRoot, "acr", "Content", path["/Game/".Length..].Replace('/', Path.DirectorySeparatorChar) + ".uasset"));
         Log.Add($"{path}: {first.Colour} every {first.TileM} m into {second.Colour} every {second.TileM} m");
         return _mics[name] = path;
+    }
+
+    /// fork extension (RoadEdges): a copy of the game's gravel roadside (edge_road_mic_template) that thins the road's own
+    /// material into `ground`. The template is a child of a gravel road's material with one terrain layer more; as a child
+    /// of `road` instead it takes that road's gravels, their tints, repeat and relief from it. Not what is compiled in: the
+    /// Greek and Hafren roads break up the tiling and follow the wheel tracks, the copy does not, so the less of it is all
+    /// road the better. The ground as M_Simple draws the same texture beside it: its repeat, `gain`
+    /// (Material1AlbedoControls: gain, saturation, power) the same near and far, edge_road_mic_ground's values.
+    /// The blend's slope is per metre (edge_road_mic_blend's third), UV0 being `acrossM` a repeat.
+    public string EdgeRoadMic(string name, string road, double acrossM, double gain, EdgeLayer ground)
+    {
+        if (_mics.TryGetValue(name, out var known)) return known;
+        var tpl = _cfg.Str("dr2_textures", "edge_road_mic_template");
+        var pkg = new LegacyPackage(LegacyFile(tpl));
+        var path = $"{_root}/Mat/MI_{Clean(name)}";
+        string Obj(string p) => p[(p.LastIndexOf('/') + 1)..];
+        int Find(string n) => pkg.FindName(n) is var i and >= 0 ? i : throw new InvalidDataException($"{tpl}: name {n} not found");
+        void Put(int i, string to)   // as EdgeMic's: two names change places rather than one being there twice
+        {
+            int j = pkg.FindName(to); string from = pkg.Names[i];
+            if (i == j) return;
+            pkg.RenameName(i, to);
+            if (j >= 0) pkg.RenameName(j, from);
+        }
+        var parent = _cfg.Str("dr2_textures", "edge_road_mic_parent");
+        var old = _cfg.Str("dr2_textures", "edge_road_mic_texture"); var stem = old[..(old.LastIndexOf('_') + 1)];
+        var places = new[] { (parent, road), (old, ground.Colour), (stem + "L", ground.Maps.Orm), (stem + "N", ground.Maps.Normal) }
+            .SelectMany(x => new[] { (Find(x.Item1), x.Item2), (Find(Obj(x.Item1)), Obj(x.Item2)) }).ToList();
+        foreach (var (i, to) in places) Put(i, to);
+        // a parameter the template does not set takes the place of one its shader does not read
+        Put(Find(_cfg.Str("dr2_textures", "edge_road_mic_spare")), "Fuzzy - CoreDarkness");
+        foreach (var (p, v) in _cfg.Arr("dr2_textures", "edge_road_mic_ground").Zip(_cfg.Arr("dr2_textures", "edge_road_mic_ground_values"))) SetParameter(pkg, tpl, (string)p, Convert.ToSingle(v));
+        var blend = _cfg.Arr("dr2_textures", "edge_road_mic_blend").Select(Convert.ToSingle).ToArray();
+        blend[2] *= (float)acrossM;
+        SetParameter(pkg, tpl, "Material1Size", (float)ground.TileM);
+        SetParameter(pkg, tpl, "Material1AlbedoControls", (float)gain, 1, 1, 0);
+        SetParameter(pkg, tpl, "DistanceShading_BaseColorControl", 1, 1, 1, 1);
+        SetParameter(pkg, tpl, "ExternalBlendingParams", blend);
+        Put(Find(pkg.ExportName(0)), Obj(path));
+        Put(Find(pkg.PackageName), path);
+        pkg.SetPackageName(path);
+        pkg.SaveTo(Path.Combine(_outRoot, "acr", "Content", path["/Game/".Length..].Replace('/', Path.DirectorySeparatorChar) + ".uasset"));
+        Log.Add($"{path}: {road} into {ground.Colour} every {ground.TileM} m");
+        return _mics[name] = path;
+    }
+
+    /// A parameter's value in a material instance's export data: its name, association 2 (global), index -1, the value.
+    static void SetParameter(LegacyPackage pkg, string tpl, string parameter, params float[] value)
+    {
+        var key = new byte[13]; BinaryPrimitives.WriteInt32LittleEndian(key, pkg.FindName(parameter)); key[8] = 2; key.AsSpan(9).Fill(0xFF);
+        var data = pkg.GetExportData(0);
+        int p = data.AsSpan().IndexOf(key);
+        if (p < 0 || data.AsSpan(p + 1).IndexOf(key) >= 0) throw new InvalidDataException($"{tpl}: parameter {parameter} is not there once");
+        for (int i = 0; i < value.Length; i++) BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(p + 13 + i * 4), value[i]);
     }
 
     public string TerrainTexture => _terrainTex ??= ResolveGround("terrain");

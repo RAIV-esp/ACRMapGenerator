@@ -12,12 +12,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - IR stages (fork extension, prototype): the road's edge worn into the ground as on the game's own stages (`RoadEdges.cs`),
   in place of straight lines between road, verge and ditch. A 1.1 m strip along the edge, 0.7 m of it beyond, side roads'
   too, is cut out of the road and the ground and drawn in the game's edge materials: asphalt into loose stones
-  (`road_edge` in `config/visuals.toml`, the game's own `...SideInner`), then the stones, or a gravel road's gravel,
-  into the very ground texture beside it (`road_edge_ground`, a copy of that material with its textures, tints and
-  tiling changed: `Dr2Materials.EdgeMic`; only with the native ground). Beside such an edge the earth ditch, the gravel
+  (`road_edge` in `config/visuals.toml`, the game's own `...SideInner`), then the stones into the very ground texture
+  beside it (`road_edge_ground`, a copy of that material with its textures, tints and tiling changed:
+  `Dr2Materials.EdgeMic`; only with the native ground). A gravel road's own gravel thins out into that ground instead
+  (`road_edge_blend`, about 0.6 m to either side of the edge: the game's gravel roadside copied as a child of the
+  stage's road material, so its gravel has the road's textures, tints and repeat: `Dr2Materials.EdgeRoadMic`; native
+  ground only). Beside such an edge the earth ditch, the gravel
   strip and the verge's gravel are drawn as the ground around them (`road_edge_open_codes`), so no band of another
   texture follows the road; their surface codes, and how they drive, stay. For Monte Carlo's and both Alsace asphalts, and
-  Greece's gravels. No strip beside concrete ditches, where two looks are mixed, or beside a look without the keys.
+  Greece's and Hafren's gravels. No strip beside concrete ditches, where two looks are mixed, or beside a look without the keys.
 - IR stages (fork extension, prototype): the native ground's slope classes (grass, dirt, rock) are parted along smooth lines
   instead of the triangles' saw-teeth (`NativeGround.Borders.cs`; `smooth_borders`, `slope_smooth`, `min_patch_m2` in
   `config/native-ground.toml`), small patches going to the class around them, and light passes over the borders between
