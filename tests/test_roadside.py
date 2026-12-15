@@ -215,6 +215,49 @@ def test_guardrail_shoulder_fades_out_beyond_the_run():
     assert (right.w[plan.s > end + rs.SHOULDER_TAPER] == 0).all()
 
 
+def test_no_ditch_in_the_start_area():
+    """The start's marshals stand beside the road there: level ground to START_OM, no ditch, by the rules or placed."""
+    cl, hw, cf = road()
+    cfg = RoadsideConfig(enabled=True)
+    start = 200.0
+    a, b = start - rs.START_AREA[0], start + rs.START_AREA[1]
+    placed = [{"kind": "ditch", "side": "left", "from_m": 0.0, "to_m": 400.0, "depth_m": 0.3}]
+    for runs in (None, placed):
+        assert (rs.plan_roadside(Terrain(), cl, hw, cf, cfg, runs=runs).ditch_depth["left"][5:-5] > 0).all()
+        plan = rs.plan_roadside(Terrain(), cl, hw, cf, cfg, runs=runs, start_m=start)
+        dug, inside = plan.ditch_depth["left"] > 0, (plan.s >= a) & (plan.s <= b)
+        assert not dug[(plan.s >= a - rs.SHOULDER_TAPER) & (plan.s <= b + rs.SHOULDER_TAPER)].any()
+        assert dug[plan.s < a - 10].any() and dug[plan.s > b + 10].any()
+        v = plan.verge_mid()[0]
+        assert (v.w[inside] == 1).all() and np.allclose(v.dz[inside], rs.SHOULDER_DZ)
+        o = np.array([0.3, 0.6, 0.9])
+        z = [verge_height(o, Z0, Z0 + 1.5, dz, om, w) for dz, om, w in zip(*(x[inside] for x in v))]
+        assert np.abs(np.array(z) - Z0).max() <= 0.031  # level where they stand
+        fade = (plan.s > b) & (plan.s <= b + rs.SHOULDER_TAPER) & ~dug
+        assert (np.diff(v.w[fade]) < 0).all() and (v.w[fade] < 1).all()
+
+
+def test_start_area_fades_out_at_a_side_road():
+    cl, hw, cf = road()
+    side = np.array([[OX + 150.0, OY + k] for k in np.arange(0.0, 40.0, 1.0)])
+    plan = rs.plan_roadside(Terrain(), cl, hw, cf, RoadsideConfig(enabled=True), side_roads=[side], start_m=200.0)
+    ex = plan.excluded["left"]
+    assert ex[plan.s == 150.0].all() and not ex[plan.s < 130].any()
+    w = plan.verge_mid()[0].w
+    assert (w[ex] == 0).all() and np.abs(np.diff(w[(plan.s > 90) & (plan.s < 200)])).max() <= 0.2501
+
+
+def test_placed_ditches_as_dug_at_the_start():
+    runs = [
+        {"kind": "ditch", "side": "left", "from_m": 400.0, "to_m": 0.0, "depth_m": 0.3},
+        {"kind": "ditch", "side": "right", "from_m": 100.0, "to_m": 190.0},
+        {"kind": "wall", "side": "right", "from_m": 100.0, "to_m": 190.0},
+    ]
+    lo, hi = rs.no_ditch_span(200.0)
+    got = [(r["kind"], r["from_m"], r["to_m"]) for r in rs.dug_runs(runs, 200.0)]
+    assert got == [("ditch", 0.0, lo), ("ditch", hi, 400.0), ("wall", 100.0, 190.0)]
+
+
 def _qrot(q, v):
     x, y, z, w = q
     u = np.array([x, y, z])

@@ -439,6 +439,9 @@ A fence, crowd barrier or tape stands further out (or nearer) with its run's own
 to its middle (the app: click it, From the road). The rally day's signs stand between the road and one more than 1.8 m
 out, behind a nearer one.
 
+No ditch is dug at the start, from 126 m before the start line to 14 m past it, by the rules or placed: the marshals
+stand beside the road there, on ground kept level for 1 m beyond the edge (as under a guardrail).
+
 By the rules, side-road mouths are left open and short runs are dropped. Placed runs keep the shapes: a ditch's
 depth (unless the run sets its own) and a wall's height still come from the terrain where they are. A lined ditch's
 verge triangles have their own surface codes in `collision.glb` (`DitchConcreteHard`: `PM_SurfaceTarmacSmooth`, or
