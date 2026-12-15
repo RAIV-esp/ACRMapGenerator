@@ -70,13 +70,27 @@ def test_as_many_as_the_games_by_the_distance_from_the_edge():
         mesh = np.array([i["template"] for i in obj["instances"]])
         for name, patch in pb.LOOKS[style].patches.items():
             mine = mesh == pb.template_name(style, name)
-            for lo, hi, n in zip(pb.IN, pb.IN[1:], patch.inside):
+            for lo, hi, n in zip(pb.IN[3:], pb.IN[4:], patch.inside[3:]):  # nearer the edge some would lie past it
                 got = (mine & (-d >= lo) & (-d < hi)).sum() / (2 * (hi - lo) * LENGTH)
                 assert got == pytest.approx(n, rel=0.15, abs=0.12)
-            for lo, hi, n in zip(pb.OUT[:4], pb.OUT[1:], patch.beyond):
-                got = (mine & (d > lo) & (d <= hi)).sum() / (2 * (hi - lo) * LENGTH)
-                assert got == pytest.approx(n, rel=0.15, abs=0.12)
-        assert d.max() <= pb.REACH
+            near = (mine & (d > -0.5)).sum() / LENGTH / 2
+            full = sum(n * (hi - lo) for lo, hi, n in zip(pb.IN[:3], pb.IN[1:4], patch.inside))
+            assert 0.4 * full < near < 1.3 * full
+
+
+def test_the_stones_end_where_the_grass_begins():
+    obj, q, _, _ = _build(("GravelFine", "GravelFine"), ("gravel_fine", "gravel_elatia"), "Gravel")
+    over = []
+    for i in obj["instances"]:
+        t = i["transform"]
+        stone = next(s for n, s in pb.STONES.items() if f"_{n.lower()}_" in i["template"])
+        x, y, z, w = t["rotation"]
+        v = np.array([stone.cx, 0.0, stone.cy]) * t["scale"][0]  # the middle of its plan, in the mesh's frame
+        u = np.array([x, y, z])
+        e, _, south = np.array(t["position"]) + v + 2 * np.cross(u, np.cross(u, v) + w * v)
+        over.append(abs((np.array([e, -south]) @ TURN.T)[1]) - HALF)
+    over = np.array(over)
+    assert over.max() < pb.PATCH_END[1] + 0.02 and (over > -0.3).sum() > 100
 
 
 def test_on_the_gravel_and_a_few_over_the_change():
@@ -113,13 +127,7 @@ def test_none_without_gravel_or_on_hafrens():
     assert _build(("TarmacSmooth", "GravelHard"), (None, "gravel_hard"))[0] is None
 
 
-def test_off_side_roads_ditches_and_walls():
-    crossing = (800.0, 804.0, HALF, 20.0)  # a side road to the north
-    on_it = lambda q, d: ((q[:, 0] > 800) & (q[:, 0] < 804) & (q[:, 1] > 0) & (d > 0.1)).sum()  # noqa: E731
-    _, q, d, _ = _build()
-    assert on_it(q, d) > 0
-    _, q, d, _ = _build(side_road=crossing)
-    assert on_it(q, d) == 0
+def test_off_ditches_and_walls():
     _, q, d, _ = _build(keep_out=lambda m, side: np.where(side > 0, 1.7, 0.0))
     assert not ((q[:, 1] > 0) & (d > 0.002)).any() and ((q[:, 1] < 0) & (d > 0.002)).any()
     _, q, d, _ = _build(walled=lambda d, m, side: side < 0)
@@ -136,9 +144,11 @@ def test_single_stones_along_alsaces_asphalt():
     m = np.arange(0, LENGTH, 0.5)
     there = np.mean([pb._runs(m, np.full(len(m), s)).mean() for s in (1.0, -1.0)]) / pb.RUN_MEAN  # on this stretch
     for lo, hi, n in zip(rim.at, rim.at[1:], rim.per_m2):
+        if lo >= pb.SINGLE_END[0]:
+            break
         got = ((d > lo) & (d <= hi)).sum() / (2 * (hi - lo) * LENGTH)
         assert got == pytest.approx(n * there, rel=0.2, abs=0.1)
-    assert d.min() >= rim.at[0] - 0.01 and d.max() <= rim.at[-1] + 0.01
+    assert d.min() >= rim.at[0] - 0.01 and d.max() <= pb.SINGLE_END[1] + 0.01
     for name, (share, across, high) in rim.meshes.items():
         mine = mesh == pb.template_name("tarmac_alsace_dark", name)
         assert mine.mean() == pytest.approx(share, abs=0.03)

@@ -268,8 +268,8 @@ no look. The Stage IR carries each stretch's look and the builder's style for it
 draws each road triangle in its stretch's style.
 
 A gravel stretch drawn as Loutraki's or Elatia's gets that road's loose stones (`export/pebbles.py`): the game's patches of a dozen
-small stones, lying on the road and up to 1.25 m beyond its edge, as many as on the game's stages by the distance from the edge (dense
-along the sides, few in the middle). They have no collider, keep off side roads, lined ditches and walls, and are at most 200,000,
+small stones, lying on the road up to its edge, where the grass begins, as many as on the game's stages by the distance from the edge
+(dense along the sides, few in the middle). They have no collider, keep off side roads, lined ditches and walls, and are at most 200,000,
 thinned evenly past that; the builder fades them out 80-100 m from the camera (`[objects] pebble_cull_m`). Hafren's gravel has none yet.
 An asphalt stretch in either of Alsace's looks gets that region's single stones along the line where the asphalt ends (about 17,000 a
 km, on about half of the road's sides, for a stretch at a time), under the same rules; Monte Carlo's and Greece's asphalt none.

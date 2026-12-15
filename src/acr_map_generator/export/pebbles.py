@@ -1,7 +1,7 @@
 """The loose stones on a gravel road and along an asphalt one, as the game lays them on its own.
 
 On gravel: patches of a dozen stones, flat on the road, dense along its sides and few in the middle, where the cars sweep
-them away, and on just past its edge.
+them away, up to its edge.
 
 Where they stand and how many there are was measured on the game's Greek stages (Loutraki, Elatia): per patch mesh a
 square grid over the land, each place of it taken with the chance its distance from the road's edge gives (LOOKS), turned
@@ -45,8 +45,11 @@ IN = (
     2.25,
 )  # m in from the road's edge: where each density starts
 OUT = (0.0, 0.1, 0.25, 0.5, 0.75, 1.0)  # m beyond it
-REACH = 1.25  # m beyond the edge the stones end: the gravel thins out there (the builder's road_edge_blend)
-THIN_FROM = 0.75  # m beyond it they get fewer from
+REACH = 1.0  # m beyond the edge a patch's origin is looked for: it lies up to 0.45 m beside its stones
+# m beyond the edge: the middle of a patch (its stones, not its origin), and a single stone, lies there at most, fewer from
+# the first. The game's stones go on over 2 m of gravel verge; here grass begins at the edge, and pale stones look
+# strewn on it
+PATCH_END, SINGLE_END = (-0.1, 0.1), (0.3, 0.6)
 HALF_WIDTH = 2.5  # m: half the road the densities were measured on; a narrower one has the same rows, closer together
 STEEP = 0.7  # m per m: no patch on a bank steeper than this, nor over an upright step
 DROP = 0.6  # m: ... nor where the ground is this far off the road's height (beside a bridge)
@@ -220,14 +223,29 @@ def _strewn(edge: EdgeDistance, spans, style: str, rim: Rim, share: float, ok) -
     for a, b, st in spans:
         if st != style:
             continue
-        for q, g, d, m, side in _grid(edge, a, b, CELL, rim.at[-1], jitter=True):
+        for q, g, d, m, side in _grid(edge, a, b, CELL, SINGLE_END[1], jitter=True):
             per_m2 = np.r_[0.0, rim.per_m2, 0.0][np.searchsorted(rim.at, d, side="right")] / RUN_MEAN
+            per_m2 *= np.interp(d, SINGLE_END, [1.0, 0.0])
             take = _unit(g[:, 0], g[:, 1], 71) < per_m2 * _runs(m, side) * CELL**2 * share
             q, g, d, m, side = (v[take] for v in (q, g, d, m, side))
             which = np.searchsorted(part, _unit(g[:, 0], g[:, 1], 73) * part[-1], side="right")
             out.append(np.column_stack([q, d, m, side, which]))
     at = _kept(out, 6, ok)
     return {name: at[at[:, 5] == k, :4] for k, name in enumerate(rim.meshes)}
+
+
+def _size(patch: Patch, x, y, d) -> np.ndarray:
+    return np.interp(-d, *patch.size) * (1 + patch.vary * (2 * _unit(x, y, 41) - 1))
+
+
+def _yaw(x, y) -> np.ndarray:
+    return 2 * np.pi * _unit(x, y, 43)
+
+
+def _middle(stone, size: np.ndarray, yaw: np.ndarray) -> np.ndarray:
+    """From a mesh's origin to the middle of its plan, as drawn at that size and turned by yaw (ir_objects.yaw_quats): E, N."""
+    c, s = np.cos(yaw), np.sin(yaw)
+    return np.column_stack([c * stone.cx + s * stone.cy, s * stone.cx - c * stone.cy]) * size[:, None]
 
 
 def _places(edge: EdgeDistance, spans, style: str, name: str, patch: Patch, share: float, ok) -> np.ndarray:
@@ -245,13 +263,15 @@ def _places(edge: EdgeDistance, spans, style: str, name: str, patch: Patch, shar
             per_m2 = np.where(
                 d <= 0,
                 np.array(patch.inside, float)[np.searchsorted(IN, np.maximum(-d, 0) * wide, side="right") - 1],
-                np.array(patch.beyond, float)[np.searchsorted(OUT, np.maximum(d, 0), side="right") - 1]
-                * np.interp(d, [THIN_FROM, REACH], [1.0, 0.0]),
+                np.array(patch.beyond, float)[np.searchsorted(OUT, np.maximum(d, 0), side="right") - 1],
             )
             want = per_m2 * _strength(m, spans, style) * _along(m, side) * pitch**2 * share
             take = _unit(q[:, 0], q[:, 1], salt) < want
             out.append(np.column_stack([q, d, m, side])[take])
-    return _kept(out, 5, ok)[:, :4]
+    at = _kept(out, 5, ok)[:, :4]
+    x, y, d = at[:, :3].T
+    middle = edge(at[:, :2] + _middle(STONES[name], _size(patch, x, y, d), _yaw(x, y)))
+    return at[_unit(x, y, 79) < np.interp(middle, PATCH_END, [1.0, 0.0])]
 
 
 def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origin, ground, gravel, road, keep_out=None,
@@ -345,8 +365,8 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
             tall = size if high is None else high[0] + (high[1] - high[0]) * _unit(x, y, 47)
         else:
             patch = LOOKS[st].patches[name]
-            size = tall = np.interp(-d, *patch.size) * (1 + patch.vary * (2 * _unit(x, y, 41) - 1))
-        quats = _tilt(ge, gn, yaw_quats(2 * np.pi * _unit(x, y, 43))).tolist()
+            size = tall = _size(patch, x, y, d)
+        quats = _tilt(ge, gn, yaw_quats(_yaw(x, y))).tolist()
         pos = np.column_stack([x - origin[0], z, origin[1] - y]).round(3).tolist()
         n = len(instances)
         for i, (p, q, s, t) in enumerate(zip(pos, quats, size.round(3).tolist(), tall.round(3).tolist())):
