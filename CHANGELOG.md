@@ -11,6 +11,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
 
+### Changed
+
+- **The light colours are calmer**: a blue-grey instead of white and bright blue, and a softer orange on the buttons that
+  wait for work. The dark colours stay; the checkboxes are in the app's blue in both.
+
+### Fixed
+
+- **Calls changed by hand could not be read on a light background** (4 · Pacenotes): the list had them in yellow on
+  white. They are brown there now; on the dark background they stay yellow.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added
