@@ -11,6 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Tape along the road** (3 · Props, Side props, Road lines): the rally day's red and white tape on its poles, in two
+  clicks along the road. It runs as far from the road's edge as its card says, 0 to 3 m (1.8 m unless changed), in red and
+  white, all red or all green.
+- **How far from the road, before drawing**: the tape's, fences' and crowd barriers' card opens with the tool, so the
+  first one already stands where you want it. A click on one placed still changes it.
 - **Theme** (Settings): light, dark, or as the system has it, as until now unless you choose. It changes at once.
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
 
