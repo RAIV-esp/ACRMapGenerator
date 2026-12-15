@@ -882,6 +882,11 @@ button.todo:hover { background: #ffc233; border-color: #ffc233; }
 .rally-card[hidden] { display: none; }
 .rally-card input[type=number] { width: 56px; }
 .rally-card .row { flex-wrap: nowrap; white-space: nowrap; }
+.rally-models { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.rally-models button { padding: 3px 6px; white-space: nowrap; }
+.rally-models button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.rally-card .paint { width: 22px; height: 22px; padding: 0; border: 1px solid rgba(128,128,128,.8); border-radius: 50%; }
+.rally-card .paint.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rally-card-head { display: flex; align-items: center; gap: 6px; }
 .rally-card-head i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
 .rally-card-head b { flex: 1; font-size: 13px; }

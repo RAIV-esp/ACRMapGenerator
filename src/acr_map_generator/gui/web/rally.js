@@ -388,20 +388,29 @@ rally.card = function (i) {
   const look = rally.looks(o);
   if (look.model) {
     const models = rally.data.models[o.kind];
-    const pick = (label, key, values, now, what) => {
-      const s = el("select", {}, ...values.map((v) => el("option", { value: v, textContent: t(`${key}.${v}`), selected: v === now })));
-      s.onchange = () => {
-        rally.change((a) => Object.assign(a[i], what(s.value)), t(label === "props.card.model" ? "props.did.model" : "props.did.coloured", { name: d.name }));
-        rally.card(i);
-      };
-      return [t(label), " ", s];
+    const change = (what, did) => {
+      rally.change((a) => Object.assign(a[i], what), t(did, { name: d.name }));
+      rally.card(i);
     };
-    const row = el("div", { className: "row tight" });
-    // another model keeps the colour where it has it
-    if (Object.keys(models).length > 1)
-      row.append(...pick("props.card.model", "props.model", Object.keys(models), look.model, (model) => ({ model, color: models[model].includes(look.paint) ? look.paint : models[model][0] })), " ");
-    row.append(...pick("props.card.color", "props.card.color", models[look.model], look.paint, (color) => ({ model: look.model, color })));
-    rows.unshift(row);
+    const names = Object.keys(models);
+    const colours = el("div", { className: "row tight" }, t("props.card.color"), " ");
+    for (const color of models[look.model]) {
+      const name = t(`props.card.color.${color}`);
+      const b = el("button", { className: `paint${color === look.paint ? " on" : ""}`, title: name, ariaLabel: name, style: `background:${RALLY_PAINT[color]}` });
+      b.onclick = () => change({ model: look.model, color }, "props.did.coloured");
+      colours.append(b);
+    }
+    rows.unshift(colours);
+    if (names.length > 1) {
+      const kinds = el("div", { className: "rally-models" });
+      for (const model of names) {
+        const b = el("button", { textContent: t(`props.model.${model}`), className: model === look.model ? "on" : "" });
+        // another model keeps the colour where it has it
+        b.onclick = () => change({ model, color: models[model].includes(look.paint) ? look.paint : models[model][0] }, "props.did.model");
+        kinds.append(b);
+      }
+      rows.unshift(kinds);
+    }
   }
   if (d.other) {
     const arrows = el("div", { className: "row tight" }, t("props.card.arrows"), " ");
