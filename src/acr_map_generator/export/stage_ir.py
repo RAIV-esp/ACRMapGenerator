@@ -541,9 +541,7 @@ def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, r
         from .rally_objects import stage_objects, write_tape
         from .scenery import merge
 
-        ra_obj, ra_mesh, notes = stage_objects(
-            stage, road, sec, ground, origin, MeshGround(*mesh, origin)
-        )
+        ra_obj, ra_mesh, notes = stage_objects(stage, road, sec, ground, origin, MeshGround(*mesh, origin))
         for n in notes:
             print(f"  WARNING: rally day: {n}")
         if ra_obj is not None:
