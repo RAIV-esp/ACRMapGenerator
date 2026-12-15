@@ -407,3 +407,34 @@ def test_a_call_of_words_alone_has_no_corner():
     first = [t for t in pn["tokens"] if t["kind"] in ("note", "corner")][:2]
     assert [t["kind"] for t in first] == ["note", "corner"] and first[0]["call"] == first[1]["call"]
     assert first[1]["link"] == "into"
+
+
+def test_two_sets_of_calls_to_compare(example_location):
+    from acr_map_generator import builds
+    from acr_map_generator.builds.pacenotes import pacenote_other
+    from acr_map_generator.core import stage as stage_mod
+
+    def in_use():
+        return [e.severity for e in stage_mod.load_stage("x_t").config.pacenotes.edits]
+
+    example_location()
+    mine = [{"at": [3.09, 44.87], "severity": "3"}]
+    builds.set_pacenote_edits("x_t", mine)
+    assert pacenote_other("x_t") is None
+    # Generate: the automatic calls, the earlier ones beside them; nothing in use changes before Save
+    builds.change_pacenote_edits("x_t", [], {"is": "earlier", "edits": mine})
+    assert in_use() == ["3"] and pacenote_other("x_t")["edits"][0]["severity"] == "3"
+    builds.save_pacenote_drafts(["x_t"])
+    assert in_use() == [] and pacenote_other("x_t")["is"] == "earlier"
+    # a change that says nothing of the other set leaves it
+    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}])
+    builds.save_pacenote_drafts(["x_t"])
+    assert in_use() == ["5"] and pacenote_other("x_t")["edits"][0]["severity"] == "3"
+    # the same edits with the other set gone is a change to save; back to it, none
+    other = pacenote_other("x_t")
+    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}], None)
+    assert builds.unsaved_pacenotes() == ["x_t"] and pacenote_other("x_t") is None
+    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}], other)
+    assert builds.unsaved_pacenotes() == []
+    with pytest.raises(ValueError):
+        builds.change_pacenote_edits("x_t", [], {"is": "fast", "edits": []})

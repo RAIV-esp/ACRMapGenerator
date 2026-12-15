@@ -136,6 +136,7 @@ def pacenote_view(stage_id: str) -> dict:
         "cuts": CUTS,
         "plus_minus": PLUS_MINUS,
         "surfaces": surfaces,
+        "other": pacenote_other(stage_id),  # the set of calls kept to compare with these, or None
         "unsaved": draft is not None,  # changes not saved yet (the draft): Save puts them in use
     }
 
@@ -163,6 +164,34 @@ def pacenote_guess(stage_id: str, lonlat: tuple[float, float]) -> dict:
     return guess_corner(cl[:, :2], s, (float(x), float(y)))
 
 
+KEEP = object()  # set_pacenote_edits: the other set of calls stays as it is
+
+
+def pacenote_other(stage_id: str) -> dict | None:
+    """The stage's other set of calls, kept to compare with the one in use (the app's "Earlier" and "New" calls):
+    {"is": "earlier" or "new", "edits": [...]}, from the edits not saved yet when there are, else the saved ones."""
+    from ..core.stage import pacenotes_draft_path, pacenotes_path, read_pacenotes_file
+
+    data = read_pacenotes_file(pacenotes_draft_path(stage_id))
+    if data is None:
+        data = read_pacenotes_file(pacenotes_path(stage_id))
+    return _norm_other((data or {}).get("other"))
+
+
+def _saved_other(stage_id: str) -> dict | None:
+    from ..core.stage import pacenotes_path, read_pacenotes_file
+
+    return _norm_other((read_pacenotes_file(pacenotes_path(stage_id)) or {}).get("other"))
+
+
+def _norm_other(other: dict | None) -> dict | None:
+    if not other:
+        return None
+    if other.get("is") not in ("earlier", "new"):
+        raise ValueError(f"the other calls are 'earlier' or 'new', not {other.get('is')!r}")
+    return {"is": other["is"], "edits": _norm_edits(other.get("edits"))}
+
+
 def _norm_edits(edits) -> list[dict]:
     from ..core.stage import PacenoteEdit
 
@@ -177,15 +206,18 @@ def pacenote_draft(stage_id: str) -> list[dict] | None:
     return None if data is None else data.get("edits", [])
 
 
-def change_pacenote_edits(stage_id: str, edits: list[dict]) -> Path | None:
+def change_pacenote_edits(stage_id: str, edits: list[dict], other=KEEP) -> Path | None:
     """An edit in the app: into the edits not saved yet (the draft, <stage>.pacenotes.~draft.json), for the app's one
     Save (save_pacenote_drafts) to put in use. Back to the edits in use (Ctrl+Z): the draft goes, None."""
     from ..core.stage import load_stage
 
-    if _norm_edits(edits) == _norm_edits(load_stage(stage_id).config.pacenotes.edits):
+    other = pacenote_other(stage_id) if other is KEEP else _norm_other(other)
+    if _norm_edits(edits) == _norm_edits(load_stage(stage_id).config.pacenotes.edits) and other == _saved_other(
+        stage_id
+    ):
         discard_pacenote_draft(stage_id)
         return None
-    return set_pacenote_edits(stage_id, edits, draft=True)
+    return set_pacenote_edits(stage_id, edits, draft=True, other=other)
 
 
 def discard_pacenote_draft(stage_id: str) -> None:
@@ -195,24 +227,28 @@ def discard_pacenote_draft(stage_id: str) -> None:
     pacenotes_draft_path(stage_id).unlink(missing_ok=True)
 
 
-def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False) -> Path:
+def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, other=KEEP) -> Path:
     """Write the stage's pacenote edits (each {at: [lon, lat], severity?, direction?, cut?, plus_minus?, extras?, delete?,
     add?}) to <stage>.pacenotes.json beside its stage file, the ones in use (the next Stage IR export applies them), or
     with draft, to the edits not saved yet (<stage>.pacenotes.~draft.json). Edits still in the stage file
-    ([[pacenotes.edits]], the earlier place) move out of it."""
+    ([[pacenotes.edits]], the earlier place) move out of it. other: the set of calls kept beside them (pacenote_other),
+    None for none."""
     from ..core.files import write_atomic
     from ..core.pacenote_words import PRE_WORDS
     from ..core.stage import PacenoteEdit, pacenotes_draft_path, pacenotes_path, parse_stage_file, stage_path
     from ..process.route_import import replace_blocks
 
-    checked = [PacenoteEdit.model_validate(e) for e in edits]
-    rows = []
-    for e in checked:
-        d = {"at": [round(e.at[0], 7), round(e.at[1], 7)]}
-        d.update({k: v for k, v in e.model_dump(exclude={"at"}).items() if v not in (None, False, [])})
-        if not e.pre and any(w in PRE_WORDS for w in e.extras):  # a warning put after: read back as it is
-            d["pre"] = []
-        rows.append("    " + json.dumps(d, ensure_ascii=False))
+    def rows_of(edits) -> str:
+        rows = []
+        for e in [PacenoteEdit.model_validate(e) for e in edits]:
+            d = {"at": [round(e.at[0], 7), round(e.at[1], 7)]}
+            d.update({k: v for k, v in e.model_dump(exclude={"at"}).items() if v not in (None, False, [])})
+            if not e.pre and any(w in PRE_WORDS for w in e.extras):  # a warning put after: read back as it is
+                d["pre"] = []
+            rows.append("    " + json.dumps(d, ensure_ascii=False))
+        return ("\n" + ",\n".join(rows) + "\n  ") if rows else ""
+
+    other = pacenote_other(stage_id) if other is KEEP else _norm_other(other)
     head = {
         "schema": "acrmg/pacenotes",
         "version": 1,
@@ -221,8 +257,10 @@ def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False) ->
         "note": "The co-driver's calls changed by hand (the app's Pacenotes step): the corner at each point.",
     }
     body = "".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)},\n" for k, v in head.items())
-    edits_text = ("\n" + ",\n".join(rows) + "\n  ") if rows else ""
-    text = "{\n" + body + '  "edits": [' + edits_text + "]\n}\n"
+    text = "{\n" + body + '  "edits": [' + rows_of(edits) + "]"
+    if other:  # the set not in use: the build does not read it
+        text += f',\n  "other": {{"is": {json.dumps(other["is"])}, "edits": [' + rows_of(other["edits"]) + "]}"
+    text += "\n}\n"
     out = pacenotes_draft_path(stage_id) if draft else pacenotes_path(stage_id)
     write_atomic(out, text)
     if not draft:  # the earlier place: [[pacenotes.edits]] in the stage file goes

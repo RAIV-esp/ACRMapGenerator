@@ -999,3 +999,11 @@ button.todo:hover { background: #ffc233; border-color: #ffc233; }
   background: rgba(29, 34, 40, 0.92); color: #fff; border-left: 4px solid #f5a623; border-radius: 6px; padding: 6px 12px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 #download-notice[hidden] { display: none; }
 #download-notice .muted { color: #c9d1d9; margin-top: 2px; }
+
+/* Pacenotes: the earlier and the new calls, one of them shown */
+#notes-sets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+#notes-sets[hidden] { display: none; }
+#notes-sets .sets { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+#notes-sets .sets button { border: none; border-radius: 0; white-space: nowrap; }
+#notes-sets .sets button + button { border-left: 1px solid var(--line); }
+#notes-sets .sets button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }

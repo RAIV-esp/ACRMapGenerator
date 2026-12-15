@@ -10,7 +10,7 @@ const notes = {
   layer: L.layerGroup(),
   view: null, // pacenote_view() of the selected stage
   saved: [], // the Route step's overlays, hidden while this step shows
-  undo: [], // edit lists before each change (Ctrl+Z)
+  undo: [], // {edits, other} before each change (Ctrl+Z)
 };
 
 const SEV_COLORS = {
@@ -286,22 +286,46 @@ notes.showSaved = function () {
   }
 };
 
-// every call as the app finds it on the road: the changes by hand go (asked first; Ctrl+Z, and not saved until Save).
-// The automatic calls are made from the line each time, so without changes they are as generated already: off then
+// two sets of calls, to compare them on the same road: Generate makes the automatic calls the new set and keeps the
+// earlier ones; Earlier / New changes which one is shown, driven and built; "Keep only these" ends it. Each step is a
+// change like any other (Ctrl+Z, and in use once saved)
 notes.showAuto = function () {
-  const n = notes.view && notes.view.built && !notes.view.error ? notes.view.edits.length : null;
+  const v = notes.view && notes.view.built && !notes.view.error ? notes.view : null;
+  const other = v && v.other;
   const b = $("notes-auto");
-  b.hidden = n === null;
-  b.disabled = !n;
-  b.title = n ? t("pacenotes.automatic.title") : t("pacenotes.automatic.none");
+  b.hidden = !v || !!other;
+  b.disabled = !v || !v.edits.length;
+  b.title = v && v.edits.length ? t("pacenotes.automatic.title") : t("pacenotes.automatic.none");
+  $("notes-sets").hidden = !other;
+  if (!other) return;
+  const shownSet = other.is === "new" ? "earlier" : "new";
+  for (const set of ["earlier", "new"]) {
+    const btn = $(`notes-set-${set}`);
+    btn.textContent = t(`pacenotes.sets.${set}`, { count: (set === shownSet ? v : other).edits.length });
+    btn.classList.toggle("on", set === shownSet);
+    btn.setAttribute("aria-pressed", set === shownSet);
+  }
 };
 notes.automatic = async function () {
   const o = state.stage;
-  const n = o && notes.view ? notes.view.edits.length : 0;
-  if (!n || !confirm(t("pacenotes.automatic.confirm", { stage: shown(o), count: n }))) return;
-  await notes.setEdits([]);
-  if (state.stage === o && !notes.view.edits.length) setStatus(t("pacenotes.automatic.done", { stage: shown(o) }));
+  if (!o || !notes.view || !notes.view.edits.length) return;
+  await notes.setEdits([], { is: "earlier", edits: notes.plain(notes.view.edits) });
+  if (state.stage === o && notes.view.other) setStatus(t("pacenotes.automatic.done", { stage: shown(o) }));
 };
+notes.showSet = async function (set) {
+  const [o, v] = [state.stage, notes.view];
+  if (!o || !v || !v.other || v.other.is !== set) return; // shown already
+  await notes.setEdits(v.other.edits, { is: set === "new" ? "earlier" : "new", edits: notes.plain(v.edits) });
+  if (state.stage === o && notes.view.other && notes.view.other.is !== set) setStatus(t(`pacenotes.sets.shown.${set}`, { stage: shown(o) }));
+};
+notes.keepSet = async function () {
+  const v = notes.view;
+  if (!v || !v.other) return;
+  if (v.other.edits.length && !confirm(t("pacenotes.sets.keep.confirm", { count: v.other.edits.length }))) return;
+  await notes.setEdits(v.edits, null);
+};
+for (const set of ["earlier", "new"]) $(`notes-set-${set}`).onclick = () => notes.showSet(set);
+$("notes-set-keep").onclick = () => notes.keepSet();
 $("notes-auto").onclick = () => notes.automatic();
 // the map's legend: the corners' colours, then the map's boxes (boxes.js)
 notes.legend = function () {
@@ -454,12 +478,13 @@ notes.snap = function (latlng) {
 // the stage file's edits as the stage file takes them (no index)
 notes.plain = (eds) => eds.map(({ index, ...e }) => e);
 
-notes.setEdits = async function (edits) {
+// other: the set of calls kept beside these (showAuto); left as it is when not given
+notes.setEdits = async function (edits, other = notes.view && notes.view.other) {
   const o = state.stage;
   if (!o || !notes.view) return;
-  notes.undo.push(notes.plain(notes.view.edits));
+  notes.undo.push({ edits: notes.plain(notes.view.edits), other: notes.view.other });
   try {
-    const v = await api("set_pacenote_edits", o.label, notes.plain(edits));
+    const v = await api("set_pacenote_edits", o.label, notes.plain(edits), other || null);
     if (state.stage !== o) return;
     notes.view = v;
     notes.draw();
@@ -476,7 +501,7 @@ notes.undoLast = async function () {
   const prev = notes.undo.pop();
   if (!prev || !state.stage) return;
   try {
-    notes.view = await api("set_pacenote_edits", state.stage.label, prev);
+    notes.view = await api("set_pacenote_edits", state.stage.label, prev.edits, prev.other || null);
     notes.draw();
     notes.showSaved();
     setStatus(t("pacenotes.status.undone", { stage: shown(state.stage) }));

@@ -296,6 +296,13 @@
       <div id="notes-meta"></div>
       <div id="notes-based" class="muted"></div>
       <div class="actions tight"><button type="button" id="notes-auto" data-i18n="pacenotes.automatic" hidden>Generate the calls again</button></div>
+      <div id="notes-sets" hidden>
+        <div class="sets" role="group" data-i18n-title="pacenotes.sets.title" title="Two sets of calls on the same road: the one chosen is shown, driven and, once saved, built">
+          <button type="button" id="notes-set-earlier"></button>
+          <button type="button" id="notes-set-new"></button>
+        </div>
+        <button type="button" id="notes-set-keep" data-i18n="pacenotes.sets.keep" data-i18n-title="pacenotes.sets.keep.title" title="End the comparison: the other set goes">Keep only these</button>
+      </div>
       <label class="small" data-i18n-title="pacenotes.spell.title" title="The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, / over); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> <span data-i18n="pacenotes.spell">Spell out the calls (for newcomers)</span></label>
       <ol id="notes-list" class="list notes"></ol>
     </section>

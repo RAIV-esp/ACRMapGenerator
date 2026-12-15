@@ -1231,13 +1231,13 @@ class Api:
         return pacenote_guess(self._session.stage(key).stage_id, tuple(lonlat))
 
     @_safe
-    def set_pacenote_edits(self, key: str, edits: list) -> dict:
-        """The stage's pacenote edits, into its draft until Save (builds.change_pacenote_edits); returns the calls
-        again."""
+    def set_pacenote_edits(self, key: str, edits: list, other: dict | None = None) -> dict:
+        """The stage's pacenote edits, into its draft until Save (builds.change_pacenote_edits), with the
+        other set of calls kept to compare (None: none); returns the calls again."""
         from ..builds import change_pacenote_edits, pacenote_view
 
         st = self._session.stage(key)
-        change_pacenote_edits(st.stage_id, edits)
+        change_pacenote_edits(st.stage_id, edits, other)
         return pacenote_view(st.stage_id)
 
     @_safe
