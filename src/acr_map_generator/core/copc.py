@@ -25,6 +25,7 @@ import lazrs
 import numpy as np
 import requests
 
+from ..job import check_cancelled
 from .registry import USER_AGENT
 
 MERGE_GAP = 256 * 1024  # bytes: chunks closer than this are fetched in one request
@@ -182,7 +183,13 @@ class Reader:
             threading.Thread(target=work, name="acrmg-copc", daemon=True).start()
         try:
             for _ in ranges:
-                rng, blob, err = done.get()
+                while True:
+                    check_cancelled()
+                    try:
+                        rng, blob, err = done.get(timeout=0.25)
+                        break
+                    except queue.Empty:
+                        pass
                 if err is not None:
                     raise err
                 yield rng, blob
