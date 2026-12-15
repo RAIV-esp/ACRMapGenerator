@@ -679,7 +679,7 @@ Install passes it to the builder (`gen-ir-spec.ps1 -NativeGround`, the builder's
 code (the verge), its slope or as grass, with box-projected UVs (no stretching on banks or cuttings). The aerial
 imagery is still fetched and baked (the menu's top-down view, the app's 3D view); the game's ground no longer shows it.
 The lined ditches, rock found by the scenery, the gravel edge strip and the painted lines keep their own textures; beside
-a road whose edge the builder wears into the ground (`road_edge_ground` in its `config/visuals.toml`), an earth ditch
+a road whose edge the builder wears into the ground (`road_edge_ground` or `road_edge_blend` in its `config/visuals.toml`), an earth ditch
 and the edge strip are drawn as the ground around them.
 
 ### `[terrain]`, `[[links]]`, `[export]`, `[install]`
