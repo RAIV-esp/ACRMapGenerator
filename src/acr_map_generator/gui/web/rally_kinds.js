@@ -226,7 +226,7 @@ const RALLY_PICTURE = {
     "A round bale of hay, 1.5 m. Solid",
     RP_GROUND + '<circle cx="100" cy="47" r="15" fill="#d4a94a" stroke="#7a5a1c"/><circle cx="100" cy="47" r="9" fill="none" stroke="#7a5a1c"/><circle cx="100" cy="47" r="4" fill="none" stroke="#7a5a1c"/>',
   ],
-  ambulance: ["The ambulance, in the livery of the stage's country. Solid", rpVan("#fafafa", '<path d="M3.2-27H76V-23H3.2Z" fill="#e53935"/><path d="M48-46.5h24v15H48z" fill="#455a64"/><path d="M21-46h5v5h5v5h-5v5h-5v-5h-5v-5h5z" fill="#d32f2f"/><path d="M64-54.4q1-4 4-4h8q3 0 4 4.4z" fill="#1e66ff"/>')],
+  ambulance: ["The ambulance, in the livery of the stage's country, or another chosen on its card. Solid", rpVan("#fafafa", '<path d="M3.2-27H76V-23H3.2Z" fill="#e53935"/><path d="M48-46.5h24v15H48z" fill="#455a64"/><path d="M21-46h5v5h5v5h-5v5h-5v-5h-5v-5h5z" fill="#d32f2f"/><path d="M64-54.4q1-4 4-4h8q3 0 4 4.4z" fill="#1e66ff"/>')],
   intervention_car: ["The intervention car: an SUV. Solid", rpSuv("#e53935")],
   service_car: ["The security car. Solid", rpSuv("#c62828", '<path d="M3-19.5H101V-15.5H3Z" fill="#ffa726"/><path d="M14-36.5Q16-37.5 20-37.5H49Q54-37.5 58-35.8Z" fill="#fff"/><path d="M34-38q0-3 3-3h10q3 0 3 3z" fill="#1e66ff"/>')],
   parked_car: ["A car parked: hatchback, saloon, estate, MPV, SUV or motorhome, each its own colour (on its card). Solid", rpCar(RP_SALOON_BODY, "#4f86b5", RP_SALOON_GLASS, [18.5, 75], 6.5, [93.5, -16], '<path d="M40.5-20V-8" stroke="#263238" stroke-width=".6" opacity=".6"/>')],

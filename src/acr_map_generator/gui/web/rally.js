@@ -196,8 +196,9 @@ rally.looks = function (o) {
   const d = RALLY[o.kind];
   const models = rally.data && rally.data.models && rally.data.models[o.kind];
   if (!models) return d;
-  const model = o.model || Object.keys(models)[0];
-  return { ...d, ...RALLY_MODELS[model], model, paint: o.color || models[model][0], color: RALLY_PAINT[o.color || models[model][0]] };
+  const model = o.model || (o.kind === "ambulance" ? rally.data.livery.model : Object.keys(models)[0]);
+  const paint = o.color || models[model][0]; // none: an ambulance's livery is all there is
+  return { ...d, ...RALLY_MODELS[model], model, paint, color: RALLY_PAINT[paint] || d.color };
 };
 // far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
 // its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
@@ -412,7 +413,22 @@ rally.card = function (i) {
     }
     rows.unshift(colours);
     if (models[look.model].length < 2) rows.shift();
-    if (names.length > 1) {
+    if (o.kind === "ambulance") {
+      const own = rally.data.livery.own ? rally.data.livery.model : null; // the stage's country's
+      const pick = el("select");
+      for (const model of names) {
+        const name = rally.modelName(model);
+        pick.append(el("option", { value: model, textContent: model === own ? t("props.card.livery.own", { name }) : name }));
+      }
+      pick.value = look.model;
+      pick.onchange = () => {
+        // the country's own livery is the one without a model in the stage file
+        change({ model: pick.value === own ? undefined : pick.value }, "props.did.model");
+        rally.box.querySelector("select").focus(); // the card is drawn again: the arrow keys go on
+      };
+      rows.unshift(el("label", { className: "row tight" }, t("props.card.livery"), " ", pick));
+      if (!own) rows.splice(1, 0, el("div", { className: "muted small", textContent: t("props.card.livery.none") }));
+    } else if (names.length > 1) {
       const kinds = el("div", { className: "rally-models", style: `grid-template-columns:repeat(${names.length % 3 ? Math.min(names.length, 4) : 3},1fr)` });
       for (const model of names) {
         const b = el("button", { textContent: rally.modelName(model), className: model === look.model ? "on" : "" });
@@ -497,7 +513,9 @@ rally.addClick = function (e) {
   if (!a.pts) {
     const o = { kind: a.kind, at, heading: a.heading === null ? rally.facing(a.kind, e.latlng) : a.heading };
     const models = rally.data.models && rally.data.models[a.kind];
-    if (models) {
+    if (a.kind === "ambulance") {
+      if (a.model) o.model = a.model; // else the stage's country's
+    } else if (models) {
       const any = (list) => list[Math.floor(Math.random() * list.length)];
       // a vehicle by chance; the others as the last one was made
       const like = a.model ? a : RALLY_CARS.includes(a.kind) ? {} : rally.last[a.kind] || { model: Object.keys(models)[0] };
