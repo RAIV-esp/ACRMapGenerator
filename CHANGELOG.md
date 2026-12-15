@@ -90,6 +90,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Install replaces a damaged Oodle library** ([#292](https://github.com/icq4ever/ACRMapGenerator/issues/292)): the
+  builder's tools download it once and never looked at it again, so a damaged one could stop every install with
+  `Fatal error. 0xC000001D`. It is now checked at each run and downloaded again when it is not right; a copy of your own
+  (offline) still works, with a warning. After that crash the log says what to do.
 - **A browser notice no longer shows as an error**: "ResizeObserver loop completed with undelivered notifications" in the
   status bar and the log, for example with the height graph open ([#259](https://github.com/icq4ever/ACRMapGenerator/issues/259)).
   Nothing was wrong; real errors still show.

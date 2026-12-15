@@ -150,10 +150,26 @@ failing to fetch `oo2core_9_win64.dll`, usually at the first build step or at va
   [WorkingRobot/OodleUE](https://github.com/WorkingRobot/OodleUE)).
 - The libraries are saved **next to each tool**: `oo2core_9_win64.dll` next to `retoc.exe`, and
   `oodle-data-shared.dll` next to `acr-ref.exe` and `acr-additive.exe`. A partial or empty download
-  of one of them can cause repeated failures: delete the file and retry.
+  of `oo2core_9_win64.dll` can cause repeated failures: delete the file and retry.
+- `acr-ref` and `acr-additive` check their `oodle-data-shared.dll` before loading it. One that is not the
+  expected file (damaged, or another version) is downloaded again, and the old one stays next to it as
+  `oodle-data-shared.dll.other`.
 - Offline or blocked: put your own copy of the library next to each tool, under the file name above.
-  The tools use it instead of downloading. Do not share or commit it; it is Oodle's software.
+  The tools use it instead of downloading. When it is another version than the expected one, `acr-ref` and
+  `acr-additive` say so at each run and try a download once a day; until one works, they use yours.
+  Do not share or commit it; it is Oodle's software.
 - Permissions: install the launcher in a folder you can write to (not `C:\Program Files`).
+
+## A tool crashes with 0xC000001D (exit code -1073741795)
+
+`Fatal error. 0xC000001D` is an illegal instruction: the CPU was given something it cannot run. It was seen in
+`OodleDotNet.Oodle.Decompress`, when `acr-additive` opens the game's paks.
+
+1. If the log says that `oodle-data-shared.dll` is not the Oodle library expected, delete that file (next to the
+   tool that crashed, in `bin\acr-ref` or `bin\acr-additive` of the work folder) and try again with internet on.
+   Versions before the check (ACR Map Generator 0.8.0 and earlier) never say it: delete the file there too.
+2. If it stays, the CPU or the RAM may be unstable: turn off any overclock, undervolt and XMP/EXPO, and try again.
+3. If it still stops at the same place, report it with your CPU model and the log.
 
 ## A stage build says FAIL (advisory versus hard failures)
 
