@@ -409,9 +409,9 @@ def test_a_call_of_words_alone_has_no_corner():
     assert first[1]["link"] == "into"
 
 
-def test_two_sets_of_calls_to_compare(example_location):
+def test_versions_of_a_stages_calls(example_location):
     from acr_map_generator import builds
-    from acr_map_generator.builds.pacenotes import pacenote_other
+    from acr_map_generator.builds.pacenotes import MAX_VERSIONS, pacenote_versions
     from acr_map_generator.core import stage as stage_mod
 
     def in_use():
@@ -419,25 +419,28 @@ def test_two_sets_of_calls_to_compare(example_location):
 
     example_location()
     mine = [{"at": [3.09, 44.87], "severity": "3"}]
+    five = [{"at": [3.09, 44.87], "severity": "5"}]
     builds.set_pacenote_edits("x_t", mine)
-    assert pacenote_other("x_t") is None
-    # Generate: the automatic calls, the earlier ones beside them; nothing in use changes before Save
-    builds.change_pacenote_edits("x_t", [], {"is": "earlier", "edits": mine})
-    assert in_use() == ["3"] and pacenote_other("x_t")["edits"][0]["severity"] == "3"
+    assert pacenote_versions("x_t") == {"name": "", "at": 0, "others": []}
+    # a new one in use, the other beside it; nothing in use changes before Save
+    both = {"name": "자동", "at": 1, "others": [{"name": "Mine", "edits": mine, "crests": False}]}
+    builds.change_pacenote_edits("x_t", [], both, True)
+    assert in_use() == ["3"]
     builds.save_pacenote_drafts(["x_t"])
-    assert in_use() == [] and pacenote_other("x_t")["is"] == "earlier"
-    # a change that says nothing of the other set leaves it
-    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}])
+    v = pacenote_versions("x_t")
+    assert in_use() == [] and (v["name"], v["at"], v["others"][0]["name"]) == ("자동", 1, "Mine")
+    assert v["others"][0]["edits"][0]["severity"] == "3" and v["others"][0]["crests"] is False
+    # a change that says nothing of the others leaves them
+    builds.change_pacenote_edits("x_t", five)
     builds.save_pacenote_drafts(["x_t"])
-    assert in_use() == ["5"] and pacenote_other("x_t")["edits"][0]["severity"] == "3"
-    # the same edits with the other set gone is a change to save; back to it, none
-    other = pacenote_other("x_t")
-    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}], None)
-    assert builds.unsaved_pacenotes() == ["x_t"] and pacenote_other("x_t") is None
-    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}], other)
+    assert in_use() == ["5"] and pacenote_versions("x_t") == v
+    # the same edits without the other version is a change to save; back to it, none
+    builds.change_pacenote_edits("x_t", five, None)
+    assert builds.unsaved_pacenotes() == ["x_t"] and pacenote_versions("x_t")["others"] == []
+    builds.change_pacenote_edits("x_t", five, v)
     assert builds.unsaved_pacenotes() == []
-    with pytest.raises(ValueError):
-        builds.change_pacenote_edits("x_t", [], {"is": "fast", "edits": []})
+    with pytest.raises(ValueError, match="versions"):
+        builds.change_pacenote_edits("x_t", five, {"others": [{"name": str(k)} for k in range(MAX_VERSIONS)]})
 
 
 def _hump(s, at, drop):
@@ -507,7 +510,7 @@ def test_calls_edited_before_there_were_crests_stay_as_they_were(example_locatio
     import json
 
     from acr_map_generator import builds
-    from acr_map_generator.builds.pacenotes import pacenote_crests, pacenote_other
+    from acr_map_generator.builds.pacenotes import pacenote_crests, pacenote_versions
 
     stages = example_location()
     mine = [{"at": [3.09, 44.87], "severity": "3"}]
@@ -521,6 +524,8 @@ def test_calls_edited_before_there_were_crests_stay_as_they_were(example_locatio
     builds.change_pacenote_edits("x_t", mine + [{"at": [3.1, 44.88], "delete": True}])
     assert not pacenote_crests("x_t")
     # generated again: the new set has them, the earlier one beside it does not
-    builds.change_pacenote_edits("x_t", [], {"is": "earlier", "edits": mine, "crests": False}, True)
+    builds.change_pacenote_edits(
+        "x_t", [], {"name": "New", "at": 1, "others": [{"edits": mine, "crests": False}]}, True
+    )
     builds.save_pacenote_drafts(["x_t"])
-    assert pacenote_crests("x_t") and pacenote_other("x_t")["crests"] is False
+    assert pacenote_crests("x_t") and pacenote_versions("x_t")["others"][0]["crests"] is False
