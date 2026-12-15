@@ -44,6 +44,7 @@
   "pacenotes.call.wordsAlone": "단어만, 코너 없음",
   "pacenotes.call.changedByHand": "직접 고침",
   "pacenotes.call.addedByHand": "직접 추가함",
+  "pacenotes.call.found": "도로 높낮이에서 찾음",
   "pacenotes.call.drag": "라벨을 드래그해서 옮기기",
   "pacenotes.call.turns": "{{angle}}° 회전",
   "pacenotes.call.radius": "반경 {{radius}} m",

@@ -172,6 +172,12 @@ detected separately. Corners less than 40 m apart are linked into one call, at m
 150 m past the read point. The builder walks a call's corners along the built road, so a long chain drifts onto the
 wrong bends. A straight of 40 m or more adds a distance call, and calls are read 90 m before the corner.
 
+Crests and jumps come from the road's heights: the grade lost over 15 m either side, and a speed estimated from the
+bends and the surface, give the share of its weight the car would lose there (v² · dg / (15 m · g)). From 0.40 it is a
+crest, from 0.55 "jump, maybe", from 0.65 a jump. On the game's own stages this tells the called crests from the others
+better than the shape alone, but the game's authors call few of them and by feel, so it is a first version to look
+through, not a copy of theirs.
+
 SS8 section, checked by the builder against the built road: the first version (10° minimum, unbounded chains) had
 2 of 145 calls on the wrong bend, both in one 8-corner chain. Now there are 60 calls, 70 corners (at most 2 per call)
 and 37 distances.

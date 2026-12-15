@@ -47,6 +47,7 @@
   "pacenotes.call.wordsAlone": "words alone, no corner",
   "pacenotes.call.changedByHand": "changed by hand",
   "pacenotes.call.addedByHand": "added by hand",
+  "pacenotes.call.found": "found from the road's heights",
   "pacenotes.call.drag": "drag the label to move it",
   "pacenotes.call.turns": "turns {{angle}}°",
   "pacenotes.call.radius": "radius {{radius}} m",

@@ -306,6 +306,11 @@ without touching it. The calls are computed from the line the build uses; each e
 point (`at`, `[lon, lat]`, within 15 m along the road), so it holds after a new build. The build reads the file when it
 is there.
 
+Crests and jumps are found from the road's heights and a speed estimated from its bends and surface: in a corner they
+are words after it (`OverCrest`, `JumpMaybe`, `OverJump`), elsewhere a call of words alone (`Crest`, `JumpMaybe`,
+`Jump`). Words chosen by hand at a call replace the automatic ones, and none are added within 60 m of a crest or a jump
+called by hand.
+
 ```json
 {
   "schema": "acrmg/pacenotes",
@@ -330,7 +335,8 @@ is there.
 | `cut` | `dont_cut` (DC), `cut`, `small_cut`, `big_cut`, `cut_in`. Earlier files' `dont_cut: true` reads as `cut: "dont_cut"` |
 | `pre` | the co-driver's words **before** the corner, in order ("caution, brake, right 4"): rows of the game's `DT_PacenoteTokens_EA` |
 | `extras` | the words **after** the corner, the corner's shape first (`Tightens`, `OverCrest`, `AtJunction`, `OnGravel`, ...; list in `src/acr_map_generator/core/pacenote_words.py`). A warning here (`Brake`, `Caution`) is an early call for the corner after ("right 4, brake, into left 3", as the game's own stages do). Files written before `pre` had every word here: on reading, `Caution`, `Brake`, `HeavyBrake` and `Handbrake` move to `pre`, as they were said. A file keeps `"pre": []` when a warning is put after the corner on purpose |
-| `delete` | no call here |
+| `no_words` | no words at this corner, also where the app finds a crest or a jump. An edit with no `pre`, `extras` or `no_words` leaves the automatic words |
+| `delete` | no call here (a corner, or a crest found on a straight) |
 | `add` | a call where none was found: a corner (`severity`, and `direction` when the grade has a side; it spans 10 m either side), or words alone with no `severity` (`extras` needed; it spans 4 m either side) |
 
 A call moved in the app is a `delete` where it was found and an `add` where it was dropped. In the app, each change

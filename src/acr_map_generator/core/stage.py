@@ -206,6 +206,9 @@ class PacenoteEdit(_Strict):
     # before words had a side: every word in extras, the warnings (PRE_WORDS) said before (moved to pre on reading)
     pre: list[str] = []
     extras: list[str] = []
+    # no words at this corner, also where the app finds a crest or a jump (pre and extras empty alone say nothing: the
+    # automatic words stay when only the grade is changed)
+    no_words: bool = False
     delete: bool = False
     # a call where the detection found no corner: a corner (severity, and direction when the grade has a side), or
     # words alone with no corner (no severity, extras: "caution, jump", "keep middle", "over crest")

@@ -35,7 +35,7 @@ def pacenote_view(stage_id: str) -> dict:
     from ..core.placement import PlacementError, place_timing
     from ..core.stage import PacenoteEdit
     from ..export import stage_ir as ir
-    from ..export.pacenotes import make_pacenotes
+    from ..export.pacenotes import make_pacenotes, road_grip
 
     st = load_stage(stage_id)
     path = manifest.layer_path(st.area, "centreline")
@@ -64,7 +64,8 @@ def pacenote_view(stage_id: str) -> dict:
     for k, e in enumerate(in_use):
         x, y = fwd.transform(*e.at)
         edits.append({**e.model_dump(exclude={"at"}), "xy": (float(x), float(y)), "index": k})
-    pn = make_pacenotes(cl[:, :2], s, start, finish, 0.0, edits=edits)
+    runs = st.surface_runs(0.0, float(s[-1]), cl[:, :2], s)
+    pn = make_pacenotes(cl[:, :2], s, start, finish, 0.0, edits=edits, z=cl[:, 2], grip=road_grip(runs, s))
 
     def ll(m) -> list[float]:
         m = np.atleast_1d(np.asarray(m, dtype=float))
@@ -102,10 +103,7 @@ def pacenote_view(stage_id: str) -> dict:
             c["at_m"] = round(float(tok["gate_distance"]), 1)
         calls.append(c)
     # the surface along the road (route.surface and its changes, as the build uses them): one tag where each starts
-    surfaces = [
-        {"from_m": round(r["from_m"], 1), "surface": r["surface"], "at": ll(r["from_m"])[0]}
-        for r in st.surface_runs(0.0, float(s[-1]), cl[:, :2], s)
-    ]
+    surfaces = [{"from_m": round(r["from_m"], 1), "surface": r["surface"], "at": ll(r["from_m"])[0]} for r in runs]
     along = np.arange(0, s[-1], 4.0)
     return {
         "stage_id": stage_id,
@@ -228,8 +226,8 @@ def discard_pacenote_draft(stage_id: str) -> None:
 
 
 def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, other=KEEP) -> Path:
-    """Write the stage's pacenote edits (each {at: [lon, lat], severity?, direction?, cut?, plus_minus?, extras?, delete?,
-    add?}) to <stage>.pacenotes.json beside its stage file, the ones in use (the next Stage IR export applies them), or
+    """Write the stage's pacenote edits (each {at: [lon, lat], severity?, direction?, cut?, plus_minus?, extras?, no_words?,
+    delete?, add?}) to <stage>.pacenotes.json beside its stage file, the ones in use (the next Stage IR export applies them), or
     with draft, to the edits not saved yet (<stage>.pacenotes.~draft.json). Edits still in the stage file
     ([[pacenotes.edits]], the earlier place) move out of it. other: the set of calls kept beside them (pacenote_other),
     None for none."""

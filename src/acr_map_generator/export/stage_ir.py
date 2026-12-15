@@ -37,7 +37,7 @@ from . import menu_images
 from .banks import BankGround, bank_rows
 from .gltf import write_glb
 from .ground_bake import write_ground_bake
-from .pacenotes import make_pacenotes
+from .pacenotes import make_pacenotes, road_grip
 from .pacenotes import summary as pacenote_summary
 from .terrain_mesh import ZONES_LIGHT, ZONES_LONG, Frame, build_tiles
 from .vista import build_vista
@@ -586,7 +586,14 @@ def export_stage_ir(
     g = _gates(road, sec, st)
     # Pacenotes from the full-resolution centreline (plan = east, north)
     pacenotes = make_pacenotes(
-        np.column_stack([st[:, 0], -st[:, 1]]), s, start, finish, s0, edits=_pacenote_edits(stage, frame)
+        np.column_stack([st[:, 0], -st[:, 1]]),
+        s,
+        start,
+        finish,
+        s0,
+        edits=_pacenote_edits(stage, frame),
+        z=st[:, 2],
+        grip=road_grip(stage.surface_runs(0.0, float(s[-1]), cl[:, :2], s), s),
     )
     print(f"  pacenotes: {pacenote_summary(pacenotes)}")
     # Grade audit on the exported road: flag anything steeper than MAX_GRADE over 10 m

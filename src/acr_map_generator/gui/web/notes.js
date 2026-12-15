@@ -49,8 +49,10 @@ const cutLabel = (c) => {
 // all the words of a corner, as chosen: the edit's own list, else the call's (said before it, and after it)
 const wordsOf = (c, mine) => [...preOf(c, mine), ...postOf(c, mine)];
 // a corner's words on each side: before it (caution, brake) and after it, as the edit has them, else as the call says
-const preOf = (c, mine) => [...((mine ? mine.pre : c.pre) || [])];
-const postOf = (c, mine) => [...((mine ? mine.extras : c.extras) || [])];
+// (an edit that says nothing about the words leaves the automatic ones, a crest found there)
+const saysWords = (e) => !!e && !!(e.no_words || (e.pre || []).length || (e.extras || []).length);
+const preOf = (c, mine) => [...((saysWords(mine) ? mine.pre : c.pre) || [])];
+const postOf = (c, mine) => [...((saysWords(mine) ? mine.extras : c.extras) || [])];
 // the side a word goes to when clicked: the warnings before the corner, as the game says them mostly
 const isPreWord = (w) => ((notes.view && notes.view.pre_words) || []).includes(w);
 // a place on the road with a call: a corner, or words alone with no corner (kind "note": "caution, jump")
@@ -603,7 +605,7 @@ notes.editBox = function (c, close, reopen) {
   for (const [val, text] of nextChoices()) next.append(el("option", { value: val, textContent: text, selected: val === ((mine && mine.link_next) || "") }));
   next.onchange = () => change({ link_next: next.value || null });
   cut.onchange = () => change({ cut: cut.value || null });
-  const sides = wordSides(preOf(c, mine), postOf(c, mine), (pre, extras) => change({ pre, extras }, true));
+  const sides = wordSides(preOf(c, mine), postOf(c, mine), (pre, extras) => change({ pre, extras, no_words: !pre.length && !extras.length }, true));
   // the road's radius says this hairpin may be an open (or acute) one: one click makes it so
   let suggest = "";
   if (c.suggest) {
@@ -639,34 +641,39 @@ notes.editBox = function (c, close, reopen) {
   );
 };
 
-// the box of a call of words alone (no corner): its words, made a corner instead, how the next follows, remove
+// the box of a call of words alone (no corner; added by hand, or a crest the app found): its words, made a corner
+// instead, how the next follows, remove
 notes.wordsBox = function (c, mine, close, reopen) {
   const v = notes.view;
   const change = async (patch, keep = false) => {
     close();
-    await notes.setEdits([...v.edits.filter((e) => e.index !== mine.index), { ...mine, ...patch }]);
+    await notes.setEdits([...v.edits.filter((e) => !mine || e.index !== mine.index), mine ? { ...mine, ...patch } : { at: c.mid, ...patch }]);
     if (keep && reopen) reopen();
   };
   const sev = sevSelect("", true);
   sev.onchange = () => sev.value && change({ severity: sev.value, ...(hasSide(sev.value) ? { direction: "left" } : {}) });
   const next = el("select", { title: t("pacenotes.next.wordsTitle") });
-  for (const [val, text] of nextChoices()) next.append(el("option", { value: val, textContent: text, selected: val === (mine.link_next || "") }));
+  for (const [val, text] of nextChoices()) next.append(el("option", { value: val, textContent: text, selected: val === ((mine && mine.link_next) || "") }));
   next.onchange = () => change({ link_next: next.value || null });
   // the last word cannot go (a call of words alone needs one): Remove takes the call away
   // no corner to be before or after: the words in one row, said in that order
   const words = wordsPicker(wordsOf(c, mine), (extras) => (extras.length ? change({ pre: [], extras }, true) : null), t("pacenotes.word.noWords"));
-  const remove = el("button", { className: "danger", textContent: t("pacenotes.remove.this") });
-  remove.onclick = () => {
+  const without = () => {
     close();
     notes.setEdits(v.edits.filter((e) => e.index !== mine.index));
   };
+  const remove = el("button", { className: "danger", textContent: t(c.added ? "pacenotes.remove.this" : "pacenotes.remove.the") });
+  remove.onclick = () => (c.added ? without() : change({ delete: true }));
+  const back = el("button", { textContent: t("pacenotes.backAuto"), title: t("pacenotes.backAuto.title") });
+  back.onclick = without;
+  const by = c.added ? "pacenotes.call.addedByHand" : mine ? "pacenotes.call.changedByHand" : "pacenotes.call.found";
   return el(
     "div",
     { className: "note-popup" },
-    el("div", { className: "muted", textContent: `${t("pacenotes.call.n", { n: callNo(c) })} · ${t("pacenotes.call.wordsAlone")} · ${t("pacenotes.call.addedByHand")}` }),
+    el("div", { className: "muted", textContent: `${t("pacenotes.call.n", { n: callNo(c) })} · ${t("pacenotes.call.wordsAlone")} · ${t(by)}` }),
     el("div", { className: "row" }, sev, next),
     words,
-    el("div", { className: "row" }, remove)
+    el("div", { className: "row" }, remove, mine && !c.added ? back : "")
   );
 };
 
@@ -711,7 +718,7 @@ notes.move = function (c, latlng) {
   const at = [latlng.lng, latlng.lat];
   if (c.added && mine) return notes.setEdits(v.edits.map((e) => (e.index === mine.index ? { ...e, at } : e)));
   const rest = v.edits.filter((e) => !mine || e.index !== mine.index);
-  const moved = { at, add: true, severity: c.severity, direction: c.direction };
+  const moved = { at, add: true, severity: c.severity || null, direction: c.direction || null }; // a crest alone: words only
   if (cutOf(c)) moved.cut = cutOf(c);
   if (lengthOf(c)) moved.length = lengthOf(c);
   if (changeOf(c)) moved.change = changeOf(c);

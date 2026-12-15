@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
+  there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
+  moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Stages
+  made before get them at the next build: look through the calls first.
 - **Generate the calls again** (4 · Pacenotes): every call as the app finds it on the road, as a new set beside the
   calls as they were. Earlier and New change between the two, on the map, in 3D and while driving; each can be changed
   on its own, both are saved, and Build uses the one shown at Save. "Keep only these" ends the comparison.
