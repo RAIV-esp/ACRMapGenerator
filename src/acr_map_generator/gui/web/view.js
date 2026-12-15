@@ -60,17 +60,25 @@ function setMarks(on) {
   on ? layers.marks.addTo(map) : map.removeLayer(layers.marks);
   updateTools();
 }
-// Props' kinds, by way of placing (a line: two clicks along the road; a point: one) and by section (Along the road,
-// Rally day): a button each on the map, its picker listing the kinds (issue #125). Sets with no kinds yet show no button.
+// Props' kinds, by way of placing (a line: two clicks along the road; a point: one) and by what they are for: a button
+// each on the map, its picker listing the kinds (issue #125). Sets with no kinds yet show no button. The rally day's
+// are its categories (rally_kinds.js RALLY_CATEGORIES: cat), named in the language chosen (props.category.<cat>)
 const PROP_SETS = [
   { id: "road-lines", name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence"] },
-  { id: "rally-lines", name: "Rally lines", how: "line", kinds: ["tape", "crowd_barrier"] },
+  { id: "rally-lines", cat: "lines", name: "Rally lines", how: "line" },
   { id: "road-objects", name: "Road objects", how: "point", kinds: [] },
-  { id: "chicane", name: "Chicane", how: "point", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
-  // in its picker by what they are for (rally_kinds.js RALLY_CATEGORIES), a section each
-  { id: "rally-day", name: "Rally items", how: "point", cats: ["control", "safety", "course", "vehicles", "spectators"] },
+  { id: "control", cat: "control", name: "Control signs", how: "point" },
+  { id: "safety", cat: "safety", name: "Safety points", how: "point" },
+  { id: "course", cat: "course", name: "Course marking", how: "point" },
+  { id: "chicane", cat: "chicane", name: "Chicane", how: "point" },
+  { id: "vehicles", cat: "vehicles", name: "Vehicles", how: "point" },
+  { id: "spectators", cat: "spectators", name: "Spectators", how: "point" },
 ];
-for (const set of PROP_SETS) if (set.cats) set.kinds = set.cats.flatMap((c) => RALLY_CATEGORIES[c].kinds);
+for (const set of PROP_SETS.filter((s) => s.cat)) {
+  const { cat, name } = set;
+  set.kinds = RALLY_CATEGORIES[cat].kinds;
+  Object.defineProperty(set, "name", { get: () => rallyText(`props.category.${cat}`, name), enumerable: true });
+}
 // the boards' pictures (ICONS draws them on their board; a badge on the map shows them alone: rally.js)
 const SIGN_ART = {
   radio_point: '<path d="M11 4l-3 4h3l-2 4" />',

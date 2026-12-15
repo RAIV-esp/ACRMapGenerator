@@ -218,12 +218,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 .prop-list { display: flex; flex-direction: column; gap: 2px; }
 .prop-item { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 6px; }
 .prop-item svg { width: 18px; height: 18px; flex: none; }
-.prop-cat summary { display: flex; align-items: center; gap: 6px; padding: 3px 2px; cursor: pointer; font-weight: 600; }
-.prop-cat summary::before { content: "▸"; width: 8px; color: var(--muted, #999); }
-.prop-cat[open] > summary::before { content: "▾"; }
-.prop-cat summary i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
-.prop-cat summary span:first-of-type { flex: 1; }
-.prop-cat .prop-list { padding-left: 8px; }
 .map-tools a.split .strip { position: absolute; left: 4px; right: 19px; bottom: 2px; height: 3px; border-radius: 2px; }
 .roadside-card svg { display: block; width: 100%; height: auto; margin: 6px 0; border-radius: 4px; background: #9ec5e8; }
 .roadside-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; }

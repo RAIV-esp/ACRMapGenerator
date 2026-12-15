@@ -17,9 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **Rally items by what they are for** (3 · Props): the Rally items picker has a folding section each for control
-  signs, safety points, course marking, vehicles and spectators (the ones left open are kept; a search opens those
-  with a match), and each kind's category has a colour: under its set's button, and on the map. There an item is a
+- **Rally items by what they are for** (3 · Props): the map's one Rally items tool is now a tool each for control
+  signs, safety points, course marking, vehicles and spectators, beside Chicane and Rally lines, their names in the
+  language chosen. Each has a colour: under its button, and on the map. There an item is a
   dot of that colour far away, a round badge of that colour with its picture nearer (its nose where it looks), and
   seen from above at its size once that is bigger than the badge.
 - **The map's legend has the same boxes in Terrain, Props, Pacenotes and Build**
