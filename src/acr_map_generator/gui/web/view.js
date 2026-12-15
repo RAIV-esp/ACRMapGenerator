@@ -66,7 +66,7 @@ function setMarks(on) {
 // side: those that follow the road, two clicks along it (Side props), under their own caption on the map apart from
 // those put anywhere (Free props)
 const PROP_SETS = [
-  { id: "road-lines", side: true, name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "crowd_barrier"] },
+  { id: "road-lines", side: true, name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "crowd_barrier_line"] },
   { id: "road-objects", side: true, name: "Road objects", how: "point", kinds: [] },
   { id: "rally-lines", cat: "lines", name: "Rally lines", how: "line" },
   { id: "control", cat: "control", name: "Control signs", how: "point" },
@@ -117,7 +117,7 @@ const ICONS = {
   rockface: '<path d="M2 17l2.5-5 3.5 1 2-5.5 4 3 4 6.5z" /><path d="M8 13l2 4" />',
   wire_fence: '<path d="M4 4v13M16 4v13M4 5h12" /><path d="M4 8l12 8M16 8L4 16M4 12l8 5M16 12l-8 5" stroke-width="1" />',
   wooden_fence: '<path d="M4 3v15M15 3v15" /><path d="M2 7l16-1M2 12.5l16-1" stroke-width="2.2" />',
-  crowd_barrier: '<path d="M3 6h14v9H3z" /><path d="M6 6v9M9 6v9M12 6v9M15 6v9" stroke-width="1" /><path d="M2 18l2-3M18 18l-2-3" />',
+  crowd_barrier_line: '<path d="M3 6h14v9H3z" /><path d="M6 6v9M9 6v9M12 6v9M15 6v9" stroke-width="1" /><path d="M2 18l2-3M18 18l-2-3" />',
   // the rally day's (rally_kinds.js)
   tape: '<path d="M4 4v14M16 4v14" /><path d="M4 7c4 2.5 8 2.5 12 0" stroke-dasharray="3 2" stroke-width="2.4" />',
   no_public: '<circle cx="10" cy="8" r="6" /><path d="M6 12l8-8M10 14v4" />',
