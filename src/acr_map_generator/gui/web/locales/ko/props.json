@@ -34,7 +34,7 @@
   "props.group.no_public": "관중 금지 표지",
   "props.group.no_public.title": "갈림길과 커브의 테이프 옆, 그리고 언덕 마루 뒤에",
   "props.group.course": "코스 표시",
-  "props.group.course.title": "직접 배치: 지도의 코스 표시 도구. 갈림길 화살표, 거리판, 점프 거리판, 코너 컷 폴. 방향과 숫자는 카드에서 바꿉니다",
+  "props.group.course.title": "'규칙으로'를 누를 때만 놓입니다. 갈림길마다 스테이지가 가는 쪽으로 주황색 화살표, 100 m 앞에 노란색 화살표. 직선 뒤 급한 코너 앞 150, 100, 50 m에 거리판. 점프 거리판과 코너 컷 폴은 지도의 도구로 직접 놓으며, 규칙으로 다시 배치해도 그대로 남습니다",
   "props.group.barriers": "바리케이드",
   "props.group.barriers.title": "갈림길마다 테이프 뒤에 플라스틱 바리케이드",
   "props.group.vehicles": "구급차와 차량",

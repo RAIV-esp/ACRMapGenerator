@@ -119,6 +119,60 @@ def test_nothing_by_the_rules_stands_on_the_road():
     assert not of(objs, *(k for g in rally.BY_HAND for k in GROUPS[g]))  # what is placed by hand only
 
 
+def bent(degrees: float, straight=600.0, radius=14.0) -> Track:
+    """A road to the east that turns by so many degrees (to the right) after a straight, then goes on straight."""
+    s = np.arange(0, 1400, 2.0)
+    turned = np.clip((s - straight) / radius, 0, np.radians(abs(degrees))) * np.sign(degrees)
+    way = np.pi / 2 + turned  # clockwise from north
+    xy = np.cumsum(np.column_stack([np.sin(way), np.cos(way)]) * 2.0, axis=0)
+    half = np.full(len(s), HALF)
+    flat = SimpleNamespace(sample=lambda e, n: np.full(np.shape(e), 100.0))
+    return Track(np.column_stack([xy, np.full(len(s), 100.0)]), (half, half), np.zeros(len(s)), flat)
+
+
+def marking(t: Track, side_roads=()):
+    """(kind, model, color, m, side) of the course marking by the rules."""
+    w = Where(50.0, 1300.0, None, 0.0, t.s[-1], [(np.asarray(r, float), 2.5) for r in side_roads])
+    assert not of(place(t, w, RallyConfig(max_spectators=0))[0], *GROUPS["course"])  # only when asked for
+    objs, _ = place(t, w, RallyConfig(max_spectators=0), course=True)
+    out = []
+    for o in of(objs, "junction_arrow", "distance_sign"):
+        m, lat, edge = t.locate([o["xy"]])
+        assert edge[0] > 0.3  # beside the road
+        assert abs((o["heading"] - t.heading(m[0]) - 180 + 180) % 360 - 180) < 1  # facing the drivers
+        out.append((o["kind"], o["model"], o["color"], float(m[0]), "left" if lat[0] > 0 else "right"))
+    return out
+
+
+@pytest.mark.parametrize("degrees, way, outside", [(90, "right", "left"), (-90, "left", "right")])
+def test_a_junction_has_an_arrow_the_way_the_stage_goes_and_one_before_it(degrees, way, outside):
+    t = bent(degrees)
+    x, y = t.point(610.0, outside, 0.0)[0]
+    got = [g for g in marking(t, [[[x, y], [x + 100, y]]]) if g[0] == "junction_arrow"]
+    assert [(g[1], g[2], g[4]) for g in got] == [(way, "orange", outside), (way, "yellow", outside)]
+    assert 570 < got[0][3] < 612 and got[0][3] - got[1][3] == pytest.approx(95, abs=25)
+
+
+def test_a_junction_the_stage_goes_straight_through():
+    side = [[700.0, -3.0], [700.0, -100.0]]
+    got = marking(bent(0), [side, [[710.0, 3.0], [710.0, 100.0]], [[780.0, -3.0], [780.0, -100.0]]])
+    # two side roads together are one junction; the next one is too near for a yellow arrow of its own
+    assert [g[1] for g in got] == ["straight"] * 3 and [g[2] for g in got] == ["orange", "yellow", "orange"]
+
+
+@pytest.mark.parametrize("degrees, straight, boards", [
+    (90, 600, True), (-90, 600, True), (60, 600, False), (90, 90, False), (150, 600, True),
+])  # fmt: skip
+def test_distance_boards_before_a_sharp_bend_after_a_straight(degrees, straight, boards):
+    t = bent(degrees, straight)
+    got = marking(t)
+    assert [g[1] for g in got] == (["150", "100", "50"] if boards else [])
+    if boards:
+        middle = straight + np.radians(abs(degrees)) * 14 / 2
+        assert [middle - g[3] for g in got] == pytest.approx([150, 100, 50], abs=12)
+        assert {g[4] for g in got} == {"left" if degrees > 0 else "right"}  # on its outside
+
+
 def test_signs_stand_level_with_the_road_or_just_off_its_edge():
     w = Where(100.0, 4700.0, 4900.0, 0.0, 5000.0)
     w.runs = [{"kind": "ditch", "side": "right", "from_m": 4000, "to_m": 5000}]
@@ -417,14 +471,20 @@ def test_placing_some_kinds_again_keeps_the_others(monkeypatch):
         return {"kind": "tape", "line": [[lon, 41.0], [lon + 1e-5, 41.0]]}
 
     new = [o("start", 1.5), o("spectator", 1.6), tape(1.6), tape(1.7)]
-    monkeypatch.setattr(rally_view, "generate", lambda stage: (new, []))
+    monkeypatch.setattr(
+        rally_view, "generate", lambda stage, course=False: (new + [o("distance_sign", 1.8)] * course, [])
+    )
     mine = [o("bale_left", 1.1), o("spectator", 1.2), tape(1.2), tape(1.3), o("start", 1.4)]
     stage = SimpleNamespace(config=SimpleNamespace(rally=RallyConfig(objects=mine)))
     got = rally_view.replaced(stage, ["spectator"])  # with the tape in front of them, and no other
     places = sorted((x["kind"], round(x["at"][0] if "at" in x else x["line"][0][0], 1)) for x in got)
     assert places == [("bale_left", 1.1), ("spectator", 1.6), ("start", 1.4), ("tape", 1.3), ("tape", 1.6)]
+    mine = {"kind": "corner_cut", "at": [1.7, 41.0], "heading": 0.0}  # no rule: the group placed again keeps it
+    stage.config.rally = RallyConfig(objects=[mine])
+    assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])] == ["corner_cut", "distance_sign"]
     stage.config.rally = RallyConfig()
     assert rally_view.replaced(stage, ["start"]) == new  # not edited yet: the rules place everything
+    assert len(rally_view.replaced(stage, GROUPS["course"])) == len(new) + 1  # with the course marking now
     with pytest.raises(ValueError):
         rally_view.replaced(stage, ["tank"])
 

@@ -16,8 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   other languages can be added, a part at a time ([CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app)).
 - **Course marking** (3 · Props, Course marking): arrows for the junctions (left, right, straight on; orange or yellow),
   distance boards (50 to 200 m, on a stake in the ground or a rubber foot on a road), jump measures (5 to 60 m) and
-  corner cut poles, the game's own, by hand. Which way and which number are buttons on each one's card, and show on
-  the map. The car knocks them over.
+  corner cut poles, the game's own. Course marking's By rules places the arrows and the boards as the game's stages
+  have them, at each junction an orange arrow the way the stage goes and a yellow one 100 m before, and boards 150,
+  100 and 50 m before a sharp bend after a straight; no stage gets them without it. Jump measures and corner cut
+  poles are by hand. Which way and which number are buttons on each one's card, and show on the map. The car knocks
+  them over.
 - **Parked vehicles** (3 · Props, Vehicles): parked cars (hatchback, saloon, estate, MPV, SUV, motorhome), crew vans and a
   recovery tractor, the game's own, put anywhere by hand. Each gets a model and a colour by chance, both changed on its
   card. Solid, as in the game's stages. In the stage file: `parked_car`, `crew_van`, `recovery_tractor` with `model`

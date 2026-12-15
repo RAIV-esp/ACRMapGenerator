@@ -42,7 +42,8 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
     "public": ("spectator",),
 }
-BY_HAND = ("chicane", "crowd_barriers", "parked", "course")  # groups with no rule
+BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
+HAND_KINDS = ("jump_measure", "corner_cut")  # kinds with no rule in a group that has them: placing it keeps these
 # the kinds there are several of: kind -> model (a board's number, an arrow's way) -> the colours the game has it in. Without a model or a
 # color: the first
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {
