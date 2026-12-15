@@ -7,7 +7,7 @@ import json
 import numpy as np
 
 from ..core import manifest
-from ..core.rally import GROUPS, KINDS, MAX_SPECTATORS, SETTINGS, RallyConfig
+from ..core.rally import GROUPS, KINDS, MAX_SPECTATORS, MODELS, SETTINGS, RallyConfig
 from .rally_objects import generate
 
 NEAR_PUBLIC = 4.0  # m: a tape this near a spectator is the one in front of them
@@ -23,6 +23,7 @@ def view(stage) -> dict:
         "built": path is not None and path.exists(),
         "config": {k: getattr(cfg, k) for k in SETTINGS},
         "groups": {k: list(v) for k, v in GROUPS.items()},
+        "models": {k: {m: list(c) for m, c in v.items()} for k, v in MODELS.items()},
         "most_spectators": MAX_SPECTATORS,
         "placed": cfg.objects is not None,
         "objects": [],
@@ -76,5 +77,5 @@ def clean(objects) -> list[dict] | None:
     """Objects as the map sends them, only the stage file's keys."""
     if objects is None:
         return None
-    keys = ("kind", "at", "heading", "line", "color")
+    keys = ("kind", "at", "heading", "line", "color", "model")
     return [{k: o[k] for k in keys if o.get(k) is not None} for o in json.loads(json.dumps(objects))]

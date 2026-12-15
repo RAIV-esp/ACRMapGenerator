@@ -182,6 +182,14 @@ const rallyGlyph = (kind) =>
   SIGN_ART[kind]
     ? `<svg viewBox="2 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SIGN_ART[kind]}</svg>`
     : `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
+// an object's size, shape and colour from above: its model's and its paint's where its kind has several
+rally.looks = function (o) {
+  const d = RALLY[o.kind];
+  const models = rally.data && rally.data.models && rally.data.models[o.kind];
+  if (!models) return d;
+  const model = o.model || Object.keys(models)[0];
+  return { ...RALLY_MODELS[model], model, paint: o.color || models[model][0], color: RALLY_PAINT[o.color || models[model][0]] };
+};
 // far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
 // its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
 // colour, a vehicle in its shape
@@ -193,14 +201,15 @@ rally.icon = function (o, picked) {
   const turn = `rotate(${o.heading || 0}deg)`;
   if (map.getZoom() < RALLY_FAR) return L.divIcon({ className: `rally-mk rk-dot${sel}`, iconSize: [20, 20], html: `<b style="background:${cat.color}"></b>` });
   const px = 1 / metresPerPixel();
-  const [w, l] = d.size.map((m) => m * px);
+  const look = rally.looks(o);
+  const [w, l] = look.size.map((m) => m * px);
   if (Math.max(w, l) < RALLY_BADGE)
     return L.divIcon({
       className: `rally-mk rk-badge${sel}`,
       iconSize: [20, 20],
       html: `<s style="transform:${turn}">${nose}</s><b style="background:${cat.color};color:${cat.ink}">${rallyGlyph(o.kind)}</b>`,
     });
-  const shape = d.top && `<svg viewBox="0 0 24 60" preserveAspectRatio="none" style="color:${d.color};stroke:${cat.color}">${RALLY_TOP[d.top]}</svg>`;
+  const shape = look.top && `<svg viewBox="0 0 24 60" preserveAspectRatio="none" style="color:${look.color};stroke:${cat.color}">${RALLY_TOP[look.top]}</svg>`;
   const arrow = d.other ? `<u>${o.kind.endsWith("left") ? "◄" : "►"}</u>` : "";
   return L.divIcon({
     className: `rally-mk rk-foot${shape ? " rk-top" : ""}${RALLY_ROUND.includes(o.kind) ? " round" : ""}${sel}`,
@@ -235,7 +244,8 @@ rally.drawPoint = function (o, i) {
     rally.change((a) => (a[i].at = [p.lng, p.lat]), t("props.did.moved", { name: d.name }));
   });
   mk.on("click", (e) => {
-    if (rally.adding || terrain.adding) return;
+    if (terrain.adding || (rally.adding && rally.adding.pts)) return;
+    rally.cancelAdd(true); // a click on one picks it with a tool on too: the one just put there, say
     L.DomEvent.stop(e);
     rally.pick(i);
   });
@@ -375,6 +385,33 @@ rally.card = function (i) {
     cars.onclick = () => turn(rally.facing("", L.latLng(o.at[1], o.at[0])), t("props.did.facing", { name: d.name }));
     rows.push(el("div", { className: "row tight" }, t("props.card.looks"), " ", deg, "° ", cars));
   }
+  const look = rally.looks(o);
+  if (look.model) {
+    const models = rally.data.models[o.kind];
+    const change = (what, did) => {
+      rally.change((a) => Object.assign(a[i], what), t(did, { name: d.name }));
+      rally.card(i);
+    };
+    const names = Object.keys(models);
+    const colours = el("div", { className: "row tight" }, t("props.card.color"), " ");
+    for (const color of models[look.model]) {
+      const name = t(`props.card.color.${color}`);
+      const b = el("button", { className: `paint${color === look.paint ? " on" : ""}`, title: name, ariaLabel: name, style: `background:${RALLY_PAINT[color]}` });
+      b.onclick = () => change({ model: look.model, color }, "props.did.coloured");
+      colours.append(b);
+    }
+    rows.unshift(colours);
+    if (names.length > 1) {
+      const kinds = el("div", { className: "rally-models" });
+      for (const model of names) {
+        const b = el("button", { textContent: t(`props.model.${model}`), className: model === look.model ? "on" : "" });
+        // another model keeps the colour where it has it
+        b.onclick = () => change({ model, color: models[model].includes(look.paint) ? look.paint : models[model][0] }, "props.did.model");
+        kinds.append(b);
+      }
+      rows.unshift(kinds);
+    }
+  }
   if (d.other) {
     const arrows = el("div", { className: "row tight" }, t("props.card.arrows"), " ");
     for (const side of ["left", "right"]) {
@@ -389,7 +426,7 @@ rally.card = function (i) {
     rows.unshift(arrows);
   }
   const more = el("button", { textContent: t("props.card.more"), title: t("props.card.more.title") });
-  more.onclick = () => rally.startAdd(o.kind, o.heading, o.color);
+  more.onclick = () => rally.startAdd(o.kind, o.heading, o);
   const del = el("button", { textContent: t("props.card.remove") });
   del.onclick = () => rally.remove(i);
   rows.push(el("div", { className: "row tight" }, more, del));
@@ -425,13 +462,14 @@ rally.facing = function (kind, at) {
 };
 
 // --- adding: the kind stays picked, each click one more; Esc ends ---
-rally.startAdd = function (kind, heading = null, color = undefined) {
+// like: one whose model and colour each has; without, a vehicle's are picked by chance (they stay as put: its card)
+rally.startAdd = function (kind, heading = null, { model, color } = {}) {
   if (!rally.data || !rally.data.config || !terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
   if (!rally.on()) return setStatus(t("props.status.turnOn"));
   if (rally.adding && rally.adding.kind === kind && heading === null) return terrain.cancelAdd();
   terrain.cancelAdd(true);
   rally.closeCard();
-  rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, heading };
+  rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, heading, model, color };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
   map.on("click", rally.addClick);
@@ -447,6 +485,12 @@ rally.addClick = function (e) {
   if (map.distance(e.latlng, [L_.lat[i], L_.lon[i]]) > 190) return setStatus(t("props.status.tooFar"));
   if (!a.pts) {
     const o = { kind: a.kind, at, heading: a.heading === null ? rally.facing(a.kind, e.latlng) : a.heading };
+    const models = rally.data.models && rally.data.models[a.kind];
+    if (models) {
+      const any = (list) => list[Math.floor(Math.random() * list.length)];
+      o.model = a.model || any(Object.keys(models));
+      o.color = a.color || any(models[o.model]);
+    }
     return rally.change((list) => list.push(o), t("props.did.added", { name: RALLY[a.kind].name }));
   }
   const last = a.pts[a.pts.length - 1];
@@ -482,16 +526,19 @@ rally.cancelAdd = function (quiet) {
   if (!quiet) setStatus(t("props.status.done", { name: RALLY[a.kind].name }));
 };
 addEventListener("keydown", (e) => {
-  if (state.stepNo !== STEP.props || (e.target.closest && e.target.closest("input, textarea, select"))) return;
+  if (state.stepNo !== STEP.props) return;
+  const field = e.target.closest && e.target.closest("input, textarea, select");
+  // in the card's own fields Q, E and Esc work on (no letters go there)
+  if (field && !(rally.box.contains(field) && ["KeyQ", "KeyE", "Escape"].includes(e.code))) return;
   if (e.key === "Enter" && rally.adding) rally.finishLine();
   if (e.key === "Delete" && rally.hl !== null) rally.remove(rally.hl);
   if (e.key === "Escape" && !rally.adding && !rally.box.hidden) rally.closeCard();
   if ((e.code === "KeyQ" || e.code === "KeyE") && rally.hl !== null && !e.ctrlKey && !e.altKey && !e.metaKey) {
     e.preventDefault();
-    rally.nudge((e.code === "KeyQ" ? -1 : 1) * (e.shiftKey ? 10 : 1));
+    rally.nudge((e.code === "KeyQ" ? -1 : 1) * (e.shiftKey ? 1 : 5));
   }
 });
-// Q and E turn the one picked 1° left and right (with Shift 10°; held, on): shown at once, made one change (one
+// Q and E turn the one picked 5° left and right (with Shift 1°; held, on): shown at once, made one change (one
 // undo) once the keys rest
 rally.nudge = function (by) {
   const i = rally.hl;

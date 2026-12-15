@@ -71,6 +71,9 @@ def test_the_table_is_written_read_back_and_dropped():
     {"objects": [{"kind": "tape", "line": [[1, 41]]}]},
     {"objects": [{"kind": "crowd_barrier", "at": [1, 41]}]},
     {"objects": [{"kind": "cone", "at": [1, 41], "color": "red"}]},
+    {"objects": [{"kind": "cone", "at": [1, 41], "model": "suv"}]},
+    {"objects": [{"kind": "parked_car", "at": [1, 41], "model": "tractor"}]},
+    {"objects": [{"kind": "parked_car", "at": [1, 41], "model": "sedan", "color": "yellow"}]},
     {"objects": [{"kind": "tape", "line": [[1, 41], [1, 42]], "color": "blue"}]},
 ])  # fmt: skip
 def test_what_does_not_read_is_refused(bad):
@@ -80,7 +83,8 @@ def test_what_does_not_read_is_refused(bad):
 
 def test_every_kind_has_a_group_and_a_piece():
     assert sorted(k for g in GROUPS.values() for k in g) == sorted(KINDS)
-    assert set(KINDS) - {"tape", "spectator"} == set(ro.PIECES)
+    several = {f"{k}_{m}_{c}" for k, v in rally.MODELS.items() for m, cs in v.items() for c in cs}
+    assert set(KINDS) - {"tape", "spectator"} - set(rally.MODELS) | several == set(ro.PIECES)
 
 
 def test_start_finish_and_stop_with_their_warnings():
@@ -244,6 +248,29 @@ def test_objects_the_builder_reads():
     feet = np.array([i["transform"]["position"] for i in poles])
     assert np.allclose(at + tape["ties"] - feet, [0, ro.TAPE_TOP - ro.TAPE_H / 2, 0], atol=2e-3)
     assert ro.build([], t, (0, 0)) == (None, {})
+
+
+def test_parked_vehicles_keep_their_model_and_color():
+    at = {"at": [1.5, 41.0], "heading": 10.0}
+    objs = [{"kind": "parked_car", **at, "model": "suv", "color": "yellow"}, {"kind": "recovery_tractor", **at}]
+    text = rally.set_text("", {"objects": objs})
+    assert 'model = "suv", color = "yellow"' in text
+    assert [(o.model, o.color) for o in rally.read(text).objects] == [("suv", "yellow"), (None, None)]
+    # every model in every colour: its body painted, and solid
+    every = [
+        {"kind": k, "model": m, "color": c, "xy": (20.0 + 8 * i, -12.0), "heading": 90.0}
+        for i, (k, m, c) in enumerate((k, m, c) for k, v in rally.MODELS.items() for m, cs in v.items() for c in cs)
+    ]
+    block, meshes = ro.build(every, road(400.0), (0.0, 0.0))
+    tpl = block["templates"]
+    assert len(tpl) == len(every) and set(tpl) == set(meshes)
+    for o in every:
+        t = tpl[f"acrmg_rally_{o['kind']}_{o['model']}_{o['color']}"]
+        assert "Main" in "".join(m or "" for m in t["acr_render"]["materials"]) and t["bodies"][0]["shapes"]
+    assert block["rally"] == {k: sum(o["kind"] == k for o in every) for k in rally.MODELS}
+    # without: the first model in its first colour
+    block, _ = ro.build([{"kind": "parked_car", "xy": (50.0, -12.0), "heading": 0.0}], road(400.0), (0.0, 0.0))
+    assert set(block["templates"]) == {"acrmg_rally_parked_car_hatchback_white"}
 
 
 def test_crowd_barriers_stand_end_to_end_along_their_line():

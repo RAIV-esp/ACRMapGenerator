@@ -24,6 +24,7 @@ Kind = Literal[
     "no_public",
     "plastic_barrier", "hay_bale",
     "ambulance", "intervention_car", "service_car",
+    "parked_car", "crew_van", "recovery_tractor",
     "bale_left", "bale_right", "chevron_left", "chevron_right", "cone",
     "spectator",
 ]  # fmt: skip
@@ -35,10 +36,26 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "no_public": ("no_public",),
     "barriers": ("plastic_barrier",),
     "vehicles": ("ambulance", "intervention_car", "service_car"),
+    "parked": ("parked_car", "crew_van", "recovery_tractor"),
     "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
     "public": ("spectator",),
 }
-BY_HAND = ("chicane", "crowd_barriers")  # groups with no rule
+BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
+# the vehicles there are several of: kind -> model -> the colours the game has it painted in. Without a model or a
+# color: the first
+MODELS: dict[str, dict[str, tuple[str, ...]]] = {
+    "parked_car": {
+        "hatchback": ("white", "black", "blue", "red"),
+        "sedan": ("white", "gray", "black", "blue", "beige"),
+        "estate": ("white", "gray", "black", "blue", "red"),
+        "mpv": ("white", "black", "blue", "beige", "red"),
+        "suv": ("white", "gray", "blue", "red", "beige", "brown", "yellow"),
+        "motorhome": ("white", "beige", "gray", "blue"),
+    },
+    "crew_van": {v: ("white", "gray", "black", "blue", "red") for v in ("cargo", "passenger")},
+    "recovery_tractor": {"tractor": ("green", "red", "blue")},
+}
+TAPE_COLORS = ("red", "green")  # a tape's, all over
 LINES = ("tape", "crowd_barrier")  # the kinds with a line, the others have a place
 KINDS: tuple[str, ...] = get_args(Kind)
 MAX_OBJECTS = 5000  # in one stage file
@@ -55,7 +72,8 @@ class RallyObject(BaseModel):
     at: tuple[float, float] | None = None
     heading: float = Field(default=0.0, ge=0.0, lt=360.0)
     line: list[tuple[float, float]] | None = None
-    color: Literal["red", "green"] | None = None  # a tape all of this; None: red and white
+    color: str | None = None  # a tape all of this (None: red and white); a vehicle of MODELS painted so
+    model: str | None = None  # of MODELS
 
     @model_validator(mode="after")
     def _where(self) -> RallyObject:
@@ -64,8 +82,12 @@ class RallyObject(BaseModel):
                 raise ValueError(f"{self.kind} has a line of 2 to 500 points, and no at")
         elif self.at is None or self.line is not None:
             raise ValueError(f"{self.kind} has an at (lon, lat), and no line")
-        if self.color is not None and self.kind != "tape":
-            raise ValueError(f"{self.kind} has no color: only a tape has")
+        models = MODELS.get(self.kind, {})
+        if self.model is not None and self.model not in models:
+            raise ValueError(f"{self.kind} model {self.model!r}: {', '.join(models) or 'it has none'}")
+        colors = TAPE_COLORS if self.kind == "tape" else models[self.model or next(iter(models))] if models else ()
+        if self.color is not None and self.color not in colors:
+            raise ValueError(f"{self.kind} color {self.color!r}: {', '.join(colors) or 'it has none'}")
         for lon, lat in self.line or [self.at]:
             if not (-180 <= lon <= 180 and -90 <= lat <= 90):
                 raise ValueError(f"{self.kind}: {lon}, {lat} is not a lon, lat")
@@ -113,10 +135,10 @@ def _line(o: dict) -> str:
     def p(q) -> str:
         return f"[{q[0]:.7f}, {q[1]:.7f}]"
 
+    color = "".join(f', {k} = "{o[k]}"' for k in ("model", "color") if o.get(k))
     if o["kind"] in LINES:
-        color = f', color = "{o["color"]}"' if o.get("color") else ""
         return f'  {{ kind = "{o["kind"]}", line = [{", ".join(p(q) for q in o["line"])}]{color} }},\n'
-    return f'  {{ kind = "{o["kind"]}", at = {p(o["at"])}, heading = {round(o["heading"], 1) % 360:.1f} }},\n'
+    return f'  {{ kind = "{o["kind"]}", at = {p(o["at"])}, heading = {round(o["heading"], 1) % 360:.1f}{color} }},\n'
 
 
 def block(cfg: RallyConfig) -> str:
