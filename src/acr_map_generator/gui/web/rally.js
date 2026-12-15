@@ -125,8 +125,11 @@ rally.publicTapes = function (objects, people) {
 rally.takeOut = function (gone, what) {
   const all = rally.data.objects;
   const people = (list) => list.filter((o) => o.kind === "spectator");
-  const stay = new Set(rally.publicTapes(all, people(all.filter((o) => !gone.includes(o)))));
-  const out = new Set([...gone, ...rally.publicTapes(all, people(gone)).filter((o) => !stay.has(o))]);
+  const left = people(all.filter((o) => !gone.includes(o)));
+  const stay = new Set(rally.publicTapes(all, left));
+  // a group's tape: with its own people, whoever else is near
+  const theirs = all.filter((o) => o.line && o.group && !left.some((p) => p.group === o.group));
+  const out = new Set([...gone, ...theirs, ...rally.publicTapes(all, people(gone)).filter((o) => !o.group && !stay.has(o))]);
   const keep = all.map((o) => !out.has(o));
   rally.change((a) => a.splice(0, a.length, ...a.filter((_, i) => keep[i])), what);
 };

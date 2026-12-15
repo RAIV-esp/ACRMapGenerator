@@ -381,6 +381,46 @@ def test_a_group_of_spectators_keeps_its_number():
         rally.set_text("", {"objects": [{"kind": "cone", **at, "group": 1}]})
 
 
+def test_the_rules_put_spectators_in_groups():
+    """Each group's people and the tape in front of them have one number, none another's."""
+    t, objs, _ = rules(max_spectators=120, seed=3)
+    people, tapes = of(objs, "spectator"), [o for o in of(objs, "tape") if "group" in o]
+    groups = {o["group"] for o in people}
+    assert groups == set(range(1, len(groups) + 1)) and len(groups) > 8
+    assert len(tapes) == len({o["group"] for o in tapes}) and {o["group"] for o in tapes} <= groups
+    for o in tapes:
+        own = np.array([p["xy"] for p in people if p["group"] == o["group"]])
+        near = np.hypot(*(own[:, None] - np.asarray(o["line"])[:, :2]).transpose(2, 0, 1)).min(axis=1)
+        assert 2 <= len(own) <= 15 and near.max() < 8
+        assert np.ptp(own[:, 0]) < 15
+
+
+def test_the_tape_placed_again_keeps_the_groups(monkeypatch):
+    def person(lon, **g):
+        return {"kind": "spectator", "at": [lon, 41.0], "heading": 0.0, **g}
+
+    def tape(lon, **g):
+        return {"kind": "tape", "line": [[lon, 41.0], [lon + 1e-5, 41.0]], **g}
+
+    new = [
+        person(1.1, group=1),
+        tape(1.1, group=1),
+        tape(1.2, group=2),
+        tape(1.3, group=3),
+        tape(1.4, group=4),
+        tape(1.9),
+    ]
+    monkeypatch.setattr(rally_view, "generate", lambda stage, course=False: (new, []))
+    monkeypatch.setattr(rally_view, "unfound", lambda stage: False)
+    # 1.1: a group with its tape; 1.2: one without; 1.3: people in no group; 1.4: nobody
+    mine = [person(1.1, group=7), tape(1.1, group=7), person(1.2, group=8), person(1.3), tape(1.8)]
+    stage = SimpleNamespace(config=SimpleNamespace(rally=RallyConfig(objects=mine)))
+    got = [x for x in rally_view.replaced(stage, ["tape"])[0] if x["kind"] == "tape"]
+    assert sorted((x["line"][0][0], x.get("group")) for x in got) == [(1.1, 7), (1.2, 8), (1.3, None), (1.9, None)]
+    got = rally_view.replaced(stage, ["spectator"])[0]  # all the groups there were go
+    assert [x["group"] for x in got if "group" in x] == [1, 1]
+
+
 def test_parked_vehicles_keep_their_model_and_color():
     at = {"at": [1.5, 41.0], "heading": 10.0}
     objs = [{"kind": "parked_car", **at, "model": "suv", "color": "yellow"}, {"kind": "recovery_tractor", **at}]

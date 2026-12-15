@@ -645,10 +645,12 @@ def lonlat(stage, objects: list[dict]) -> list[dict]:
         q = ll[i : i + n].tolist()
         i += n
         out.append(
-            {"kind": o["kind"], "line": q}
-            if o["kind"] in LINES
-            else {"kind": o["kind"], "at": q[0], "heading": round(o["heading"], 1) % 360}
-            | {k: o[k] for k in ("model", "color") if o.get(k)}
+            (
+                {"kind": o["kind"], "line": q}
+                if o["kind"] in LINES
+                else {"kind": o["kind"], "at": q[0], "heading": round(o["heading"], 1) % 360}
+            )
+            | {k: o[k] for k in ("model", "color", "group") if o.get(k)}
         )
     return out
 

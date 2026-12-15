@@ -59,15 +59,32 @@ def replaced(stage, kinds) -> tuple[list[dict], list[str]]:
     new, notes = generate(stage, course=bool(kinds & set(GROUPS["course"])))  # only when asked for
     cfg: RallyConfig = stage.config.rally
     old = [o.model_dump(exclude_none=True) for o in cfg.objects or []]
-    # a group's tape stays with its people while they stay
-    keep = [o for o in old if o["kind"] not in kinds or ("group" in o and "spectator" not in kinds)]
+    # a group's tape stays with its people while they stay, and goes with them
+    people = "spectator" in kinds
+    keep = [o for o in old if (not people if "group" in o else o["kind"] not in kinds)]
     add = [o for o in new if o["kind"] in kinds]
-    if "spectator" in kinds and "tape" not in kinds:
+    if "tape" in kinds and not people:
+        add = [o for o in add if "group" not in o] + _fronts([o for o in add if "group" in o], old)
+    if people and "tape" not in kinds:
         theirs = _public_tapes(keep, [o for o in old if o["kind"] == "spectator"])
         keep = [o for i, o in enumerate(keep) if i not in theirs]
         fronts = _public_tapes(new, [o for o in add if o["kind"] == "spectator"])
         add += [o for i, o in enumerate(new) if i in fronts]
     return keep + add, notes
+
+
+def _fronts(tapes: list[dict], old: list[dict]) -> list[dict]:
+    """The rules' tapes in front of their groups, for the spectators on the map: those with someone behind them who has
+    none, in that one's group."""
+    people = [o for o in old if o["kind"] == "spectator"]
+    have = {o["group"] for o in old if o["kind"] == "tape" and "group" in o}
+    out = []
+    for o in tapes:
+        near = next((p for p in people if _public_tapes([o], [p])), None)
+        group = near and near.get("group")
+        if near and group not in have:
+            out.append({k: v for k, v in o.items() if k != "group"} | ({"group": group} if group else {}))
+    return out
 
 
 def _public_tapes(objects: list[dict], people: list[dict]) -> set[int]:

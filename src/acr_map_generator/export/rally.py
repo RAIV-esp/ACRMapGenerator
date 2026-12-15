@@ -250,7 +250,7 @@ class _Placer:
     # --- helpers ---
 
     def put(self, kind: str, xy, heading: float, **which) -> None:
-        """which: its model and color, of a kind there are several of."""
+        """which: its model and color, of a kind there are several of; a spectator's group."""
         self.out.append({"kind": kind, "xy": (float(xy[0]), float(xy[1])), "heading": float(heading) % 360, **which})
 
     def level(self, m: np.ndarray, side: str, off) -> np.ndarray:
@@ -653,6 +653,7 @@ class _Placer:
         left = most
         cars = [x["xy"] for x in self.out if x["kind"] in ("ambulance", "intervention_car")]
         cars = cKDTree(cars) if cars else None
+        group = 0  # the same number on a group's people and tape: one on the app's map
         for i in chosen:
             n = min(int(rng.integers(*GROUP)), left)
             if n < 1:
@@ -668,15 +669,16 @@ class _Placer:
                 fine &= cars.query(q)[0] > 6
             if fine.sum() < min(3, n):
                 continue
+            group += 1
             look = t.heading(at) + (90 if side == "left" else -90)
             for a, h in zip(q[fine], (look + rng.uniform(-30, 30, n))[fine]):
-                self.put("spectator", a, h)
+                self.put("spectator", a, h, group=group)
             left -= int(fine.sum())
             lo, hi = at[fine].min() - 1.2, at[fine].max() + 1.2
             off = deep[fine].min() - 1.0
             line = t.point(np.linspace(lo, hi, max(2, int(np.ceil((hi - lo) / 5)) + 1)), side, off)
             if off >= 2.0 and t.locate(line)[2].min() >= 1.5:
-                self.out.append({"kind": "tape", "line": line})
+                self.out.append({"kind": "tape", "line": line, "group": group})
 
 
 def _outside(line: np.ndarray, inside, step: float = 0.25) -> list[np.ndarray]:
