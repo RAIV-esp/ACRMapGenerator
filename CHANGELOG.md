@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Generate the calls again** (4 · Pacenotes): every call as the app finds it on the road, without the changes by hand.
+  It asks first; Ctrl+Z brings them back, and nothing is saved until Save.
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
 
 ## [0.9.0] - 2026-12-16

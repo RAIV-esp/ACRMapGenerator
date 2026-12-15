@@ -212,6 +212,7 @@ notes.none = function (keepView = true) {
   notes.timelineMark(null);
   notes.layer.clearLayers();
   $("notes-timeline").hidden = true;
+  notes.showAuto();
   $("notes-title").textContent = "Pacenotes";
   $("notes-meta").replaceChildren(el("div", { className: "muted", textContent: t("pacenotes.pickStage") }));
   $("notes-list").replaceChildren();
@@ -247,6 +248,7 @@ notes.select = async function (o, keepView = false) {
     $("notes-meta").replaceChildren(el("div", { className: "warning small", textContent: t("pacenotes.noCalls", { error: e.message }) }));
     // the stage shown before must not stay as if it were this one's: its calls, their line, the timeline
     notes.view = null;
+    notes.showAuto();
     notes.layer.clearLayers();
     $("notes-list").replaceChildren();
     $("notes-timeline").hidden = true;
@@ -274,6 +276,7 @@ notes.showSaved = function () {
   const v = notes.view || {};
   $("notes-based").textContent = t(v.unsaved ? "pacenotes.unsaved" : "pacenotes.saved");
   $("notes-based").classList.toggle("warn", !!v.unsaved);
+  notes.showAuto();
   const o = state.stage; // the one Save (Ctrl+S) saves them: it knows which stages have changes
   if (o && state.file) {
     const ids = new Set(state.file.pacenotes_unsaved || []);
@@ -282,6 +285,24 @@ notes.showSaved = function () {
     updateSave();
   }
 };
+
+// every call as the app finds it on the road: the changes by hand go (asked first; Ctrl+Z, and not saved until Save).
+// The automatic calls are made from the line each time, so without changes they are as generated already: off then
+notes.showAuto = function () {
+  const n = notes.view && notes.view.built && !notes.view.error ? notes.view.edits.length : null;
+  const b = $("notes-auto");
+  b.hidden = n === null;
+  b.disabled = !n;
+  b.title = n ? t("pacenotes.automatic.title") : t("pacenotes.automatic.none");
+};
+notes.automatic = async function () {
+  const o = state.stage;
+  const n = o && notes.view ? notes.view.edits.length : 0;
+  if (!n || !confirm(t("pacenotes.automatic.confirm", { stage: shown(o), count: n }))) return;
+  await notes.setEdits([]);
+  if (state.stage === o && !notes.view.edits.length) setStatus(t("pacenotes.automatic.done", { stage: shown(o) }));
+};
+$("notes-auto").onclick = () => notes.automatic();
 // the map's legend: the corners' colours, then the map's boxes (boxes.js)
 notes.legend = function () {
   const v = notes.view;
