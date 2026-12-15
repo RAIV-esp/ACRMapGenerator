@@ -985,3 +985,45 @@ def test_pieces_of_runs_starting_in_the_same_metre_get_their_own_ids():
     ids = [i["id"] for i in obj["instances"]]
     assert len(ids) == len(set(ids))
     assert any(i.endswith("-2") for i in ids)  # the repeats renamed, the first ones kept
+
+
+def test_tape_along_the_road_runs_from_its_centre():
+    """A tape_line keeps its distance from the centre line whatever the road's width, has no pieces of the game's, and
+    is the rally day's tape in the build."""
+    cl, hw, cf = road()
+    s = np.arange(len(cl)) * float(np.hypot(*(cl[1, :2] - cl[0, :2])))
+    for side, sign in (("left", 1.0), ("right", -1.0)):
+        p = rs.tape_points(cl, s, side, 100.0, 140.0, 7.5)
+        m, lat, d = rs.along(cl, s, p)
+        assert np.allclose(lat, sign * 7.5, atol=0.05) and len(p) == 11
+    assert np.allclose(rs.along(cl, s, rs.tape_points(cl, s, "left", 0.0, 40.0, None))[2], rs.TAPE_OFFSET, atol=0.05)
+    run = {"kind": "tape_line", "side": "left", "from_m": 100.0, "to_m": 140.0, "offset_m": 7.5}
+    plan = rs.plan_roadside(Terrain(), cl, hw, cf, RoadsideConfig(enabled=True), runs=[run], rule_kinds=set())
+    assert plan.runs == [run]
+    obj, meshes, lines = rs.build_objects(plan, Terrain(), cl, hw, cf, (OX, OY), 0.0, 400.0)
+    assert obj is None and not meshes and len(lines) == 1
+
+
+def test_tape_inside_a_tight_bend_does_not_turn_back():
+    th = np.linspace(0, np.pi, 80)
+    cl = np.vstack(
+        [
+            np.column_stack([np.arange(-40, 0, 1.0), np.zeros(40)]),
+            np.column_stack([8 * np.sin(th), 8 - 8 * np.cos(th)]),  # a hairpin to the left, 8 m
+            np.column_stack([np.arange(-1, -41, -1.0), np.full(40, 16.0)]),
+        ]
+    )
+    cl = np.column_stack([cl, np.zeros(len(cl))])
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(cl[:, :2], axis=0).T))])
+    p = rs.tape_points(cl, s, "left", 0.0, float(s[-1]), 7.0)
+    assert rs.along(cl, s, p)[2].min() > 6.6
+    assert len(rs.tape_points(cl, s, "left", 0.0, float(s[-1]), 12.0)) < len(p)  # no room for it in there
+
+
+def test_only_a_tape_goes_further_than_ten_metres():
+    from acr_map_generator.core.stage import RoadsideRun
+
+    ends = {"side": "left", "start": [2.0, 45.0], "end": [2.001, 45.0]}
+    assert RoadsideRun(kind="tape_line", offset_m=15.0, **ends).offset_m == 15.0
+    with pytest.raises(ValueError):
+        RoadsideRun(kind="wire_fence", offset_m=15.0, **ends)

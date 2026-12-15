@@ -363,6 +363,7 @@ ROADSIDE_KINDS = (
     "wire_fence",
     "wooden_fence",
     "crowd_barrier_line",
+    "tape_line",
 )
 
 
@@ -371,9 +372,11 @@ class RoadsideRun(_Strict):
     point of the line to another (lon, lat; projected onto the centre line at build)."""
 
     # wire_fence, wooden_fence, crowd_barrier_line: the game's pieces in a line, placed by hand only (export/roadside.py LINE_PROPS)
+    # tape_line: the rally day's tape on its poles along the road, by hand only too
     kind: Literal[
-        "ditch", "guardrail", "parapet", "wall", "rockface", "wire_fence", "wooden_fence", "crowd_barrier_line"
-    ]
+        "ditch", "guardrail", "parapet", "wall", "rockface", "wire_fence", "wooden_fence", "crowd_barrier_line",
+        "tape_line",
+    ]  # fmt: skip
     side: Literal["left", "right"]
     start: tuple[float, float]
     end: tuple[float, float]
@@ -382,8 +385,15 @@ class RoadsideRun(_Strict):
     depth_m: float | None = Field(default=None, ge=0.05, le=1.0)
     finish: Literal["concrete", "gravel", "earth"] | None = None
 
-    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence, 1.5 m the crowd barrier)
-    offset_m: float | None = Field(default=None, ge=0.5, le=10.0)
+    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence, 1.5 m the crowd barrier).
+    # A tape_line's is from the road's centre line, up to 20 m (None: TAPE_OFFSET, export/roadside.py)
+    offset_m: float | None = Field(default=None, ge=0.5, le=20.0)
+
+    @model_validator(mode="after")
+    def _not_too_far(self):
+        if self.kind != "tape_line" and self.offset_m is not None and self.offset_m > 10.0:
+            raise ValueError(f"{self.kind}: offset_m is 10 m at most")
+        return self
 
     @field_validator("kind", mode="before")
     @classmethod
