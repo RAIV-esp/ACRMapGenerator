@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **A rally item's card on the map's right** (3 · Props): clicking one opens its card under + / −, the same place
+  for each, no longer over the item and its turning handle; × or Esc closes it. Q and E turn the one picked 1° left
+  and right, with Shift 10° (held, it keeps turning; one undo once the keys rest).
 - **Rally items by what they are for** (3 · Props): the map's one Rally items tool is now a tool each for control
   signs, safety points, course marking, vehicles and spectators, beside Chicane and Rally lines, their names in the
   language chosen. Each has a colour: under its button, and on the map. The map's Props tools are under two captions:

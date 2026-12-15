@@ -868,6 +868,18 @@ button.todo:hover { background: #ffc233; border-color: #ffc233; }
 .rally-turn.faint span { opacity: .55; width: 7px; height: 7px; margin: 2px; }
 #rally-public { flex: 1; min-width: 60px; }
 .ditch-popup input[type=number] { width: 56px; }
+/* Props' card of the rally item picked (rally.js): on the map's right under + / −, never over the one picked */
+.rally-card { width: max-content; min-width: 230px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; box-shadow: 0 2px 12px rgba(0,0,0,.5); font: 12px/1.4 Inter, system-ui, sans-serif; display: flex;
+  flex-direction: column; gap: 6px; clear: both; }
+.rally-card[hidden] { display: none; }
+.rally-card input[type=number] { width: 56px; }
+.rally-card .row { flex-wrap: nowrap; white-space: nowrap; }
+.rally-card-head { display: flex; align-items: center; gap: 6px; }
+.rally-card-head i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.rally-card-head b { flex: 1; font-size: 13px; }
+.rally-card-head .close { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 2px; cursor: pointer; }
+.rally-card-head .close:hover { color: var(--text); }
 .roadside-end span { display: block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; cursor: grab; }
 /* Terrain: trees and buildings from the LiDAR ([scenery]) */
 #scenery-support { margin: 2px 0 4px; font-size: 12px; }
