@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Start, finish and stop in Props** (3 · Props): their badges as in Route, held up on a pin over the signs that
-  stand there, with a box of their own in the map's legend to hide them.
+  stand there, its foot on the road's centre line, with a box of their own in the map's legend to hide them.
 - **The app in Korean** (Settings, Language; #234): every step, Settings, About and the dialogs; the language
   changes at once. English stays the default and the reference. The co-driver's calls
   stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
