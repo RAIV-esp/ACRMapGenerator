@@ -40,7 +40,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from ..core.curve import arc_length, left_normals, resample
-from .roadside import LINE_PROPS, TAPE_LINE, TAPE_OFFSET, along, curvature, side_road_mouths
+from .roadside import LINE_KINDS, along, curvature, side_road_mouths
 
 SIDES = {"left": 1.0, "right": -1.0}
 
@@ -226,13 +226,9 @@ class _Placer:
         self.ditch = {k: np.zeros(len(s), bool) for k in SIDES}  # (the terrain model does not have them)
         for r in where.runs:
             k = (s >= r["from_m"] - 1.5) & (s <= r["to_m"] + 1.5)
-            if r["kind"] == TAPE_LINE:  # from the centre line: beyond the edge here
-                beyond = (r.get("offset_m") or TAPE_OFFSET) - (t.hl if r["side"] == "left" else t.hr)
-                self.far[r["side"]] |= k & (beyond > CLEAR_LINE)
-                self.rail[r["side"]] |= k & (beyond <= CLEAR_LINE)
-            elif r["kind"] in LINE_PROPS and (r.get("offset_m") or 0) > CLEAR_LINE:
+            if r["kind"] in LINE_KINDS and (r.get("offset_m") or 0) > CLEAR_LINE:
                 self.far[r["side"]] |= k
-            elif r["kind"] in ("guardrail", "parapet", *LINE_PROPS):
+            elif r["kind"] in ("guardrail", "parapet", *LINE_KINDS):
                 self.rail[r["side"]] |= k
             elif r["kind"] in ("wall", "rockface"):
                 self.solid[r["side"]] |= k

@@ -881,8 +881,7 @@ terrain.index = function (m) {
   }
   return lo;
 };
-// the run's line beside the road: the centre line from a to b moved out to the road edge plus the kind's offset (a
-// tape's is from the centre line itself)
+// the run's line beside the road: the centre line from a to b moved out to the road edge plus the kind's offset
 // (off: the run's own offset_m, when it has one)
 terrain.offsetLine = (kind, side, a, b, off) => terrain.offsetLineOf(terrain.view, kind, side, a, b, off);
 // the same on another roadside view (v: roadside_view's; the Pacenotes step draws the props from one of its own)
@@ -910,7 +909,7 @@ terrain.offsetLineOf = function (v, kind, side, a, b, off = null) {
     const dx = (L_.lon[j1] - L_.lon[j0]) * c,
       dy = L_.lat[j1] - L_.lat[j0];
     const len = Math.hypot(dx, dy) || 1;
-    const d = (sg * ((kind === "tape_line" ? 0 : (sg > 0 ? L_.left_m : L_.right_m)[i]) + off)) / 111320; // degrees of latitude
+    const d = (sg * ((sg > 0 ? L_.left_m : L_.right_m)[i] + off)) / 111320; // degrees of latitude
     out.push([L_.lat[i] + (dx / len) * d, L_.lon[i] - ((dy / len) * d) / c]);
   }
   return out;
@@ -1348,9 +1347,7 @@ terrain.gap = {
   next: null, // the distance to save once the one being saved is in: the slider's keys are faster than that
   saving: false,
   of: (r) => ["wire_fence", "wooden_fence", "crowd_barrier_line", "tape_line"].includes(r.kind), // export/roadside.py LINE_KINDS
-  // a tape's distance is from the road's centre, the others' from its edge: their texts, and how far it goes
-  words: (kind) => (kind === "tape_line" ? "terrain.gap.centre" : "terrain.gap"),
-  most: (kind) => (kind === "tape_line" ? 20 : 10),
+  reach: (kind) => (kind === "tape_line" ? { min: 0, max: 3 } : { min: 0.5, max: 10 }), // m, core/stage.py RoadsideRun
   openTool(kind) {
     rally.closeCard();
     Object.assign(this, { i: null, tool: kind, stage: state.stage, dragging: false });
@@ -1409,7 +1406,7 @@ terrain.gap = {
       const { i, stage, kind, m, all } = this.next;
       this.next = null;
       if (stage !== state.stage) break;
-      const did = t(`${this.words(kind)}.${all ? "setAll" : "set"}`, { kind: ROADSIDE[kind].name, kinds: ROADSIDE[kind].plural, m: m.toFixed(1) });
+      const did = t(all ? "terrain.gap.setAll" : "terrain.gap.set", { kind: ROADSIDE[kind].name, kinds: ROADSIDE[kind].plural, m: m.toFixed(1) });
       await terrain.change((runs) => runs.forEach((x, k) => (k === i || (all && x.kind === kind)) && (x.offset_m = m)), did);
     }
     this.saving = false;
@@ -1418,8 +1415,7 @@ terrain.gap = {
   render() {
     const r = this.tool ? { kind: this.tool, offset_m: this.last[this.tool] } : terrain.view.runs[this.i];
     const kind = ROADSIDE[r.kind];
-    const words = this.words(r.kind);
-    const range = el("input", { type: "range", min: r.kind === "tape_line" ? 1 : 0.5, max: this.most(r.kind), step: 0.1 });
+    const range = el("input", { type: "range", ...this.reach(r.kind), step: 0.1 });
     const value = el("span");
     const where = el("div", { className: "muted" });
     const all = el("button", { title: t("terrain.gap.all.title", { kinds: kind.plural.toLowerCase() }) });
@@ -1440,7 +1436,7 @@ terrain.gap = {
     this.box.replaceChildren(
       el("div", { className: "rally-card-head" }, el("i", { style: `background:${kind.color}` }), el("b", { textContent: kind.name }), close),
       where,
-      el("div", { className: "row tight gap-row", title: t(`${words}.title`) }, el("span", { textContent: t(words) }), " ", range, " ", value),
+      el("div", { className: "row tight gap-row", title: t("terrain.gap.title") }, el("span", { textContent: t("terrain.gap") }), " ", range, " ", value),
       el("div", { className: "row tight" }, all)
     );
     this.box.hidden = false;

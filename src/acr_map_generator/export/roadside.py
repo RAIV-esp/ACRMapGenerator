@@ -204,9 +204,9 @@ LINE_PROPS = {
 }  # fmt: skip
 LINE_TEMPLATE = "acrmg_line_"  # + the kind
 # the rally day's tape along the road, by hand only: its line here, its poles and tape with the rally day's own
-# (rally_objects.py stage_objects). From the road's centre, not its edge, so it runs even where the edge wanders
+# (rally_objects.py stage_objects).
 TAPE_LINE = "tape_line"
-TAPE_OFFSET = 5.0  # m from the centre line, unless the run says
+TAPE_OFFSET = VERGE + 0.3  # m beyond the edge, as the fences, unless the run says
 TAPE_STEP = 4.0  # m along the road between the line's points: a pole at each
 LINE_KINDS = (*LINE_PROPS, TAPE_LINE)  # placed by hand only
 # m: a ditch's lip held down (Plan.lip_hold) fades out as the terrain GRADE_REACH m behind it comes within this much of
@@ -1027,7 +1027,7 @@ def build_objects(
             lines.append({**r, "from_m": a, "to_m": b, "line": run_line})
             continue
         if r["kind"] == TAPE_LINE:
-            en = tape_points(cl, s, r["side"], a, b, r.get("offset_m"))
+            en = tape_points(cl, hw, s, r["side"], a, b, r.get("offset_m"))
             if len(en) > 1:
                 lines.append({**r, "from_m": a, "to_m": b, "line": en.tolist()})
             continue
@@ -1231,28 +1231,31 @@ def _lonlat(stage, cl: np.ndarray, s: np.ndarray, m: np.ndarray) -> np.ndarray:
     return np.column_stack([lon, lat])
 
 
-def tape_points(cl: np.ndarray, s: np.ndarray, side: str, a: float, b: float, offset: float | None) -> np.ndarray:
-    """Where a tape_line from a to b (m along cl) has its poles (n, 2: E, N): `offset` m from the centre line on its
-    side. On the inside of a bend tighter than that the line would turn back on itself: those points are left out."""
+def tape_points(cl: np.ndarray, hw, s: np.ndarray, side: str, a: float, b: float, offset: float | None) -> np.ndarray:
+    """Where a tape_line from a to b (m along cl) has its poles (n, 2: E, N): `offset` m beyond the road's edge on its
+    side (hw: the half widths, as plan_roadside's). Inside a tight bend the line would turn back on itself: the points
+    nearer to the road than that are left out."""
     off = TAPE_OFFSET if offset is None else float(offset)
+    hws = _half_widths(hw)
     t = np.linspace(a, b, max(2, int(np.ceil((b - a) / TAPE_STEP)) + 1))
     left = left_normals(cl)
     n = np.column_stack([np.interp(t, s, left[:, 0]), np.interp(t, s, left[:, 1])])
     n /= np.linalg.norm(n, axis=1, keepdims=True)
+    out = np.interp(t, s, hws[side]) + off
     p = np.column_stack([np.interp(t, s, cl[:, 0]), np.interp(t, s, cl[:, 1])])
-    p += (1.0 if side == "left" else -1.0) * off * n
-    near = cl[(s >= a - 60.0) & (s <= b + 60.0), :2]
-    d = np.array([np.hypot(*(near - q).T).min() for q in p]) if len(near) else np.full(len(p), off)
-    return p[d > off - 0.3]
+    p += ((1.0 if side == "left" else -1.0) * out)[:, None] * n
+    m, lat, d = along(cl, s, p)
+    half = np.where(lat >= 0, np.interp(m, s, hws["left"]), np.interp(m, s, hws["right"]))
+    return p[d - half > off - 0.3]
 
 
-def tape_lines(stage, cl: np.ndarray, s: np.ndarray, s0: float, s1: float) -> list[dict]:
+def tape_lines(stage, cl: np.ndarray, hw, s: np.ndarray, s0: float, s1: float) -> list[dict]:
     """The stage's tape_line runs on the part s0..s1 of the road, as the rally day's tapes (rally_objects.build)."""
     out = []
     for r in runs_in_metres(stage, cl, s)[0] if stage.config.roadside.runs else []:
         a, b = max(r["from_m"], s0), min(r["to_m"], s1)
         if r["kind"] == TAPE_LINE and b > a:
-            line = tape_points(cl, s, r["side"], a, b, r["offset_m"])
+            line = tape_points(cl, hw, s, r["side"], a, b, r["offset_m"])
             if len(line) > 1:
                 out.append({"kind": "tape", "line": line})
     return out
@@ -1339,7 +1342,7 @@ def roadside_view(stage) -> dict:
             "wall": WALL_FOOT,
             "rockface": WALL_FOOT,
             **{k: lp.offset for k, lp in LINE_PROPS.items()},
-            TAPE_LINE: TAPE_OFFSET,  # from the centre line, the others from the edge
+            TAPE_LINE: TAPE_OFFSET,
         },
         "ditch": {
             "depth_m": rs.ditch_depth_m,

@@ -367,6 +367,9 @@ ROADSIDE_KINDS = (
 )
 
 
+TAPE_MOST = 3.0  # m beyond the road's edge: a tape_line at most (one set further out stands there)
+
+
 class RoadsideRun(_Strict):
     """One placed stretch of a roadside kind on one side of the road (left / right of the line's direction), from one
     point of the line to another (lon, lat; projected onto the centre line at build)."""
@@ -385,14 +388,17 @@ class RoadsideRun(_Strict):
     depth_m: float | None = Field(default=None, ge=0.05, le=1.0)
     finish: Literal["concrete", "gravel", "earth"] | None = None
 
-    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence, 1.5 m the crowd barrier).
-    # A tape_line's is from the road's centre line, up to 20 m (None: TAPE_OFFSET, export/roadside.py)
-    offset_m: float | None = Field(default=None, ge=0.5, le=20.0)
+    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence or the tape, 1.5 m the crowd
+    # barrier); the tape 0 to TAPE_MOST, the others from 0.5
+    offset_m: float | None = Field(default=None, ge=0.0, le=10.0)
 
     @model_validator(mode="after")
-    def _not_too_far(self):
-        if self.kind != "tape_line" and self.offset_m is not None and self.offset_m > 10.0:
-            raise ValueError(f"{self.kind}: offset_m is 10 m at most")
+    def _how_far(self):
+        if self.offset_m is not None:
+            if self.kind == "tape_line":
+                self.offset_m = min(self.offset_m, TAPE_MOST)
+            elif self.offset_m < 0.5:
+                raise ValueError(f"{self.kind}: offset_m is 0.5 m at least")
         return self
 
     @field_validator("kind", mode="before")

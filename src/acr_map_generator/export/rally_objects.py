@@ -676,7 +676,7 @@ def stage_objects(stage, road, sec, ground, origin, mesh=None) -> tuple[dict | N
         inside = int(in_buildings(_buildings(stage), [o["xy"] for o in objs if o["kind"] == "spectator"]).sum())
         if inside:
             notes.append(f"{inside} spectators stand in a building: By rules (3 · Props, Spectators) places them again")
-    objs = [*objs, *tape_lines(stage, road.cl, road.s, sec.s0, sec.s1)]
+    objs = [*objs, *tape_lines(stage, road.cl, (road.hl, road.hr), road.s, sec.s0, sec.s1)]
     winter = CATEGORY.get(stage.config.route.surface) == "Snow"  # the spectators' clothes
     livery = livery_of(stage.config.location.country)
 
