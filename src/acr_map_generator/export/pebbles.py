@@ -8,7 +8,7 @@ square grid over the land, each place of it taken with the chance its distance f
 any way, its origin on the surface and square to it. The meshes, their materials and the grids are the game's.
 
 Along Alsace's asphalt (RIMS; measured on Munster): single stones, half in the ground, nearly all within a hand's breadth of
-the line where the asphalt ends and few on it, for long stretches of one side or the other and none between them. The
+the line where the asphalt ends and few on it, on both sides for stretches of hundreds of metres and none between them. The
 game's asphalt wears off into loose stones over a strip of 2 m that begins 0.4 m before that line, ours the same
 (the builder's road_edge), so the line is the road's edge here. Monte Carlo's roads have none.
 
@@ -50,13 +50,18 @@ REACH = 1.0  # m beyond the edge a patch's origin is looked for: it lies up to 0
 # the first. The game's stones go on over 2 m of gravel verge; here grass begins at the edge, and pale stones look
 # strewn on it
 PATCH_END, SINGLE_END = (-0.1, 0.1), (0.3, 0.6)
-HALF_WIDTH = 2.5  # m: half the road the densities were measured on; a narrower one has the same rows, closer together
+HALF_WIDTH = 2.5  # m: half the road the densities were measured on (Look.squeeze)
 STEEP = 0.7  # m per m: no patch on a bank steeper than this, nor over an upright step
 DROP = 0.6  # m: ... nor where the ground is this far off the road's height (beside a bridge)
 SLOPE_STEP = 0.12  # m either way of a patch the surface's slope is taken over: about its half
+FLOAT = 0.05  # m: a patch with a part of it higher than this over the ground is left out: at a drop beside the road
 RAMP, SPILL, AT_CHANGE = 3.0, 1.5, 0.35  # at a change to a road without stones: fewer over the last RAMP m, down to
 # AT_CHANGE, and carried on to it for SPILL m
-NOISE_M, NOISE, BARE = 10.0, 0.35, 0.08  # along the road: more and fewer by NOISE every 10 m, a share BARE swept clean
+NOISE_M, NOISE = 10.0, 0.35  # along each side: more and fewer by NOISE every 10 m
+BARE_M, BARE_RAMP = (
+    80.0,
+    10.0,
+)  # m: the pieces of road swept clean (Look.bare of them), fewer towards them over the ramp
 MAX_PEBBLES = 200_000  # patches at most, thinned evenly past that
 SIDE = 20.0  # m of road at a time
 
@@ -72,8 +77,13 @@ class Patch(NamedTuple):
 
 
 class Look(NamedTuple):
+    """bare: the share of the road swept clean on both sides. squeeze: on a road narrower than HALF_WIDTH either side the rows
+    lie closer together, as on Loutraki's; else they keep their metres from the edge and the middle ones are missing."""
+
     material: str
     patches: dict[str, Patch]
+    bare: float
+    squeeze: bool
 
 
 _SIZE_AT = (0.25, 0.75, 1.5, 2.25)
@@ -86,6 +96,8 @@ LOOKS = {  # the builder's road style ([textured.<style>]) -> its stones
             "PebblesMerge_00": Patch((0.49, 0.85, 0.75, 0.17, 0, 0, 0, 0, 0, 0, 0),
                                      (0.48, 0.63, 0.51, 0.18, 0.02, 0), ((0.0,), (1.22,)), 0.18),
         },
+        bare=0.10,
+        squeeze=True,
     ),
     "gravel_elatia": Look(
         "/Game/Props/Rocks/MI_GreElaGravelScatter",
@@ -95,6 +107,8 @@ LOOKS = {  # the builder's road style ([textured.<style>]) -> its stones
             "PebblesMerge_00": Patch((0.65, 0.49, 0.09, 0, 0, 0, 0, 0, 0, 0, 0),
                                      (0.83, 1.07, 0.84, 0.65, 0.30, 0.01), ((0.0,), (1.09,)), 0.12),
         },
+        bare=0.05,
+        squeeze=False,
     ),
 }  # fmt: skip
 
@@ -121,7 +135,7 @@ _ALSACE = Rim(
 )
 RIMS = {"tarmac_alsace": _ALSACE, "tarmac_alsace_dark": _ALSACE}
 CELL = 0.115  # m: the grid the single stones are strewn on, one at most in each place of it
-RUN_M, RUN_FROM, RUN_FULL = 40.0, 0.42, 0.56  # they come and go along each side over about RUN_M (_runs)
+RUN_M, RUN_FROM, RUN_FULL = 140.0, 0.45, 0.53  # they come and go along the road over about RUN_M (_runs)
 RUN_MEAN = 0.52  # of the road has them, on the whole (the game: 54 %)
 MOUTH = 0.6  # m beyond the edge: where that is road, a side road opens there, and no stones lie across it
 
@@ -172,20 +186,33 @@ def _along(m: np.ndarray, side: np.ndarray) -> np.ndarray:
     k = np.floor(m / NOISE_M)
 
     def knot(i):
-        u = _unit(i, side, 23)
-        lively = 1 + NOISE * (2 * _unit(i, side, 29) - 1)
-        return np.where(u < BARE, 0.0, lively / (1 - BARE))
+        return 1 + NOISE * (2 * _unit(i, side, 29) - 1)
 
     t = m / NOISE_M - k
     return knot(k) * (1 - t) + knot(k + 1) * t
 
 
-def _runs(m: np.ndarray, side: np.ndarray) -> np.ndarray:
-    """Whether single stones lie along each side of the road there, 0 to 1: long stretches with, long ones without."""
+def _swept(m: np.ndarray, share: float) -> np.ndarray:
+    """How many stones lie m metres along the road where a share of it is swept clean: 0 there, a little over 1 elsewhere (1 on
+    the whole)."""
+    k = np.floor(m / BARE_M)
+
+    def bare(i):
+        return _unit(i, 0 * i, 23) < share
+
+    into = np.minimum(
+        np.where(bare(k - 1), BARE_M, m - k * BARE_M), np.where(bare(k + 1), BARE_M, (k + 1) * BARE_M - m)
+    )
+    left = np.where(bare(k), 1 - np.minimum(into / BARE_RAMP, 1), 1.0)
+    return left / (1 - share * (1 - BARE_RAMP / BARE_M * (1 - share)))
+
+
+def _runs(m: np.ndarray) -> np.ndarray:
+    """Whether single stones lie along the road there, 0 to 1: long stretches with, long ones without, on both sides alike."""
     k = np.floor(m / RUN_M)
     t = m / RUN_M - k
     t = t * t * (3 - 2 * t)
-    v = _unit(k, side, 53) * (1 - t) + _unit(k + 1, side, 53) * t
+    v = _unit(k, 0 * k, 53) * (1 - t) + _unit(k + 1, 0 * k, 53) * t
     return np.interp(v, [RUN_FROM, RUN_FULL], [0.0, 1.0])
 
 
@@ -226,7 +253,7 @@ def _strewn(edge: EdgeDistance, spans, style: str, rim: Rim, share: float, ok) -
         for q, g, d, m, side in _grid(edge, a, b, CELL, SINGLE_END[1], jitter=True):
             per_m2 = np.r_[0.0, rim.per_m2, 0.0][np.searchsorted(rim.at, d, side="right")] / RUN_MEAN
             per_m2 *= np.interp(d, SINGLE_END, [1.0, 0.0])
-            take = _unit(g[:, 0], g[:, 1], 71) < per_m2 * _runs(m, side) * CELL**2 * share
+            take = _unit(g[:, 0], g[:, 1], 71) < per_m2 * _runs(m) * CELL**2 * share
             q, g, d, m, side = (v[take] for v in (q, g, d, m, side))
             which = np.searchsorted(part, _unit(g[:, 0], g[:, 1], 73) * part[-1], side="right")
             out.append(np.column_stack([q, d, m, side, which]))
@@ -251,7 +278,7 @@ def _middle(stone, size: np.ndarray, yaw: np.ndarray) -> np.ndarray:
 def _places(edge: EdgeDistance, spans, style: str, name: str, patch: Patch, share: float, ok) -> np.ndarray:
     """The patches of one mesh on one look's road: (n, 4) E, N, the distance beyond the edge (negative: on the road),
     metres along. share: of the densities; ok(q, d, m, side) -> bool: where one may lie."""
-    pitch, salt = PITCH[name], 31 + list(PITCH).index(name)
+    pitch, salt, look = PITCH[name], 31 + list(PITCH).index(name), LOOKS[style]
     out = []
     for a, b, st, before, after in spans:
         if st != style:
@@ -259,13 +286,15 @@ def _places(edge: EdgeDistance, spans, style: str, name: str, patch: Patch, shar
         a, b = a - SPILL * before, b + SPILL * after
         for q, _, d, m, side in _grid(edge, a, b, pitch, REACH):
             n = np.searchsorted(edge.t, m).clip(0, len(edge.t) - 1)
-            wide = HALF_WIDTH / np.minimum(np.where(side > 0, edge.hl[n], edge.hr[n]), HALF_WIDTH)
+            wide = (
+                HALF_WIDTH / np.minimum(np.where(side > 0, edge.hl[n], edge.hr[n]), HALF_WIDTH) if look.squeeze else 1.0
+            )
             per_m2 = np.where(
                 d <= 0,
                 np.array(patch.inside, float)[np.searchsorted(IN, np.maximum(-d, 0) * wide, side="right") - 1],
                 np.array(patch.beyond, float)[np.searchsorted(OUT, np.maximum(d, 0), side="right") - 1],
             )
-            want = per_m2 * _strength(m, spans, style) * _along(m, side) * pitch**2 * share
+            want = per_m2 * _strength(m, spans, style) * _along(m, side) * _swept(m, look.bare) * pitch**2 * share
             take = _unit(q[:, 0], q[:, 1], salt) < want
             out.append(np.column_stack([q, d, m, side])[take])
     at = _kept(out, 5, ok)[:, :4]
@@ -299,17 +328,27 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
     def on_gravel(m):
         return np.any([(m >= a) & (m < b) for a, b, *_ in spans], axis=0)
 
+    def mouth(q, d, m, z):
+        """Whether a side road opens beside the road there, of those places within MOUTH of the edge or beyond it."""
+        n = np.searchsorted(edge.t, m).clip(0, len(edge.t) - 1)
+        away = q - edge.p[n]
+        away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
+        out = np.zeros(len(q), bool)
+        for beyond in (MOUTH, 2 * MOUTH):  # there, and where the stone lies
+            out |= ~np.isnan(road.height(q + away * np.maximum(beyond - d, 0)[:, None], z))
+        return out
+
     def ok(q, d, m, side):
-        """On the road: on its gravel (past a change, on any of it). Beside it: not on another road, in a lined
-        ditch or at a wall."""
+        """On the road: on its gravel (past a change, on any of it). Beside it: not on another road nor across its mouth, in a
+        lined ditch or at a wall."""
         z = deck(m)
         on = d <= 0
         out = np.zeros(len(q), bool)
         for sel, mesh in ((on & on_gravel(m), gravel), (on & ~on_gravel(m), road)):
             out[sel] = np.abs(mesh.height(q[sel], z[sel]) - z[sel]) < DROP
         out[~on] = True
-        off = d > 0.1  # the road's own edge, as built, is this near the measured one
-        out[off] &= np.isnan(road.height(q[off], z[off]))
+        rim = d > -MOUTH
+        out[rim] &= ~mouth(q[rim], d[rim], m[rim], z[rim])
         if keep_out is not None:
             out &= on | (d > keep_out(m, side)) | (keep_out(m, side) <= 0)
         if walled is not None:
@@ -319,14 +358,10 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
     def beside(q, d, m, side):
         """Along asphalt: on the ground or the road at the road's height, not across a side road's mouth, beside a lined ditch or
         at a wall."""
-        z, n = deck(m), np.searchsorted(edge.t, m).clip(0, len(edge.t) - 1)
+        z = deck(m)
         out = np.abs(ground.height(q, z) - z) < DROP
         rim = d > -MOUTH
-        away = q[rim] - edge.p[n[rim]]
-        away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
-        for beyond in (MOUTH, 2 * MOUTH):  # there, and where the stone lies
-            p = q[rim] + away * np.maximum(beyond - d[rim], 0)[:, None]
-            out[rim] &= np.isnan(road.height(p, z[rim]))
+        out[rim] &= ~mouth(q[rim], d[rim], m[rim], z[rim])
         if keep_out is not None:
             out &= ~rim | (keep_out(m, side) <= 0)
         if walled is not None:
@@ -355,10 +390,17 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
         ge, gn = (rise[0] - rise[1]) / (2 * h), (rise[2] - rise[3]) / (2 * h)
         flat = np.hypot(ge, gn) <= STEEP  # NaN, off the mesh: not
         flat &= np.abs(z - deck(m)) < DROP
+        tpl, stone = template_name(st, name), STONES[name]
+        if st in LOOKS:  # its stones round its middle, against the ground under them
+            size, yaw = _size(LOOKS[st].patches[name], x, y, d), _yaw(x, y)
+            c, s = np.cos(yaw), np.sin(yaw)
+            for u in np.arange(8) * np.pi / 4:
+                a, b = stone.cx + 0.45 * stone.ex * np.cos(u), stone.cy + 0.45 * stone.ey * np.sin(u)
+                off = np.column_stack([c * a + s * b, s * a - c * b]) * size[:, None]
+                flat &= z + ge * off[:, 0] + gn * off[:, 1] - ground.height(at[:, :2] + off, z) < FLOAT
         x, y, d, z, ge, gn = (v[flat] for v in (x, y, d, z, ge, gn))
         if not len(x):
             continue
-        tpl, stone = template_name(st, name), STONES[name]
         if st in RIMS:
             _, across, high = RIMS[st].meshes[name]
             size = across[0] + (across[1] - across[0]) * _unit(x, y, 41)

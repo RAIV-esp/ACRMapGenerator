@@ -22,11 +22,11 @@ def _height(x, y):
     return 100 + RISE * np.asarray(x) - FALL * np.asarray(y)
 
 
-def _quads(x0, x1, y0, y1):
+def _quads(x0, x1, y0, y1, sunk=0.0):
     """A flat patch of the mesh, IR frame (x east, y up, z south)."""
     c = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], float)
     e, n = (c @ TURN).T
-    return np.column_stack([e, _height(*c.T), -n]), np.array([[0, 1, 2], [0, 2, 3]])
+    return np.column_stack([e, _height(*c.T) - sunk, -n]), np.array([[0, 1, 2], [0, 2, 3]])
 
 
 def _mesh(*parts):
@@ -39,7 +39,7 @@ def _mesh(*parts):
     return np.vstack(pos), np.vstack(tri)
 
 
-def _build(surfaces=("TarmacSmooth", "GravelFine"), styles=(None, None), menu="Tarmac", side_road=None, **kw):
+def _build(surfaces=("TarmacSmooth", "GravelFine"), styles=(None, None), menu="Tarmac", side_road=None, sunk=0.0, **kw):
     x = np.arange(0.0, LENGTH + 1)
     cl = np.column_stack([np.column_stack([x, 0 * x]) @ TURN, _height(x, 0)])
     hw = (np.full(len(x), HALF), np.full(len(x), HALF))
@@ -47,7 +47,7 @@ def _build(surfaces=("TarmacSmooth", "GravelFine"), styles=(None, None), menu="T
     runs = [{"from_m": a, "to_m": b, "surface": s, "style": st} for a, b, s, st in zip(at, at[1:], surfaces, styles)]
     gravel = [(r["from_m"], r["to_m"], -HALF, HALF) for r in runs if r["surface"] in pb.GRAVEL]
     road = [(r["from_m"], r["to_m"], -HALF, HALF) for r in runs] + ([side_road] if side_road else [])
-    land = [(0, LENGTH, HALF, 20), (0, LENGTH, -20, -HALF)]
+    land = [(0, LENGTH, HALF, 20), (0, LENGTH, -20, -HALF, sunk)]
 
     def ground(parts):
         pos, tri = _mesh(*parts)
@@ -78,18 +78,22 @@ def test_as_many_as_the_games_by_the_distance_from_the_edge():
             assert 0.4 * full < near < 1.3 * full
 
 
-def test_the_stones_end_where_the_grass_begins():
-    obj, q, _, _ = _build(("GravelFine", "GravelFine"), ("gravel_fine", "gravel_elatia"), "Gravel")
-    over = []
+def _middles(obj):
+    """How far to the left of the road's middle the middle of each patch's plan lies, as drawn."""
+    out = []
     for i in obj["instances"]:
         t = i["transform"]
         stone = next(s for n, s in pb.STONES.items() if f"_{n.lower()}_" in i["template"])
         x, y, z, w = t["rotation"]
-        v = np.array([stone.cx, 0.0, stone.cy]) * t["scale"][0]  # the middle of its plan, in the mesh's frame
+        v = np.array([stone.cx, 0.0, stone.cy]) * t["scale"][0]  # in the mesh's frame
         u = np.array([x, y, z])
         e, _, south = np.array(t["position"]) + v + 2 * np.cross(u, np.cross(u, v) + w * v)
-        over.append(abs((np.array([e, -south]) @ TURN.T)[1]) - HALF)
-    over = np.array(over)
+        out.append((np.array([e, -south]) @ TURN.T)[1])
+    return np.array(out)
+
+
+def test_the_stones_end_where_the_grass_begins():
+    over = np.abs(_middles(_build(("GravelFine",) * 2, ("gravel_fine", "gravel_elatia"), "Gravel")[0])) - HALF
     assert over.max() < pb.PATCH_END[1] + 0.02 and (over > -0.3).sum() > 100
 
 
@@ -110,6 +114,14 @@ def test_flat_on_the_surface():
     e, n = np.array([RISE, -FALL]) @ TURN  # its rise to the east and the north
     normal = np.array([-e, 1.0, n])
     assert np.degrees(np.arccos(np.clip(up @ normal / np.linalg.norm(normal), -1, 1))).max() < 0.2
+
+
+def test_none_in_the_air_where_the_ground_drops_beside_the_road():
+    obj, q, _, _ = _build(sunk=0.4)
+    up = np.array([i["transform"]["position"][1] for i in obj["instances"]]) - _height(*q.T) > -0.1
+    left = _middles(obj)[up]  # those on the road; the others lie on the ground below
+    assert left.min() > -HALF + 0.1 and left.max() > HALF - 0.05  # a patch is 0.2 m or more across
+    assert (left < -HALF + 0.5).any()
 
 
 def test_the_same_every_time_and_only_decor_that_may_lie_on_the_road():
@@ -142,7 +154,7 @@ def test_single_stones_along_alsaces_asphalt():
     rim = pb.RIMS["tarmac_alsace_dark"]
     mesh = np.array([i["template"] for i in obj["instances"]])
     m = np.arange(0, LENGTH, 0.5)
-    there = np.mean([pb._runs(m, np.full(len(m), s)).mean() for s in (1.0, -1.0)]) / pb.RUN_MEAN  # on this stretch
+    there = pb._runs(m).mean() / pb.RUN_MEAN  # on this stretch
     for lo, hi, n in zip(rim.at, rim.at[1:], rim.per_m2):
         if lo >= pb.SINGLE_END[0]:
             break
@@ -159,10 +171,19 @@ def test_single_stones_along_alsaces_asphalt():
 
 
 def test_the_stones_along_asphalt_come_and_go():
-    m = np.arange(0, 200_000, 0.5)
-    r = pb._runs(m, np.ones(len(m)))
+    m = np.arange(0, 800_000, 1.0)
+    r = pb._runs(m)
     assert r.mean() == pytest.approx(pb.RUN_MEAN, abs=0.02)
-    assert (r == 0).mean() > 0.3 and (r == 1).mean() > 0.3
+    assert (r == 0).mean() > 0.35 and (r == 1).mean() > 0.35
+    assert 250 < len(m) / (np.diff((r > 0.5).astype(int)) != 0).sum() < 330  # m each, as the game's (290)
+
+
+def test_a_share_of_the_gravel_is_swept_clean_on_both_sides():
+    m = np.arange(0, 800_000, 1.0)
+    for look in pb.LOOKS.values():
+        swept = pb._swept(m, look.bare)
+        assert swept.mean() == pytest.approx(1, abs=0.015)
+        assert 0.5 * look.bare < (swept == 0).mean() < 1.1 * look.bare
 
 
 def test_none_along_the_other_asphalts_nor_over_the_change_to_gravel():
@@ -176,7 +197,7 @@ def test_none_along_the_other_asphalts_nor_over_the_change_to_gravel():
 def test_asphalts_stones_off_side_roads_ditches_and_walls():
     north = lambda q, lo, hi: ((q[:, 0] > lo) & (q[:, 0] < hi) & (q[:, 1] > 1.9)).sum()  # noqa: E731
     m = np.arange(0, LENGTH, 0.5)
-    x = m[np.convolve(pb._runs(m, np.ones(len(m))), np.ones(40), "same").argmax()]  # in the thick of a run
+    x = m[np.convolve(pb._runs(m), np.ones(40), "same").argmax()]  # in the thick of a run
     _, q, _, _ = _build(**ASPHALT)
     assert north(q, x - 2, x + 2) > 20
     _, q, _, _ = _build(**ASPHALT, side_road=(x - 2, x + 2, HALF, 20.0))
@@ -185,6 +206,15 @@ def test_asphalts_stones_off_side_roads_ditches_and_walls():
     assert not ((q[:, 1] > 0) & (d > -pb.MOUTH + 0.01)).any() and ((q[:, 1] < 0) & (d > 0)).any()
     _, q, d, _ = _build(**ASPHALT, walled=lambda d, m, side: side < 0)
     assert not ((q[:, 1] < 0) & (d > 0.002)).any() and ((q[:, 1] < 0) & (d <= 0)).any()
+
+
+def test_gravels_stones_off_a_side_roads_mouth():
+    north = lambda q, lo, hi: ((q[:, 0] > lo) & (q[:, 0] < hi) & (q[:, 1] > HALF - pb.MOUTH)).sum()  # noqa: E731
+    _, q, _, _ = _build()
+    x = max(np.arange(CHANGE + 20, LENGTH - 20, 10), key=lambda a: north(q, a - 3, a + 3))
+    assert north(q, x - 3, x + 3) > 5
+    _, q, _, _ = _build(side_road=(x - 3, x + 3, HALF, 20.0))
+    assert north(q, x - 2.9, x + 2.9) == 0 and north(q, x - 12, x - 3) + north(q, x + 3, x + 12) > 0
 
 
 def test_thinned_evenly_past_the_most():
