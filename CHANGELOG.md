@@ -104,6 +104,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Cancel stops a LiDAR download at once**: it was looked at between steps only, so a Fetch or a build went on until the
+  step had all its point cloud, for minutes. What was downloaded is kept for the next time.
 - **The app's text no longer goes missing after a quick restart**: opened while the one before was still closing, the
   app could show names like `map.box.side` in place of its text, and the language could not be changed. It now waits
   for the other to end, and asks for its text again when it does not come.

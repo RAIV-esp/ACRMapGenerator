@@ -29,6 +29,7 @@ from pathlib import Path
 from .core import manifest, registry
 from .core import rally as rally_mod
 from .core.stage import Stage, ir_dir, load_stage
+from .job import Cancelled
 
 PKG = Path(__file__).resolve().parent
 Event = Callable[[dict], None]
@@ -718,6 +719,8 @@ def build(
         t0 = time.perf_counter()
         try:
             out = step.run(st)
+        except Cancelled:  # the user's, not the step's failure
+            raise
         except Exception as e:  # noqa: BLE001 - report and stop
             emit(
                 {
