@@ -70,6 +70,8 @@ def test_the_table_is_written_read_back_and_dropped():
     {"objects": [{"kind": "cone", "at": [1, 141]}]},
     {"objects": [{"kind": "tape", "line": [[1, 41]]}]},
     {"objects": [{"kind": "crowd_barrier", "at": [1, 41]}]},
+    {"objects": [{"kind": "cone", "at": [1, 41], "color": "red"}]},
+    {"objects": [{"kind": "tape", "line": [[1, 41], [1, 42]], "color": "blue"}]},
 ])  # fmt: skip
 def test_what_does_not_read_is_refused(bad):
     with pytest.raises(StageError):
@@ -231,7 +233,7 @@ def test_objects_the_builder_reads():
     assert len(person["acr_render"]["materials"]) == 4 and person["acr_render"]["materials"][3] is None
     strip = next(v["acr_strip"] for v in tpl.values() if "acr_strip" in v)
     line = np.array(strip["line"])
-    assert strip["texture"] == ro.TAPE_TEXTURE and np.ptp(line[:, 0]) == pytest.approx(10)
+    assert strip["texture"] == ro.TAPE_TEXTURE[None] and np.ptp(line[:, 0]) == pytest.approx(10)
     poles = [i for i in inst.values() if i["template"] in ("acrmg_rally_stake", "acrmg_rally_pole")]
     assert len(poles) == 4  # 10 m, one at most every 4 m
     assert line[:, 1].max() == pytest.approx(ro.TAPE_TOP) and line[:, 1].min() < ro.TAPE_TOP  # it hangs a little
@@ -331,8 +333,26 @@ def test_the_heading_is_where_a_sign_is_read_from_and_a_car_points():
 
 def test_the_tape_texture_is_written(tmp_path):
     n = ro.write_tape(tmp_path)
-    f = tmp_path / ro.TAPE_TEXTURE
-    assert f.read_bytes()[:4] == b"DDS " and n == f.stat().st_size
+    files = [tmp_path / f for f in ro.TAPE_TEXTURE.values()]
+    assert all(f.read_bytes()[:4] == b"DDS " for f in files) and n == sum(f.stat().st_size for f in files)
+
+
+def test_a_tape_keeps_its_color_from_the_file_to_the_games_material():
+    line = [[1.5, 41.0], [1.6, 41.0]]
+    objs = [{"kind": "tape", "line": line}, {"kind": "tape", "line": line, "color": "red"},
+            {"kind": "tape", "line": line, "color": "green"}]  # fmt: skip
+    text = rally.set_text("", {"objects": objs})
+    assert [o.color for o in rally.read(text).objects] == [None, "red", "green"] and text.count("color = ") == 2
+    built = [{**o, "line": np.array([[150.0, -5.0 - k], [160.0, -5.0 - k]])} for k, o in enumerate(objs)]
+    block, meshes = ro.build(built, road(400.0), (0.0, 0.0))
+    for k, c in enumerate((None, "red", "green")):
+        tpl = block["templates"][f"acrmg_rally_tape_{k}"]
+        assert tpl["acr_tape"]["material"] == ro.TAPE_GAME[c] and tpl["acr_strip"]["texture"] == ro.TAPE_TEXTURE[c]
+    assert [meshes[f"acrmg_rally_tape_{k}"][-1] for k in range(3)] == [
+        "rally_tape",
+        "rally_tape_red",
+        "rally_tape_green",
+    ]
 
 
 def test_placing_some_kinds_again_keeps_the_others(monkeypatch):

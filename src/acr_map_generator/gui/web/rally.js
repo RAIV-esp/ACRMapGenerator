@@ -1,5 +1,5 @@
 // Props' rally day ([rally] in the stage file; export/rally.py, export/rally_view.py): the control, radio and medical
-// signs, red and white tape on its poles, no-public signs, barriers, vehicles, spectators; and by hand only the chicane's
+// signs, tape on its poles, no-public signs, barriers, vehicles, spectators; and by hand only the chicane's
 // bales with chevrons, its boards and cones (rally_kinds.js). The rules place them (the build does, until something is
 // changed here); from the first change on, what is on the map is what is built, like the roadside's runs.
 // Everything is free on the map, on the road too: a click with its tool (view.js PROP_SETS) puts one there, dragging
@@ -13,7 +13,7 @@ const rally = {
   label: null, // the stage whose rally day `data` is
   data: null, // rally_view(): {config, groups, placed, objects, notes}
   layer: L.layerGroup(), // in terrain.layer: redrawn with it
-  adding: null, // {kind, heading} or, a line (RALLY_LINES), {kind, pts, rubber}
+  adding: null, // {kind, heading} or, a line (RALLY_LINES), {kind, color, pts, rubber}
   hl: null, // the object picked: its index
   handle: null, // what turns it
   busy: 0,
@@ -270,12 +270,12 @@ rally.drawHandle = function (o, i, mk) {
   rally.handle = L.layerGroup([stem, knob]).addTo(rally.layer);
 };
 rally.metres = (pts) => pts.slice(1).reduce((a, p, i) => a + map.distance(pts[i], p), 0);
-// a line as it looks on the map, without what takes the mouse: the tape red and white, the crowd barriers as those
-// beside the road, ticked where they meet (boxes.js too)
-rally.lineLook = (kind, pts, opts = {}) => {
+// a line as it looks on the map, without what takes the mouse: the tape in its colours (a plain one edged in
+// white), the crowd barriers as those beside the road, ticked where they meet (boxes.js too)
+rally.lineLook = ({ kind, color }, pts, opts = {}) => {
   const o = { interactive: false, lineCap: "butt", ...opts };
   return kind === "tape"
-    ? [L.polyline(pts, { ...o, color: "#fff", weight: 5 }), L.polyline(pts, { ...o, color: "#d50000", weight: 5, dashArray: "7 7" })]
+    ? [L.polyline(pts, { ...o, color: "#fff", weight: 5 }), L.polyline(pts, { ...o, color: TAPE_COLORS[color || ""], ...(color ? { weight: 3 } : { weight: 5, dashArray: "7 7" }) })]
     : [L.polyline(pts, { ...o, color: RALLY[kind].casing, weight: 6 }), L.polyline(pts, { ...o, color: RALLY[kind].color, weight: 3, dashArray: "9 2" })];
 };
 rally.drawLine = function (o, i) {
@@ -283,7 +283,7 @@ rally.drawLine = function (o, i) {
   const picked = rally.hl === i;
   const pts = o.line.map((p) => [p[1], p[0]]);
   if (picked) L.polyline(pts, { color: "#ffd400", weight: 14, opacity: 0.6, interactive: false }).addTo(rally.layer);
-  for (const l of rally.lineLook(o.kind, pts)) l.addTo(rally.layer);
+  for (const l of rally.lineLook(o, pts)) l.addTo(rally.layer);
   const pl = L.polyline(pts, { color: "#000", weight: 16, opacity: 0 }) // not seen: what takes the mouse
     .bindTooltip(`${name} · ${Math.round(rally.metres(pts))} m<br><span class="muted">${t("props.map.line")}</span>`, { sticky: true })
     .addTo(rally.layer);
@@ -348,19 +348,32 @@ rally.pick = function (i) {
 rally.card = function (i) {
   const o = rally.data.objects[i];
   const d = RALLY[o.kind];
-  if (o.line) {
-    rally.box.hidden = true;
-    return setStatus(t("props.status.linePicked", { name: d.name }));
-  }
   const turn = (h, what) => {
     rally.change((a) => (a[i].heading = h), what);
     rally.card(i);
   };
-  const deg = el("input", { type: "number", min: 0, max: 359, step: 5, value: Math.round(o.heading || 0), title: t("props.card.heading.title") });
-  deg.onchange = () => turn(((+deg.value % 360) + 360) % 360, t("props.did.turned", { name: d.name }));
-  const cars = el("button", { textContent: t("props.card.faceCars"), title: t("props.card.faceCars.title") });
-  cars.onclick = () => turn(rally.facing("", L.latLng(o.at[1], o.at[0])), t("props.did.facing", { name: d.name }));
-  const rows = [el("div", { className: "row tight" }, t("props.card.looks"), " ", deg, "° ", cars)];
+  const rows = [];
+  if (o.line) {
+    setStatus(t("props.status.linePicked", { name: d.name }));
+    if (o.kind === "tape") {
+      const colours = el("div", { className: "row tight" }, t("props.card.color"), " ");
+      for (const c of Object.keys(TAPE_COLORS)) {
+        const b = el("button", { textContent: t(`props.card.color.${c || "red_white"}`), disabled: c === (o.color || "") });
+        b.onclick = () => {
+          rally.change((a) => (c ? (a[i].color = c) : delete a[i].color), t("props.did.coloured", { name: d.name }));
+          rally.card(i);
+        };
+        colours.append(b);
+      }
+      rows.push(colours);
+    }
+  } else {
+    const deg = el("input", { type: "number", min: 0, max: 359, step: 5, value: Math.round(o.heading || 0), title: t("props.card.heading.title") });
+    deg.onchange = () => turn(((+deg.value % 360) + 360) % 360, t("props.did.turned", { name: d.name }));
+    const cars = el("button", { textContent: t("props.card.faceCars"), title: t("props.card.faceCars.title") });
+    cars.onclick = () => turn(rally.facing("", L.latLng(o.at[1], o.at[0])), t("props.did.facing", { name: d.name }));
+    rows.push(el("div", { className: "row tight" }, t("props.card.looks"), " ", deg, "° ", cars));
+  }
   if (d.other) {
     const arrows = el("div", { className: "row tight" }, t("props.card.arrows"), " ");
     for (const side of ["left", "right"]) {
@@ -375,7 +388,7 @@ rally.card = function (i) {
     rows.unshift(arrows);
   }
   const more = el("button", { textContent: t("props.card.more"), title: t("props.card.more.title") });
-  more.onclick = () => rally.startAdd(o.kind, o.heading);
+  more.onclick = () => rally.startAdd(o.kind, o.heading, o.color);
   const del = el("button", { textContent: t("props.card.remove") });
   del.onclick = () => rally.remove(i);
   rows.push(el("div", { className: "row tight" }, more, del));
@@ -411,13 +424,13 @@ rally.facing = function (kind, at) {
 };
 
 // --- adding: the kind stays picked, each click one more; Esc ends ---
-rally.startAdd = function (kind, heading = null) {
+rally.startAdd = function (kind, heading = null, color = undefined) {
   if (!rally.data || !rally.data.config || !terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
   if (!rally.on()) return setStatus(t("props.status.turnOn"));
   if (rally.adding && rally.adding.kind === kind && heading === null) return terrain.cancelAdd();
   terrain.cancelAdd(true);
   rally.closeCard();
-  rally.adding = RALLY_LINES.includes(kind) ? { kind, pts: [], rubber: null } : { kind, heading };
+  rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, heading };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
   map.on("click", rally.addClick);
@@ -445,7 +458,7 @@ rally.addMove = function (e) {
   const a = rally.adding;
   if (!a || !a.pts || !a.pts.length) return;
   const pts = [...a.pts.map((p) => [p[1], p[0]]), e.latlng];
-  if (!a.rubber) a.rubber = L.polyline(pts, { color: a.kind === "tape" ? "#d50000" : RALLY[a.kind].casing, weight: 4, dashArray: "7 7", interactive: false }).addTo(map);
+  if (!a.rubber) a.rubber = L.polyline(pts, { color: a.kind === "tape" ? TAPE_COLORS[a.color || ""] : RALLY[a.kind].casing, weight: 4, dashArray: "7 7", interactive: false }).addTo(map);
   else a.rubber.setLatLngs(pts);
 };
 rally.finishLine = function () {
@@ -454,7 +467,7 @@ rally.finishLine = function () {
   if (a.rubber) map.removeLayer(a.rubber);
   const line = a.pts;
   Object.assign(a, { pts: [], rubber: null });
-  rally.change((list) => list.push({ kind: a.kind, line }), t("props.did.lineAdded", { name: RALLY[a.kind].name }));
+  rally.change((list) => list.push({ kind: a.kind, line, ...(a.color ? { color: a.color } : {}) }), t("props.did.lineAdded", { name: RALLY[a.kind].name }));
 };
 rally.cancelAdd = function (quiet) {
   const a = rally.adding;
@@ -504,5 +517,5 @@ onLanguage(() => {
   if (!o || !rally.data || rally.label !== o.label) return;
   rally.show(o);
   const picked = rally.hl !== null && rally.data.objects[rally.hl];
-  if (picked && !picked.line && !rally.box.hidden) rally.card(rally.hl);
+  if (picked && !rally.box.hidden) rally.card(rally.hl);
 });

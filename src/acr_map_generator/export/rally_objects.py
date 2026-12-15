@@ -6,7 +6,7 @@ bales, crowd barriers and vehicles are solid (a collider), and signs, cones, pla
 car knocks over (`knock_over`, by the builder), with a tape between the poles that breaks (`acr_tape`). People are decor.
 `on_road` on a template lets it stand on the road (the builder otherwise leaves out what reaches into it): a chicane is
 placed there by hand. The tape is the game's own, stretched by the builder from pole to pole; a build that cannot place
-it draws a band along a line instead (`acr_strip`) with the generator's texture, render/rally_tape.dds.
+it draws a band along a line instead (`acr_strip`) with the generator's texture (TAPE_TEXTURE).
 
 Measured with the game's files (acr-ref mesh-uv): the signs' front is the mesh's +Y, the vehicles' nose +X. A template's
 frame is x = mesh X, y = mesh Z, z = mesh Y; unturned, its z points south.
@@ -31,7 +31,11 @@ SIGNS = PROPS + "Signs/"
 CARS = "/Game/Props/NonDrivableVehicles/"
 CROWD = "/Game/Data/Crowd/CrowdMeshes/"
 PREFIX = "acrmg_rally_"
-TAPE_TEXTURE = "render/rally_tape.dds"
+# a tape's texture where it is drawn as a band (write_tape), by its color; None: red and white
+TAPE_TEXTURE = {
+    None: "render/rally_tape.dds", "red": "render/rally_tape_red.dds", "green": "render/rally_tape_green.dds",
+}  # fmt: skip
+TAPE_RGB = {"red": (196, 22, 28), "green": (44, 110, 44), "white": (232, 232, 228)}
 
 HAY, BODY = "PM_WallHayBale", "PM_WallBasic"
 BARRIER = LINE_PROPS["crowd_barrier_line"]
@@ -128,7 +132,12 @@ STAKE_LIFT = 0.5  # m: the stake's mesh is centred on its middle
 TAPE_TOP, TAPE_H, TAPE_SAG = 0.97, 0.08, 0.05  # m: its upper edge at a pole, its height, how much it hangs between two
 POLE_GAP = 4.0  # m between two poles at most
 SHORT = 0.5  # m: no crowd barrier shorter than this
-TAPE_GAME = PROPS + "SafetyNetting/M_NarrowTapes_Inst1"  # the game's tape: red and white
+# the game's tapes, by color: red and white stripes, and (its Stripes switch off) all red, all green
+TAPE_GAME = {
+    None: PROPS + "SafetyNetting/M_NarrowTapes_Inst1",
+    "red": PROPS + "SafetyNetting/M_NarrowTapes_Inst",
+    "green": PROPS + "SafetyNetting/M_NarrowTapes_Green",
+}
 TAPE_TENSION = 0.65  # of the game's (0.5 to 0.8): how tight it is between two poles
 TAPE_REPEAT = 0.4  # m of tape per repeat of its texture: a red and a white stripe
 
@@ -256,7 +265,7 @@ def _edge(poles: np.ndarray) -> np.ndarray:
     return np.vstack([edge, top[-1:]])
 
 
-def _tape(key: str, poles: np.ndarray, ids: list[str]) -> tuple[dict, tuple]:
+def _tape(key: str, poles: np.ndarray, ids: list[str], color: str | None = None) -> tuple[dict, tuple]:
     """The template of the tape between these poles (n, 3: E, N, height; their instances' ids), in metres from the first
     one, and its preview mesh."""
 
@@ -267,10 +276,15 @@ def _tape(key: str, poles: np.ndarray, ids: list[str]) -> tuple[dict, tuple]:
     line, ties = local(_edge(poles)), local(poles + [0, 0, TAPE_TOP - TAPE_H / 2])
     return {
         "on_road": True,
-        "acr_strip": {"texture": TAPE_TEXTURE, "height_m": TAPE_H, "repeat_m": TAPE_REPEAT, "line": line.tolist()},
-        "acr_tape": {"poles": ids, "ties": ties.tolist(), "material": TAPE_GAME, "tension": TAPE_TENSION},
+        "acr_strip": {
+            "texture": TAPE_TEXTURE[color],
+            "height_m": TAPE_H,
+            "repeat_m": TAPE_REPEAT,
+            "line": line.tolist(),
+        },
+        "acr_tape": {"poles": ids, "ties": ties.tolist(), "material": TAPE_GAME[color], "tension": TAPE_TENSION},
         **template(key, "acr-map-generator rally day", [], None, decor=True),
-    }, (*_ribbon(line), "rally_tape")
+    }, (*_ribbon(line), f"rally_tape_{color}" if color else "rally_tape")
 
 
 def build(objects: list[dict], track: Track, origin, livery: str = "Spain", winter: bool = False, seed: int = 1,
@@ -336,7 +350,9 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
             used.add(w := "stake" if stake else "pole")
             add(f"tape_{i}_{k}", w, e, n, h, [0.0, 0.0, 0.0, 1.0])
         key = f"{PREFIX}tape_{i}"  # a template of its own
-        strips[key], meshes[key] = _tape(key, poles, [f"rally_tape_{i}_{k}" for k in range(len(poles))])
+        strips[key], meshes[key] = _tape(
+            key, poles, [f"rally_tape_{i}_{k}" for k in range(len(poles))], objects[i].get("color")
+        )
         add(f"tape_{i}", f"tape_{i}", *poles[0], [0.0, 0.0, 0.0, 1.0])
 
     for i, o in enumerate(objects):
@@ -401,16 +417,21 @@ def _stand_in(key: str):
 
 
 def write_tape(ir_dir: Path) -> int:
-    """render/rally_tape.dds in the Stage IR folder: red and white stripes at a slant, one repeat wide; its bytes."""
+    """The tapes' textures (TAPE_TEXTURE) in the Stage IR folder: red and white stripes at a slant, one repeat wide, and
+    the plain ones; their bytes."""
     from .dds import write_bc1_dds
 
     w, h = 128, 128  # square: mip_chain's
     x, y = np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(h) + 0.5) / h)
     red = (x + y * TAPE_H / TAPE_REPEAT) % 1.0 < 0.5
-    img = np.where(red[..., None], np.array([196, 22, 28]), np.array([232, 232, 228])).astype(np.uint8)
-    path = Path(ir_dir) / TAPE_TEXTURE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return write_bc1_dds(path, img)
+    size = 0
+    for color, name in TAPE_TEXTURE.items():
+        a, b = (color, color) if color else ("red", "white")
+        img = np.where(red[..., None], np.array(TAPE_RGB[a]), np.array(TAPE_RGB[b])).astype(np.uint8)
+        path = Path(ir_dir) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        size += write_bc1_dds(path, img)
+    return size
 
 
 # --- a stage's own ---
@@ -481,7 +502,11 @@ def placed(stage, cfg: RallyConfig) -> list[dict]:
         n = len(o.line or [0])
         q = xy[i : i + n]
         i += n
-        out.append({"kind": o.kind, "line": q} if o.line else {"kind": o.kind, "xy": tuple(q[0]), "heading": o.heading})
+        out.append(
+            {"kind": o.kind, "line": q, "color": o.color}
+            if o.line
+            else {"kind": o.kind, "xy": tuple(q[0]), "heading": o.heading}
+        )
     return out
 
 

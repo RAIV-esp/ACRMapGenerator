@@ -76,5 +76,5 @@ def clean(objects) -> list[dict] | None:
     """Objects as the map sends them, only the stage file's keys."""
     if objects is None:
         return None
-    keys = ("kind", "at", "heading", "line")
+    keys = ("kind", "at", "heading", "line", "color")
     return [{k: o[k] for k in keys if o.get(k) is not None} for o in json.loads(json.dumps(objects))]

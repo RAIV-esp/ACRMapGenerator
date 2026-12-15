@@ -381,6 +381,8 @@ const ROADSIDE_COLOURS = {
   rally_sign: 0xf2c230, // the rally day's stand-ins (export/rally_objects.py)
   rally_red: 0xd32f2f,
   rally_tape: 0xe04040,
+  rally_tape_red: 0xb71c1c,
+  rally_tape_green: 0x2e7d32,
   rally_white: 0xf2f2f2,
   rally_blue: 0x1e66ff,
   rally_wood: 0x8d6e3f,

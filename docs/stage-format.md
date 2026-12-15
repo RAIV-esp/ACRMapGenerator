@@ -578,7 +578,8 @@ objects = [
 
 An object has `at` (lon, lat) and `heading` (degrees clockwise from north: where a sign is read from, a vehicle's nose, a
 person's face); a `tape` has a `line` of two points or more, and the build puts its poles (at each point and every 4 m
-at most: the plastic pole on tarmac, the wooden stake in the ground). A `crowd_barrier` has a `line` too: the game's metal
+at most: the plastic pole on tarmac, the wooden stake in the ground); its `color`: "red" or "green" all over, red and
+white stripes without it. A `crowd_barrier` has a `line` too: the game's metal
 barriers stand end to end along it, about 2 m each, from point to point.
 
 | kinds | by the rules |

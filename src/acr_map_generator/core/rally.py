@@ -55,6 +55,7 @@ class RallyObject(BaseModel):
     at: tuple[float, float] | None = None
     heading: float = Field(default=0.0, ge=0.0, lt=360.0)
     line: list[tuple[float, float]] | None = None
+    color: Literal["red", "green"] | None = None  # a tape all of this; None: red and white
 
     @model_validator(mode="after")
     def _where(self) -> RallyObject:
@@ -63,6 +64,8 @@ class RallyObject(BaseModel):
                 raise ValueError(f"{self.kind} has a line of 2 to 500 points, and no at")
         elif self.at is None or self.line is not None:
             raise ValueError(f"{self.kind} has an at (lon, lat), and no line")
+        if self.color is not None and self.kind != "tape":
+            raise ValueError(f"{self.kind} has no color: only a tape has")
         for lon, lat in self.line or [self.at]:
             if not (-180 <= lon <= 180 and -90 <= lat <= 90):
                 raise ValueError(f"{self.kind}: {lon}, {lat} is not a lon, lat")
@@ -111,7 +114,8 @@ def _line(o: dict) -> str:
         return f"[{q[0]:.7f}, {q[1]:.7f}]"
 
     if o["kind"] in LINES:
-        return f'  {{ kind = "{o["kind"]}", line = [{", ".join(p(q) for q in o["line"])}] }},\n'
+        color = f', color = "{o["color"]}"' if o.get("color") else ""
+        return f'  {{ kind = "{o["kind"]}", line = [{", ".join(p(q) for q in o["line"])}]{color} }},\n'
     return f'  {{ kind = "{o["kind"]}", at = {p(o["at"])}, heading = {round(o["heading"], 1) % 360:.1f} }},\n'
 
 

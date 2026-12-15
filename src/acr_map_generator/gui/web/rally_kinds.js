@@ -20,7 +20,7 @@ const RALLY = {
   radio_point: { name: "Radio point", plural: "Radio points", color: "#42a5f5" },
   medical_warning: { name: "Medical point warning", plural: "Medical point warnings", color: "#fdd835" },
   medical_point: { name: "Medical point", plural: "Medical points", color: "#42a5f5" },
-  tape: { name: "Red and white tape", plural: "Tapes", color: "#e53935", casing: "#ffffff" },
+  tape: { name: "Tape", plural: "Tapes", color: "#e53935", casing: "#ffffff" },
   crowd_barrier: { name: "Crowd barrier", plural: "Crowd barriers", color: "#e0e0e0", casing: "#424242" },
   no_public: { name: "No-public sign", plural: "No-public signs", color: "#ba68c8", size: [0.5, 0.1] },
   plastic_barrier: { name: "Plastic barrier", plural: "Plastic barriers", color: "#eceff1", size: [1.52, 0.54] },
@@ -65,6 +65,8 @@ const RALLY_CATEGORIES = {
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
 // a kind's category (its key), or null for the road's own (guardrails, walls...)
 const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_CATEGORIES[c].kinds.includes(kind)) || null;
+// a tape's colours on the map (core/rally.py RallyObject.color; "": red and white), chosen on its card
+const TAPE_COLORS = { "": "#d50000", red: "#b71c1c", green: "#2e7d32" };
 // drawn as a line, point by point (core/rally.py LINES); the others are put at a place
 const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
 const RALLY_BY_HAND = ["chicane", "crowd_barriers"]; // the groups no rule places (core/rally.py BY_HAND)
@@ -126,7 +128,7 @@ const RALLY_PICTURE = {
   medical_warning: ["A medical point is coming, 100 m before it", rpBoard("#fdd835", RP.cross, 18, 24)],
   medical_point: ["A medical point, by its ambulance", rpBoard("#64b5f6", RP.cross, 18, 24)],
   tape: [
-    "Red and white tape, 1 m high, on a pole every 4 m at most: stakes in soft ground, plastic poles on their foot on a road. The car breaks it and knocks its poles over",
+    "Red and white tape, or all red or green (on its card), 1 m high, on a pole every 4 m at most: stakes in soft ground, plastic poles on their foot on a road. The car breaks it and knocks its poles over",
     RP_GROUND + '<path d="M84 41v21M116 41v21M148 41v21" stroke="#8d6e3f" stroke-width="1.6"/><path d="M84 43q16 2.5 32 0t32 0" fill="none" stroke="#fff" stroke-width="3"/><path d="M84 43q16 2.5 32 0t32 0" fill="none" stroke="#d32f2f" stroke-width="3" stroke-dasharray="4 4"/>',
   ],
   crowd_barrier: [
