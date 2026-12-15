@@ -1226,7 +1226,7 @@ class Session:
 
     def set_rally(self, key: str, change: dict) -> dict:
         """Set some of the stage's [rally] keys (core.rally.SETTINGS, and objects: the whole list as edited on the map,
-        None: back to the rules) into its Terrain draft; the view after."""
+        None: nothing placed) into its Terrain draft; the view after."""
         from .core.rally import set_text
         from .export.rally_view import clean
 
@@ -1238,7 +1238,7 @@ class Session:
 
     def place_rally(self, key: str, kinds: list[str], change: dict | None = None) -> dict:
         """Place these kinds by the rules now (after setting some keys: the spectators' number, the seed), the others
-        as they are on the map; into the Terrain draft. The view after."""
+        as they are on the map; into the Terrain draft. The view after, with the rules' notes."""
         from .core.rally import set_text
         from .export.rally_view import replaced
 
@@ -1246,9 +1246,9 @@ class Session:
         if change:
             self._edit_stage_file(st.name, lambda text: set_text(text, change))
             st = self._roadside_stage(key)
-        objects = replaced(st, kinds)
+        objects, notes = replaced(st, kinds)
         self._edit_stage_file(st.name, lambda text: set_text(text, {"objects": objects}))
-        return self.rally_view(key)
+        return self.rally_view(key) | {"notes": notes}
 
     # --- trees and buildings from the LiDAR (GUI Terrain step): [scenery], kept like the roadside choices ---
     def scenery(self, key: str) -> dict:

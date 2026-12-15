@@ -26,6 +26,13 @@ def test_fetch_view_none_then_current_then_the_stretch_moved(example_location, m
     assert [r["step"] for r in v["steps"]] == list(pipeline.FETCH_STEPS)
     assert v["have"] == list(pipeline.FETCH_STEPS)  # what the views are made from
 
+    # the trees and buildings: never found is to fetch, out of date is the build's
+    for how, todo in (("missing", ["scenery"]), ("stale", [])):
+        rows = [{"step": n, "state": how if n == "scenery" else "ok"} for n in pipeline.FETCH_STEPS]
+        monkeypatch.setattr(pipeline, "status", lambda s, rows=rows: rows)
+        assert builds.fetch_view("x_t", line)["todo"] == todo
+    monkeypatch.setattr(pipeline, "status", lambda s: [{"step": n, "state": "ok"} for n in pipeline.FETCH_STEPS])
+
     # a stretch moved about 25 m (not saved yet): that stretch has no data
     moved = [(lon + (0.0003 if 100 <= i < 120 else 0.0), lat) for i, (lon, lat) in enumerate(line)]
     v = builds.fetch_view("x_t", moved)

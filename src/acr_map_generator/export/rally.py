@@ -189,6 +189,23 @@ def _mask_runs(mask: np.ndarray) -> list[tuple[int, int]]:
     return list(zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1) - 1))
 
 
+def in_buildings(houses: np.ndarray | None, xy, margin: float = 0.0) -> np.ndarray:
+    """Which points are inside one of the houses (Where.buildings) grown by margin m on every side."""
+    xy = np.asarray(xy, float).reshape(-1, 2)
+    inside = np.zeros(len(xy), bool)
+    if houses is None or not len(xy):
+        return inside
+    for e, n, length, width, a in houses:
+        d = xy - (e, n)
+        near = np.hypot(*d.T) <= np.hypot(length, width) / 2 + margin
+        if not near.any():
+            continue
+        c, s = np.cos(a), np.sin(a)
+        u, v = d[near] @ (c, s), d[near] @ (-s, c)
+        inside[near] |= (np.abs(u) <= length / 2 + margin) & (np.abs(v) <= width / 2 + margin)
+    return inside
+
+
 class _Placer:
     def __init__(self, track: Track, where: Where, cfg):
         self.t, self.w, self.cfg = track, where, cfg
@@ -226,19 +243,7 @@ class _Placer:
 
     def in_building(self, xy: np.ndarray, margin: float) -> np.ndarray:
         """Which points are inside a building's footprint grown by margin m on every side."""
-        xy = np.atleast_2d(np.asarray(xy, float))
-        inside = np.zeros(len(xy), bool)
-        if self.houses is None or not len(xy):
-            return inside
-        for e, n, length, width, a in self.houses:
-            d = xy - (e, n)
-            near = np.hypot(*d.T) <= np.hypot(length, width) / 2 + margin
-            if not near.any():
-                continue
-            c, s = np.cos(a), np.sin(a)
-            u, v = d[near] @ (c, s), d[near] @ (-s, c)
-            inside[near] |= (np.abs(u) <= length / 2 + margin) & (np.abs(v) <= width / 2 + margin)
-        return inside
+        return in_buildings(self.houses, xy, margin)
 
     # --- helpers ---
 

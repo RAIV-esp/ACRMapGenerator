@@ -233,7 +233,7 @@
   "terrain.scenery.ok": "LiDAR 데이터 정상: {{data}}",
   "terrain.scenery.notAvailable": "이 스테이지에서는 쓸 수 없음:",
   "terrain.scenery.cannot": "이 데이터로는 나무나 건물을 배치할 수 없음",
-  "terrain.scenery.enabled.title": "스테이지의 분류된 LiDAR 포인트 클라우드에서 찾은 나무와 건물을 빌드가 도로 옆에 배치합니다(체크하지 않으면 꺼짐)",
+  "terrain.scenery.enabled.title": "Fetch가 스테이지의 분류된 LiDAR 포인트 클라우드에서 찾은 나무와 건물을 빌드가 도로 옆에 배치합니다(체크하지 않으면 꺼짐)",
   "terrain.scenery.enabled.off": "쓸 수 없음: {{why}}",
   "terrain.scenery.noLidar": "LiDAR 데이터 없음",
   "terrain.scenery.cost": "게임에서: 설치된 스테이지가 약 {{total}} 늘어남 (나무 {{trees}}, 집 {{houses}}, 풀·관목·돌 {{cover}}, 마지막 Stage IR 기준)",

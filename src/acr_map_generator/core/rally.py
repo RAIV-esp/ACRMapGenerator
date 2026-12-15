@@ -6,7 +6,7 @@ of crowd barriers, anywhere on the map. export/rally.py places them by its rules
 for) and makes the Stage IR's objects of them.
 
 `objects`: where they go, as placed by the rules once and edited since (the app writes them on the first change made by
-hand); the build uses them as they are. Without `objects` the build places them by the rules itself.
+hand); the build uses them as they are. Without `objects` there are none: the rules place nothing until asked to.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ class RallyObject(BaseModel):
 
 
 class RallyConfig(BaseModel):
-    """[rally]: the rally day along the stage (on by default, placed by the rules)."""
+    """[rally]: the rally day along the stage (on by default; nothing on it until it is placed)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -179,8 +179,8 @@ def block(cfg: RallyConfig) -> str:
 
 
 def set_text(text: str, change: dict) -> str:
-    """Stage-file text with some [rally] keys set (a setting given as None: back to its default; objects None: the
-    rules place them at the build), checked as the build checks them."""
+    """Stage-file text with some [rally] keys set (a setting given as None: back to its default; objects None:
+    nothing placed), checked as the build checks them."""
     from ..process.route_import import replace_blocks
     from .stage import StageError
 
