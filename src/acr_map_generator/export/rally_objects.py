@@ -56,6 +56,7 @@ class Piece:
     loose: bool = False  # the car knocks it over
     round: bool = False  # the collider is a cylinder
     materials: tuple[str | None, ...] = ()  # in place of the mesh's own, by its slots (None: its own)
+    place: tuple | None = None  # the mesh's (position, rotation, scale) in the template's frame, when it is not as made
 
 
 def _sign(name: str, half: float = 0.38, top: float = 0.73, look: str = "rally_sign", bottom: float = 0.0) -> Piece:
@@ -139,8 +140,8 @@ def _vehicles() -> dict[str, Piece]:
                     {"green": "Green", "red": "Red", "blue": "Blue2"}),
     }  # fmt: skip
     out = {}
-    for kind, models in MODELS.items():
-        for model, colors in models.items():
+    for kind in GROUPS["parked"]:
+        for model, colors in MODELS[kind].items():
             mesh, size, lod, slot, stem, paint = cars[model]
             folder = CARS + mesh.split("/")[0] + "/"
             for c in colors:
@@ -155,6 +156,49 @@ def _vehicles() -> dict[str, Piece]:
 
 
 PIECES |= _vehicles()
+
+
+def _boards() -> tuple[dict[str, Piece], dict[str, Piece]]:
+    """The course marking's pieces of core.rally.MODELS, by name(), and the distance boards on a rubber foot (a road)."""
+    out, footed = {}, {}
+    # the game's own junction sign (BC_JunctionDirectionSign): the arrow, made pointing left, on its pole at ARROW_H,
+    # turned about its face to point another way
+    turned = {
+        "left": ((0.0, 0.0, 0.0, 1.0), (-0.46, 0.07, 0.9, 1.14)),
+        "right": ((0.0, 0.0, 1.0, 0.0), (-0.07, 0.46, 0.9, 1.14)),
+        "straight": ((0.0, 0.0, -0.7071068, 0.7071068), (-0.12, 0.12, 0.95, 1.48)),
+    }
+    for way, (rot, box_) in turned.items():
+        for c, m in (("orange", "Orange1"), ("yellow", "Yellow")):
+            out[f"junction_arrow_{way}_{c}"] = Piece(
+                SIGNS + "SM_JunctionDirectionArrowA", (*box_, -0.03, 0.02), f"rally_paint_{c}", loose=True,
+                materials=(f"{SIGNS}MI_JunctionDirectionA{m}",), place=((0.0, ARROW_H, 0.007), rot, 1.19),
+            )  # fmt: skip
+    for n in MODELS["distance_sign"]:
+        for c in ("white", "yellow"):
+            own, look = (f"{SIGNS}MI_DistanceSigns{c.title()}",), f"rally_paint_{c}"
+            key, mesh = f"distance_sign_{n}_{c}", f"{SIGNS}SM_DistanceSign{n}"
+            out[key] = Piece(mesh, (-0.24, 0.24, 0.0, 0.7, -0.015, 0.015), look, loose=True, materials=own)
+            footed[key + FOOT] = Piece(
+                mesh + "B", (-0.24, 0.24, 0.0, 0.77, -0.17, 0.17), look, tilt=True, loose=True, materials=own
+            )
+    for n in MODELS["jump_measure"]:  # the meshes of 40, 50 and 60 are not named by what they read
+        mesh = {"40": "06", "50": "11", "60": "26"}.get(n, f"{int(n):02d}")
+        out[f"jump_measure_{n}_white"] = Piece(
+            f"{SIGNS}SM_JumpMeasure{mesh}", (-0.18, 0.18, 0.0, 0.6, -0.015, 0.015), "rally_paint_white", loose=True
+        )
+    return out, footed
+
+
+FOOT = "_foot"
+ARROW_H = 1.022  # m: where the junction arrow hangs on its pole
+_stuck, _footed = _boards()
+PIECES |= _stuck
+# as big as the game has it where it stands (BC_CornerCutting_Cone)
+PIECES["corner_cut"] = Piece(
+    PROPS + "CornerCuttingA/SM_CornerCuttingA", (-0.14, 0.14, 0.0, 1.93, -0.14, 0.14), "rally_red", tilt=True,
+    loose=True, place=((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), 1.4),
+)  # fmt: skip
 
 
 def name(o: dict) -> str:
@@ -181,6 +225,12 @@ POLES = {
         loose=True,
     ),
 }
+# the other pieces that go with one: the distance boards' on a foot, the junction arrow's pole
+POLES |= _footed
+POLES["arrow_pole"] = Piece(
+    SIGNS + "SM_JunctionDirectionPoleB", (-0.02, 0.02, -0.17, 1.05, -0.01, 0.01), "rally_wood", loose=True,
+    place=((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), 0.7),
+)  # fmt: skip
 STAKE_LIFT = 0.5  # m: the stake's mesh is centred on its middle
 TAPE_TOP, TAPE_H, TAPE_SAG = 0.97, 0.08, 0.05  # m: its upper edge at a pole, its height, how much it hangs between two
 POLE_GAP = 4.0  # m between two poles at most
@@ -242,6 +292,9 @@ def templates(kinds, people, livery: str) -> dict[str, dict]:
     for k in sorted(kinds):
         p = PIECES.get(k) or POLES[k]
         g = game_mesh(p.mesh, p.lod)
+        if p.place:
+            at, rot, k_ = p.place
+            g["transform"] |= {"position": list(at), "rotation": list(rot), "scale": [k_, k_, k_]}
         if p.materials:
             g["materials"] = list(p.materials)
         if k == "bale_right":
@@ -370,32 +423,42 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
     tapes = {i: _poles(np.asarray(o["line"], float)[:, :2]) for i, o in enumerate(objects) if o["kind"] == "tape"}
     p = np.vstack([np.empty((0, 2)), *tapes.values()])  # every tape's poles
     xy = np.array([o["xy"] for _, o in points], float).reshape(-1, 2)
-    lie = np.array([getattr(PIECES.get(name(o)), "tilt", False) for _, o in points], bool)
+
+    def soft(q: np.ndarray) -> np.ndarray:  # a stake goes into the ground: not on the road nor at a side road's mouth
+        return (track.locate(q)[2] > 0.3) & ~SideRoads(side_roads).near(q, 2.0)
+
+    names = [name(o) for _, o in points]
+    if hard := [j for j, (_, o) in enumerate(points) if o["kind"] == "distance_sign"]:
+        for j, stuck in zip(hard, soft(xy[hard])):
+            names[j] += "" if stuck else FOOT
+    piece_of = {**POLES, **PIECES}
+    lie = np.array([getattr(piece_of.get(k), "tilt", False) for k in names], bool)
     # the ground under each, and about what lies on it (its slope): as far out as the piece reaches, 0.3 to 1.2 m
-    far = np.array([np.clip(PIECES[name(o)].size[1], 0.3, 1.2) if t else 0.0 for (_, o), t in zip(points, lie)], float)
+    far = np.array([np.clip(piece_of[k].size[1], 0.3, 1.2) if t else 0.0 for k, t in zip(names, lie)], float)
     about = xy[lie] + far[lie, None] * np.array([[1, 0], [-1, 0], [0, 1], [0, -1]], float)[:, None]
     z, around, foot = np.split(stand(np.vstack([xy, about.reshape(-1, 2), p])), np.cumsum([len(xy), 4 * lie.sum()]))
     around, grade = around.reshape(4, -1), np.zeros((len(xy), 2))
     grade[lie] = ((around[[0, 2]] - around[[1, 3]]) / (2 * far[lie])).T.clip(-0.35, 0.35)
-    for (i, o), (e, n), h, t, g in zip(points, xy, z, lie, grade):
+    for (i, o), piece, (e, n), h, t, g in zip(points, names, xy, z, lie, grade):
         kind = o["kind"]
         if kind == "spectator":
             person, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
             people.add((person, pose))
             add(f"{kind}_{i}", f"person_{person}_{pose}", e, n, h, yaw_quat(_turn(o["heading"], "y")))
             continue
-        used.add(piece := name(o))
-        yaw = _turn(o["heading"], PIECES[piece].front)
+        used.add(piece)
+        yaw = _turn(o["heading"], piece_of[piece].front)
         rot = _lying(yaw, *g) if t else yaw_quat(yaw)
         add(f"{kind}_{i}", piece, e, n, h, rot)
         if kind == "ambulance":
             add(f"{kind}_{i}_lights", "ambulance_lights", e, n, h, rot)
+        if kind == "junction_arrow":
+            used.add("arrow_pole")
+            add(f"{kind}_{i}_pole", "arrow_pole", e, n, h, rot)
 
     if tapes:
         ends = np.cumsum([len(q) for q in tapes.values()])[:-1]
-        # a stake goes into the ground: not on the road nor at a side road's mouth
-        soft = (track.locate(p)[2] > 0.3) & ~SideRoads(side_roads).near(p, 2.0)
-        stood = zip(tapes, np.split(np.column_stack([p, foot]), ends), np.split(soft, ends))
+        stood = zip(tapes, np.split(np.column_stack([p, foot]), ends), np.split(soft(p), ends))
     else:
         stood = ()
     for i, poles, in_ground in stood:

@@ -589,18 +589,22 @@ barriers stand end to end along it, about 2 m each, from point to point.
 | tape, plastic_barrier, no_public | each side road closed 3 m from the stage's edge, barriers behind the tape, a sign at its ends; the outside of bends under 45 m of radius, where there is ground to stand on; the front of each group of spectators. A tape stops 0.3 m short of a building's wall (a piece under 2 m is left out), and no barrier or sign stands in one |
 | ambulance, intervention_car, service_car | an ambulance and the intervention car by the start's medical point, an ambulance at each other one: level ground 6 to 14 m from the edge, clear of buildings, at a side road when there is one. service_car: by hand |
 | parked_car, crew_van, recovery_tractor | by hand only: the game's parked vehicles, each with a `model` and a `color` (below) |
+| junction_arrow, distance_sign, jump_measure, corner_cut | by hand only: course marking, the first three each with a `model` (below). A distance board stands on a stake in the ground, on a rubber foot on a road. The corner cut pole is a prop: no penalty goes with it |
 | spectator | 25 m from the edge at the road's level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend under 120 m of radius, within 100 m after a crest, in a side road, among trees, on ground steeper than 1 in 2, or in a building `[scenery]` draws or within 1 m of its walls |
 | crowd_barrier | by hand only: along the line drawn (Props, Free props, Rally lines), anywhere, on the road too. The one that follows the road is `crowd_barrier_line` in [`[roadside]`](#roadside-optional-off-unless-enabled-prototype) |
 | bale_left, bale_right, chevron_left, chevron_right, cone, hay_bale | by hand only: chicanes and bales, anywhere, on the road too. The bales' arrows point left or right as a driver sees them |
 
-A vehicle's `model` and `color` are the ones the game has painted; without them the first listed. The app picks them by
-chance when one is put on the map and writes them here.
+A `model` and `color` are ones the game has; without them the first listed. The app writes them when one is put on the
+map, a vehicle's picked by chance.
 
 | kind | model: colors |
 |---|---|
 | parked_car | hatchback: white, black, blue, red; sedan: white, gray, black, blue, beige; estate: white, gray, black, blue, red; mpv: white, black, blue, beige, red; suv: white, gray, blue, red, beige, brown, yellow; motorhome: white, beige, gray, blue |
 | crew_van | cargo, passenger: white, gray, black, blue, red |
 | recovery_tractor | tractor: green, red, blue |
+| junction_arrow | left, right, straight (as the drivers see it): orange, yellow |
+| distance_sign | "50", "100", "150", "200": white (50 is red), yellow |
+| jump_measure | "5", "10", "15", "20", "25", "30", "40", "50", "60": white |
 
 The signs along the road stand beside it where the ground is level with it (within 0.15 m of its edge, no ditch), at
 most 10 m from where they belong; where it is not, just beyond the edge (the sign's middle 0.45 m out, behind a

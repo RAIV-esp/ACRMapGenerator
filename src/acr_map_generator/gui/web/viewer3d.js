@@ -399,6 +399,7 @@ const ROADSIDE_COLOURS = {
   rally_paint_brown: 0x5d3b17,
   rally_paint_yellow: 0xe8b82b,
   rally_paint_green: 0x1b6b2a,
+  rally_paint_orange: 0xf4793a,
 };
 async function addRoadside(rs, parent, loader) {
   let gl;
