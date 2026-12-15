@@ -32,8 +32,13 @@ Method:
   13-18 m, median 15) than a hairpin (9-15, median 10), an acute one tighter (7-8, 3 rows only). A hairpin found with
   a radius of OPEN_HP_RADIUS m or more is offered as an open hairpin: 10 of 11 open hairpins come out right, but so do
   8 of 41 plain ones, so it is a suggestion on the call, not its grade. Acute ones are not offered: 3 rows are too few,
-  and the La Fauge lines measure most hairpins under 7.5 m (4 of 5 on SS1 would have been "acute"). Kinks
-  and flats (turns of 1-12°, radii 80-430 m) overlap the 6s and mostly turn less than MIN_TURN: not told apart.
+  and the La Fauge lines measure most hairpins under 7.5 m (4 of 5 on SS1 would have been "acute").
+- **The gentle bends** (`gentle`): 70 % of the stock 6s, and nearly all kinks and flats, turn less than MIN_TURN. With
+  GENTLE_RADIUS and GENTLE_TURN instead, on the stock splines: 98 % of the calls found (6s 90 % from 22 %, flats 69 %
+  from 19 %, kinks 95 % from 42 %) at 93 % precision. **Kinks**: gentle bends one way and the other, close together, are
+  one call; of 19 such places on the stock stages 10 are called so, 4 have a call for each bend. **Flat**: the gentlest
+  bends (score under FLAT_SCORE). The stock calls name the same bends 6 or flat (there 10 and 4), so this one is a
+  choice of words, not a measure.
 - **Crests and jumps**: where the road falls away under the car. The measure is how much of its weight the car would
   lose: v² · dg / (CREST_M · g), with dg the grade lost over CREST_M m either side and v a speed estimated from the
   bends and the surface (`_speed`). On the stock stages with heights (8 directions, 97 km, 52 crest, jump and bump
@@ -54,6 +59,12 @@ WINDOW_M = 5.0  # curvature window (± m)
 MAX_RADIUS = 200.0  # corners: radius below this (140 m left no room for 5s and 6s)
 MIN_TURN = 12.0  # degrees: the stock tables call bends down to ~10°; smaller turns are mostly residue
 MERGE_GAP = 10.0  # m between same-direction runs to merge
+GENTLE_RADIUS = 400.0  # m: MAX_RADIUS and MIN_TURN with the gentle bends
+GENTLE_TURN = 5.0  # degrees
+FLAT_SCORE = 0.010  # a gentle bend scoring less (severity()) is "flat"
+KINK_TURN = 13.0  # degrees: kinks are bends turning no more than this, no tighter than KINK_RADIUS,
+KINK_RADIUS = 90.0  # m
+KINK_GAP = 20.0  # m: ... one way and the other, less than this apart
 SCORE_CUTS = [(0.716, "1"), (0.208, "2"), (0.091, "3"), (0.036, "4"), (0.017, "5")]  # else "6"
 HAIRPIN_TURN = 125.0  # degrees
 HAIRPIN_RADIUS = 20.0  # m, on the smoothed line
@@ -168,10 +179,13 @@ def _hand_words(ed: dict) -> bool:
     return bool(ed.get("pre") or ed.get("extras") or ed.get("no_words"))
 
 
-def find_corners(plan: np.ndarray, s: np.ndarray, i0: int, i1: int) -> list[tuple[int, int, float, float]]:
-    """plan: (n, 2) east/north points every STEP_M; s: distances. -> [(i_start, i_end, turn_deg, min_radius_m)]"""
+def find_corners(
+    plan: np.ndarray, s: np.ndarray, i0: int, i1: int, gentle: bool = False
+) -> list[tuple[int, int, float, float]]:
+    """plan: (n, 2) east/north points every STEP_M; s: distances; gentle: the gentlest bends too.
+    -> [(i_start, i_end, turn_deg, min_radius_m)]"""
     head, k, radius = _bends(plan, s)
-    curvy = radius < MAX_RADIUS
+    curvy = radius < (GENTLE_RADIUS if gentle else MAX_RADIUS)
 
     runs, i = [], i0
     while i <= i1:
@@ -192,9 +206,33 @@ def find_corners(plan: np.ndarray, s: np.ndarray, i0: int, i1: int) -> list[tupl
     out = []
     for i, j, _ in merged:
         turn = math.degrees(head[j] - head[i]) if j > i else math.degrees(k[i] * 10)
-        if abs(turn) >= MIN_TURN:
+        if abs(turn) >= (GENTLE_TURN if gentle else MIN_TURN):
             out.append((i, j, turn, float(radius[i : j + 1].min())))
     return out
+
+
+def join_kinks(corners: list[tuple[int, int, float, float]], s: np.ndarray) -> tuple[list, set[tuple[int, int]]]:
+    """Gentle bends one way and the other, close together, as one call with the first one's side.
+    -> (the corners, the spans of those that are kinks)"""
+    out, kinks, n = [], set(), 0
+    mild = [abs(turn) <= KINK_TURN and rmin >= KINK_RADIUS for _, _, turn, rmin in corners]
+    while n < len(corners):
+        m = n
+        while (
+            mild[m]
+            and m + 1 < len(corners)
+            and mild[m + 1]
+            and corners[m][2] * corners[m + 1][2] < 0
+            and s[corners[m + 1][0]] - s[corners[m][1]] < KINK_GAP
+        ):
+            m += 1
+        i, j, turn, rmin = corners[n]
+        if m > n:
+            j, rmin = corners[m][1], min(c[3] for c in corners[n : m + 1])
+            kinks.add((i, j))
+        out.append((i, j, turn, rmin))
+        n = m + 1
+    return out, kinks
 
 
 GUESS_HALF = 20.0  # m either side of a point: the bend that guesses a new call's direction and grade
@@ -263,17 +301,21 @@ def make_pacenotes(
     edits: list | None = None,
     z: np.ndarray | None = None,
     grip: np.ndarray | None = None,
+    gentle: bool = False,
 ) -> dict:
     """plan: (n, 2) centreline east/north; s: its distances (m along the stage).
     start_m / finish_m: the start and finish lines (m along the stage); gate_origin_m: the stage distance of gate 0,
     so that gate_distance = stage distance − gate_origin_m. edits: hand changes, see apply_edits. z: the road's heights
-    at s, for the crests and jumps (none without them); grip: road_grip at s (tarmac without it). Returns the IR
-    `pacenotes` object."""
+    at s, for the crests and jumps (none without them); grip: road_grip at s (tarmac without it). gentle: the
+    gentlest bends too (6s, flats, kinks). Returns the IR `pacenotes` object."""
     t = np.arange(0.0, s[-1] + 1e-6, STEP_M)
     p = _smooth(np.column_stack([np.interp(t, s, plan[:, 0]), np.interp(t, s, plan[:, 1])]), SMOOTH_M / STEP_M)
     i0 = int(np.searchsorted(t, start_m))
     i1 = int(np.searchsorted(t, finish_m, side="right") - 1)
-    found = find_corners(p, t, i0, i1)
+    found = find_corners(p, t, i0, i1, gentle)
+    kinks: set[tuple[int, int]] = set()
+    if gentle:
+        found, kinks = join_kinks(found, t)
     crests: dict[tuple[int, int], float] = {}  # a found call's span -> its crest: a corner's, or one alone
     if z is not None:
         mu = np.full(len(t), GRIP["Tarmac"]) if grip is None else np.interp(t, s, grip)
@@ -296,6 +338,13 @@ def make_pacenotes(
     ]
     for a, b in [k for k in crests if any(t[k[0]] - CREST_HAND_M < m < t[k[1]] + CREST_HAND_M for m in by_hand)]:
         del crests[a, b]
+
+    def grade(i: int, j: int, turn: float, rmin: float) -> str:
+        if (i, j) in kinks:
+            return "kinks_starting"
+        if gentle and math.sqrt(abs(turn)) / max(rmin, 1.0) < FLAT_SCORE:
+            return "flat"
+        return severity(turn, rmin)
 
     def said(c) -> bool:
         """A call found by its crest alone (turn 0) with neither a grade nor words left is none."""
@@ -373,7 +422,7 @@ def make_pacenotes(
                     "subcall": sub,
                     "kind": "corner",
                     "direction": ed.get("direction") or ("left" if turn > 0 else "right"),
-                    "severity": ed.get("severity") or severity(turn, rmin),
+                    "severity": ed.get("severity") or grade(i, j, turn, rmin),
                     # a hairpin that may be an open / acute one: offered in the app, not the grade
                     **(
                         {"suggest": k}

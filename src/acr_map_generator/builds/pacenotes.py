@@ -67,7 +67,9 @@ def pacenote_view(stage_id: str) -> dict:
         edits.append({**e.model_dump(exclude={"at"}), "xy": (float(x), float(y)), "index": k})
     runs = st.surface_runs(0.0, float(s[-1]), cl[:, :2], s)
     z = cl[:, 2] if crests else None
-    pn = make_pacenotes(cl[:, :2], s, start, finish, 0.0, edits=edits, z=z, grip=road_grip(runs, s))
+    pn = make_pacenotes(
+        cl[:, :2], s, start, finish, 0.0, edits=edits, z=z, grip=road_grip(runs, s), gentle=crests
+    )  # fmt: skip
 
     def ll(m) -> list[float]:
         m = np.atleast_1d(np.asarray(m, dtype=float))

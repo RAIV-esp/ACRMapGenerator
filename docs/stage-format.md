@@ -309,8 +309,9 @@ is there.
 Crests and jumps are found from the road's heights and a speed estimated from its bends and surface: in a corner they
 are words after it (`OverCrest`, `JumpMaybe`, `OverJump`), elsewhere a call of words alone (`Crest`, `JumpMaybe`,
 `Jump`). Words chosen by hand at a call replace the automatic ones, and none are added within 60 m of a crest or a jump
-called by hand. `"crests"` (`true` / `false`, beside `"edits"`) says whether they are looked for; a file without it has
-them only when it has no edits, so calls changed by hand before there were any stay as they were.
+called by hand. The gentlest bends are called too: `6`, `flat`, and `kinks_starting` for gentle bends one way and the
+other, close together. `"crests"` (`true` / `false`, beside `"edits"`) says whether crests, jumps and these bends are
+looked for; a file without it has them only when it has no edits, so calls changed by hand before there were any stay as they were.
 
 ```json
 {
