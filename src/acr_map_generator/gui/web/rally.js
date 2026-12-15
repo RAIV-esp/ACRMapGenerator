@@ -392,7 +392,7 @@ rally.card = function (i) {
   } else {
     const deg = el("input", { type: "number", min: 0, max: 359, step: 5, value: Math.round(o.heading || 0), title: t("props.card.heading.title") });
     deg.onchange = () => turn(((+deg.value % 360) + 360) % 360, t("props.did.turned", { name: d.name }));
-    const cars = el("button", { textContent: t("props.card.faceCars"), title: t("props.card.faceCars.title") });
+    const cars = el("button", { textContent: t("props.card.faceStage"), title: t("props.card.faceStage.title") });
     cars.onclick = () => turn(rally.facing("", L.latLng(o.at[1], o.at[0])), t("props.did.facing", { name: d.name }));
     rows.push(el("div", { className: "row tight" }, t("props.card.looks"), " ", deg, "° ", cars));
   }
