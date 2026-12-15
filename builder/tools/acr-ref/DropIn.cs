@@ -267,8 +267,8 @@ internal sealed class Dr2Materials
     /// Greek and Hafren roads break up the tiling and follow the wheel tracks, the copy does not, so the less of it is all
     /// road the better. The ground as M_Simple draws the same texture beside it: its repeat, `gain`
     /// (Material1AlbedoControls: gain, saturation, power) the same near and far, edge_road_mic_ground's values.
-    /// The blend's slope is per metre (edge_road_mic_blend's third), UV0 being `acrossM` a repeat.
-    public string EdgeRoadMic(string name, string road, double acrossM, double gain, EdgeLayer ground)
+    /// `blend`: ExternalBlendingParams, as the road's own roadsides in the game have them.
+    public string EdgeRoadMic(string name, string road, float[] blend, double gain, EdgeLayer ground)
     {
         if (_mics.TryGetValue(name, out var known)) return known;
         var tpl = _cfg.Str("dr2_textures", "edge_road_mic_template");
@@ -291,8 +291,6 @@ internal sealed class Dr2Materials
         // a parameter the template does not set takes the place of one its shader does not read
         Put(Find(_cfg.Str("dr2_textures", "edge_road_mic_spare")), "Fuzzy - CoreDarkness");
         foreach (var (p, v) in _cfg.Arr("dr2_textures", "edge_road_mic_ground").Zip(_cfg.Arr("dr2_textures", "edge_road_mic_ground_values"))) SetParameter(pkg, tpl, (string)p, Convert.ToSingle(v));
-        var blend = _cfg.Arr("dr2_textures", "edge_road_mic_blend").Select(Convert.ToSingle).ToArray();
-        blend[2] *= (float)acrossM;
         SetParameter(pkg, tpl, "Material1Size", (float)ground.TileM);
         SetParameter(pkg, tpl, "Material1AlbedoControls", (float)gain, 1, 1, 0);
         SetParameter(pkg, tpl, "DistanceShading_BaseColorControl", 1, 1, 1, 1);

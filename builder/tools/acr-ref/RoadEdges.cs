@@ -21,8 +21,9 @@ namespace AcrRef;
 ///     ends in what lies beside it. The strip is narrow: the material draws from above and would smear on a bank.
 /// A gravel road is not worn into anything first: with road_edge_blend = true instead of the two, one band thins the road's own
 /// material out into the ground beside it, in a copy of the game's gravel roadside made a child of that material
-/// (Dr2Materials.EdgeRoadMic, the same "road:verge_<style>_<ground>"). That one blends by UV0 U and the gravels' height, half
-/// way at BlendLine. The gravels repeat by UV0 too, so the strip's is as large as the road's (road_uv0_across_m, _along_m).
+/// (Dr2Materials.EdgeRoadMic, the same "road:verge_<style>_<ground>"). That one blends by UV0 U and the gravels' height, all
+/// road at U 0. The blend is the material's own and asks for the game's layout: U 0 to 1 over road_edge_mask_m (2 m on every
+/// gravel stage, whatever the road's own repeat across), V the road's (road_uv0_along_m), and its region's road_edge_blend_mix.
 /// road_edge_mask_m is the mask's size across: the larger, the wider the two textures are mixed.
 /// Where a stage's road has such an edge, the codes of road_edge_open_codes (the verge, an earth ditch) are drawn as the
 /// ground around them instead of as a band of their own (OpenGround): grass begins beside the stones.
@@ -47,8 +48,8 @@ internal sealed class RoadEdges
 
     /// A section of the ground and what it is drawn in (null: not a tiling texture known here).
     internal sealed record Ground(string Name, ProcMesh.Section Section, string? Texture, double TileM);
-    /// Road: the road's own material instead of a texture, its UV0 AcrossM wide, the ground's gain in it.
-    internal sealed record Stones(string Texture, double TileM, float[]? Tint, string? Road = null, double AcrossM = 0, double Gain = 1);
+    /// Road: the road's own material instead of a texture, the ground's gain in it and how the two mix (ExternalBlendingParams).
+    internal sealed record Stones(string Texture, double TileM, float[]? Tint, string? Road = null, double Gain = 1, float[]? Blend = null);
     /// The material of stones worn into a ground, by the strip's name; null: there is none.
     internal delegate string? Mic(string name, Stones stones, Ground ground);
 
@@ -175,9 +176,6 @@ internal sealed class RoadEdges
 
     /// The mask's U where its first texture ends.
     const float Line = 0.2f;
-    /// The U where the gravel roadside is half ground at middling height: a height blend by saturate((U - 0.5) * b + 0.5) * a - 1
-    /// with a 2 (edge_road_mic_blend), so its stones reach past the line and the ground comes in between them before it.
-    const float BlendLine = 0.5f;
     /// A road triangle whose middle is this much further (cm) from the edge than its corners is cut up for the blend.
     const float Hump = 10;
     /// How far inside its own line (cm) the second band takes over from the first: the first is all stones there.
@@ -203,9 +201,11 @@ internal sealed class RoadEdges
         var bands = new List<Band>();
         if (Blends(cfg["textured"]))
         {
-            var own = new Stones("", 0, null, cfg.Str("textured", "road"), cfg.Num("textured", "road_uv0_across_m"), cfg.Num("textured", "road_edge_blend_gain"));
+            var own = new Stones("", 0, null, cfg.Str("textured", "road"), cfg.Num("textured", "road_edge_blend_gain"),
+                cfg.Arr("textured", "road_edge_blend_mix").Select(Convert.ToSingle).ToArray());
+            float from0 = -Cm(cfg, "road_edge_blend_inset_m"), wander = Cm(cfg, "road_edge_wander_m");
             if (grounds.Any(g => mic($"edge_{style}_{g.Name}", own, g) is not null))
-                bands.Add(new Band("road:verge_" + style, null, own, -Cm(cfg, "road_edge_blend_inset_m"), outer, Cm(cfg, "road_edge_blend_at_m"), Cm(cfg, "road_edge_wander_m"), BlendLine));
+                bands.Add(new Band("road:verge_" + style, null, own, from0, from0 + Cm(cfg, "road_edge_blend_width_m"), from0 - wander, wander, 0));
             return bands;
         }
         string? edge = Key(cfg, "road_edge"), ground = Key(cfg, "road_edge_ground");
@@ -313,9 +313,7 @@ internal sealed class RoadEdges
             for (int n = 0; n < of.Count; n++)
             {
                 var b = of[n];
-                // the gravels repeat by the road's UV0, the asphalt's mask by the game's strip's
-                bool own = b.Stones?.Road is not null;
-                float across = own ? (float)b.Stones!.AcrossM * 100 : mask, every = own ? Cm(roads[style].cfg, "road_uv0_along_m") : repeat;
+                float every = b.Stones?.Road is not null ? Cm(roads[style].cfg, "road_uv0_along_m") : repeat;   // a blend's gravels repeat as the road's
                 var part = Slice(tri, b.Lo, b.Hi);
                 if (part.Count < 3) continue;
                 int look = b.Stones is null ? 0 : lookOf(style, ground ?? _segs[seg].Look);
@@ -323,7 +321,7 @@ internal sealed class RoadEdges
                 var ring = part.Select(c =>
                 {
                     float along = Along(c.P, seg), at = b.At + b.Wander * Wander(along / wave, _segs[seg].Chain * 2 + n);
-                    return (c, uv: new Vector2(Math.Clamp(b.Line + (c.D - at) / across, 0, 1), along / every));
+                    return (c, uv: new Vector2(Math.Clamp(b.Line + (c.D - at) / mask, 0, 1), along / every));
                 }).ToList();
                 for (int k = 1; k + 1 < ring.Count; k++)
                     foreach (var (c, uv) in new[] { ring[0], ring[k], ring[k + 1] })

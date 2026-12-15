@@ -154,6 +154,8 @@ road_uv0_along_m = 3.6
 road_uv1_along_m = 7.2
 road_traj_across_m = 5.5
 road_traj_along_m = 100
+# a gravel look below, IR stages: road_uv1_share, the part of UV1 U the road itself takes, and road_ideal_line_per_m, UV3 as the
+# distance from the driven line (RoadUv): the layout of all the game's road meshes; without them UV1 0..1, UV3 a mirrored UV2
 road_color = [0, 128, 0, 10]    # RGBA vertex colour; Hafren's road vertices are R ~0, G 128, B 0, A mostly < 20
 road_follow_max_m = 15          # road-surface triangles further from the DR2 centreline (side roads) get world-planar UVs
 road_stretch_min_fraction = 0.95  # offline check: road triangles whose UV0 scale is within 1.5x of nominal
@@ -180,12 +182,13 @@ road_look_detail_m = 0.4
 #                                     line, road_edge_rim_m out from the edge; one repeat every road_edge_ground_tile_m,
 #                                     tinted road_edge_ground_tint (the material draws twice as bright as the texture)
 #   road_edge_blend = true            instead of the two, for gravel: the road's own material thins out into the ground beside it
-#                                     (native ground only), from road_edge_blend_inset_m inside the edge, half way
-#                                     road_edge_blend_at_m out from it; road_edge_blend_gain: how bright the ground is in it
+#                                     (native ground only), from road_edge_blend_inset_m inside the edge,
+#                                     road_edge_blend_width_m wide, mixed as the same road's sides in the game
+#                                     (road_edge_blend_mix: their ExternalBlendingParams); road_edge_blend_gain: how bright the ground is in it
 #                                     (M_Simple's 1.5 over the road material's BaseColorIntensity: 2 in Hafren's, 1 in Greece's)
 # The lines wander along the road: road_edge_wear_m the asphalt's, road_edge_wander_m the grass's, at most that much
 # either way, over about road_edge_wander_every_m. The repeat along the road and the mask's size (road_edge_along_m,
-# road_edge_mask_m; a blend has the road's own UV0 repeats) are the game's (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). The strip ends 0.7 m out:
+# road_edge_mask_m; along a blend the road's own repeat) are the game's (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). The strip ends 0.7 m out:
 # the mask is all ground there, and on a bank the material, drawn from above, would smear. Not over the linings of
 # road_edge_not_over (ground_look_<code>): a concrete ditch keeps its line, painted lines stay whole. road_edge_open_codes:
 # the generator's verge, gravel strip and unlined ditches, drawn as the ground around them where the stage's road has such an edge.
@@ -194,9 +197,10 @@ road_edge_width_m = 1.1
 road_edge_mask_m = 2.0
 road_edge_along_m = 3.84
 road_edge_rim_m = 0.2
-road_edge_blend_inset_m = 0.7
-road_edge_blend_at_m = 0.05
+road_edge_blend_inset_m = 0.4
+road_edge_blend_width_m = 1.7
 road_edge_blend_gain = 0.75
+road_edge_blend_mix = [1, 1, 2, 3]   # Hafren's roadsides
 road_edge_wear_m = 0.08
 road_edge_wander_m = 0.1
 road_edge_wander_every_m = 2.5
@@ -329,11 +333,15 @@ road_color = [0, 128, 0, 0]
 [textured.gravel]
 # fork extension, IR stages: a gravel stage on the automatic look (--visuals-style gravel), Hafren's road as [textured] has it
 road_edge_blend = true
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
 
 [textured.gravel_hard]
 # fork extension, IR stages: Hafren's gravel road, the [textured] keys as they are (GravelHard is Wales' gravel). For a
 # gravel stage to keep it by choice (-VisualStyle gravel_hard) where its surface would pick gravel_fine.
 road_edge_blend = true
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
 
 [textured.gravel_fine]
 # fork extension, IR stages: a gravel stage whose surface is mostly GravelFine, the gravel of ACR's Greek stages (Elatia and
@@ -345,6 +353,9 @@ road_edge_blend = true
 road = "/Game/Environments/GreeceS4Loutraki/GravelMaterial/MI_LoutrakiGravel1"
 road_edge_blend = true
 road_edge_blend_gain = 1.5
+road_edge_blend_mix = [2.7, 1, 1.5, 1.5]   # MI_LoutrakiGravel1RoadsideParent
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
 road_uv0_across_m = 4.7
 road_uv0_along_m = 8.4
 road_uv1_along_m = 16.8
@@ -354,11 +365,14 @@ road_uv1_along_m = 16.8
 # (acr-ref mesh-uv, median metres per UV unit over eight track meshes; UV2/UV4 trajectory 5.5 m x 100 m as Hafren's).
 [textured.gravel_elatia]
 # Elatia's light, dry gravel; its gravel road meshes (SM_GreeceS3ElatiaTrack01xx-03xx_Road_0, MI_ElatiaGravelRoadside*
-# beside): UV0 2.0 m across x 4.04 m along, UV1 8.09 m, vertex colour (0, 128, 0, A mostly < 20, up to 150)
+# beside): UV0 5.3 m across (0..1 over the road; its roadsides 2.0 m) x 4.04 m along, UV1 8.09 m, vertex colour (0, 128, 0, A mostly < 20, up to 150)
 road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
 road_edge_blend = true
 road_edge_blend_gain = 1.5
-road_uv0_across_m = 2.0
+road_edge_blend_mix = [2.5, 1, 1, 2]   # MI_ElatiaGravel1RoadsideParent
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
 road_uv0_along_m = 4.04
 road_uv1_along_m = 8.09
 road_color = [0, 128, 0, 10]
@@ -407,12 +421,10 @@ edge_mic_world_m = 4          # metres a repeat at tiling 1 (the game's edges be
 edge_mic_ground_tint = 0.75   # the ground's M_Simple draws a texture 1.5 times as bright, this material twice
 # fork extension (RoadEdges.cs, road_edge_blend): the game's gravel roadside (Wales' service park: the one without virtual
 # textures), copied as a child of the stage's own gravel road instead of its own parent (Dr2Materials.EdgeRoadMic); both are
-# M_RoadSurface_Layered. Its one terrain layer takes the ground's texture. The blend (the fourth: 2, the third: its
-# slope per metre) is Elatia's, a little steeper: all road to 0.6 m inside the line, all ground from 0.6 m beyond it
+# M_RoadSurface_Layered. Its one terrain layer takes the ground's texture.
 edge_road_mic_template = "/Game/Environments/WalesShared/WalesServicePark/MI_WalesServiceParkRoadside"
 edge_road_mic_parent = "/Game/Environments/WalesShared/WalesServicePark/MI_WalesServiceParkGravelRoad"
 edge_road_mic_texture = "/Game/Environments/WalesShared/TerrainTextures/T_GravelOnSoil_00_BC"
-edge_road_mic_blend = [1, 1, 0.625, 2]
 # the ground in it as M_Simple draws it beside: no grass sheen, the same shine and wetness
 edge_road_mic_spare = "Material9Size"   # not read by the template's shader: makes room for "Fuzzy - CoreDarkness"
 edge_road_mic_ground = ["Fuzzy - EdgeBrightness", "Fuzzy - CoreDarkness", "Material1Specular", "GlobalSpecularNear", "GlobalSpecularFar", "Material1WetnessPorosity", "WetSimple_WetnessAffectsRoughness"]
