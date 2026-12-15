@@ -150,10 +150,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .tbadge.stop { border-radius: 0; font-size: 7px; background: #c62828;
   clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); min-width: 18px; height: 18px; }
 
-/* Leaflet gives the scale a 5 px left margin and other controls 10 px: line the legend up with the scale */
-.leaflet-left #legend { margin-left: 5px; }
-/* Props has the longest column of tools: the legend beside it, not over its last ones */
-body.step-props .leaflet-left #legend { margin-left: 66px; }
+/* Pacenotes' play buttons are in the legend's corner: the legend above them */
+#map-wrap:has(#notes-mapplay:not([hidden])) #legend { margin-bottom: 66px; }
 /* planting trees (planting.js): the items under the mouse are neither dragged nor picked */
 #map.planting .leaflet-interactive { pointer-events: none !important; }
 
@@ -603,10 +601,11 @@ body.no-profile #notes-mapplay { bottom: 30px; } /* above the map's attribution 
 #v3-hud button, #v3-hud select { background: var(--panel); }
 #v3-hud button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 #v3-hud .sep { width: 1px; height: 20px; background: var(--line); }
-/* the layers: a column at the bottom left, as the map's legend (#278); above the Drive bar when it is shown */
-#v3-layers { position: absolute; left: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 4px;
+/* the layers: a column at the bottom right, as the map's legend (#278); while driving at the left, above the
+   Drive bar: the minimap has that corner */
+#v3-layers { position: absolute; right: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 4px;
   background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
-#view3d:has(#v3-bar:not([hidden])) #v3-layers { bottom: 72px; }
+#view3d:has(#v3-bar:not([hidden])) #v3-layers { bottom: 72px; right: auto; left: 10px; }
 #v3-layers .v3-check { font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
 #v3-layers .v3-check input { margin: 0; }
 #v3-layers .v3-check::after { content: ""; width: 14px; height: 3px; border-radius: 2px; background: #3ddc84; margin-left: auto; }

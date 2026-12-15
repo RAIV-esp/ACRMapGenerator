@@ -57,6 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The legend is in the bottom right corner**, on the map and in the 3D view, away from the tools on the left. While
+  driving in 3D it stays at the left: the minimap has that corner.
 - **Rally items are placed only when you ask** (3 · Props): a stage got signs, tape and up to 150 spectators at its
   first build without being asked, as if they came with the trees and buildings. Now nothing is placed until By rules
   is pressed, for one kind or with the new Place all by rules (in place of Back to the rules), or one is put on the
