@@ -22,7 +22,11 @@ function reportError(msg) {
   // in the language chosen once its text is in (an error can come before)
   if (s) s.textContent = window.i18next && i18next.isInitialized ? t("map.error", { msg }) : "Error: " + msg;
 }
-window.addEventListener("error", (e) => reportError(`${e.message} (${e.filename}:${e.lineno})`));
+window.addEventListener("error", (e) => {
+  // not a fault: a size changed by a ResizeObserver's own callback is drawn in the next frame, and the browser says so
+  if (/^ResizeObserver loop/.test(e.message)) return;
+  reportError(`${e.message} (${e.filename}:${e.lineno})`);
+});
 window.addEventListener("unhandledrejection", (e) =>
   reportError(e.reason && e.reason.stack ? e.reason.stack : e.reason)
 );
