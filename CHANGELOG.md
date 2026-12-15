@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Start, finish and stop in Props** (3 · Props): their badges as in Route, held up on a pin over the signs that
   stand there, its foot on the road's centre line, with a box of their own in the map's legend to hide them.
+- **Spectator groups** (3 · Props, Free props, Spectators): one click puts eight spectators with the tape in front of
+  them, facing the road. A click on the group opens its card: how many people (4 to 30), where they look, one more like
+  it, or Split, after which each person and the tape are on their own. The group is dragged, turned (its handle, Q and
+  E) and removed as one. In the stage file: the same `group` number on its `spectator`s and `tape`.
 - **The app in Korean** (Settings, Language; #234): every step, Settings, About and the dialogs; the language
   changes at once. English stays the default and the reference. The co-driver's calls
   stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text

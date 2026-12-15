@@ -85,6 +85,9 @@ def livery_of(country: str | None) -> str:
     return LIVERY.get(country or "", "spain")
 
 
+GROUPED = ("spectator", "tape")  # what a group has (gui/web/rally_groups.js)
+
+
 class RallyObject(BaseModel):
     """One object: a point (`at`, lon lat) facing `heading` (degrees clockwise from north: the side a sign is read
     from, a vehicle's nose, a person's face), or, of LINES, one along `line` (lon, lat points): a tape, its poles put where needed, or crowd barriers end to end."""
@@ -97,6 +100,8 @@ class RallyObject(BaseModel):
     line: list[tuple[float, float]] | None = None
     color: str | None = None  # a tape all of this (None: red and white); one of MODELS painted so
     model: str | None = None  # of MODELS
+    # spectators and their tape with the same number: moved, turned and removed together on the map. Not for the build
+    group: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def _where(self) -> RallyObject:
@@ -105,6 +110,8 @@ class RallyObject(BaseModel):
                 raise ValueError(f"{self.kind} has a line of 2 to 500 points, and no at")
         elif self.at is None or self.line is not None:
             raise ValueError(f"{self.kind} has an at (lon, lat), and no line")
+        if self.group is not None and self.kind not in GROUPED:
+            raise ValueError(f"{self.kind} in a group: only {', '.join(GROUPED)}")
         models = MODELS.get(self.kind, {})
         if self.model is not None and self.model not in models:
             raise ValueError(f"{self.kind} model {self.model!r}: {', '.join(models) or 'it has none'}")
@@ -159,6 +166,7 @@ def _line(o: dict) -> str:
         return f"[{q[0]:.7f}, {q[1]:.7f}]"
 
     color = "".join(f', {k} = "{o[k]}"' for k in ("model", "color") if o.get(k))
+    color += f", group = {o['group']}" if o.get("group") else ""
     if o["kind"] in LINES:
         return f'  {{ kind = "{o["kind"]}", line = [{", ".join(p(q) for q in o["line"])}]{color} }},\n'
     return f'  {{ kind = "{o["kind"]}", at = {p(o["at"])}, heading = {round(o["heading"], 1) % 360:.1f}{color} }},\n'

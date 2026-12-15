@@ -369,6 +369,18 @@ def test_course_marking_as_the_game_has_it():
         assert [-(1 - 2 * z * z), -2 * z * w] == pytest.approx(tip, abs=1e-6)
 
 
+def test_a_group_of_spectators_keeps_its_number():
+    at = {"at": [1.0, 41.0], "heading": 10.0}
+    tape = {"kind": "tape", "line": [[1.0, 41.0], [1.0001, 41.0]]}
+    objs = [{"kind": "spectator", **at, "group": 2}, {**tape, "color": "red", "group": 2}, {"kind": "spectator", **at}]
+    text = rally.set_text("", {"objects": objs})
+    assert text.count("group = 2") == 2
+    assert [o.group for o in rally.read(text).objects] == [2, 2, None]
+    assert [o.get("group") for o in rally_view.clean(objs)] == [2, 2, None]
+    with pytest.raises(StageError, match="cone in a group"):
+        rally.set_text("", {"objects": [{"kind": "cone", **at, "group": 1}]})
+
+
 def test_parked_vehicles_keep_their_model_and_color():
     at = {"at": [1.5, 41.0], "heading": 10.0}
     objs = [{"kind": "parked_car", **at, "model": "suv", "color": "yellow"}, {"kind": "recovery_tractor", **at}]
