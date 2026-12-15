@@ -73,7 +73,7 @@
   "settings.notFound": "찾지 못함",
   "settings.notChosen": "고르지 않음",
   "update.link": "v{{version}} 출시",
-  "update.link.title": "새 버전 {{name}}이 나왔습니다(현재버전 v{{current}}):변경내역과 다운받는 곳",
+  "update.link.title": "새 버전 {{name}}이 나왔습니다(현재 버전 v{{current}}): 변경 내역과 다운받는 곳",
   "update.heading": "ACR Map Generator v{{version}} 출시",
   "update.thisOne": "지금 버전은 v{{current}}입니다.",
   "update.whatsNew": "새로운 점:",
