@@ -162,15 +162,34 @@ boxes.apply = function (name) {
 
 // --- what this file draws, read only ---
 // Props' start, finish and stop: Route's badges, held up on a pin, as the signs of the rules stand on the very place
-// and would hide them. Only the badge takes the mouse, and a click on it goes on to the map, to put an item there
+// and would hide them. The pin stands on the road's centre line, as a placemark may lie beside it. Only the badge takes the mouse, and a click on it goes on to the map, to put an item there
 const PIN_PX = 30;
+// the place on the line as drawn (the built one, else the route) nearest to a placemark, [lat, lon]; a placemark far from
+// its line stays where it is
+function onCentreLine(m) {
+  const v = terrain.view;
+  const line = v && v.built ? v.line.lat.map((la, i) => [la, v.line.lon[i]]) : (state.stage.trace || []).map(([lon, lat]) => [lat, lon]);
+  const R = 6371008.8,
+    k = Math.PI / 180,
+    cos = Math.cos(m.lat * k);
+  const pts = line.map(([lat, lon]) => L.point((lon - m.lon) * k * R * cos, (lat - m.lat) * k * R));
+  const at = L.point(0, 0);
+  let best = null,
+    bd = FAR_MARK_M;
+  for (let i = 1; i < pts.length; i++) {
+    const q = L.LineUtil.closestPointOnSegment(at, pts[i - 1], pts[i]);
+    const d = q.distanceTo(at);
+    if (d < bd) (bd = d), (best = q);
+  }
+  return best ? [m.lat + best.y / (k * R), m.lon + best.x / (k * R * cos)] : [m.lat, m.lon];
+}
 boxes.drawTiming = function (layer) {
   if (!boxOn("timing")) return;
   for (const m of boxes.timing()) {
     const b = badgeSpec(m);
     const [w, h] = b.size;
     const html = `<div class="badge ${b.cls}" style="height:${h}px;${b.bg ? `background:${b.bg}` : ""}">${b.text}</div><i style="height:${PIN_PX}px"></i>`;
-    L.marker([m.lat, m.lon], {
+    L.marker(onCentreLine(m), {
       icon: L.divIcon({ className: "timing-pin", html, iconSize: [w, h + PIN_PX], iconAnchor: [w / 2, h + PIN_PX] }),
       zIndexOffset: 1000,
       bubblingMouseEvents: true,
