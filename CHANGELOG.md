@@ -40,6 +40,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Rally items in their shape in the 3D view**, low-poly, where each was a box: the vehicles by model and colour, the
+  ambulance in its country's livery, the signs with their pictures, the tape red and white, red or green, the
+  spectators as simple as an i. A stage built before shows them too, without building it again.
 - **▾ on the map's props buttons shows its category** (3 · Props): with the mouse over it, the category's name and the
   kinds in it, where it showed the picture of the kind on the button.
 - **Face the stage** is what the button on a rally item's card (3 · Props) says, in place of Face the cars; it turns
