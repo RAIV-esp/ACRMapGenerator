@@ -47,6 +47,7 @@
   "route.fetch": "Fetch",
   "route.fetch.stage": "Fetch {{stage}}",
   "route.fetch.done": "{{stage}} fetched",
+  "route.fetch.running": "Fetching {{stage}}…",
   "route.fetch.theStage": "stage",
   "route.fetch.all": "Fetch all",
   "route.fetch.allDone": "All fetched",

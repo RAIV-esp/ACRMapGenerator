@@ -43,6 +43,13 @@ def test_job_builds_every_stage_and_captures_progress(monkeypatch):
     assert any(x.startswith("a: terrain") for x in lines)
 
 
+def test_a_fetch_is_told_from_a_build_of_some_steps():
+    def fetch(targets):
+        return builds.BuildJob(["a"], targets=targets).snapshot()["fetch"]
+
+    assert fetch(list(pipeline.FETCH_STEPS)) and not fetch(["stage_ir"]) and not fetch(None)
+
+
 def test_progress_is_read_from_the_prints():
     job = builds.BuildJob(["a"])
     job._line("  40/120")
