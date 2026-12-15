@@ -103,6 +103,8 @@ window.addEventListener("pywebviewready", async () => {
   $("about-author").textContent = app.author || "";
   $("about-repo").textContent = repo.replace(/^https?:\/\//, "");
   $("about-repo").onclick = openUrl(repo);
+  $("about-kofi").onclick = openUrl("https://ko-fi.com/studio42");
+  $("about-sponsors").onclick = openUrl("https://github.com/sponsors/icq4ever");
   $("about-notices").onclick = openUrl(`${repo}/blob/main/THIRD_PARTY_NOTICES.md`);
   if (app.license) $("about-license").textContent = app.license;
   $("about").onclick = () => $("about-dialog").showModal();
