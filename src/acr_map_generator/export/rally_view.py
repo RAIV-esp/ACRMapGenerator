@@ -14,9 +14,9 @@ NEAR_PUBLIC = 4.0  # m: a tape this near a spectator is the one in front of them
 
 
 def view(stage) -> dict:
-    """The stage's rally day for the map: its settings, `placed` (the stage file lists the objects: edited) or not (the
-    build places them by the rules, as shown), the objects {kind, at: [lon, lat], heading} or {kind (core.rally.LINES), line:
-    [[lon, lat], ...]}, and the rules' notes (what had no room)."""
+    """The stage's rally day for the map: its settings, `placed` (the stage file lists the objects) or not (there are
+    none: the rules place nothing until asked to), `waits` (unfound), the objects {kind, at: [lon, lat], heading} or {kind (core.rally.LINES), line:
+    [[lon, lat], ...]}, and the rules' notes (what had no room; place_rally's)."""
     cfg, country = stage.config.rally, stage.config.location.country
     path = manifest.layer_path(stage.area, "centreline")
     out = {
@@ -28,28 +28,36 @@ def view(stage) -> dict:
         "livery": {"model": livery_of(country), "own": country in OWN_LIVERY},
         "most_spectators": MAX_SPECTATORS,
         "placed": cfg.objects is not None,
+        "waits": unfound(stage),
         "objects": [],
         "notes": [],
     }
     if cfg.objects is not None:
         out["objects"] = [o.model_dump(exclude_none=True) for o in cfg.objects]
-    elif out["built"] and cfg.enabled:
-        out["objects"], out["notes"] = generate(stage)
     return out
 
 
-def replaced(stage, kinds) -> list[dict]:
-    """The stage's objects with those of `kinds` as the rules place them now; the others stay as they are on the map.
-    The spectators take the tape in front of them along."""
+def unfound(stage) -> bool:
+    """Whether the stage is to have trees and buildings ([scenery]) that no Fetch or Build has found yet: the rules
+    would put spectators into them."""
+    from ..pipeline import BY_NAME
+
+    step = BY_NAME["scenery"]
+    return step.optional(stage) and not all(f.exists() for f in step.outputs(stage))
+
+
+def replaced(stage, kinds) -> tuple[list[dict], list[str]]:
+    """The stage's objects with those of `kinds` as the rules place them now, the others as they are on the map, and
+    the rules' notes. The spectators take the tape in front of them along."""
     kinds = set(kinds)
     if not kinds or not kinds <= set(KINDS):
         raise ValueError(f"rally kinds to place: some of {', '.join(KINDS)}")
+    if unfound(stage):
+        raise ValueError("the trees and buildings are not found yet: Save, then Fetch the stage")
     kinds -= set(HAND_KINDS)  # no rule would put them back
-    new, _ = generate(stage, course=bool(kinds & set(GROUPS["course"])))  # only when asked for
+    new, notes = generate(stage, course=bool(kinds & set(GROUPS["course"])))  # only when asked for
     cfg: RallyConfig = stage.config.rally
-    if cfg.objects is None:
-        return new
-    old = [o.model_dump(exclude_none=True) for o in cfg.objects]
+    old = [o.model_dump(exclude_none=True) for o in cfg.objects or []]
     keep = [o for o in old if o["kind"] not in kinds]
     add = [o for o in new if o["kind"] in kinds]
     if "spectator" in kinds and "tape" not in kinds:
@@ -57,7 +65,7 @@ def replaced(stage, kinds) -> list[dict]:
         keep = [o for i, o in enumerate(keep) if i not in theirs]
         fronts = _public_tapes(new, [o for o in add if o["kind"] == "spectator"])
         add += [o for i, o in enumerate(new) if i in fronts]
-    return keep + add
+    return keep + add, notes
 
 
 def _public_tapes(objects: list[dict], people: list[dict]) -> set[int]:
