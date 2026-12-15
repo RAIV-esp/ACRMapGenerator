@@ -1,9 +1,16 @@
-"""The loose stones on a gravel road, as the game lays them on its own: patches of a dozen stones, flat on the road,
-dense along its sides and few in the middle, where the cars sweep them away, and on just past its edge.
+"""The loose stones on a gravel road and along an asphalt one, as the game lays them on its own.
+
+On gravel: patches of a dozen stones, flat on the road, dense along its sides and few in the middle, where the cars sweep
+them away, and on just past its edge.
 
 Where they stand and how many there are was measured on the game's Greek stages (Loutraki, Elatia): per patch mesh a
 square grid over the land, each place of it taken with the chance its distance from the road's edge gives (LOOKS), turned
 any way, its origin on the surface and square to it. The meshes, their materials and the grids are the game's.
+
+Along Alsace's asphalt (RIMS; measured on Munster): single stones, half in the ground, nearly all within a hand's breadth of
+the line where the asphalt ends and few on it, for long stretches of one side or the other and none between them. The
+game's asphalt wears off into loose stones over a strip of 2 m that begins 0.4 m before that line, ours the same
+(the builder's road_edge), so the line is the road's edge here. Monte Carlo's roads have none.
 
 They are decor (nothing to collide with) of their own kind, "on_surface": the builder leaves other decor out that
 reaches into the road, but a template so marked only when it stands higher than a car drives over. Loutraki's and
@@ -22,6 +29,7 @@ from .ir_objects import box, game_mesh, template, yaw_quats
 from .scenery import BYTES_PER_INSTANCE, _tilt, _unit
 
 GRAVEL = ("GravelFine", "GravelHard")  # the surfaces stones lie on
+ASPHALT = "TarmacSmooth"  # ... and along
 PITCH = {"PebblesMerge_02": 0.2695, "PebblesMerge_00": 0.2455}  # m: each mesh's grid
 IN = (
     0.0,
@@ -88,19 +96,46 @@ LOOKS = {  # the builder's road style ([textured.<style>]) -> its stones
 }  # fmt: skip
 
 
+class Rim(NamedTuple):
+    """Single stones along a look's asphalt: how many per m² from each distance from the edge (at, m; negative: on the road) to the
+    next, on the whole road; of which meshes (its share, its size across and its height, each from, to)."""
+
+    material: str
+    at: tuple[float, ...]
+    per_m2: tuple[float, ...]
+    meshes: dict[str, tuple[float, tuple[float, float], tuple[float, float] | None]]
+
+
+_ALSACE = Rim(
+    "/Game/Props/Rocks/MI_AlsaceGravelScatter",
+    (-1.4, -1.0, -0.7, -0.5, -0.4, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.1, 1.6),
+    (0.10, 0.20, 0.44, 0.73, 0.87, 1.71, 6.28, 26.19, 33.74, 14.88, 3.90, 2.17, 1.45, 1.05, 0.72, 0.51, 0.36),
+    {
+        "Stones_and_Pebbles_Pack_001": (0.60, (0.2, 0.8), None),
+        "Stones_and_Pebbles_Pack_004": (0.25, (0.4, 1.2), None),
+        "Stones_and_Pebbles_Pack_006": (0.15, (0.5, 1.5), (0.5, 1.0)),
+    },
+)
+RIMS = {"tarmac_alsace": _ALSACE, "tarmac_alsace_dark": _ALSACE}
+CELL = 0.115  # m: the grid the single stones are strewn on, one at most in each place of it
+RUN_M, RUN_FROM, RUN_FULL = 40.0, 0.42, 0.56  # they come and go along each side over about RUN_M (_runs)
+RUN_MEAN = 0.52  # of the road has them, on the whole (the game: 54 %)
+MOUTH = 0.6  # m beyond the edge: where that is road, a side road opens there, and no stones lie across it
+
+
 def template_name(style: str, mesh: str) -> str:
     return f"acrmg_{mesh.lower()}_{style}"
 
 
 def drawn_styles(runs: list[dict], menu_surface: str) -> list[str | None]:
-    """The builder's style each stretch of gravel is drawn in (None: not gravel, or the builder's own, Hafren's): its
-    own, else as install/stage_spec.py's road_style and road_styles choose for the stage. runs: {from_m, to_m, surface,
-    style}."""
+    """The builder's style each stretch of gravel or asphalt is drawn in (None: another surface, or the builder's own,
+    Hafren's gravel and Monte Carlo's asphalt): its own, else as install/stage_spec.py's road_style and road_styles
+    choose for the stage. runs: {from_m, to_m, surface, style}."""
 
-    def most(key) -> dict:
+    def most(key, kind="Gravel") -> dict:
         out: dict = {}
         for r in runs:
-            if SURFACES[r["surface"]].category == "Gravel":
+            if SURFACES[r["surface"]].category == kind:
                 out[r[key]] = out.get(r[key], 0.0) + r["to_m"] - r["from_m"]
         return out
 
@@ -108,7 +143,9 @@ def drawn_styles(runs: list[dict], menu_surface: str) -> list[str | None]:
     auto = "gravel_fine" if kinds and max(kinds, key=kinds.get) == "GravelFine" else None
     if menu_surface == "Gravel" and styles:  # the stage's own kind: what most of it is drawn in
         auto = max(styles, key=styles.get) or auto
-    return [(r["style"] or auto) if r["surface"] in GRAVEL else None for r in runs]
+    asphalt = most("style", "Tarmac") if menu_surface == "Tarmac" else {}
+    of = {**dict.fromkeys(GRAVEL, auto), ASPHALT: max(asphalt, key=asphalt.get) if asphalt else None}
+    return [(r["style"] or of[r["surface"]]) if r["surface"] in of else None for r in runs]
 
 
 def _strength(m: np.ndarray, spans: list[tuple[float, float, str, bool, bool]], style: str) -> np.ndarray:
@@ -140,27 +177,69 @@ def _along(m: np.ndarray, side: np.ndarray) -> np.ndarray:
     return knot(k) * (1 - t) + knot(k + 1) * t
 
 
+def _runs(m: np.ndarray, side: np.ndarray) -> np.ndarray:
+    """Whether single stones lie along each side of the road there, 0 to 1: long stretches with, long ones without."""
+    k = np.floor(m / RUN_M)
+    t = m / RUN_M - k
+    t = t * t * (3 - 2 * t)
+    v = _unit(k, side, 53) * (1 - t) + _unit(k + 1, side, 53) * t
+    return np.interp(v, [RUN_FROM, RUN_FULL], [0.0, 1.0])
+
+
+def _grid(edge: EdgeDistance, a: float, b: float, pitch: float, reach: float, jitter: bool = False):
+    """The places of a square grid over the land along the road from a to b, up to reach m beyond its edge, a piece of
+    the road at a time: E, N (moved about in their own square with jitter), the grid's own (a number to draw by), the
+    distance beyond the edge, metres along and the side."""
+    half = float(max(edge.hl.max(), edge.hr.max())) + reach
+    cuts = np.linspace(a, b, max(1, int(np.ceil((b - a) / SIDE))) + 1)
+    for lo, hi in zip(cuts, cuts[1:]):
+        p = edge.p[(edge.t >= lo - 1) & (edge.t <= hi + 1)]
+        if not len(p):
+            continue
+        (i0, j0), (i1, j1) = np.floor((p.min(0) - half) / pitch), np.ceil((p.max(0) + half) / pitch)
+        i, j = (v.ravel() for v in np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1), indexing="ij"))
+        q = g = np.column_stack([i, j]) * pitch
+        if jitter:
+            q = g + (np.column_stack([_unit(g[:, 0], g[:, 1], 61), _unit(g[:, 0], g[:, 1], 67)]) - 0.5) * pitch
+        d, m, side = edge(q, with_along=True, with_side=True)
+        near = (d <= reach) & (m >= lo) & (m < hi) & (m > edge.t[0]) & (m < edge.t[-1])
+        yield q[near], g[near], d[near], m[near], side[near]
+
+
+def _kept(found: list[np.ndarray], columns: int, ok) -> np.ndarray:
+    """Those of the places found (E, N, d, m, side, ...) where one may lie: all looked up on the ground at once, as each
+    look-up goes through the whole mesh."""
+    at = np.vstack(found) if found else np.zeros((0, columns))
+    return at[ok(at[:, :2], *at[:, 2:5].T)] if len(at) else at
+
+
+def _strewn(edge: EdgeDistance, spans, style: str, rim: Rim, share: float, ok) -> dict[str, np.ndarray]:
+    """The single stones along one look's asphalt, by mesh, as _places gives them."""
+    part = np.cumsum([s for s, *_ in rim.meshes.values()])
+    out = []
+    for a, b, st in spans:
+        if st != style:
+            continue
+        for q, g, d, m, side in _grid(edge, a, b, CELL, rim.at[-1], jitter=True):
+            per_m2 = np.r_[0.0, rim.per_m2, 0.0][np.searchsorted(rim.at, d, side="right")] / RUN_MEAN
+            take = _unit(g[:, 0], g[:, 1], 71) < per_m2 * _runs(m, side) * CELL**2 * share
+            q, g, d, m, side = (v[take] for v in (q, g, d, m, side))
+            which = np.searchsorted(part, _unit(g[:, 0], g[:, 1], 73) * part[-1], side="right")
+            out.append(np.column_stack([q, d, m, side, which]))
+    at = _kept(out, 6, ok)
+    return {name: at[at[:, 5] == k, :4] for k, name in enumerate(rim.meshes)}
+
+
 def _places(edge: EdgeDistance, spans, style: str, name: str, patch: Patch, share: float, ok) -> np.ndarray:
     """The patches of one mesh on one look's road: (n, 4) E, N, the distance beyond the edge (negative: on the road),
     metres along. share: of the densities; ok(q, d, m, side) -> bool: where one may lie."""
     pitch, salt = PITCH[name], 31 + list(PITCH).index(name)
-    half = float(max(edge.hl.max(), edge.hr.max())) + REACH
     out = []
     for a, b, st, before, after in spans:
         if st != style:
             continue
         a, b = a - SPILL * before, b + SPILL * after
-        cuts = np.linspace(a, b, max(1, int(np.ceil((b - a) / SIDE))) + 1)
-        for lo, hi in zip(cuts, cuts[1:]):
-            p = edge.p[(edge.t >= lo - 1) & (edge.t <= hi + 1)]
-            if not len(p):
-                continue
-            (i0, j0), (i1, j1) = np.floor((p.min(0) - half) / pitch), np.ceil((p.max(0) + half) / pitch)
-            i, j = (v.ravel() for v in np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1), indexing="ij"))
-            q = np.column_stack([i, j]) * pitch
-            d, m, side = edge(q, with_along=True, with_side=True)
-            near = (d <= REACH) & (m >= lo) & (m < hi) & (m > edge.t[0]) & (m < edge.t[-1])
-            q, d, m, side = q[near], d[near], m[near], side[near]
+        for q, _, d, m, side in _grid(edge, a, b, pitch, REACH):
             n = np.searchsorted(edge.t, m).clip(0, len(edge.t) - 1)
             wide = HALF_WIDTH / np.minimum(np.where(side > 0, edge.hl[n], edge.hr[n]), HALF_WIDTH)
             per_m2 = np.where(
@@ -171,10 +250,8 @@ def _places(edge: EdgeDistance, spans, style: str, name: str, patch: Patch, shar
             )
             want = per_m2 * _strength(m, spans, style) * _along(m, side) * pitch**2 * share
             take = _unit(q[:, 0], q[:, 1], salt) < want
-            q, d, m, side = q[take], d[take], m[take], side[take]
-            keep = ok(q, d, m, side)
-            out.append(np.column_stack([q, d, m])[keep])
-    return np.vstack(out) if out else np.zeros((0, 4))
+            out.append(np.column_stack([q, d, m, side])[take])
+    return _kept(out, 5, ok)[:, :4]
 
 
 def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origin, ground, gravel, road, keep_out=None,
@@ -183,8 +260,10 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
     stretches ({from_m, to_m, surface, style}) along cl (E, N, the road's height); hw: its half widths (left, right);
     ground, gravel, road: mesh_ground.MeshGround of the whole collision mesh, of its gravel and of all its road;
     keep_out, walled: the ditches and walls beside it (scenery._ditch_keep_out, _walls)."""
-    styles = [st if st in LOOKS else None for st in drawn_styles(runs, menu_surface)]
-    if not any(styles) or gravel is None:
+    drawn = drawn_styles(runs, menu_surface)
+    styles = [st if st in LOOKS and gravel is not None else None for st in drawn]
+    rims = [(r["from_m"], r["to_m"], st) for r, st in zip(runs, drawn) if st in RIMS]
+    if not any(styles) and not rims:
         return None, {}
     spans = []
     for k, (r, st) in enumerate(zip(runs, styles)):
@@ -217,11 +296,31 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
             out &= on | ~np.asarray(walled(d, m, side), bool)
         return out
 
+    def beside(q, d, m, side):
+        """Along asphalt: on the ground or the road at the road's height, not across a side road's mouth, beside a lined ditch or
+        at a wall."""
+        z, n = deck(m), np.searchsorted(edge.t, m).clip(0, len(edge.t) - 1)
+        out = np.abs(ground.height(q, z) - z) < DROP
+        rim = d > -MOUTH
+        away = q[rim] - edge.p[n[rim]]
+        away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
+        for beyond in (MOUTH, 2 * MOUTH):  # there, and where the stone lies
+            p = q[rim] + away * np.maximum(beyond - d[rim], 0)[:, None]
+            out[rim] &= np.isnan(road.height(p, z[rim]))
+        if keep_out is not None:
+            out &= ~rim | (keep_out(m, side) <= 0)
+        if walled is not None:
+            out &= (d <= 0) | ~np.asarray(walled(d, m, side), bool)
+        return out
+
     found, share = {}, 1.0
     for _ in range(8):  # again, thinned, while there are too many
         for st in sorted({s[2] for s in spans}):
             for name, patch in LOOKS[st].patches.items():
                 found[st, name] = _places(edge, spans, st, name, patch, share, ok)
+        for st in sorted({s[2] for s in rims}):
+            for name, at in _strewn(edge, rims, st, RIMS[st], share, beside).items():
+                found[st, name] = at
         n = sum(len(v) for v in found.values())
         if n <= most:
             break
@@ -239,23 +338,30 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
         x, y, d, z, ge, gn = (v[flat] for v in (x, y, d, z, ge, gn))
         if not len(x):
             continue
-        patch, tpl, stone = LOOKS[st].patches[name], template_name(st, name), STONES[name]
-        size = np.interp(-d, *patch.size) * (1 + patch.vary * (2 * _unit(x, y, 41) - 1))
+        tpl, stone = template_name(st, name), STONES[name]
+        if st in RIMS:
+            _, across, high = RIMS[st].meshes[name]
+            size = across[0] + (across[1] - across[0]) * _unit(x, y, 41)
+            tall = size if high is None else high[0] + (high[1] - high[0]) * _unit(x, y, 47)
+        else:
+            patch = LOOKS[st].patches[name]
+            size = tall = np.interp(-d, *patch.size) * (1 + patch.vary * (2 * _unit(x, y, 41) - 1))
         quats = _tilt(ge, gn, yaw_quats(2 * np.pi * _unit(x, y, 43))).tolist()
         pos = np.column_stack([x - origin[0], z, origin[1] - y]).round(3).tolist()
-        for i, (p, q, s) in enumerate(zip(pos, quats, size.round(3).tolist())):
-            instances.append({"id": f"{tpl}_{i}", "template": tpl, "kind": "basic", "tag": None, "transform": {
-                "position": p, "rotation": q, "scale": [s, s, s], "matrix": None}})  # fmt: skip
+        n = len(instances)
+        for i, (p, q, s, t) in enumerate(zip(pos, quats, size.round(3).tolist(), tall.round(3).tolist())):
+            instances.append({"id": f"loose_{n + i}", "template": tpl, "kind": "basic", "tag": None, "transform": {
+                "position": p, "rotation": q, "scale": [s, t, s], "matrix": None}})  # fmt: skip
         g = game_mesh(stone.path)
-        g["materials"] = [LOOKS[st].material]
+        g["materials"] = [(RIMS if st in RIMS else LOOKS)[st].material]
         templates[tpl] = {"on_surface": True, **template(tpl, "acr-map-generator loose stones", [], g, decor=True)}
         bp, bn, bt = box(-0.5, 0.5, 0.0, 1.0, -0.5, 0.5, bottom=False)  # previews only: the builder draws the game's
-        meshes[tpl] = (bp * np.array([0.27, stone.top, 0.27], np.float32), bn, bt, "decor")
+        meshes[tpl] = (bp * np.array([stone.ex, stone.top, stone.ey], np.float32), bn, bt, "decor")
         counts[st] = counts.get(st, 0) + len(x)
     if not instances:
         return None, {}
     return {
-        "sources": {"producer": "acr-map-generator loose stones (the gravel road's, as the game lays them)"},
+        "sources": {"producer": "acr-map-generator loose stones (on gravel and along asphalt, as the game lays them)"},
         "corridor_m": None,
         "instances_total": len(instances),
         "instances_in_corridor": len(instances),

@@ -552,7 +552,7 @@ def _objects(
         from .scenery import merge
 
         pe = pe_obj["pebbles"]
-        print(f"  loose stones: {', '.join(f'{n:,} patches on {st}' for st, n in pe['patches'].items())}"
+        print(f"  loose stones: {', '.join(f'{n:,} on {st}' for st, n in pe['patches'].items())}"
               + (f" (thinned to {pe['share']:.0%})" if pe["share"] < 1 else ""))  # fmt: skip
         objects = merge(objects, pe_obj)
         glb = {**(glb or {}), **pe_mesh}
@@ -585,13 +585,13 @@ def _objects(
 
 
 def _pebbles(stage: Stage, road: _Road, rs_plan, origin, mesh, runs, menu_surface: str) -> tuple[dict | None, dict]:
-    """The loose stones of the road's gravel (export/pebbles.py): (None, {}) without gravel, or where the builder copies
-    the game's meshes into the stage's own instead of placing them by reference (too many triangles)."""
+    """The loose stones on the road's gravel and along its asphalt (export/pebbles.py): (None, {}) where the builder
+    copies the game's meshes into the stage's own instead of placing them by reference (too many triangles)."""
     from .mesh_ground import MeshGround
-    from .pebbles import GRAVEL, build_objects, gravel_codes
+    from .pebbles import build_objects, gravel_codes
     from .scenery import _ditch_keep_out, _walls, by_reference
 
-    if not any(r["surface"] in GRAVEL for r in runs) or not by_reference():
+    if not by_reference():
         return None, {}
     codes = {**DEFAULT_SURFACES, **stage.config.export.stage_ir.surfaces}
 

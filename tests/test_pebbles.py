@@ -1,4 +1,5 @@
-"""The loose stones on a gravel road (export/pebbles.py): as many as the game's, on the gravel, flat on it."""
+"""The loose stones on a gravel road and along an asphalt one (export/pebbles.py): as many as the game's, where it has
+them, flat on the ground."""
 
 import json
 
@@ -125,6 +126,57 @@ def test_off_side_roads_ditches_and_walls():
     assert not ((q[:, 1] < 0) & (d > 0.002)).any() and ((q[:, 1] < 0) & (d <= 0)).any()
 
 
+ASPHALT = {"surfaces": ("TarmacSmooth",) * 2, "styles": ("tarmac_alsace_dark",) * 2}
+
+
+def test_single_stones_along_alsaces_asphalt():
+    obj, q, d, _ = _build(**ASPHALT)
+    rim = pb.RIMS["tarmac_alsace_dark"]
+    mesh = np.array([i["template"] for i in obj["instances"]])
+    m = np.arange(0, LENGTH, 0.5)
+    there = np.mean([pb._runs(m, np.full(len(m), s)).mean() for s in (1.0, -1.0)]) / pb.RUN_MEAN  # on this stretch
+    for lo, hi, n in zip(rim.at, rim.at[1:], rim.per_m2):
+        got = ((d > lo) & (d <= hi)).sum() / (2 * (hi - lo) * LENGTH)
+        assert got == pytest.approx(n * there, rel=0.2, abs=0.1)
+    assert d.min() >= rim.at[0] - 0.01 and d.max() <= rim.at[-1] + 0.01
+    for name, (share, across, high) in rim.meshes.items():
+        mine = mesh == pb.template_name("tarmac_alsace_dark", name)
+        assert mine.mean() == pytest.approx(share, abs=0.03)
+        s = np.array([i["transform"]["scale"] for i, on in zip(obj["instances"], mine) if on])
+        assert (s[:, 0] == s[:, 2]).all() and s[:, 0].min() >= across[0] and s[:, 0].max() <= across[1]
+        assert s[:, 1].min() >= (high or across)[0] and s[:, 1].max() <= (high or across)[1]
+    assert all(t["decor"] and t["on_surface"] for t in obj["templates"].values())
+
+
+def test_the_stones_along_asphalt_come_and_go():
+    m = np.arange(0, 200_000, 0.5)
+    r = pb._runs(m, np.ones(len(m)))
+    assert r.mean() == pytest.approx(pb.RUN_MEAN, abs=0.02)
+    assert (r == 0).mean() > 0.3 and (r == 1).mean() > 0.3
+
+
+def test_none_along_the_other_asphalts_nor_over_the_change_to_gravel():
+    for style in (None, "tarmac_montecarlo", "tarmac_greece"):
+        assert _build(("TarmacSmooth",) * 2, (style,) * 2)[0] is None
+    obj, q, _, _ = _build(styles=("tarmac_alsace", None))
+    single = np.array(["pack" in i["template"] for i in obj["instances"]])
+    assert single.any() and q[single, 0].max() <= CHANGE + 0.1 and (~single).any()
+
+
+def test_asphalts_stones_off_side_roads_ditches_and_walls():
+    north = lambda q, lo, hi: ((q[:, 0] > lo) & (q[:, 0] < hi) & (q[:, 1] > 1.9)).sum()  # noqa: E731
+    m = np.arange(0, LENGTH, 0.5)
+    x = m[np.convolve(pb._runs(m, np.ones(len(m))), np.ones(40), "same").argmax()]  # in the thick of a run
+    _, q, _, _ = _build(**ASPHALT)
+    assert north(q, x - 2, x + 2) > 20
+    _, q, _, _ = _build(**ASPHALT, side_road=(x - 2, x + 2, HALF, 20.0))
+    assert north(q, x - 1.9, x + 1.9) == 0 and north(q, x + 3, x + 6) > 0  # none across its mouth either
+    _, q, d, _ = _build(**ASPHALT, keep_out=lambda m, side: np.where(side > 0, 1.7, 0.0))
+    assert not ((q[:, 1] > 0) & (d > -pb.MOUTH + 0.01)).any() and ((q[:, 1] < 0) & (d > 0)).any()
+    _, q, d, _ = _build(**ASPHALT, walled=lambda d, m, side: side < 0)
+    assert not ((q[:, 1] < 0) & (d > 0.002)).any() and ((q[:, 1] < 0) & (d <= 0)).any()
+
+
 def test_thinned_evenly_past_the_most():
     obj, q, _, _ = _build(most=1000)
     assert 900 < obj["instances_total"] <= 1000 and obj["pebbles"]["share"] < 1
@@ -149,5 +201,20 @@ def test_the_style_the_install_gives_the_stretch(tmp_path, menu, gravel, styles)
     kinds = dict(x.split("=") for x in (stage_spec.road_styles(tmp_path) or "").split(",") if x)
     auto = main if menu == "Gravel" else kinds["Gravel"]
     got = pb.drawn_styles(runs, menu)
-    assert got[0] is None
+    assert got[0] is None  # Monte Carlo's
     assert [st or "gravel_hard" for st in got[1:]] == [r["style"] or auto for r in runs[1:]]
+
+
+@pytest.mark.parametrize("styles", [(None, None), ("tarmac_alsace", None), (None, "tarmac_alsace_dark"),
+                                    ("tarmac_greece", "tarmac_alsace")])  # fmt: skip
+@pytest.mark.parametrize("menu", ["Tarmac", "Gravel"])
+def test_the_style_the_install_gives_the_asphalt(tmp_path, menu, styles):
+    from acr_map_generator.install import stage_spec
+
+    runs = [{"from_m": 0, "to_m": 300, "surface": "GravelHard", "style": None},
+            {"from_m": 300, "to_m": 500, "surface": "TarmacSmooth", "style": styles[0]},
+            {"from_m": 500, "to_m": 600, "surface": "TarmacSmooth", "style": styles[1]}]  # fmt: skip
+    segs = [{"from": r["from_m"], "to": r["to_m"], "surface": r["surface"], "style": r["style"]} for r in runs]
+    (tmp_path / "stage.json").write_text(json.dumps({"location": {"surface": menu}, "surface_segments": segs}))
+    auto = stage_spec.road_style(tmp_path) if menu == "Tarmac" else None  # else the builder's own
+    assert pb.drawn_styles(runs, menu)[1:] == [r["style"] or auto for r in runs[1:]]
