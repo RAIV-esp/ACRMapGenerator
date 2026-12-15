@@ -800,6 +800,7 @@ async function pollBuild() {
     await refreshStates();
     refreshFetch();
     viewCache.clear(); // remade by the build
+    if (!j.fetch && window.viewer3d) window.viewer3d.stale(); // and the 3D view's stage
     if (state.stepNo === STEP.route) {
       fillAllLidar();
       loadFetchChecks();
@@ -809,6 +810,7 @@ async function pollBuild() {
     const then = build.whenDone; // e.g. Pacenotes' 3D, waiting for its Stage IR
     build.whenDone = null;
     if (then) then(j);
+    else if (!j.fetch && state.stepNo === STEP.notes && notes.drive) notes.show3d();
   }
 }
 
