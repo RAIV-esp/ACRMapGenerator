@@ -57,6 +57,12 @@ const MAX_ZOOM = 22; // closer than the tiles go (19): to place points on a hair
 // the zoom range set here, not taken from the layers: a background made of layers with ranges of their own (the aerial
 // one: the OSM map up to zoom 10 under it) would otherwise pull the map out as they are added one by one;
 // no zoom on double-click: double-click edits (rounds a vertex, ends a line) and zooming in by mistake loses the place
+// what is under the mouse stays in sight: a tooltip at its side stands clear of it and of the pointer (one with a
+// direction of its own, a label, stays where that puts it)
+const TIP_CLEAR = 22; // px, and Leaflet's own 6
+L.Tooltip.addInitHook(function () {
+  if (this.options.direction === "auto" && !L.point(this.options.offset).x) this.options.offset = [TIP_CLEAR, 0];
+});
 const map = L.map("map", { zoomControl: true, minZoom: 0, maxZoom: MAX_ZOOM, doubleClickZoom: false }).setView([46.5, 2.5], 6);
 // a tile that failed (the server busy a moment, the connection dropped) is asked for again, up to 3 times, 1, 2 and
 // 3 s later: Leaflet leaves it grey otherwise until the map moves

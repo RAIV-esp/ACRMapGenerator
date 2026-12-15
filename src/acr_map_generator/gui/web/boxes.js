@@ -194,7 +194,7 @@ boxes.draw = function () {
         const look = rally.lineLook(it, pts, { pane: "boxes", interactive: true, bubblingMouseEvents: true });
         for (const l of look) l.bindTooltip(tip, { sticky: true }).addTo(boxes.layer);
       } else if (RALLY[it.kind]) {
-        L.marker([it.at[1], it.at[0]], { pane: "boxes", icon: rally.icon(it, false), keyboard: false, bubblingMouseEvents: true }).bindTooltip(tip).addTo(boxes.layer);
+        L.marker([it.at[1], it.at[0]], { pane: "boxes", icon: rally.icon(it, false), keyboard: false, bubblingMouseEvents: true }).bindTooltip(tip, { sticky: true }).addTo(boxes.layer);
       }
     }
   }

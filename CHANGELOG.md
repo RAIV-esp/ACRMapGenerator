@@ -40,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The map's tooltips stand clear of the mouse**: about 28 px beside it, where they covered the item pointed at, and a
+  rally item's follows the mouse as a line's does.
 - **The buttons say what is running**: Fetch, Build and Update read "Fetching SS2…", "Updating SS2…" until it is done,
   Fetch all and Update all the stage they are at ("Updating SS2 (1/4)…"), and in 7 · Install the stage's own button
   "Installing…", "Updating…" or "Removing…".

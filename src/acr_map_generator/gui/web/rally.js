@@ -246,7 +246,7 @@ rally.draw = function () {
 rally.drawPoint = function (o, i) {
   const d = RALLY[o.kind];
   const mk = L.marker([o.at[1], o.at[0]], { draggable: true, icon: rally.icon(o, rally.hl === i), zIndexOffset: rally.hl === i ? 800 : 0, keyboard: false })
-    .bindTooltip(`${d.name}${o.model ? ` · ${rally.modelName(o.model)}` : ""}<br><span class="muted">${t(d.other ? "props.map.pointArrows" : "props.map.point")}</span>`)
+    .bindTooltip(`${d.name}${o.model ? ` · ${rally.modelName(o.model)}` : ""}<br><span class="muted">${t(d.other ? "props.map.pointArrows" : "props.map.point")}</span>`, { sticky: true })
     .addTo(rally.layer);
   mk.on("dragstart", () => rally.handle && rally.layer.removeLayer(rally.handle));
   mk.on("dragend", () => {
