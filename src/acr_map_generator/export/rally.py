@@ -92,6 +92,8 @@ TAPE_CLEAR, TAPE_MIN = 0.3, 2.0  # m: a tape stops this far from a wall; a piece
 GROUP = (4, 15)  # spectators in a group
 STEEP = 0.5  # m per m: the steepest ground they stand on
 GROUP_GAP = 50.0  # m along the road between groups
+WOOD = (10.0, 1)  # a group's place has at most this many trees (2nd) this near (m)
+VIEW = 1.5  # m: no tree this near its line of sight to the road
 SAFE = ((2.0, 3.0), (1.0, 10.0), (-0.3, 25.0))  # (m above the road, m from its edge at least), the first that fits
 
 
@@ -584,6 +586,16 @@ class _Placer:
         ok[i] = ~self.in_building(xy[i], PERSON_CLEAR)
         return ok
 
+    def sees_road(self, xy: np.ndarray, side_k: np.ndarray, m: np.ndarray) -> np.ndarray:
+        """Where no tree or building stands within VIEW m of the straight line from a place to the road's edge at m."""
+        t = self.t
+        edge = np.where((side_k > 0)[:, None], t.point(m, "left", 0.0), t.point(m, "right", 0.0))
+        out = np.ones(len(xy), bool)
+        for f in np.linspace(0, 1, 33):  # under 1 m apart from the farthest place (32 m)
+            i = np.flatnonzero(out)
+            out[i] = self.tree.query(xy[i] + (edge[i] - xy[i]) * f)[0] > VIEW if len(i) else out[i]
+        return out
+
     def out_of_buildings(self) -> None:
         """Last (#275): the tapes cut where they would run through a building, the barriers and no-public signs of
         side roads and bends that would stand in one left out."""
@@ -615,9 +627,11 @@ class _Placer:
         k, m, o = g
         p = np.where((k > 0)[:, None], t.point(m, "left", o), t.point(m, "right", o))
         ok = self.may_stand(p, k, m)
-        if self.tree is not None:  # not deep in a wood: nobody sees the road from there
+        if self.tree is not None:  # not in a wood, a small clearing in one neither: they see the road from there
             i = np.flatnonzero(ok)
-            ok[i] = self.tree.query_ball_point(p[i], 5.0, return_length=True) <= 1
+            ok[i] = self.tree.query_ball_point(p[i], WOOD[0], return_length=True) <= WOOD[1]
+            i = np.flatnonzero(ok)
+            ok[i] = self.sees_road(p[i], k[i], m[i])
         if not ok.any():
             self.notes.append("no safe place for spectators")
             return

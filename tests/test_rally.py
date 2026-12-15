@@ -236,6 +236,20 @@ def test_radio_points_at_least_every_two_kilometres():
     assert np.diff(np.r_[100, m, 4900]).max() <= 2000 + 30
 
 
+def test_spectators_stand_where_they_see_the_road():
+    """Not in a wood, nor in a clearing with trees between it and the road."""
+    x, y = np.meshgrid(np.arange(0.0, 2500.0, 4.0), np.r_[np.arange(-60.0, -11.0, 4.0), np.arange(12.0, 61.0, 4.0)])
+    wood = np.column_stack([x.ravel(), y.ravel()])  # along the first half, on both sides
+    row = np.column_stack([np.arange(2500.0, 3500.0, 2.0), np.full(500, 12.0)])  # then one row on the left
+    trees = np.vstack([wood, row])
+    _, objs, _ = rules(Where(100.0, 4700.0, 4900.0, 0.0, 5000.0, trees=trees), max_spectators=200)
+    at = np.array([o["xy"] for o in of(objs, "spectator")])
+    assert len(at) > 50
+    assert at[:, 0].min() > 2490  # none in the wood
+    beside = at[(at[:, 0] > 2510) & (at[:, 0] < 3490)]
+    assert len(beside) and (beside[:, 1] < 0).all()  # the row is in the way on the left
+
+
 def test_spectators_stand_high_or_far_behind_a_tape():
     t, objs, _ = rules(max_spectators=120, seed=3)
     people = np.array([o["xy"] for o in of(objs, "spectator")])
