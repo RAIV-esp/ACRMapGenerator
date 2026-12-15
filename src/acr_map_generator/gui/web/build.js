@@ -188,7 +188,7 @@ function renderBuilt(v, fit) {
 }
 
 // Build lists the build's own steps; the data steps (fetched in Route) are one row, "data"
-const FETCH_STEPS = ["terrain", "roads", "route", "reach", "side_candidates", "canopy", "junctions", "corridor", "pointcloud", "vista", "imagery", "centreline"];
+const FETCH_STEPS = ["terrain", "roads", "route", "reach", "side_candidates", "canopy", "junctions", "corridor", "pointcloud", "vista", "imagery", "centreline", "scenery"];
 function buildRows(rows) {
   const data = rows.filter((r) => FETCH_STEPS.includes(r.step) && r.state !== "n/a");
   const ok = data.every((r) => r.state === "ok");
@@ -804,7 +804,7 @@ async function pollBuild() {
       fillAllLidar();
       loadFetchChecks();
     }
-    if (state.stepNo === STEP.terrain && state.stage) terrain.select(state.stage, true); // the line measured again
+    if (onTerrainStep() && state.stage) terrain.select(state.stage, true); // the line measured again, the trees found
     if (state.stepNo === STEP.build && state.stage) await loadBuilt(state.stage, !build.view || !build.view.built);
     const then = build.whenDone; // e.g. Pacenotes' 3D, waiting for its Stage IR
     build.whenDone = null;

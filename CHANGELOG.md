@@ -48,6 +48,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Rally items are placed only when you ask** (3 · Props): a stage got signs, tape and up to 150 spectators at its
+  first build without being asked, as if they came with the trees and buildings. Now nothing is placed until By rules
+  is pressed, for one kind or with the new Place all by rules (in place of Back to the rules), or one is put on the
+  map by hand. A stage whose rally items were changed before keeps them; one that had them from the rules at each
+  build loses them at its next build: press Place all by rules to have them again.
+- **Fetch finds the trees and buildings** where they are ticked in Terrain, so they are on the map before the first
+  build; ticked after a Fetch, the Fetch button turns orange once saved (about a minute more for a 7 km stage, longer
+  where the LiDAR is still to download). By rules waits for them, as it keeps spectators out of woods and buildings; the
+  build warns of spectators that stand in a building all the same.
 - **Rally items in their shape in the 3D view**, low-poly, where each was a box: the vehicles by model and colour, the
   ambulance in its country's livery, the signs with their pictures, the tape red and white, red or green, the
   spectators as simple as an i. A stage built before shows them too, without building it again.
