@@ -10,7 +10,7 @@ const notes = {
   layer: L.layerGroup(),
   view: null, // pacenote_view() of the selected stage
   saved: [], // the Route step's overlays, hidden while this step shows
-  undo: [], // edit lists before each change (Ctrl+Z)
+  undo: [], // {edits, other, crests} before each change (Ctrl+Z)
 };
 
 const SEV_COLORS = {
@@ -49,8 +49,10 @@ const cutLabel = (c) => {
 // all the words of a corner, as chosen: the edit's own list, else the call's (said before it, and after it)
 const wordsOf = (c, mine) => [...preOf(c, mine), ...postOf(c, mine)];
 // a corner's words on each side: before it (caution, brake) and after it, as the edit has them, else as the call says
-const preOf = (c, mine) => [...((mine ? mine.pre : c.pre) || [])];
-const postOf = (c, mine) => [...((mine ? mine.extras : c.extras) || [])];
+// (an edit that says nothing about the words leaves the automatic ones, a crest found there)
+const saysWords = (e) => !!e && !!(e.no_words || (e.pre || []).length || (e.extras || []).length);
+const preOf = (c, mine) => [...((saysWords(mine) ? mine.pre : c.pre) || [])];
+const postOf = (c, mine) => [...((saysWords(mine) ? mine.extras : c.extras) || [])];
 // the side a word goes to when clicked: the warnings before the corner, as the game says them mostly
 const isPreWord = (w) => ((notes.view && notes.view.pre_words) || []).includes(w);
 // a place on the road with a call: a corner, or words alone with no corner (kind "note": "caution, jump")
@@ -212,6 +214,7 @@ notes.none = function (keepView = true) {
   notes.timelineMark(null);
   notes.layer.clearLayers();
   $("notes-timeline").hidden = true;
+  notes.showAuto();
   $("notes-title").textContent = "Pacenotes";
   $("notes-meta").replaceChildren(el("div", { className: "muted", textContent: t("pacenotes.pickStage") }));
   $("notes-list").replaceChildren();
@@ -247,6 +250,7 @@ notes.select = async function (o, keepView = false) {
     $("notes-meta").replaceChildren(el("div", { className: "warning small", textContent: t("pacenotes.noCalls", { error: e.message }) }));
     // the stage shown before must not stay as if it were this one's: its calls, their line, the timeline
     notes.view = null;
+    notes.showAuto();
     notes.layer.clearLayers();
     $("notes-list").replaceChildren();
     $("notes-timeline").hidden = true;
@@ -274,6 +278,7 @@ notes.showSaved = function () {
   const v = notes.view || {};
   $("notes-based").textContent = t(v.unsaved ? "pacenotes.unsaved" : "pacenotes.saved");
   $("notes-based").classList.toggle("warn", !!v.unsaved);
+  notes.showAuto();
   const o = state.stage; // the one Save (Ctrl+S) saves them: it knows which stages have changes
   if (o && state.file) {
     const ids = new Set(state.file.pacenotes_unsaved || []);
@@ -282,6 +287,51 @@ notes.showSaved = function () {
     updateSave();
   }
 };
+
+// two sets of calls, to compare them on the same road: Generate makes the automatic calls the new set and keeps the
+// earlier ones; Earlier / New changes which one is shown, driven and built; "Keep only these" ends it. Each step is a
+// change like any other (Ctrl+Z, and in use once saved)
+notes.showAuto = function () {
+  const v = notes.view && notes.view.built && !notes.view.error ? notes.view : null;
+  const other = v && v.other;
+  const b = $("notes-auto");
+  b.hidden = !v || !!other;
+  const changed = !!v && (v.edits.length > 0 || !v.crests); // else they are as they would be generated
+  b.disabled = !changed;
+  b.title = changed ? t("pacenotes.automatic.title") : t("pacenotes.automatic.none");
+  $("notes-sets").hidden = !other;
+  if (!other) return;
+  const shownSet = other.is === "new" ? "earlier" : "new";
+  for (const set of ["earlier", "new"]) {
+    const btn = $(`notes-set-${set}`);
+    btn.textContent = t(`pacenotes.sets.${set}`, { count: (set === shownSet ? v : other).edits.length });
+    btn.classList.toggle("on", set === shownSet);
+    btn.setAttribute("aria-pressed", set === shownSet);
+  }
+};
+notes.automatic = async function () {
+  const o = state.stage;
+  const v = notes.view;
+  if (!o || !v || (!v.edits.length && v.crests)) return;
+  await notes.setEdits([], { is: "earlier", edits: notes.plain(v.edits), crests: v.crests }, true);
+  if (state.stage === o && notes.view.other) setStatus(t("pacenotes.automatic.done", { stage: shown(o) }));
+};
+notes.showSet = async function (set) {
+  const [o, v] = [state.stage, notes.view];
+  if (!o || !v || !v.other || v.other.is !== set) return; // shown already
+  const now = { is: set === "new" ? "earlier" : "new", edits: notes.plain(v.edits), crests: v.crests };
+  await notes.setEdits(v.other.edits, now, v.other.crests);
+  if (state.stage === o && notes.view.other && notes.view.other.is !== set) setStatus(t(`pacenotes.sets.shown.${set}`, { stage: shown(o) }));
+};
+notes.keepSet = async function () {
+  const v = notes.view;
+  if (!v || !v.other) return;
+  if (v.other.edits.length && !confirm(t("pacenotes.sets.keep.confirm", { count: v.other.edits.length }))) return;
+  await notes.setEdits(v.edits, null);
+};
+for (const set of ["earlier", "new"]) $(`notes-set-${set}`).onclick = () => notes.showSet(set);
+$("notes-set-keep").onclick = () => notes.keepSet();
+$("notes-auto").onclick = () => notes.automatic();
 // the map's legend: the corners' colours, then the map's boxes (boxes.js)
 notes.legend = function () {
   const v = notes.view;
@@ -433,12 +483,13 @@ notes.snap = function (latlng) {
 // the stage file's edits as the stage file takes them (no index)
 notes.plain = (eds) => eds.map(({ index, ...e }) => e);
 
-notes.setEdits = async function (edits) {
+// other: the set of calls kept beside these (showAuto), crests: crests among the automatic ones; as they are when not given
+notes.setEdits = async function (edits, other = notes.view && notes.view.other, crests = notes.view && notes.view.crests) {
   const o = state.stage;
   if (!o || !notes.view) return;
-  notes.undo.push(notes.plain(notes.view.edits));
+  notes.undo.push({ edits: notes.plain(notes.view.edits), other: notes.view.other, crests: notes.view.crests });
   try {
-    const v = await api("set_pacenote_edits", o.label, notes.plain(edits));
+    const v = await api("set_pacenote_edits", o.label, notes.plain(edits), other || null, !!crests);
     if (state.stage !== o) return;
     notes.view = v;
     notes.draw();
@@ -455,7 +506,7 @@ notes.undoLast = async function () {
   const prev = notes.undo.pop();
   if (!prev || !state.stage) return;
   try {
-    notes.view = await api("set_pacenote_edits", state.stage.label, prev);
+    notes.view = await api("set_pacenote_edits", state.stage.label, prev.edits, prev.other || null, prev.crests);
     notes.draw();
     notes.showSaved();
     setStatus(t("pacenotes.status.undone", { stage: shown(state.stage) }));
@@ -557,7 +608,7 @@ notes.editBox = function (c, close, reopen) {
   for (const [val, text] of nextChoices()) next.append(el("option", { value: val, textContent: text, selected: val === ((mine && mine.link_next) || "") }));
   next.onchange = () => change({ link_next: next.value || null });
   cut.onchange = () => change({ cut: cut.value || null });
-  const sides = wordSides(preOf(c, mine), postOf(c, mine), (pre, extras) => change({ pre, extras }, true));
+  const sides = wordSides(preOf(c, mine), postOf(c, mine), (pre, extras) => change({ pre, extras, no_words: !pre.length && !extras.length }, true));
   // the road's radius says this hairpin may be an open (or acute) one: one click makes it so
   let suggest = "";
   if (c.suggest) {
@@ -593,34 +644,39 @@ notes.editBox = function (c, close, reopen) {
   );
 };
 
-// the box of a call of words alone (no corner): its words, made a corner instead, how the next follows, remove
+// the box of a call of words alone (no corner; added by hand, or a crest the app found): its words, made a corner
+// instead, how the next follows, remove
 notes.wordsBox = function (c, mine, close, reopen) {
   const v = notes.view;
   const change = async (patch, keep = false) => {
     close();
-    await notes.setEdits([...v.edits.filter((e) => e.index !== mine.index), { ...mine, ...patch }]);
+    await notes.setEdits([...v.edits.filter((e) => !mine || e.index !== mine.index), mine ? { ...mine, ...patch } : { at: c.mid, ...patch }]);
     if (keep && reopen) reopen();
   };
   const sev = sevSelect("", true);
   sev.onchange = () => sev.value && change({ severity: sev.value, ...(hasSide(sev.value) ? { direction: "left" } : {}) });
   const next = el("select", { title: t("pacenotes.next.wordsTitle") });
-  for (const [val, text] of nextChoices()) next.append(el("option", { value: val, textContent: text, selected: val === (mine.link_next || "") }));
+  for (const [val, text] of nextChoices()) next.append(el("option", { value: val, textContent: text, selected: val === ((mine && mine.link_next) || "") }));
   next.onchange = () => change({ link_next: next.value || null });
   // the last word cannot go (a call of words alone needs one): Remove takes the call away
   // no corner to be before or after: the words in one row, said in that order
   const words = wordsPicker(wordsOf(c, mine), (extras) => (extras.length ? change({ pre: [], extras }, true) : null), t("pacenotes.word.noWords"));
-  const remove = el("button", { className: "danger", textContent: t("pacenotes.remove.this") });
-  remove.onclick = () => {
+  const without = () => {
     close();
     notes.setEdits(v.edits.filter((e) => e.index !== mine.index));
   };
+  const remove = el("button", { className: "danger", textContent: t(c.added ? "pacenotes.remove.this" : "pacenotes.remove.the") });
+  remove.onclick = () => (c.added ? without() : change({ delete: true }));
+  const back = el("button", { textContent: t("pacenotes.backAuto"), title: t("pacenotes.backAuto.title") });
+  back.onclick = without;
+  const by = c.added ? "pacenotes.call.addedByHand" : mine ? "pacenotes.call.changedByHand" : "pacenotes.call.found";
   return el(
     "div",
     { className: "note-popup" },
-    el("div", { className: "muted", textContent: `${t("pacenotes.call.n", { n: callNo(c) })} · ${t("pacenotes.call.wordsAlone")} · ${t("pacenotes.call.addedByHand")}` }),
+    el("div", { className: "muted", textContent: `${t("pacenotes.call.n", { n: callNo(c) })} · ${t("pacenotes.call.wordsAlone")} · ${t(by)}` }),
     el("div", { className: "row" }, sev, next),
     words,
-    el("div", { className: "row" }, remove)
+    el("div", { className: "row" }, remove, mine && !c.added ? back : "")
   );
 };
 
@@ -665,7 +721,7 @@ notes.move = function (c, latlng) {
   const at = [latlng.lng, latlng.lat];
   if (c.added && mine) return notes.setEdits(v.edits.map((e) => (e.index === mine.index ? { ...e, at } : e)));
   const rest = v.edits.filter((e) => !mine || e.index !== mine.index);
-  const moved = { at, add: true, severity: c.severity, direction: c.direction };
+  const moved = { at, add: true, severity: c.severity || null, direction: c.direction || null }; // a crest alone: words only
   if (cutOf(c)) moved.cut = cutOf(c);
   if (lengthOf(c)) moved.length = lengthOf(c);
   if (changeOf(c)) moved.change = changeOf(c);

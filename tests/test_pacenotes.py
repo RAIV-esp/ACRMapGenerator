@@ -407,3 +407,120 @@ def test_a_call_of_words_alone_has_no_corner():
     first = [t for t in pn["tokens"] if t["kind"] in ("note", "corner")][:2]
     assert [t["kind"] for t in first] == ["note", "corner"] and first[0]["call"] == first[1]["call"]
     assert first[1]["link"] == "into"
+
+
+def test_two_sets_of_calls_to_compare(example_location):
+    from acr_map_generator import builds
+    from acr_map_generator.builds.pacenotes import pacenote_other
+    from acr_map_generator.core import stage as stage_mod
+
+    def in_use():
+        return [e.severity for e in stage_mod.load_stage("x_t").config.pacenotes.edits]
+
+    example_location()
+    mine = [{"at": [3.09, 44.87], "severity": "3"}]
+    builds.set_pacenote_edits("x_t", mine)
+    assert pacenote_other("x_t") is None
+    # Generate: the automatic calls, the earlier ones beside them; nothing in use changes before Save
+    builds.change_pacenote_edits("x_t", [], {"is": "earlier", "edits": mine})
+    assert in_use() == ["3"] and pacenote_other("x_t")["edits"][0]["severity"] == "3"
+    builds.save_pacenote_drafts(["x_t"])
+    assert in_use() == [] and pacenote_other("x_t")["is"] == "earlier"
+    # a change that says nothing of the other set leaves it
+    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}])
+    builds.save_pacenote_drafts(["x_t"])
+    assert in_use() == ["5"] and pacenote_other("x_t")["edits"][0]["severity"] == "3"
+    # the same edits with the other set gone is a change to save; back to it, none
+    other = pacenote_other("x_t")
+    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}], None)
+    assert builds.unsaved_pacenotes() == ["x_t"] and pacenote_other("x_t") is None
+    builds.change_pacenote_edits("x_t", [{"at": [3.09, 44.87], "severity": "5"}], other)
+    assert builds.unsaved_pacenotes() == []
+    with pytest.raises(ValueError):
+        builds.change_pacenote_edits("x_t", [], {"is": "fast", "edits": []})
+
+
+def _hump(s, at, drop):
+    """Heights with a crest at `at`: up to it and down after, `drop` of grade lost there, level far away."""
+    up = drop / 2
+    return np.interp(s, [at - 80.0, at, at + 80.0], [0.0, 80.0 * up, 0.0])
+
+
+def _notes(pn):
+    return [t for t in pn["tokens"] if t["kind"] == "note"]
+
+
+def test_crests_and_jumps_are_found_from_the_heights():
+    from acr_map_generator.export.pacenotes import make_pacenotes
+
+    plan, s = _bend_road()
+    call = lambda z, **k: make_pacenotes(plan, s, 0.0, s[-1], 0.0, z=z, **k)  # noqa: E731
+    assert _notes(call(np.zeros(len(s)))) == [] == _notes(make_pacenotes(plan, s, 0.0, s[-1], 0.0))
+    crest, jump = _notes(call(_hump(s, 250.0, 0.035))), _notes(call(_hump(s, 250.0, 0.2)))
+    assert [t["extras"] for t in crest + jump] == [["Crest"], ["Jump"]]
+    assert abs((jump[0]["corner_start_m"] + jump[0]["corner_end_m"]) / 2 - 250.0) <= 4.0
+    assert not jump[0]["edited"] and "added" not in jump[0]
+    # the same crest right after the standing start is nothing: the car is slow there
+    assert _notes(call(_hump(s, 30.0, 0.07))) == []
+    # in the bend it goes with the corner, after it
+    pn = call(_hump(s, 424.0, 0.9))
+    corner = next(t for t in pn["tokens"] if t["kind"] == "corner")
+    assert corner["extras"] == ["OverJump"] and not corner["edited"] and _notes(pn) == []
+
+
+def test_hand_edits_win_over_the_automatic_crests():
+    from acr_map_generator.export.pacenotes import make_pacenotes
+
+    plan, s = _bend_road()
+    z = _hump(s, 250.0, 0.2)
+    call = lambda z, *e: make_pacenotes(plan, s, 0.0, s[-1], 0.0, z=z, edits=list(e))  # noqa: E731
+    here = {"xy": (250.0, 0.0), "index": 0}
+    assert _notes(call(z, {**here, "delete": True})) == [] == _notes(call(z, {**here, "no_words": True}))
+    changed = _notes(call(z, {**here, "extras": ["OverCrest"]}))
+    assert [t["extras"] for t in changed] == [["OverCrest"]] and changed[0]["edit_index"] == 0
+    assert [t["extras"] for t in _notes(call(z, {**here, "link_next": "none"}))] == [["Jump"]]
+    # a crest called by hand near it: the same place, called once
+    near = _notes(call(z, {"xy": (215.0, 0.0), "add": True, "extras": ["Jump"], "index": 0}))
+    assert len(near) == 1 and near[0]["added"]
+    # other words near it don't take it away
+    assert len(_notes(call(z, {"xy": (215.0, 0.0), "add": True, "extras": ["KeepMiddle"], "index": 0}))) == 2
+    # made a corner
+    toks = call(z, {**here, "severity": "6", "direction": "left"})["tokens"]
+    assert [t["extras"] for t in toks if t["kind"] == "corner" and t["severity"] == "6"] == [["OverJump"]]
+    # a corner's words: kept when only its grade changes, gone when there are to be none
+    z, bend = _hump(s, 424.0, 0.9), {"xy": (421.0, 9.0), "index": 0}
+    corner = lambda *e: next(t for t in call(z, *e)["tokens"] if t["kind"] == "corner")  # noqa: E731
+    assert corner({**bend, "severity": "5"})["extras"] == ["OverJump"]
+    assert "extras" not in corner({**bend, "no_words": True})
+    assert corner({**bend, "extras": ["AtJunction"]})["extras"] == ["AtJunction"]
+
+
+def test_the_grip_follows_the_surface():
+    from acr_map_generator.export.pacenotes import GRIP, road_grip
+
+    runs = [{"from_m": 0.0, "surface": "TarmacSmooth"}, {"from_m": 50.0, "surface": "GravelHard"}]
+    g = road_grip(runs, np.array([0.0, 49.0, 50.0, 90.0]))
+    assert g.tolist() == [GRIP["Tarmac"]] * 2 + [GRIP["Gravel"]] * 2
+
+
+def test_calls_edited_before_there_were_crests_stay_as_they_were(example_location):
+    import json
+
+    from acr_map_generator import builds
+    from acr_map_generator.builds.pacenotes import pacenote_crests, pacenote_other
+
+    stages = example_location()
+    mine = [{"at": [3.09, 44.87], "severity": "3"}]
+    assert pacenote_crests("x_t")  # nothing by hand: the automatic calls, with them
+    builds.change_pacenote_edits("x_t", mine)
+    builds.save_pacenote_drafts(["x_t"])
+    assert pacenote_crests("x_t")  # a first edit keeps them
+    old = {"schema": "acrmg/pacenotes", "version": 1, "stage": "x_t", "edits": mine}
+    (stages / "t.pacenotes.json").write_text(json.dumps(old), encoding="utf-8")
+    assert not pacenote_crests("x_t")
+    builds.change_pacenote_edits("x_t", mine + [{"at": [3.1, 44.88], "delete": True}])
+    assert not pacenote_crests("x_t")
+    # generated again: the new set has them, the earlier one beside it does not
+    builds.change_pacenote_edits("x_t", [], {"is": "earlier", "edits": mine, "crests": False}, True)
+    builds.save_pacenote_drafts(["x_t"])
+    assert pacenote_crests("x_t") and pacenote_other("x_t")["crests"] is False
