@@ -29,6 +29,7 @@ async function askOldProjects() {
 window.addEventListener("pywebviewready", async () => {
   addBackgrounds();
   state.info = await api("info");
+  setTheme(state.info.theme);
   try {
     await initI18n(state.info.language); // the page in the language chosen (Settings), before the rest fills it
   } catch (e) {

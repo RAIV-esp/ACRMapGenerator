@@ -1209,10 +1209,10 @@ class Session:
 
     def set_roadside_runs(self, key: str, runs: list[dict] | None) -> dict:
         """The stage's placed runs as edited on the map ({kind, side, start: [lon, lat], end: [lon, lat]}, a ditch's
-        depth_m and finish, a fence's or barrier's offset_m when set; None: back to the rules at build), into the stage's Terrain draft (the stage file on
+        depth_m and finish, a fence's or barrier's offset_m, a tape's color when set; None: back to the rules at build), into the stage's Terrain draft (the stage file on
         Save); the view after."""
         st = self._roadside_stage(key)
-        keys = ("kind", "side", "start", "end", "depth_m", "finish", "offset_m")
+        keys = ("kind", "side", "start", "end", "depth_m", "finish", "offset_m", "color")
         clean = None if runs is None else [{k: r[k] for k in keys if r.get(k) is not None} for r in runs]
         self._edit_stage_file(st.name, lambda text: stage_mod.set_roadside_runs(text, clean))
         return self.roadside_view(key)

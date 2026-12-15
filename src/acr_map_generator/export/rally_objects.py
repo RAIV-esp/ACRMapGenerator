@@ -24,7 +24,7 @@ import numpy as np
 from ..core.rally import GROUPS, LINES, MODELS, RallyConfig, livery_of
 from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
 from .rally import SideRoads, Track, Where, in_buildings, place
-from .roadside import LINE_PROPS, line_prop_mesh, piece_transform
+from .roadside import LINE_PROPS, line_prop_mesh, piece_transform, tape_lines
 
 PROPS = "/Game/Props/RallyProps/"
 SIGNS = PROPS + "Signs/"
@@ -656,14 +656,15 @@ def lonlat(stage, objects: list[dict]) -> list[dict]:
 
 
 def stage_objects(stage, road, sec, ground, origin, mesh=None) -> tuple[dict | None, dict, list[str]]:
-    """The IR's rally day of a stage being exported: (objects block, preview meshes, notes). ground: the land for the
+    """The IR's rally day of a stage being exported, with the tapes along the road ([roadside] tape_line; they are
+    there without [rally] too): (objects block, preview meshes, notes). ground: the land for the
     rules; mesh (mesh_ground.MeshGround): the one built, which everything stands on."""
     from ..core.stage import CATEGORY
 
     cfg = stage.config.rally
     track = Track(road.cl, (road.hl, road.hr), road.cf, ground)
     roads, notes = side_roads_of(stage), []
-    objs = placed(stage, cfg)
+    objs = placed(stage, cfg) if cfg.enabled else []
     xy = np.array([o["line"][0] if o["kind"] in LINES else o["xy"] for o in objs], float).reshape(-1, 2)
     if len(objs):  # beside the part of the road that is built only
         m, _, edge = track.locate(xy)
@@ -675,6 +676,7 @@ def stage_objects(stage, road, sec, ground, origin, mesh=None) -> tuple[dict | N
         inside = int(in_buildings(_buildings(stage), [o["xy"] for o in objs if o["kind"] == "spectator"]).sum())
         if inside:
             notes.append(f"{inside} spectators stand in a building: By rules (3 · Props, Spectators) places them again")
+    objs = [*objs, *tape_lines(stage, road.cl, (road.hl, road.hr), road.s, sec.s0, sec.s1)]
     winter = CATEGORY.get(stage.config.route.surface) == "Snow"  # the spectators' clothes
     livery = livery_of(stage.config.location.country)
 
