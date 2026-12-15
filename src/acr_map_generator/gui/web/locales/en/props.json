@@ -45,7 +45,7 @@
   "props.group.public": "Spectators",
   "props.group.public.title": "In groups behind a tape, where it is safe: 25 m from the road at its level, 10 m when 1 m above it, 3 m when 2 m above; never outside a bend or after a crest",
   "props.card.looks": "Looks to",
-  "props.card.heading.title": "Where its front looks: 0 north, 90 east. Q and E turn it 1°, with Shift 10°",
+  "props.card.heading.title": "Where its front looks: 0 north, 90 east. Q and E turn it 5°, with Shift 1°",
   "props.card.close": "Close (Esc)",
   "props.card.faceCars": "Face the cars",
   "props.card.faceCars.title": "Its front towards the cars that come along the stage",

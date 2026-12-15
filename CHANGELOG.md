@@ -28,8 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - **A rally item's card on the map's right** (3 · Props): clicking one opens its card under + / −, the same place
-  for each, no longer over the item and its turning handle; × or Esc closes it. Q and E turn the one picked 1° left
-  and right, with Shift 10° (held, it keeps turning; one undo once the keys rest). One just put there
+  for each, no longer over the item and its turning handle; × or Esc closes it. Q and E turn the one picked 5° left
+  and right, with Shift 1° (held, it keeps turning; one undo once the keys rest). One just put there
   is picked by a click on it, its tool then done.
 - **The crowd barrier along the road is `crowd_barrier_line` in a stage file** (`[roadside] runs`), `crowd_barrier`
   until now. The old name is still read, and saved as the new one; an older version of the app does not read a file

@@ -526,10 +526,10 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !rally.adding && !rally.box.hidden) rally.closeCard();
   if ((e.code === "KeyQ" || e.code === "KeyE") && rally.hl !== null && !e.ctrlKey && !e.altKey && !e.metaKey) {
     e.preventDefault();
-    rally.nudge((e.code === "KeyQ" ? -1 : 1) * (e.shiftKey ? 10 : 1));
+    rally.nudge((e.code === "KeyQ" ? -1 : 1) * (e.shiftKey ? 1 : 5));
   }
 });
-// Q and E turn the one picked 1° left and right (with Shift 10°; held, on): shown at once, made one change (one
+// Q and E turn the one picked 5° left and right (with Shift 1°; held, on): shown at once, made one change (one
 // undo) once the keys rest
 rally.nudge = function (by) {
   const i = rally.hl;
