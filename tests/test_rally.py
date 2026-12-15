@@ -518,17 +518,51 @@ def test_placing_some_kinds_again_keeps_the_others(monkeypatch):
     )
     mine = [o("bale_left", 1.1), o("spectator", 1.2), tape(1.2), tape(1.3), o("start", 1.4)]
     stage = SimpleNamespace(config=SimpleNamespace(rally=RallyConfig(objects=mine)))
-    got = rally_view.replaced(stage, ["spectator"])  # with the tape in front of them, and no other
+    monkeypatch.setattr(rally_view, "unfound", lambda stage: False)
+    got, _ = rally_view.replaced(stage, ["spectator"])  # with the tape in front of them, and no other
     places = sorted((x["kind"], round(x["at"][0] if "at" in x else x["line"][0][0], 1)) for x in got)
     assert places == [("bale_left", 1.1), ("spectator", 1.6), ("start", 1.4), ("tape", 1.3), ("tape", 1.6)]
     mine = {"kind": "corner_cut", "at": [1.7, 41.0], "heading": 0.0}  # no rule: the group placed again keeps it
     stage.config.rally = RallyConfig(objects=[mine])
-    assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])] == ["corner_cut", "distance_sign"]
+    assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])[0]] == ["corner_cut", "distance_sign"]
     stage.config.rally = RallyConfig()
-    assert rally_view.replaced(stage, ["start"]) == new  # not edited yet: the rules place everything
-    assert len(rally_view.replaced(stage, GROUPS["course"])) == len(new) + 1  # with the course marking now
+    assert rally_view.replaced(stage, ["start"])[0] == new[:1]  # nothing placed yet: what was asked for only
+    assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])[0]] == ["distance_sign"]
+    assert len(rally_view.replaced(stage, ["spectator"])[0]) == 2  # with the tape in front of them
     with pytest.raises(ValueError):
         rally_view.replaced(stage, ["tank"])
+    monkeypatch.setattr(rally_view, "unfound", lambda stage: True)  # they could end up in a wood or a house
+    with pytest.raises(ValueError, match="Fetch"):
+        rally_view.replaced(stage, ["spectator"])
+
+
+def test_nothing_is_placed_until_asked_for(example_location, monkeypatch):
+    """Without objects the stage has no rally items, shown or built, and the rules are not run."""
+    from acr_map_generator.core import stage as stage_mod
+
+    example_location()
+    stage = stage_mod.load_stage("x_t")
+    monkeypatch.setattr(rally_view, "generate", lambda *a, **k: pytest.fail("the rules ran"))
+    assert stage.config.rally.enabled and stage.config.rally.objects is None
+    v = rally_view.view(stage)
+    assert (v["placed"], v["objects"]) == (False, [])
+    assert ro.placed(stage, stage.config.rally) == []
+
+
+def test_the_rules_wait_for_the_trees_and_buildings(example_location, monkeypatch):
+    from acr_map_generator import pipeline
+    from acr_map_generator.core import stage as stage_mod
+
+    example_location()
+    stage = stage_mod.load_stage("x_t")
+    monkeypatch.setattr(pipeline, "_provider", lambda st, kind: "x")
+    assert not rally_view.unfound(stage)  # none wanted: nothing to wait for
+    stage.config.scenery.enabled = True
+    assert rally_view.unfound(stage)
+    for f in pipeline.BY_NAME["scenery"].outputs(stage):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("{}", encoding="utf-8")
+    assert not rally_view.unfound(stage)
 
 
 def test_the_nearest_stretch_is_the_exact_one_beside_the_road():

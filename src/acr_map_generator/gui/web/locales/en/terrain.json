@@ -235,7 +235,7 @@
   "terrain.scenery.ok": "LiDAR data OK: {{data}}",
   "terrain.scenery.notAvailable": "Not available for this stage:",
   "terrain.scenery.cannot": "its data cannot place trees or buildings",
-  "terrain.scenery.enabled.title": "Trees and buildings found in the stage's classified LiDAR point cloud, placed beside the road by the build (off unless ticked)",
+  "terrain.scenery.enabled.title": "Trees and buildings found in the stage's classified LiDAR point cloud, by Fetch, placed beside the road by the build (off unless ticked)",
   "terrain.scenery.enabled.off": "Not available: {{why}}",
   "terrain.scenery.noLidar": "no LiDAR data for it",
   "terrain.scenery.cost": "In the game: about {{total}} more in the installed stage (trees {{trees}}, houses {{houses}}, grass, bushes and stones {{cover}}; the last Stage IR)",

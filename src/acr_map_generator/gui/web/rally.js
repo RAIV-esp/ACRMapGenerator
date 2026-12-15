@@ -116,13 +116,17 @@ rally.render = function () {
   if (d && d.error) meta.push(el("div", { className: "warning small", textContent: d.error }));
   else if (built && rally.busy) meta.push(el("div", { className: "muted small", textContent: t("props.placing") }));
   else if (on && built) {
-    const said = d.placed ? t("props.placed.changed") : t("props.placed.rules");
+    const said = d.objects.length ? t("props.placed.some") : t("props.placed.none");
     meta.push(el("div", { className: "muted small", textContent: said }));
-    if (d.placed) {
-      const back = el("button", { textContent: t("props.back"), title: t("props.back.title") });
-      back.onclick = () => confirm(t("props.back.confirm")) && rally.set({ objects: null }, t("props.did.back"));
-      meta.push(el("div", { className: "row tight" }, back));
-    }
+    if (d.waits) meta.push(el("div", { className: "warning small", textContent: t("props.waits") }));
+    // all the kinds with a rule at once; the course marking only by its own button, as not every stage has it
+    const kinds = Object.entries(d.groups).flatMap(([g, ks]) => (RALLY_BY_HAND.includes(g) || g === "course" ? [] : ks));
+    const all = el("button", { textContent: t("props.all"), title: t("props.all.title"), disabled: rally.busy > 0 || d.waits });
+    all.onclick = () => {
+      if (d.objects.some((o) => kinds.includes(o.kind)) && !confirm(t("props.all.confirm"))) return;
+      rally.place(kinds, t("props.did.all"));
+    };
+    meta.push(el("div", { className: "row tight" }, all));
     for (const n of d.notes || []) meta.push(el("div", { className: "warning small", textContent: n[0].toUpperCase() + n.slice(1) }));
   }
   $("rally-meta").replaceChildren(...meta);
@@ -137,7 +141,7 @@ rally.render = function () {
       pic.innerHTML = toolIcon(icon);
       pic.onmouseenter = () => terrain.showRowCard(icon, pic);
       pic.onmouseleave = () => (terrain.rowCard.hidden = true);
-      const place = el("button", { textContent: t("props.row.place"), title: t("props.row.place.title", { what }), hidden: RALLY_BY_HAND.includes(g), disabled: rally.busy > 0 });
+      const place = el("button", { textContent: t("props.row.place"), title: t("props.row.place.title", { what }), hidden: RALLY_BY_HAND.includes(g), disabled: rally.busy > 0 || d.waits });
       place.onclick = () => rally.place(kinds, t("props.did.byRules", { name: name.toLowerCase() }));
       const clear = el("button", { textContent: t("props.row.clear"), title: t("props.row.clear.title", { name }), hidden: !n });
       clear.onclick = () => {
@@ -158,6 +162,7 @@ rally.render = function () {
   const r = $("rally-public");
   if (document.activeElement !== r) r.value = Math.min(d.config.max_spectators, +r.max);
   $("rally-public-v").textContent = d.config.max_spectators || t("props.none");
+  $("rally-shuffle").disabled = d.waits || !count.spectator;
   $("rally-marshals").checked = !!d.config.marshals;
 };
 // put in by the builder at the install, not in the Stage IR: a change shows in 7 · Install as to install again
@@ -165,8 +170,9 @@ $("rally-marshals").onchange = (e) =>
   rally.set({ marshals: e.target.checked }, t(e.target.checked ? "props.did.marshals" : "props.did.noMarshals"));
 $("rally-on").onchange = (e) => rally.set({ enabled: e.target.checked }, t(e.target.checked ? "props.did.on" : "props.did.off"));
 $("rally-public").oninput = (e) => ($("rally-public-v").textContent = +e.target.value || t("props.none"));
-// the spectators' number and places: theirs alone are placed again when the list is as changed here
-rally.public = (change, what) => (rally.data.placed ? rally.place(["spectator"], what, change) : rally.set(change, what));
+// the spectators' number and places: those on the map are placed again; none there, it is for the next By rules
+rally.public = (change, what) =>
+  !rally.data.waits && rally.data.objects.some((o) => o.kind === "spectator") ? rally.place(["spectator"], what, change) : rally.set(change, what);
 $("rally-public").onchange = (e) => {
   e.target.blur();
   rally.public({ max_spectators: +e.target.value }, +e.target.value ? t("props.did.spectators", { count: +e.target.value }) : t("props.did.noSpectators"));
