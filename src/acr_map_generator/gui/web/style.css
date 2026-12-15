@@ -617,6 +617,12 @@ body.no-profile #notes-mapplay { bottom: 30px; } /* above the map's attribution 
 #v3-layers #v3-rally::after { height: 6px; background: repeating-linear-gradient(90deg, #d50000 0 4px, #fff 4px 8px); border: 1px solid #888; }
 /* the map's legend (side roads, trees and buildings) is the map's: not over the 3D view, where the column above is */
 #map-wrap:has(#view3d:not([hidden])) #legend { display: none; }
+/* the stage was changed since the build shown (build.js note3d): as the map's #view-note; beside the calls while driving */
+#v3-note { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); max-width: min(720px, 80%); padding: 4px 12px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--warn); border-radius: 6px; font-size: 12px; text-align: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,.3); pointer-events: none; }
+#v3-note[hidden] { display: none; }
+body.notes-drive #v3-note { left: 10px; transform: none; max-width: 220px; text-align: left; }
 #v3-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
   background: rgba(20,24,28,.84); color: #fff; border-radius: 12px; padding: 5px 10px; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
 #v3-bar[hidden] { display: none; }

@@ -213,6 +213,7 @@
   "map.v3.loading": "Stage IR 불러오는 중…",
   "map.v3.cannotShow": "보여줄 수 없음: {{error}}",
   "map.v3.noneBuilt": "아직 빌드한 스테이지가 없습니다: 하나를 빌드하세요(Build all은 모두 빌드).",
+  "map.v3.older": "마지막 빌드의 모습입니다: 그 뒤에 바꾼 것은 스테이지를 다시 빌드해야 여기에 보입니다.",
   "map.v3.noIr": "아직 Stage IR이 없습니다: 스테이지를 빌드하세요(마지막 단계 stage_ir가 만듦).",
   "map.v3.loadingImagery": "항공사진 불러오는 중{{what}}…",
   "map.v3.loadingTerrain": "지형 불러오는 중{{what}}…",

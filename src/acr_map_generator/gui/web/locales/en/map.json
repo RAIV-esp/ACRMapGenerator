@@ -219,6 +219,7 @@
   "map.v3.loading": "Loading the Stage IR…",
   "map.v3.cannotShow": "Cannot show it: {{error}}",
   "map.v3.noneBuilt": "No stage is built yet: build one (Build all builds them all).",
+  "map.v3.older": "This is the last build: what you changed since shows here once the stage is built again (Build).",
   "map.v3.noIr": "No Stage IR yet: build the stage (its last step, stage_ir, makes it).",
   "map.v3.loadingImagery": "Loading the aerial imagery{{what}}…",
   "map.v3.loadingTerrain": "Loading the terrain{{what}}…",
