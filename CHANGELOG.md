@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-16
+
+### Fixed
+
+- **"Read them" for the game's mappings** (7 · Install, [#341](https://github.com/icq4ever/ACRMapGenerator/issues/341))
+  stopped with "is not the build the signatures were verified on" on the game's current version (0.7, build 26756580),
+  so a first install could not go on. The mappings are now read whatever the game's version, and checked right after
+  by reading the game's own files with them; those that fail the check are not used.
+
 ## [0.9.1] - 2026-12-16
 
 ### Added

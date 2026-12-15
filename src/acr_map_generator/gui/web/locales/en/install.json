@@ -45,7 +45,7 @@
   "install.req.usmap.notValidated": "{{path}} (not validated)",
   "install.req.usmap.note": "; reading them starts the game and closes it",
   "install.fix.mappings": "Read them",
-  "install.fix.mappings.title": "acr-mappings dump: starts the game, reads its types and closes it (a minute or two)",
+  "install.fix.mappings.title": "acr-mappings dump: starts the game, reads its types and closes it, then checks them (a few minutes)",
   "install.fix.extract": "Extract",
   "install.fix.extract.title": "mods/stage/build.ps1 -ExtractOnly: the host level and texture templates from the game's files",
   "install.lost.button": "Take out of the game",
