@@ -101,7 +101,31 @@ rally.remove = function (i) {
   const d = RALLY[rally.data.objects[i].kind];
   rally.hl = null;
   rally.closeCard();
-  rally.change((a) => a.splice(i, 1), t("props.did.removed", { name: d.name }));
+  rally.takeOut([rally.data.objects[i]], t("props.did.removed", { name: d.name }));
+};
+// the tapes in front of these spectators, as the rules put them (export/rally_view.py _public_tapes): within 4 m of
+// one; not one with a no-public sign or a barrier at it, which closes a side road or a bend
+const TAPE_NEAR = 4,
+  TAPE_SIGN = 1.5; // m
+rally.publicTapes = function (objects, people) {
+  if (!people.length) return [];
+  const [kx, ky] = [111320 * Math.cos((people[0].at[1] * Math.PI) / 180), 111320];
+  const near = (pts, o, m) => pts.some((p) => Math.hypot((p[0] - o.at[0]) * kx, (p[1] - o.at[1]) * ky) < m);
+  const signs = objects.filter((o) => o.kind === "no_public" || o.kind === "plastic_barrier");
+  return objects.filter((o) => {
+    if (o.kind !== "tape") return false;
+    const mid = [0, 1].map((k) => o.line.reduce((a, p) => a + p[k], 0) / o.line.length);
+    return people.some((p) => near([...o.line, mid], p, TAPE_NEAR)) && !signs.some((s) => near(o.line, s, TAPE_SIGN));
+  });
+};
+// these off the map; with the last spectators behind a tape, the tape too
+rally.takeOut = function (gone, what) {
+  const all = rally.data.objects;
+  const people = (list) => list.filter((o) => o.kind === "spectator");
+  const stay = new Set(rally.publicTapes(all, people(all.filter((o) => !gone.includes(o)))));
+  const out = new Set([...gone, ...rally.publicTapes(all, people(gone)).filter((o) => !stay.has(o))]);
+  const keep = all.map((o) => !out.has(o));
+  rally.change((a) => a.splice(0, a.length, ...a.filter((_, i) => keep[i])), what);
 };
 
 // --- the panel ---
@@ -147,7 +171,7 @@ rally.render = function () {
       clear.onclick = () => {
         if (n > 5 && !confirm(t("props.row.clear.confirm", { count: n, name: name.toLowerCase() }))) return;
         rally.hl = null;
-        rally.change((a) => a.splice(0, a.length, ...a.filter((x) => !kinds.includes(x.kind))), t("props.did.cleared", { name }));
+        rally.takeOut(d.objects.filter((x) => kinds.includes(x.kind)), t("props.did.cleared", { name }));
       };
       const each = kinds.filter((k) => count[k]).map((k) => `${RALLY[k].plural}: ${count[k]}`).join("\n");
       return el(

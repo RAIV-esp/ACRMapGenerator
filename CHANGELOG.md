@@ -104,6 +104,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Spectators take their tape along when removed** (3 · Props): Clear, or removing the last one behind it, left the
+  tape in front of them on the map. A tape that closes a side road or a bend stays.
 - **Spectators no longer stand in the woods**: a small clearing was enough, deep among the trees and with no view of
   the road. A group's place now has at most one tree within 10 m, and none between it and the road. Where a stage has
   few such places there are fewer spectators than asked for. Press By rules (3 · Props, Spectators) for a stage placed

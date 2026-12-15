@@ -536,6 +536,9 @@ def test_placing_some_kinds_again_keeps_the_others(monkeypatch):
     got, _ = rally_view.replaced(stage, ["spectator"])  # with the tape in front of them, and no other
     places = sorted((x["kind"], round(x["at"][0] if "at" in x else x["line"][0][0], 1)) for x in got)
     assert places == [("bale_left", 1.1), ("spectator", 1.6), ("start", 1.4), ("tape", 1.3), ("tape", 1.6)]
+    stage.config.rally = RallyConfig(objects=[o("spectator", 1.2), tape(1.2), o("no_public", 1.2)])
+    got = [x["kind"] for x in rally_view.replaced(stage, ["spectator"])[0]]
+    assert got == ["tape", "no_public", "spectator", "tape"]  # a tape with a sign closes a road: it stays
     mine = {"kind": "corner_cut", "at": [1.7, 41.0], "heading": 0.0}  # no rule: the group placed again keeps it
     stage.config.rally = RallyConfig(objects=[mine])
     assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])[0]] == ["corner_cut", "distance_sign"]
