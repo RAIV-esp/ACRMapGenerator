@@ -23,6 +23,7 @@ src/acr_map_generator/
   core/
     area.py        Area: WGS84 bbox -> projected grid
     stage.py       stage file schema (pydantic), load/validate/new
+    planting.py    the stage file's [planting]: the trees planted by hand
     rally.py       the stage file's [rally] (the rally day): its schema, kinds and text
     trace.py       route files (GPX / KML / KMZ / GeoJSON): stage lines and placemark names (import-route)
     route_store.py a project's route: one <stage>/<stage>.route.geojson per stage, read as a route file

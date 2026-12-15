@@ -236,6 +236,20 @@ def test_radio_points_at_least_every_two_kilometres():
     assert np.diff(np.r_[100, m, 4900]).max() <= 2000 + 30
 
 
+def test_spectators_stand_where_they_see_the_road():
+    """Not in a wood, nor in a clearing with trees between it and the road."""
+    x, y = np.meshgrid(np.arange(0.0, 2500.0, 4.0), np.r_[np.arange(-60.0, -11.0, 4.0), np.arange(12.0, 61.0, 4.0)])
+    wood = np.column_stack([x.ravel(), y.ravel()])  # along the first half, on both sides
+    row = np.column_stack([np.arange(2500.0, 3500.0, 2.0), np.full(500, 12.0)])  # then one row on the left
+    trees = np.vstack([wood, row])
+    _, objs, _ = rules(Where(100.0, 4700.0, 4900.0, 0.0, 5000.0, trees=trees), max_spectators=200)
+    at = np.array([o["xy"] for o in of(objs, "spectator")])
+    assert len(at) > 50
+    assert at[:, 0].min() > 2490  # none in the wood
+    beside = at[(at[:, 0] > 2510) & (at[:, 0] < 3490)]
+    assert len(beside) and (beside[:, 1] < 0).all()  # the row is in the way on the left
+
+
 def test_spectators_stand_high_or_far_behind_a_tape():
     t, objs, _ = rules(max_spectators=120, seed=3)
     people = np.array([o["xy"] for o in of(objs, "spectator")])
@@ -353,6 +367,58 @@ def test_course_marking_as_the_game_has_it():
     for way, tip in (("left", [-1, 0]), ("right", [1, 0]), ("straight", [0, 1])):
         _, _, z, w = tpl[f"acrmg_rally_junction_arrow_{way}_orange"]["acr_render"]["transform"]["rotation"]
         assert [-(1 - 2 * z * z), -2 * z * w] == pytest.approx(tip, abs=1e-6)
+
+
+def test_a_group_of_spectators_keeps_its_number():
+    at = {"at": [1.0, 41.0], "heading": 10.0}
+    tape = {"kind": "tape", "line": [[1.0, 41.0], [1.0001, 41.0]]}
+    objs = [{"kind": "spectator", **at, "group": 2}, {**tape, "color": "red", "group": 2}, {"kind": "spectator", **at}]
+    text = rally.set_text("", {"objects": objs})
+    assert text.count("group = 2") == 2
+    assert [o.group for o in rally.read(text).objects] == [2, 2, None]
+    assert [o.get("group") for o in rally_view.clean(objs)] == [2, 2, None]
+    with pytest.raises(StageError, match="cone in a group"):
+        rally.set_text("", {"objects": [{"kind": "cone", **at, "group": 1}]})
+
+
+def test_the_rules_put_spectators_in_groups():
+    """Each group's people and the tape in front of them have one number, none another's."""
+    t, objs, _ = rules(max_spectators=120, seed=3)
+    people, tapes = of(objs, "spectator"), [o for o in of(objs, "tape") if "group" in o]
+    groups = {o["group"] for o in people}
+    assert groups == set(range(1, len(groups) + 1)) and len(groups) > 8
+    assert len(tapes) == len({o["group"] for o in tapes}) and {o["group"] for o in tapes} <= groups
+    for o in tapes:
+        own = np.array([p["xy"] for p in people if p["group"] == o["group"]])
+        near = np.hypot(*(own[:, None] - np.asarray(o["line"])[:, :2]).transpose(2, 0, 1)).min(axis=1)
+        assert 2 <= len(own) <= 15 and near.max() < 8
+        assert np.ptp(own[:, 0]) < 15
+
+
+def test_the_tape_placed_again_keeps_the_groups(monkeypatch):
+    def person(lon, **g):
+        return {"kind": "spectator", "at": [lon, 41.0], "heading": 0.0, **g}
+
+    def tape(lon, **g):
+        return {"kind": "tape", "line": [[lon, 41.0], [lon + 1e-5, 41.0]], **g}
+
+    new = [
+        person(1.1, group=1),
+        tape(1.1, group=1),
+        tape(1.2, group=2),
+        tape(1.3, group=3),
+        tape(1.4, group=4),
+        tape(1.9),
+    ]
+    monkeypatch.setattr(rally_view, "generate", lambda stage, course=False: (new, []))
+    monkeypatch.setattr(rally_view, "unfound", lambda stage: False)
+    # 1.1: a group with its tape; 1.2: one without; 1.3: people in no group; 1.4: nobody
+    mine = [person(1.1, group=7), tape(1.1, group=7), person(1.2, group=8), person(1.3), tape(1.8)]
+    stage = SimpleNamespace(config=SimpleNamespace(rally=RallyConfig(objects=mine)))
+    got = [x for x in rally_view.replaced(stage, ["tape"])[0] if x["kind"] == "tape"]
+    assert sorted((x["line"][0][0], x.get("group")) for x in got) == [(1.1, 7), (1.2, 8), (1.3, None), (1.9, None)]
+    got = rally_view.replaced(stage, ["spectator"])[0]  # all the groups there were go
+    assert [x["group"] for x in got if "group" in x] == [1, 1]
 
 
 def test_parked_vehicles_keep_their_model_and_color():
@@ -518,17 +584,54 @@ def test_placing_some_kinds_again_keeps_the_others(monkeypatch):
     )
     mine = [o("bale_left", 1.1), o("spectator", 1.2), tape(1.2), tape(1.3), o("start", 1.4)]
     stage = SimpleNamespace(config=SimpleNamespace(rally=RallyConfig(objects=mine)))
-    got = rally_view.replaced(stage, ["spectator"])  # with the tape in front of them, and no other
+    monkeypatch.setattr(rally_view, "unfound", lambda stage: False)
+    got, _ = rally_view.replaced(stage, ["spectator"])  # with the tape in front of them, and no other
     places = sorted((x["kind"], round(x["at"][0] if "at" in x else x["line"][0][0], 1)) for x in got)
     assert places == [("bale_left", 1.1), ("spectator", 1.6), ("start", 1.4), ("tape", 1.3), ("tape", 1.6)]
+    stage.config.rally = RallyConfig(objects=[o("spectator", 1.2), tape(1.2), o("no_public", 1.2)])
+    got = [x["kind"] for x in rally_view.replaced(stage, ["spectator"])[0]]
+    assert got == ["tape", "no_public", "spectator", "tape"]  # a tape with a sign closes a road: it stays
     mine = {"kind": "corner_cut", "at": [1.7, 41.0], "heading": 0.0}  # no rule: the group placed again keeps it
     stage.config.rally = RallyConfig(objects=[mine])
-    assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])] == ["corner_cut", "distance_sign"]
+    assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])[0]] == ["corner_cut", "distance_sign"]
     stage.config.rally = RallyConfig()
-    assert rally_view.replaced(stage, ["start"]) == new  # not edited yet: the rules place everything
-    assert len(rally_view.replaced(stage, GROUPS["course"])) == len(new) + 1  # with the course marking now
+    assert rally_view.replaced(stage, ["start"])[0] == new[:1]  # nothing placed yet: what was asked for only
+    assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])[0]] == ["distance_sign"]
+    assert len(rally_view.replaced(stage, ["spectator"])[0]) == 2  # with the tape in front of them
     with pytest.raises(ValueError):
         rally_view.replaced(stage, ["tank"])
+    monkeypatch.setattr(rally_view, "unfound", lambda stage: True)  # they could end up in a wood or a house
+    with pytest.raises(ValueError, match="Fetch"):
+        rally_view.replaced(stage, ["spectator"])
+
+
+def test_nothing_is_placed_until_asked_for(example_location, monkeypatch):
+    """Without objects the stage has no rally items, shown or built, and the rules are not run."""
+    from acr_map_generator.core import stage as stage_mod
+
+    example_location()
+    stage = stage_mod.load_stage("x_t")
+    monkeypatch.setattr(rally_view, "generate", lambda *a, **k: pytest.fail("the rules ran"))
+    assert stage.config.rally.enabled and stage.config.rally.objects is None
+    v = rally_view.view(stage)
+    assert (v["placed"], v["objects"]) == (False, [])
+    assert ro.placed(stage, stage.config.rally) == []
+
+
+def test_the_rules_wait_for_the_trees_and_buildings(example_location, monkeypatch):
+    from acr_map_generator import pipeline
+    from acr_map_generator.core import stage as stage_mod
+
+    example_location()
+    stage = stage_mod.load_stage("x_t")
+    monkeypatch.setattr(pipeline, "_provider", lambda st, kind: "x")
+    assert not rally_view.unfound(stage)  # none wanted: nothing to wait for
+    stage.config.scenery.enabled = True
+    assert rally_view.unfound(stage)
+    for f in pipeline.BY_NAME["scenery"].outputs(stage):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("{}", encoding="utf-8")
+    assert not rally_view.unfound(stage)
 
 
 def test_the_nearest_stretch_is_the_exact_one_beside_the_road():

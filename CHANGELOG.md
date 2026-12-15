@@ -11,6 +11,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Start, finish and stop in Props** (3 · Props): their badges as in Route, held up on a pin over the signs that
   stand there, its foot on the road's centre line, with a box of their own in the map's legend to hide them.
+- **Spectator groups** (3 · Props, Free props, Spectators): one click puts eight spectators with the tape in front of
+  them, facing the road. A click on the group opens its card: how many people (4 to 30), where they look, one more like
+  it, or Split, after which each person and the tape are on their own. The group is dragged, turned (its handle, Q and
+  E) and removed as one. By rules puts its spectators in such groups too (those placed before are still one by one:
+  press it again). In the stage file: the same `group` number on its `spectator`s and `tape`.
+- **Trees planted by hand** (3 · Props, Free props, Trees): a click plants a broadleaf tree or a conifer, and the button
+  held down and moved plants a row of them; the right button moves the map meanwhile. The tool's card sets how high and how far apart; a tree planted is dragged to
+  move it, a click opens its card (kind, height), right-click removes it. They are built as on the map, also where a
+  country has no open LiDAR to find trees in. In the stage file: `[planting]`.
 - **The app in Korean** (Settings, Language; #234): every step, Settings, About and the dialogs; the language
   changes at once. English stays the default and the reference. The co-driver's calls
   stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
@@ -48,6 +57,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The legend is in the bottom right corner**, on the map and in the 3D view, away from the tools on the left. While
+  driving in 3D it stays at the left: the minimap has that corner.
+- **The LiDAR point cloud downloads faster in France**: each request waited for the answer to the one before, about
+  5 s each and 15 s or more when IGN's server did not answer at all. Up to 6 now wait for their answers at once; they still
+  start at least 1.1 s apart, as the server allows one a second, and all stop for a while when it says they are too many.
+- **Rally items are placed only when you ask** (3 · Props): a stage got signs, tape and up to 150 spectators at its
+  first build without being asked, as if they came with the trees and buildings. Now nothing is placed until By rules
+  is pressed, for one kind or with the new Place all by rules (in place of Back to the rules), or one is put on the
+  map by hand. A stage whose rally items were changed before keeps them; one that had them from the rules at each
+  build loses them at its next build: press Place all by rules to have them again.
+- **Fetch finds the trees and buildings** where they are ticked in Terrain, so they are on the map before the first
+  build; ticked after a Fetch, the Fetch button turns orange once saved (about a minute more for a 7 km stage, longer
+  where the LiDAR is still to download). By rules waits for them, as it keeps spectators out of woods and buildings; the
+  build warns of spectators that stand in a building all the same.
 - **Rally items in their shape in the 3D view**, low-poly, where each was a box: the vehicles by model and colour, the
   ambulance in its country's livery, the signs with their pictures, the tape red and white, red or green, the
   spectators as simple as an i. A stage built before shows them too, without building it again.
@@ -92,6 +115,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The 3D view shows the new build**: a stage opened in 3D before a build kept showing the one before it, without the
+  rally items and trees just built, until another stage was opened or the app restarted. It also says when the stage was
+  changed since the build it shows: rally items, trees and roadside come into 3D with a build.
+- **Cancel stops a LiDAR download at once**: it was looked at between steps only, so a Fetch or a build went on until the
+  step had all its point cloud, for minutes. What was downloaded is kept for the next time.
+- **Spectators take their tape along when removed** (3 · Props): Clear, or removing the last one behind it, left the
+  tape in front of them on the map. A tape that closes a side road or a bend stays.
+- **Spectators no longer stand in the woods**: a small clearing was enough, deep among the trees and with no view of
+  the road. A group's place now has at most one tree within 10 m, and none between it and the road. Where a stage has
+  few such places there are fewer spectators than asked for. Press By rules (3 · Props, Spectators) for a stage placed
+  before.
 - **The app's text no longer goes missing after a quick restart**: opened while the one before was still closing, the
   app could show names like `map.box.side` in place of its text, and the language could not be changed. It now waits
   for the other to end, and asks for its text again when it does not come.

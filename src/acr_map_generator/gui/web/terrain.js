@@ -34,6 +34,7 @@ const ROADSIDE = {
   wooden_fence: { color: "#a1887f", casing: "#3e2723" },
   crowd_barrier_line: { color: "#e0e0e0", casing: "#424242" },
   ...RALLY, // the rally day's (rally_kinds.js): not runs along the road, free on the map (rally.js)
+  ...TREES, // planted by hand (planting.js)
 };
 // a kind's name and plural in the language chosen (locales terrain.kind.<kind>): asked for when drawn, never at load
 for (const kind of ["guardrail", "ditch", "wall", "parapet", "rockface", "wire_fence", "wooden_fence", "crowd_barrier_line"])
@@ -997,7 +998,7 @@ terrain.draw = function () {
       });
     if (terrain.gap.of(r))
       pl.on("click", (e) => {
-        if (terrain.adding || rally.adding || measure.on) return; // a point of theirs, on the map
+        if (terrain.adding || rally.adding || planting.adding || measure.on) return; // a point of theirs, on the map
         L.DomEvent.stop(e);
         terrain.gap.open(r.i);
       });
@@ -1081,6 +1082,7 @@ terrain.undoLast = async function () {
   if (!stack || !stack.length) return setStatus(t("terrain.status.nothingToUndo"));
   const last = stack.pop();
   if (last.rally) return rally.undo(last.rally);
+  if (last.planting) return planting.undo(last.planting);
   if (last.marks) return terrain.commitMarks(o, last.marks, null, t("terrain.surf.undone"));
   try {
     const was = terrain.view.runs;
@@ -1134,6 +1136,7 @@ terrain.clear = function (kind) {
 // adding: the kind's button, then two clicks along the road (the first one's side of the road is the run's side)
 terrain.startAdd = function (kind) {
   if (rally.has(kind)) return rally.startAdd(kind);
+  if (planting.has(kind)) return planting.startAdd(kind);
   const btn = terrain.addButtons().find((b) => b.dataset.add === kind);
   if (btn && btn.classList.contains("disabled")) return setStatus(t("terrain.add.fetchFirst"));
   if (terrain.adding && terrain.adding.kind === kind) return terrain.cancelAdd();
@@ -1181,6 +1184,7 @@ terrain.addMove = function (e) {
 terrain.cancelAdd = function (quiet = false) {
   terrain.cancelCut(quiet);
   rally.cancelAdd(quiet);
+  planting.cancelAdd(quiet);
   const a = terrain.adding;
   if (!a) return;
   if (a.marker) terrain.layer.removeLayer(a.marker);
@@ -1432,7 +1436,7 @@ const GapCard = L.Control.extend({
 new GapCard().addTo(map);
 map.on("click", () => !terrain.adding && terrain.gap.close()); // beside everything
 addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || terrain.gap.i === null || terrain.adding || rally.adding) return;
+  if (e.key !== "Escape" || terrain.gap.i === null || terrain.adding || rally.adding || planting.adding) return;
   const field = e.target.closest && e.target.closest("input, textarea, select");
   if (!field || terrain.gap.box.contains(field)) terrain.gap.close();
 });
@@ -1446,6 +1450,7 @@ const paletteName = (p) => t(`terrain.palette.${p}`, { defaultValue: p });
 const densityName = (d) => t(`terrain.density.${d}`, { defaultValue: d });
 const sceneryCanvas = L.canvas({ padding: 0.5 }); // many trees: drawn on one canvas
 terrain.loadScenery = async function (o) {
+  planting.load(o); // those planted by hand: its own call
   terrain.sceneryFor = o;
   terrain.scenery = null;
   terrain.sceneryView = null;
@@ -1629,12 +1634,13 @@ terrain.drawScenery = function () {
 // the box in the map's legend (boxes.js), or null when the last build placed none
 terrain.sceneryLegend = function () {
   const v = terrain.sceneryView;
-  const nt = v && v.trees ? v.trees.length : 0;
+  const nt = (v && v.trees ? v.trees.length : 0) + planting.count();
   const nb = v && v.buildings ? v.buildings.length : 0;
   if (!(nt + nb) || terrain.sceneryFor !== state.stage) return null;
   return boxRow("scenery", boxSwatch("background:#43a047"), t("map.box.scenery", { trees: nt, buildings: nb }), t("map.box.scenery.title"));
 };
 terrain.applyScenery = function () {
+  planting.draw();
   const step = onBoxStep();
   const on = boxOn("scenery") && step && terrain.sceneryFor === state.stage && terrain.sceneryLayer.getLayers().length > 0;
   if (on) terrain.sceneryLayer.addTo(map);

@@ -1738,6 +1738,7 @@ window.viewer3d = {
   isPlaying: () => v3.drive.playing || !!v3.count,
   hush: () => hush(),
   clear: () => ((v3.key = null), clear()),
+  stale: () => (v3.key = null), // a build ended: the next show() loads the stage again
   space: () => (v3.line && v3.drive.on ? togglePlay() : null),
   state: v3, // for checks
   acr: { voices: ACR.voices, clips: acrClips }, // for checks

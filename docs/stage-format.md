@@ -371,8 +371,8 @@ is on); its
 Advanced settings set `ditch_finish`, `ditch_concrete_hard`, `guardrail_bend_radius_m`, `guardrail_bend_drop_m`, `guardrail_sea`,
 `rockface_min_slope_deg` and `edge_strip_m` (Defaults takes them out of the file). A choice made before the stage has
 a stage file is written with it. The Terrain step's changes wait for Save in `<stage>.terrain.~draft.toml` beside the
-stage file (the build does not read it); Save puts its `[roadside]`, `[road_lines]`, `[scenery]` and `[native_ground]`
-into the stage file.
+stage file (the build does not read it); Save puts its `[roadside]`, `[road_lines]`, `[scenery]`, `[native_ground]`,
+`[planting]` and `[rally]` into the stage file.
 There, each kind's Place by terrain places that kind by the rules (keeping clear of the other kinds as placed: a ditch
 leaves a guardrail's shoulder alone, a parapet a guardrail's place) and writes where they go as `runs`, replacing that
 kind's runs and keeping the others'; on the map they are then moved (an end dragged along the road), added (the map's tools: Terrain's Roadside, Props' sets) or
@@ -465,7 +465,8 @@ Trees and buildings beside the road, found in a classified LiDAR point cloud: th
 are. Only the stage IR uses it, and only where the data is good enough: a point cloud provider covers the stage
 whose points carry the vegetation classes (ASPRS 4/5) for trees and the building class (6) for buildings, at 4
 points/m² or more (`process/scenery.py` `data_support`, and checked again on the points read; what was found is in
-`build/scenery/index.json` under `check`). Today: Catalonia (ICGC), France (IGN LiDAR HD) and Estonia (Maa- ja
+`build/scenery/index.json` under `check`). Fetch finds them, where this is on (or the build, if it was not fetched
+since); the rally day's rules wait for them, to keep the spectators out of the woods and buildings. Today: Catalonia (ICGC), France (IGN LiDAR HD) and Estonia (Maa- ja
 Ruumiamet; its building class comes from the topographic map's outlines). Elsewhere the app says why not, and the
 build places nothing.
 
@@ -558,7 +559,8 @@ build).
 ### `[rally]` (optional, on by default)
 
 The rally day along the stage: signs, tape, vehicles, spectators, chicanes (the app's 3 · Props, Rally items;
-`core/rally.py`). Without the table, or without `objects`, the build places it by the rules.
+`core/rally.py`). Without the table, or without `objects`, nothing is placed: the app's By rules and its map tools write
+`objects`. (Up to 0.8.0 the build then placed it by the rules itself.)
 
 ```toml
 [rally]
@@ -578,13 +580,15 @@ objects = [
 | max_spectators | 150 | at most this many spectators, in groups of 4 to 15; 0 to 1000, 0: none. Fewer where there is no safe place |
 | seed | 1 | where the groups of spectators go (the same seed, the same places); 0 to 999999 |
 | marshals | false | a prototype: the game's own marshals (Hafren South's 14) at the start and at the stop zone, moved to this road by the builder (`gen-ir-spec.ps1 -Marshals`, `builder/docs/ir-stages.md`), with `enabled`. Put in at the install, not in the Stage IR: a change needs installing again (7 · Install shows it), not building |
-| objects | by the rules | everything placed, at most 5000: the app writes the whole list on the first change made on the map, and from then on the build uses it as it is (an empty list: nothing). Delete the key to go back to the rules |
+| objects | none | everything placed, at most 5000: the app writes the list, by the rules when asked to and as changed on the map, and the build uses it as it is |
 
 An object has `at` (lon, lat) and `heading` (degrees clockwise from north: where a sign is read from, a vehicle's nose, a
 person's face); a `tape` has a `line` of two points or more, and the build puts its poles (at each point and every 4 m
 at most: the plastic pole on tarmac, the wooden stake in the ground); its `color`: "red" or "green" all over, red and
 white stripes without it. A `crowd_barrier` has a `line` too: the game's metal
-barriers stand end to end along it, about 2 m each, from point to point.
+barriers stand end to end along it, about 2 m each, from point to point. `spectator`s and `tape`s with the same `group`
+number (1 or more) are one group on the app's map, moved, turned and removed together; the rules' groups have one
+each. The build takes no notice of it.
 
 | kinds | by the rules |
 |---|---|
@@ -593,9 +597,9 @@ barriers stand end to end along it, about 2 m each, from point to point.
 | tape, plastic_barrier, no_public | each side road closed 3 m from the stage's edge, barriers behind the tape, a sign at its ends; the outside of bends under 45 m of radius, where there is ground to stand on; the front of each group of spectators. A tape stops 0.3 m short of a building's wall (a piece under 2 m is left out), and no barrier or sign stands in one |
 | ambulance, intervention_car, service_car | an ambulance and the intervention car by the start's medical point, an ambulance at each other one: level ground 6 to 14 m from the edge, clear of buildings, at a side road when there is one. service_car: by hand |
 | parked_car, crew_van, recovery_tractor | by hand only: the game's parked vehicles, each with a `model` and a `color` (below) |
-| junction_arrow, distance_sign | course marking, only when asked for (the app's By rules, which lists them in `objects`): without `objects` the build places none. As the game's own stages have it, each with a `model` (below), beside the road only. At each junction (a side road kept) an orange arrow the way the stage goes (30° or more is a turn), on the outside of the turn, and a yellow one the same way 100 m before, unless another junction is nearer. Boards 150, 100 and 50 m before a bend of 110° or more after 60 m of straight road, or of 80° or more after 120 m. A distance board stands on a stake in the ground, on a rubber foot on a road |
+| junction_arrow, distance_sign | course marking, by its own By rules only (Place all by rules leaves it out). As the game's own stages have it, each with a `model` (below), beside the road only. At each junction (a side road kept) an orange arrow the way the stage goes (30° or more is a turn), on the outside of the turn, and a yellow one the same way 100 m before, unless another junction is nearer. Boards 150, 100 and 50 m before a bend of 110° or more after 60 m of straight road, or of 80° or more after 120 m. A distance board stands on a stake in the ground, on a rubber foot on a road |
 | jump_measure, corner_cut | by hand only: course marking, the first with a `model` (below). The corner cut pole is a prop: no penalty goes with it |
-| spectator | 25 m from the edge at the road's level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend under 120 m of radius, within 100 m after a crest, in a side road, among trees, on ground steeper than 1 in 2, or in a building `[scenery]` draws or within 1 m of its walls |
+| spectator | 25 m from the edge at the road's level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend under 120 m of radius, within 100 m after a crest, in a side road, in a wood or a clearing in one (a group's place has at most one tree within 10 m, and none in the way to the road), on ground steeper than 1 in 2, or in a building `[scenery]` draws or within 1 m of its walls |
 | crowd_barrier | by hand only: along the line drawn (Props, Free props, Rally lines), anywhere, on the road too. The one that follows the road is `crowd_barrier_line` in [`[roadside]`](#roadside-optional-off-unless-enabled-prototype) |
 | bale_left, bale_right, chevron_left, chevron_right, cone, hay_bale | by hand only: chicanes and bales, anywhere, on the road too. The bales' arrows point left or right as a driver sees them |
 
@@ -622,6 +626,22 @@ As in the game's own stages, the bales, crowd barriers and vehicles are solid; s
 loose, so the car knocks them over, and the tape between the poles waves and breaks. The car goes through people. What
 the rules had no room for is in the app's panel and the build's log. They are a help to dress a stage for the game, not
 a safety plan.
+
+### `[planting]` (optional)
+
+Trees planted by hand on the app's map (3 · Props, Free props, Trees), beside those `[scenery]` finds. They are built as
+they are, with `[scenery]` off too (where no LiDAR point cloud is open), at any distance from the road and beside a
+building: a tree on the road stands on the road. The rally day's rules keep the spectators out from under them.
+
+```toml
+[planting]
+trees = [  # at: lon, lat; kind: conifer or broadleaf; height: 2 to 40 m
+  { at = [3.0894636, 44.8920796], kind = "conifer", height = 14.0 },
+]
+```
+
+At most 5000. Each is drawn with a tree of `[scenery]`'s `palette` (by the stage's country without one) of about that
+height, solid as the others.
 
 ### `[native_ground]` (optional, off unless enabled)
 

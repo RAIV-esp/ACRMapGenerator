@@ -160,7 +160,7 @@
         <p class="muted small hint" data-i18n="terrain.roadside.hint" data-i18n-title="terrain.roadside.hint.title" title="What is on the map is what the build makes. The map's tools put one by hand (Terrain's Roadside, Props' sets; click where it starts, on its side of the road, then where it ends). Drag an end along the road to move it, right-click one to remove it, click a ditch to set its depth and lining, Ctrl+Z undoes. Save (Ctrl+S) keeps the changes, with the rest of the project.">What is on the map is built. Add one with the map's tools; drag an end to move it, right-click to remove it.</p>
         <div data-part="props" id="rally-box">
           <h4 class="terrain-sub" data-i18n="props.heading">Rally items</h4>
-          <div class="row tight" data-i18n-title="props.on.title" title="Signs, tape, barriers, vehicles and spectators along the stage, placed by the rules of the safety guides ([rally] in the stage file). Off: none of it is built">
+          <div class="row tight" data-i18n-title="props.on.title" title="Signs, tape, barriers, vehicles and spectators along the stage, by the rules of the safety guides when you press By rules, or by hand ([rally] in the stage file). Off: none of it is built">
             <label><input type="checkbox" id="rally-on"> <span data-i18n="props.on">Signs, tape and spectators</span></label>
           </div>
           <div id="rally-meta"></div>
@@ -254,7 +254,7 @@
         <div id="scenery-box">
           <div id="scenery-support" class="small"></div>
           <div class="row tight">
-            <label title="Trees and buildings found in the stage's classified LiDAR point cloud, placed beside the road by the build (off unless ticked)"><input type="checkbox" id="scenery-enabled"> <span data-i18n="terrain.scenery.enabled">Place trees and buildings</span></label>
+            <label title="Trees and buildings found in the stage's classified LiDAR point cloud, by Fetch, placed beside the road by the build (off unless ticked)"><input type="checkbox" id="scenery-enabled"> <span data-i18n="terrain.scenery.enabled">Place trees and buildings</span></label>
           </div>
           <div class="row tight">
             <label data-i18n-title="terrain.scenery.trees.title" title="Trees, as the game's own trees: one per crown found in the point cloud"><input type="checkbox" id="scenery-trees"> <span data-i18n="terrain.scenery.trees">Trees</span></label>
@@ -400,7 +400,8 @@
         <button id="v3-mode-drive" title="Ride along the centre line at eye height (Space: play / pause)" data-i18n-title="map.v3.drive.title" data-i18n="map.v3.drive">Drive</button>
         <span id="v3-status"></span>
       </div>
-      <!-- the 3D view's layers: a column at the bottom left, as the map's legend (#278); their words are the map's boxes' (boxes.js label3d) -->
+      <div id="v3-note" data-i18n="map.v3.older" hidden>This is the last build: what you changed since shows here once the stage is built again (Build).</div>
+      <!-- the 3D view's layers: a column at the bottom right, as the map's legend (#278); their words are the map's boxes' (boxes.js label3d) -->
       <div id="v3-layers">
         <label id="v3-scenery" class="v3-check" title="The trees and buildings the Stage IR places, as simple shapes at their measured height: a conifer a cone, a broadleaf a round crown, a building a box" data-i18n-title="map.v3.scenery.title"><input type="checkbox" checked> <span>trees, buildings</span></label>
         <label id="v3-edges" class="v3-check" title="The road's edges as the Stage IR has them (those drawn by hand, W in Route, once built)" data-i18n-title="map.v3.edges.title"><input type="checkbox" checked> <span data-i18n="map.v3.edges">road edges</span></label>
@@ -577,6 +578,8 @@
 <script src="terrain.js"></script>
 <script src="native_ground.js"></script>
 <script src="rally.js"></script>
+<script src="rally_groups.js"></script>
+<script src="planting.js"></script>
 <script src="boxes.js"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
 <script type="module" src="viewer3d.js"></script>

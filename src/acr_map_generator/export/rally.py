@@ -92,6 +92,8 @@ TAPE_CLEAR, TAPE_MIN = 0.3, 2.0  # m: a tape stops this far from a wall; a piece
 GROUP = (4, 15)  # spectators in a group
 STEEP = 0.5  # m per m: the steepest ground they stand on
 GROUP_GAP = 50.0  # m along the road between groups
+WOOD = (10.0, 1)  # a group's place has at most this many trees (2nd) this near (m)
+VIEW = 1.5  # m: no tree this near its line of sight to the road
 SAFE = ((2.0, 3.0), (1.0, 10.0), (-0.3, 25.0))  # (m above the road, m from its edge at least), the first that fits
 
 
@@ -189,6 +191,23 @@ def _mask_runs(mask: np.ndarray) -> list[tuple[int, int]]:
     return list(zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1) - 1))
 
 
+def in_buildings(houses: np.ndarray | None, xy, margin: float = 0.0) -> np.ndarray:
+    """Which points are inside one of the houses (Where.buildings) grown by margin m on every side."""
+    xy = np.asarray(xy, float).reshape(-1, 2)
+    inside = np.zeros(len(xy), bool)
+    if houses is None or not len(xy):
+        return inside
+    for e, n, length, width, a in houses:
+        d = xy - (e, n)
+        near = np.hypot(*d.T) <= np.hypot(length, width) / 2 + margin
+        if not near.any():
+            continue
+        c, s = np.cos(a), np.sin(a)
+        u, v = d[near] @ (c, s), d[near] @ (-s, c)
+        inside[near] |= (np.abs(u) <= length / 2 + margin) & (np.abs(v) <= width / 2 + margin)
+    return inside
+
+
 class _Placer:
     def __init__(self, track: Track, where: Where, cfg):
         self.t, self.w, self.cfg = track, where, cfg
@@ -226,24 +245,12 @@ class _Placer:
 
     def in_building(self, xy: np.ndarray, margin: float) -> np.ndarray:
         """Which points are inside a building's footprint grown by margin m on every side."""
-        xy = np.atleast_2d(np.asarray(xy, float))
-        inside = np.zeros(len(xy), bool)
-        if self.houses is None or not len(xy):
-            return inside
-        for e, n, length, width, a in self.houses:
-            d = xy - (e, n)
-            near = np.hypot(*d.T) <= np.hypot(length, width) / 2 + margin
-            if not near.any():
-                continue
-            c, s = np.cos(a), np.sin(a)
-            u, v = d[near] @ (c, s), d[near] @ (-s, c)
-            inside[near] |= (np.abs(u) <= length / 2 + margin) & (np.abs(v) <= width / 2 + margin)
-        return inside
+        return in_buildings(self.houses, xy, margin)
 
     # --- helpers ---
 
     def put(self, kind: str, xy, heading: float, **which) -> None:
-        """which: its model and color, of a kind there are several of."""
+        """which: its model and color, of a kind there are several of; a spectator's group."""
         self.out.append({"kind": kind, "xy": (float(xy[0]), float(xy[1])), "heading": float(heading) % 360, **which})
 
     def level(self, m: np.ndarray, side: str, off) -> np.ndarray:
@@ -579,6 +586,16 @@ class _Placer:
         ok[i] = ~self.in_building(xy[i], PERSON_CLEAR)
         return ok
 
+    def sees_road(self, xy: np.ndarray, side_k: np.ndarray, m: np.ndarray) -> np.ndarray:
+        """Where no tree or building stands within VIEW m of the straight line from a place to the road's edge at m."""
+        t = self.t
+        edge = np.where((side_k > 0)[:, None], t.point(m, "left", 0.0), t.point(m, "right", 0.0))
+        out = np.ones(len(xy), bool)
+        for f in np.linspace(0, 1, 33):  # under 1 m apart from the farthest place (32 m)
+            i = np.flatnonzero(out)
+            out[i] = self.tree.query(xy[i] + (edge[i] - xy[i]) * f)[0] > VIEW if len(i) else out[i]
+        return out
+
     def out_of_buildings(self) -> None:
         """Last (#275): the tapes cut where they would run through a building, the barriers and no-public signs of
         side roads and bends that would stand in one left out."""
@@ -610,9 +627,11 @@ class _Placer:
         k, m, o = g
         p = np.where((k > 0)[:, None], t.point(m, "left", o), t.point(m, "right", o))
         ok = self.may_stand(p, k, m)
-        if self.tree is not None:  # not deep in a wood: nobody sees the road from there
+        if self.tree is not None:  # not in a wood, a small clearing in one neither: they see the road from there
             i = np.flatnonzero(ok)
-            ok[i] = self.tree.query_ball_point(p[i], 5.0, return_length=True) <= 1
+            ok[i] = self.tree.query_ball_point(p[i], WOOD[0], return_length=True) <= WOOD[1]
+            i = np.flatnonzero(ok)
+            ok[i] = self.sees_road(p[i], k[i], m[i])
         if not ok.any():
             self.notes.append("no safe place for spectators")
             return
@@ -634,6 +653,7 @@ class _Placer:
         left = most
         cars = [x["xy"] for x in self.out if x["kind"] in ("ambulance", "intervention_car")]
         cars = cKDTree(cars) if cars else None
+        group = 0  # the same number on a group's people and tape: one on the app's map
         for i in chosen:
             n = min(int(rng.integers(*GROUP)), left)
             if n < 1:
@@ -649,15 +669,16 @@ class _Placer:
                 fine &= cars.query(q)[0] > 6
             if fine.sum() < min(3, n):
                 continue
+            group += 1
             look = t.heading(at) + (90 if side == "left" else -90)
             for a, h in zip(q[fine], (look + rng.uniform(-30, 30, n))[fine]):
-                self.put("spectator", a, h)
+                self.put("spectator", a, h, group=group)
             left -= int(fine.sum())
             lo, hi = at[fine].min() - 1.2, at[fine].max() + 1.2
             off = deep[fine].min() - 1.0
             line = t.point(np.linspace(lo, hi, max(2, int(np.ceil((hi - lo) / 5)) + 1)), side, off)
             if off >= 2.0 and t.locate(line)[2].min() >= 1.5:
-                self.out.append({"kind": "tape", "line": line})
+                self.out.append({"kind": "tape", "line": line, "group": group})
 
 
 def _outside(line: np.ndarray, inside, step: float = 0.25) -> list[np.ndarray]:

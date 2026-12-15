@@ -41,6 +41,7 @@ const RALLY = {
   chevron_right: { name: "Chevron board ►", plural: "Chevron boards ►", color: "#e53935", size: [0.9, 0.1], other: "chevron_left" },
   cone: { name: "Cone", plural: "Cones", color: "#ff7043", size: [0.34, 0.34] },
   spectator: { name: "Spectator", plural: "Spectators", color: "#ffd54f", size: [0.5, 0.3] },
+  spectator_group: { name: "Spectator group", plural: "Spectator groups", color: "#ffd54f" }, // the tool's only: spectators and a tape (rally_groups.js)
 };
 // a key's text in the language chosen, or the English given while i18next is not ready (terrain.js names the map's
 // buttons as it loads)
@@ -66,10 +67,23 @@ const RALLY_CATEGORIES = {
   course: { color: "#8e24aa", kinds: ["junction_arrow", "distance_sign", "jump_measure", "corner_cut", "no_public", "plastic_barrier"] },
   chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
-  spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator"] },
+  spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator_group", "spectator"] },
   lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
+  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer"] }, // not the rally day's: planting.js
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
+// the trees planted by hand (planting.js): kind as the stage file has it
+const TREES = {
+  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342" },
+  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20" },
+};
+for (const [kind, d] of Object.entries(TREES)) {
+  const { name, plural } = d;
+  Object.defineProperties(d, {
+    name: { get: () => rallyText(`props.kind.${kind}`, name), enumerable: true },
+    plural: { get: () => rallyText(`props.kind.${kind}.plural`, plural), enumerable: true },
+  });
+}
 // a kind's category (its key), or null for the road's own (guardrails, walls...)
 const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_CATEGORIES[c].kinds.includes(kind)) || null;
 // a tape's colours on the map (core/rally.py RallyObject.color; "": red and white), chosen on its card
@@ -247,6 +261,20 @@ const RALLY_PICTURE = {
   chevron_left: ["A board with chevrons pointing left, 0.9 m wide", RP_GROUND + rpChevrons(91, 42, 19, 14, true) + RP_FEET],
   chevron_right: ["A board with chevrons pointing right, 0.9 m wide", RP_GROUND + rpChevrons(91, 42, 19, 14, false) + RP_FEET],
   cone: ["An orange and white cone, 0.7 m high: the car knocks it over", RP_GROUND + '<path d="M96 61l3-13h2l3 13z" fill="#ff7043"/><path d="M97.7 55h4.6l.7 3h-6z" fill="#fff"/><path d="M93 61h14v1.5H93z" fill="#333"/>'],
+  tree_broadleaf: [
+    "A tree of the stage's country, planted by hand: a click for one, hold the button down and move for a row",
+    RP_GROUND + '<path d="M106 62V34" stroke="#6d4c41" stroke-width="4"/><circle cx="106" cy="22" r="16" fill="#7cb342"/><circle cx="95" cy="30" r="10" fill="#689f38"/><circle cx="118" cy="29" r="10" fill="#689f38"/>',
+  ],
+  tree_conifer: [
+    "A conifer of the stage's country, planted by hand: a click for one, hold the button down and move for a row",
+    RP_GROUND + '<path d="M106 62V50" stroke="#6d4c41" stroke-width="4"/><path d="M106 4l10 18h-5l9 16h-6l9 15H83l9-15h-6l9-16h-5z" fill="#1b5e20"/>',
+  ],
+  spectator_group: [
+    "Spectators with the tape in front of them, in one click: how many on their card, moved and turned together",
+    RP_GROUND +
+      [84, 98, 112, 126].map((x, i) => `<g transform="translate(${x - 100} 0)" fill="${["#5c6bc0", "#8d6e63", "#26a69a", "#ef5350"][i]}"><circle cx="100" cy="30.5" r="3.4"/><rect x="95.5" y="35" width="9" height="13" rx="3"/><rect x="96" y="47" width="3.5" height="15" rx="1"/><rect x="100.5" y="47" width="3.5" height="15" rx="1"/></g>`).join("") +
+      '<path d="M74 40v22M136 40v22" stroke="#8d6e3f" stroke-width="2"/><path d="M74 43h62" stroke="#fff" stroke-width="3"/><path d="M74 43h62" stroke="#d50000" stroke-width="3" stroke-dasharray="5 5"/>',
+  ],
   spectator: [
     "A spectator: one of the game's, dressed for the stage (winter clothes on snow)",
     RP_GROUND + '<g fill="#5c6bc0"><circle cx="100" cy="30.5" r="3.4"/><rect x="95.5" y="35" width="9" height="13" rx="3"/><rect x="96" y="47" width="3.5" height="15" rx="1"/><rect x="100.5" y="47" width="3.5" height="15" rx="1"/></g>',

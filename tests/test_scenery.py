@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from acr_map_generator.core.planting import PlantingConfig
 from acr_map_generator.core.stage import SceneryConfig
 from acr_map_generator.export import scenery as ex
 from acr_map_generator.process import scenery as sc
@@ -137,7 +138,11 @@ def test_a_long_building_split_into_equal_pieces_that_tile_it():
 
 def _stage(**cfg):
     return SimpleNamespace(
-        config=SimpleNamespace(scenery=SceneryConfig(enabled=True, **cfg), location=SimpleNamespace(country="ES"))
+        config=SimpleNamespace(
+            scenery=SceneryConfig(enabled=True, **cfg),
+            location=SimpleNamespace(country="ES"),
+            planting=PlantingConfig(),
+        )
     )
 
 

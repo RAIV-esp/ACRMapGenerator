@@ -29,6 +29,7 @@ from pathlib import Path
 from .core import manifest, registry
 from .core import rally as rally_mod
 from .core.stage import Stage, ir_dir, load_stage
+from .job import Cancelled
 
 PKG = Path(__file__).resolve().parent
 Event = Callable[[dict], None]
@@ -500,6 +501,7 @@ STEPS: list[Step] = [
             "roadside": st.config.roadside.model_dump(),
             "road_lines": st.config.road_lines.model_dump(),
             "scenery": st.config.scenery.model_dump(),
+            **({"planting": st.config.planting.model_dump()} if st.config.planting.trees else {}),
             "rally": st.config.rally.model_dump(exclude=set(rally_mod.INSTALL_ONLY)),  # the marshals: the install's
             # the builder places the game's meshes by reference: the scenery's caps (export/scenery.caps)
             "game_mesh_by_reference": _by_reference(),
@@ -513,6 +515,7 @@ STEPS: list[Step] = [
                 "core/pacenote_words.py",
                 "process/surface.py",
                 "export/roadside.py",
+                "core/planting.py",
                 "core/rally.py",
                 "export/rally.py",
                 "export/rally_objects.py",
@@ -542,7 +545,8 @@ STEPS: list[Step] = [
 ]
 BY_NAME = {s.name: s for s in STEPS}
 # the app's Fetch (Route): the data a stage needs, fetched around its line, and the centre line measured on it (its
-# LiDAR suggestion and the stretches to check, under a second); the build makes the rest (road surface, Stage IR)
+# LiDAR suggestion and the stretches to check, under a second), then the trees and buildings beside it where [scenery]
+# is on (the rally day's rules keep clear of them); the build makes the rest (road surface, Stage IR)
 FETCH_STEPS = (
     "terrain",
     "roads",
@@ -556,6 +560,7 @@ FETCH_STEPS = (
     "vista",
     "imagery",
     "centreline",
+    "scenery",
 )
 
 
@@ -716,6 +721,8 @@ def build(
         t0 = time.perf_counter()
         try:
             out = step.run(st)
+        except Cancelled:  # the user's, not the step's failure
+            raise
         except Exception as e:  # noqa: BLE001 - report and stop
             emit(
                 {
