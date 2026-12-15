@@ -47,12 +47,13 @@ if (-not $Stages) { $Stages = @(Join-Path $workRoot 'acr\specs') }
 if (-not $Retoc) { $Retoc = Join-Path $workRoot 'bin\bin\retoc.exe' }
 if (-not (Test-Path $Retoc)) { throw "retoc not found at $Retoc" }
 . (Join-Path $root 'mods\common\vanilla.ps1')
+. (Join-Path $root 'mods\common\exit-hint.ps1')   # fork extension
 . (Join-Path $root 'scripts\native-ground-lib.ps1')   # fork extension: the spec's NativeGround
 
 function Run([string]$exe) {
     # Out-Host: keep native stdout off the success stream so callers' return values stay clean
     & $exe @args 2>&1 | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "$exe failed ($LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "$exe failed ($LASTEXITCODE)$(Get-ExitHint $exe $LASTEXITCODE)" }
 }
 
 function Copy-Tree([string]$src, [string]$dst) {

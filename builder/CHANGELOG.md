@@ -162,6 +162,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A damaged Oodle library is replaced (fork extension, #292). `acr-ref` and `acr-additive` only looked whether
+  `oodle-data-shared.dll` was there, so one cut short or damaged was loaded at every run, and could crash the tool
+  (0xC000001D). It is now checked by its SHA-256 before it is loaded (`OodleFile.cs`): another file is downloaded
+  again and kept as `.other`; offline it is used as it is, with a warning. A download goes to a file of its own first.
+  The build scripts say what 0xC000001D means and what to do (`mods/common/exit-hint.ps1`).
 - IR stages (fork extension): a short stretch of another surface is drawn as road (#272). The road was drawn from
   the surface codes under 5 % or more of the centreline, so 340 m of GravelHard on a 7 km tarmac stage (3 %) was
   drawn as the ground, grass where the road is. The codes an IR's `surface_segments` gives are now road whatever
