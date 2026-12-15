@@ -682,6 +682,20 @@ class Api:
         return self._session.drawer().leg(a, b, follow_roads)
 
     @_safe
+    def draw_roads(self, key: str) -> dict:
+        """The roads around a stage's line, asked for as its points are about to be dragged (draw_through)."""
+        self._session.drawer().roads_around(self._session.outline(key)["trace"])
+        return {}
+
+    @_safe
+    def draw_through(
+        self, points: list, moved: int | None = None, follow_roads: bool = True, ways: list | None = None
+    ) -> dict:
+        """The legs through a point of a line that was moved, put in or taken out and those beside it, which stay; `ways`:
+        those legs as they were (their detours stay)."""
+        return self._session.drawer().through(points, moved, follow_roads, ways)
+
+    @_safe
     def add_stage(self, name: str, coords: list, place: str = "") -> dict:
         label = self._session.add_stage(name, coords, place)
         return {"label": label, "file": self._file_info()}

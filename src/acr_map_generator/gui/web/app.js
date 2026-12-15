@@ -7,8 +7,8 @@
 // its language), app.js (the state, the map),
 // helpers.js (api, el, the log, the side panel: early, as the files after it use them as they load), map_tools.js
 // (tape measure, place search), view.js (the map's toggles, tools, keys; stage colours and names), project.js (the
-// tree and overview), fetch.js, stage.js (one stage), sideroads.js, marks.js (placemarks), line.js (the drawn line,
-// drawing a new stage), steps.js (the steps, projects), wiring.js; then edges.js, build.js and each step's own file.
+// tree and overview), fetch.js, stage.js (one stage), sideroads.js, marks.js (placemarks), points.js (the route's points, to
+// drag), line.js (the drawn line, drawing a new stage), steps.js (the steps, projects), wiring.js; then edges.js, build.js and each step's own file.
 // A function declared in a later file does not exist yet while an earlier one loads: call it from code that runs
 // later (a handler, a method), not at the top of a file.
 "use strict";
@@ -39,6 +39,7 @@ const state = {
   opts: { gravel: "GravelHard" },
   edit: false, // placemarks of the selected stage can be moved, deleted, added
   lineEdit: false, // the selected stage's drawn line can be reshaped
+  linePoints: false, // ... by the route's points (P: points.js), not the line's own (L)
   undo: {}, // stage label -> earlier placemark lists, lines, side roads (Ctrl+Z)
   redo: {}, // stage label -> what Ctrl+Z undid (Ctrl+Y / Ctrl+Shift+Z), until the next edit
   stepNo: 1, // the app opens on Route (STEP.route)

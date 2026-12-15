@@ -258,6 +258,11 @@ div.measure-label { position: absolute; left: 0; bottom: 10px; transform: transl
 .mid.edge { border-color: #3ddc84; }
 .mid { width: 10px; height: 10px; background: rgba(255,255,255,.7); border: 1.5px solid #d93025; border-radius: 50%; box-sizing: border-box; opacity: .75; cursor: copy; }
 .mid:hover { opacity: 1; }
+/* the route's points (P, and while drawing): the roads are followed from one to the next */
+.way { width: 14px; height: 14px; background: #fff; border: 3px solid #111; border-radius: 50%; box-sizing: border-box; cursor: move; }
+.way.start { border-color: #2e7d32; }
+.way.end { border-color: #c62828; }
+.way.grab { width: 12px; height: 12px; border-width: 2px; opacity: .85; cursor: grab; }
 /* while the line is edited, the route by surface steps back */
 .line-editing .leaflet-overlay-pane { opacity: .45; }
 .add-menu button.current { outline: 3px solid var(--accent); outline-offset: 1px; }
