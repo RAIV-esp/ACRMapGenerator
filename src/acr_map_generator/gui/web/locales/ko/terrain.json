@@ -166,6 +166,7 @@
   "terrain.picker.line": "도로를 따라 두 번 클릭: 그쪽 편의 시작점, 그다음 끝점",
   "terrain.picker.points": "선의 점을 차례로 클릭(도로 위도 됨). 마지막 점을 한 번 더(또는 Enter) 누르면 끝",
   "terrain.picker.point": "놓을 곳을 한 번 클릭(도로 위도 됨)",
+  "terrain.picker.plant": "클릭하면 한 그루, 누른 채 끌면 줄지어 심습니다",
   "terrain.picker.none": "그런 이름의 종류 없음",
   "terrain.picker.search": "검색",
   "terrain.picker.recent": "최근",

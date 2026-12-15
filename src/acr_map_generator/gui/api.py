@@ -622,6 +622,16 @@ class Api:
         return self._session.place_rally(key, kinds, change)
 
     @_safe
+    def planting(self, key: str) -> dict:
+        """The Props step's trees planted by hand (Session.planting)."""
+        return self._session.planting(key)
+
+    @_safe
+    def set_planting(self, key: str, trees: list) -> dict:
+        """The trees planted by hand as edited on the map, into the stage's Terrain draft."""
+        return self._session.set_planting(key, trees)
+
+    @_safe
     def scenery(self, key: str) -> dict:
         """The Terrain step's trees and buildings from the LiDAR: the stage's [scenery] choices and whether its data
         can place them (Session.scenery)."""

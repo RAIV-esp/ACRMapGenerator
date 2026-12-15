@@ -75,6 +75,7 @@ const PROP_SETS = [
   { id: "chicane", cat: "chicane", name: "Chicane", how: "point" },
   { id: "vehicles", cat: "vehicles", name: "Vehicles", how: "point" },
   { id: "spectators", cat: "spectators", name: "Spectators", how: "point" },
+  { id: "trees", cat: "trees", name: "Trees", how: "plant" },
 ];
 for (const set of PROP_SETS.filter((s) => s.cat)) {
   const { cat, name } = set;
@@ -128,6 +129,8 @@ const ICONS = {
   corner_cut: '<path d="M10 2v10M7 12h6v6H7zM9 4.5h2" />',
   plastic_barrier: '<path d="M5 6h10l2.5 10h-15zM4 11h12" />',
   hay_bale: '<circle cx="10" cy="10" r="7.5" /><path d="M10 10c1-1.5 3 0 2 2s-5 1.5-5-1.5 4-5 6.5-3" />',
+  tree_broadleaf: '<path d="M10 18v-7M10 14l3-2" /><path d="M10 2.5a4 4 0 0 1 3.8 2.8A3.6 3.6 0 0 1 13 12H7a3.6 3.6 0 0 1-.8-6.7A4 4 0 0 1 10 2.5z" />',
+  tree_conifer: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
   spectator_group: '<circle cx="6" cy="4.5" r="2" /><circle cx="14" cy="4.5" r="2" /><path d="M3 11c0-4.5 6-4.5 6 0M11 11c0-4.5 6-4.5 6 0" /><path d="M2 12v6M18 12v6" /><path d="M2 14.5h16" stroke-dasharray="3 2" stroke-width="2.2" />',
   spectator: '<circle cx="10" cy="5" r="2.6" /><path d="M6 12c0-5 8-5 8 0M8 11v7M12 11v7" />',
   ambulance: '<path d="M4.2 15H2.5V5.5a1 1 0 0 1 1-1H12c1 0 1.8.4 2.4 1.2L17 9.5l1 .5c.5.3.8.8.8 1.4V15h-1.7M7.8 15h5.7" /><circle cx="6" cy="15" r="1.8" /><circle cx="15.3" cy="15" r="1.8" /><path d="M7.5 7v4M5.5 9h4" />',

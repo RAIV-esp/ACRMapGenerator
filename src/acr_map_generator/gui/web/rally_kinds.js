@@ -69,8 +69,22 @@ const RALLY_CATEGORIES = {
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator_group", "spectator"] },
   lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
+  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer"] }, // not the rally day's: planting.js
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
+// the trees planted by hand (planting.js): kind as the stage file has it, crown: its radius per m of height
+// (core/planting.py CROWN)
+const TREES = {
+  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342", crown: 0.35 },
+  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20", crown: 0.2 },
+};
+for (const [kind, d] of Object.entries(TREES)) {
+  const { name, plural } = d;
+  Object.defineProperties(d, {
+    name: { get: () => rallyText(`props.kind.${kind}`, name), enumerable: true },
+    plural: { get: () => rallyText(`props.kind.${kind}.plural`, plural), enumerable: true },
+  });
+}
 // a kind's category (its key), or null for the road's own (guardrails, walls...)
 const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_CATEGORIES[c].kinds.includes(kind)) || null;
 // a tape's colours on the map (core/rally.py RallyObject.color; "": red and white), chosen on its card
@@ -248,6 +262,14 @@ const RALLY_PICTURE = {
   chevron_left: ["A board with chevrons pointing left, 0.9 m wide", RP_GROUND + rpChevrons(91, 42, 19, 14, true) + RP_FEET],
   chevron_right: ["A board with chevrons pointing right, 0.9 m wide", RP_GROUND + rpChevrons(91, 42, 19, 14, false) + RP_FEET],
   cone: ["An orange and white cone, 0.7 m high: the car knocks it over", RP_GROUND + '<path d="M96 61l3-13h2l3 13z" fill="#ff7043"/><path d="M97.7 55h4.6l.7 3h-6z" fill="#fff"/><path d="M93 61h14v1.5H93z" fill="#333"/>'],
+  tree_broadleaf: [
+    "A tree of the stage's country, planted by hand: a click for one, hold the button down and move for a row",
+    RP_GROUND + '<path d="M106 62V34" stroke="#6d4c41" stroke-width="4"/><circle cx="106" cy="22" r="16" fill="#7cb342"/><circle cx="95" cy="30" r="10" fill="#689f38"/><circle cx="118" cy="29" r="10" fill="#689f38"/>',
+  ],
+  tree_conifer: [
+    "A conifer of the stage's country, planted by hand: a click for one, hold the button down and move for a row",
+    RP_GROUND + '<path d="M106 62V50" stroke="#6d4c41" stroke-width="4"/><path d="M106 4l10 18h-5l9 16h-6l9 15H83l9-15h-6l9-16h-5z" fill="#1b5e20"/>',
+  ],
   spectator_group: [
     "Spectators with the tape in front of them, in one click: how many on their card, moved and turned together",
     RP_GROUND +

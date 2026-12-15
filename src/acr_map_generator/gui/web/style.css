@@ -152,6 +152,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 
 /* Leaflet gives the scale a 5 px left margin and other controls 10 px: line the legend up with the scale */
 .leaflet-left #legend { margin-left: 5px; }
+/* Props has the longest column of tools: the legend beside it, not over its last ones */
+body.step-props .leaflet-left #legend { margin-left: 66px; }
 
 /* map tool buttons (R, M, B) under the zoom */
 .map-tools { display: flex; flex-direction: column; gap: 6px; }
