@@ -59,7 +59,8 @@ def replaced(stage, kinds) -> tuple[list[dict], list[str]]:
     new, notes = generate(stage, course=bool(kinds & set(GROUPS["course"])))  # only when asked for
     cfg: RallyConfig = stage.config.rally
     old = [o.model_dump(exclude_none=True) for o in cfg.objects or []]
-    keep = [o for o in old if o["kind"] not in kinds]
+    # a group's tape stays with its people while they stay
+    keep = [o for o in old if o["kind"] not in kinds or ("group" in o and "spectator" not in kinds)]
     add = [o for o in new if o["kind"] in kinds]
     if "spectator" in kinds and "tape" not in kinds:
         theirs = _public_tapes(keep, [o for o in old if o["kind"] == "spectator"])
@@ -94,5 +95,5 @@ def clean(objects) -> list[dict] | None:
     """Objects as the map sends them, only the stage file's keys."""
     if objects is None:
         return None
-    keys = ("kind", "at", "heading", "line", "color", "model")
+    keys = ("kind", "at", "heading", "line", "color", "model", "group")
     return [{k: o[k] for k in keys if o.get(k) is not None} for o in json.loads(json.dumps(objects))]

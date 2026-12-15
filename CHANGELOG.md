@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Start, finish and stop in Props** (3 · Props): their badges as in Route, held up on a pin over the signs that
   stand there, its foot on the road's centre line, with a box of their own in the map's legend to hide them.
+- **Spectator groups** (3 · Props, Free props, Spectators): one click puts eight spectators with the tape in front of
+  them, facing the road. A click on the group opens its card: how many people (4 to 30), where they look, one more like
+  it, or Split, after which each person and the tape are on their own. The group is dragged, turned (its handle, Q and
+  E) and removed as one. In the stage file: the same `group` number on its `spectator`s and `tape`.
 - **The app in Korean** (Settings, Language; #234): every step, Settings, About and the dialogs; the language
   changes at once. English stays the default and the reference. The co-driver's calls
   stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
@@ -104,14 +108,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Cancel stops a LiDAR download at once**: it was looked at between steps only, so a Fetch or a build went on until the
+  step had all its point cloud, for minutes. What was downloaded is kept for the next time.
 - **Spectators take their tape along when removed** (3 · Props): Clear, or removing the last one behind it, left the
   tape in front of them on the map. A tape that closes a side road or a bend stays.
 - **Spectators no longer stand in the woods**: a small clearing was enough, deep among the trees and with no view of
   the road. A group's place now has at most one tree within 10 m, and none between it and the road. Where a stage has
   few such places there are fewer spectators than asked for. Press By rules (3 · Props, Spectators) for a stage placed
   before.
-- **Cancel stops a LiDAR download at once**: it was looked at between steps only, so a Fetch or a build went on until the
-  step had all its point cloud, for minutes. What was downloaded is kept for the next time.
 - **The app's text no longer goes missing after a quick restart**: opened while the one before was still closing, the
   app could show names like `map.box.side` in place of its text, and the language could not be changed. It now waits
   for the other to end, and asks for its text again when it does not come.

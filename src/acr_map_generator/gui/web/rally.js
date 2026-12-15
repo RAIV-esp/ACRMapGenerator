@@ -16,6 +16,7 @@ const rally = {
   adding: null, // {kind, heading} or, a line (RALLY_LINES), {kind, color, pts, rubber}
   hl: null, // the object picked: its index
   handle: null, // what turns it
+  marks: {}, // index -> what draws it: its marker, or a line's polylines (rally_groups.js moves them together)
   busy: 0,
   queue: Promise.resolve(), // the changes on their way to the draft, in the order made
 };
@@ -98,10 +99,12 @@ rally.set = (change, what) => rally.ask("set_rally", [change], what);
 rally.place = (kinds, what, change = null) => rally.ask("place_rally", [kinds, change], what);
 rally.undo = (before) => rally.ask("set_rally", [before], t("props.did.undone"), false);
 rally.remove = function (i) {
-  const d = RALLY[rally.data.objects[i].kind];
+  const all = rally.data.objects;
+  const d = RALLY[all[i].group ? GROUP_KIND : all[i].kind];
+  const gone = rally.members(i).map((k) => all[k]);
   rally.hl = null;
   rally.closeCard();
-  rally.takeOut([rally.data.objects[i]], t("props.did.removed", { name: d.name }));
+  rally.takeOut(gone, t("props.did.removed", { name: d.name }));
 };
 // the tapes in front of these spectators, as the rules put them (export/rally_view.py _public_tapes): within 4 m of
 // one; not one with a no-public sign or a barrier at it, which closes a side road or a bend
@@ -259,6 +262,7 @@ rally.icon = function (o, picked) {
 };
 rally.draw = function () {
   rally.layer.clearLayers();
+  rally.marks = {};
   rally.handle = null;
   if (!rally.on() || !rally.here() || rally.label !== (state.stage || {}).label || !boxOn("rally")) {
     rally.box.hidden = true; // its card goes with them
@@ -267,19 +271,31 @@ rally.draw = function () {
   rally.layer.addTo(terrain.layer);
   const box = map.getBounds().pad(0.3); // what the map shows: a long stage has hundreds
   rally.drawn = box;
+  const picked = rally.hl === null ? [] : rally.members(rally.hl); // a group is picked together
+  rally.picked = (i) => picked.includes(i);
   rally.data.objects.forEach((o, i) => {
     if (o.line) {
       if (o.line.some((p) => box.contains([p[1], p[0]]))) rally.drawLine(o, i);
     } else if (box.contains([o.at[1], o.at[0]])) rally.drawPoint(o, i);
   });
+  if (rally.hl !== null && (rally.data.objects[rally.hl] || {}).group) rally.drawGroupHandle();
 };
 rally.drawPoint = function (o, i) {
   const d = RALLY[o.kind];
-  const mk = L.marker([o.at[1], o.at[0]], { draggable: true, icon: rally.icon(o, rally.hl === i), zIndexOffset: rally.hl === i ? 800 : 0, keyboard: false })
-    .bindTooltip(`${d.name}${o.model ? ` · ${rally.modelName(o.model)}` : ""}<br><span class="muted">${t(d.other ? "props.map.pointArrows" : "props.map.point")}</span>`, { sticky: true })
+  const mk = L.marker([o.at[1], o.at[0]], { draggable: true, icon: rally.icon(o, rally.picked(i)), zIndexOffset: rally.picked(i) ? 800 : 0, keyboard: false })
+    .bindTooltip(`${o.group ? RALLY[GROUP_KIND].name : d.name}${o.model ? ` · ${rally.modelName(o.model)}` : ""}<br><span class="muted">${t(d.other ? "props.map.pointArrows" : "props.map.point")}</span>`, { sticky: true })
     .addTo(rally.layer);
   mk.on("dragstart", () => rally.handle && rally.layer.removeLayer(rally.handle));
+  rally.marks[i] = [mk];
+  // one of a group takes the others along
+  const along = () => {
+    const p = mk.getLatLng();
+    const members = rally.members(i);
+    return [members, rally.movedGroup(members.map((k) => rally.data.objects[k]), p.lng - o.at[0], p.lat - o.at[1])];
+  };
+  if (o.group) mk.on("drag", () => rally.groupShown(...along(), i));
   mk.on("dragend", () => {
+    if (o.group) return rally.changeGroup(...along(), "props.did.moved");
     const p = mk.getLatLng();
     rally.change((a) => (a[i].at = [p.lng, p.lat]), t("props.did.moved", { name: d.name }));
   });
@@ -293,7 +309,7 @@ rally.drawPoint = function (o, i) {
     L.DomEvent.preventDefault(e.originalEvent);
     rally.remove(i);
   });
-  if (rally.hl === i) rally.drawHandle(o, i, mk);
+  if (rally.hl === i && !o.group) rally.drawHandle(o, i, mk);
 };
 const rallyDot = (at, cls, title) =>
   L.marker(at, { draggable: true, zIndexOffset: 900, title, icon: L.divIcon({ className: `rally-turn ${cls}`, html: "<span></span>", iconSize: [14, 14] }) });
@@ -330,14 +346,16 @@ rally.lineLook = ({ kind, color }, pts, opts = {}) => {
     : [L.polyline(pts, { ...o, color: RALLY[kind].casing, weight: 6 }), L.polyline(pts, { ...o, color: RALLY[kind].color, weight: 3, dashArray: "9 2" })];
 };
 rally.drawLine = function (o, i) {
-  const { name } = RALLY[o.kind];
-  const picked = rally.hl === i;
+  const { name } = RALLY[o.group ? GROUP_KIND : o.kind];
+  const picked = rally.picked(i);
   const pts = o.line.map((p) => [p[1], p[0]]);
-  if (picked) L.polyline(pts, { color: "#ffd400", weight: 14, opacity: 0.6, interactive: false }).addTo(rally.layer);
-  for (const l of rally.lineLook(o, pts)) l.addTo(rally.layer);
+  const shows = rally.lineLook(o, pts);
+  if (picked) shows.unshift(L.polyline(pts, { color: "#ffd400", weight: 14, opacity: 0.6, interactive: false }));
+  for (const l of shows) l.addTo(rally.layer);
   const pl = L.polyline(pts, { color: "#000", weight: 16, opacity: 0 }) // not seen: what takes the mouse
-    .bindTooltip(`${name} · ${Math.round(rally.metres(pts))} m<br><span class="muted">${t("props.map.line")}</span>`, { sticky: true })
+    .bindTooltip(`${name} · ${Math.round(rally.metres(pts))} m<br><span class="muted">${t(o.group ? "props.map.group" : "props.map.line")}</span>`, { sticky: true })
     .addTo(rally.layer);
+  rally.marks[i] = [...shows, pl];
   pl.on("click", (e) => {
     if (rally.adding || terrain.adding) return;
     L.DomEvent.stop(e);
@@ -347,7 +365,7 @@ rally.drawLine = function (o, i) {
     L.DomEvent.preventDefault(e.originalEvent);
     rally.remove(i);
   });
-  if (!picked) return;
+  if (!picked || o.group) return; // a group's tape goes with its people
   pts.forEach((p, k) => {
     const mk = rallyDot(p, "", t(pts.length > 2 ? "props.map.linePoint" : "props.map.lineEnd")).addTo(rally.layer);
     mk.on("dragend", () => {
@@ -399,6 +417,7 @@ rally.pick = function (i) {
 rally.card = function (i) {
   terrain.gap.close(); // one card at a time
   const o = rally.data.objects[i];
+  if (o.group) return rally.groupCard(i);
   const d = RALLY[o.kind];
   const turn = (h, what) => {
     rally.change((a) => (a[i].heading = h), what);
@@ -542,6 +561,7 @@ rally.addClick = function (e) {
   const L_ = terrain.view.line;
   const { i } = terrain.at(e.latlng);
   if (map.distance(e.latlng, [L_.lat[i], L_.lon[i]]) > 190) return setStatus(t("props.status.tooFar"));
+  if (a.kind === GROUP_KIND) return rally.addGroup(e.latlng);
   if (!a.pts) {
     const o = { kind: a.kind, at, heading: a.heading === null ? rally.facing(a.kind, e.latlng) : a.heading };
     const models = rally.data.models && rally.data.models[a.kind];
@@ -606,19 +626,23 @@ addEventListener("keydown", (e) => {
 rally.nudge = function (by) {
   const i = rally.hl;
   const o = rally.data.objects[i];
-  if (!o || o.line) return;
-  const n = rally.nudging && rally.nudging.i === i ? rally.nudging : (rally.nudging = { i, h: o.heading || 0 });
+  if (!o || (o.line && !o.group)) return;
+  const members = rally.members(i);
+  const objects = members.map((k) => rally.data.objects[k]);
+  const frame = o.group && rally.groupFrame(objects);
+  const n = rally.nudging && rally.nudging.i === i ? rally.nudging : (rally.nudging = { i, h: (frame || o).heading || 0 });
   n.h = Math.round(((((n.h + by) % 360) + 360) % 360) * 10) / 10;
-  let mk = null;
-  rally.layer.eachLayer((l) => l.options && l.options.icon && l.options.icon.options.className.includes(" sel") && (mk = l));
-  rally.turnShown(mk, n.h);
-  const deg = rally.box.querySelector('input[type="number"]');
+  const turned = frame && rally.turnedGroup(objects, frame.at, n.h - frame.heading);
+  if (frame) rally.groupShown(members, turned);
+  else rally.turnShown((rally.marks[i] || [])[0], n.h);
+  const deg = rally.box.querySelector('input[type="number"][max="359"]');
   if (deg) deg.value = Math.round(n.h);
   clearTimeout(n.timer);
   n.timer = setTimeout(() => {
     rally.nudging = null;
     if (rally.hl !== i) return;
-    rally.change((a) => (a[i].heading = n.h), t("props.did.turned", { name: RALLY[o.kind].name }));
+    if (frame) rally.changeGroup(members, turned, "props.did.turned");
+    else rally.change((a) => (a[i].heading = n.h), t("props.did.turned", { name: RALLY[o.kind].name }));
     rally.card(i);
   }, 500);
 };
