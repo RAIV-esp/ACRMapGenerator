@@ -536,7 +536,8 @@ def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, r
                 print(
                     f"  facades: {sc_obj['scenery']['facades']} building pieces, atlas render/facades.dds ({kb:.0f} KB)"
                 )
-    if stage.config.rally.enabled:  # the rally day: signs, tape, spectators
+    along = any(r.kind == "tape_line" for r in stage.config.roadside.runs or ())  # tape along the road
+    if stage.config.rally.enabled or along:  # the rally day: signs, tape, spectators
         from .mesh_ground import MeshGround
         from .rally_objects import stage_objects, write_tape
         from .scenery import merge

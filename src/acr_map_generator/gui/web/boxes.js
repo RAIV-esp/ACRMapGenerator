@@ -226,7 +226,7 @@ boxes.draw = function () {
           { sticky: true }
         )
         .addTo(boxes.layer);
-      L.polyline(pts, { pane: "boxes", color: kind.color, weight: 3, opacity: 1, interactive: false }).addTo(boxes.layer);
+      L.polyline(pts, { pane: "boxes", color: terrain.colour(r), weight: 3, opacity: 1, interactive: false, ...terrain.dash(r) }).addTo(boxes.layer);
     }
   }
   // the rally items, as seen in Props but only to look at: their name on hover, a click goes on to the map
