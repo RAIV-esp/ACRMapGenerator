@@ -43,7 +43,7 @@
   "install.req.usmap.notValidated": "{{path}} (검증 안 됨)",
   "install.req.usmap.note": ". 읽을 때 게임이 실행됐다가 닫힘",
   "install.fix.mappings": "읽기",
-  "install.fix.mappings.title": "acr-mappings dump: 게임을 실행해 타입을 읽고 닫습니다(1~2분)",
+  "install.fix.mappings.title": "acr-mappings dump: 게임을 실행해 타입을 읽고 닫은 뒤 검증합니다(몇 분)",
   "install.fix.extract": "추출",
   "install.fix.extract.title": "mods/stage/build.ps1 -ExtractOnly: 게임 파일에서 호스트 레벨과 텍스처 템플릿을 꺼냅니다",
   "install.lost.button": "게임에서 빼기",
