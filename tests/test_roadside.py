@@ -1031,3 +1031,19 @@ def test_a_tape_stands_three_metres_out_at_most():
     assert RoadsideRun(kind="wire_fence", offset_m=7.0, **ends).offset_m == 7.0
     with pytest.raises(ValueError):
         RoadsideRun(kind="wire_fence", offset_m=0.0, **ends)
+
+
+def test_a_tape_along_the_road_has_a_color(monkeypatch):
+    from acr_map_generator.core.stage import RoadsideRun, set_roadside_runs
+
+    ends = {"side": "left", "start": [2.0, 45.0], "end": [2.001, 45.0]}
+    assert 'color = "green"' in set_roadside_runs("", [{"kind": "tape_line", "color": "green", **ends}])
+    with pytest.raises(ValueError):
+        RoadsideRun(kind="wire_fence", color="green", **ends)
+    cl, hw, cf = road()
+    s = np.arange(len(cl)) * float(np.hypot(*(cl[1, :2] - cl[0, :2])))
+    run = {"kind": "tape_line", "side": "left", "from_m": 100.0, "to_m": 140.0, "offset_m": 1.0, "color": "green"}
+    monkeypatch.setattr(rs, "runs_in_metres", lambda *a: ([run], []))
+    stage = type("S", (), {"config": type("C", (), {"roadside": type("R", (), {"runs": [1]})})})
+    (tape,) = rs.tape_lines(stage, cl, hw, s, 0.0, 120.0)  # the part built only
+    assert (tape["kind"], tape["color"], len(tape["line"])) == ("tape", "green", 6)

@@ -668,6 +668,8 @@ def plan_roadside(
             plan.runs.append({"kind": r["kind"], "side": r["side"], "from_m": float(a), "to_m": float(b)})
             if r.get("offset_m") is not None:
                 plan.runs[-1]["offset_m"] = float(r["offset_m"])
+            if r.get("color"):
+                plan.runs[-1]["color"] = r["color"]
     plan.runs.sort(key=lambda r: (r["from_m"], r["side"], r["kind"]))
     return plan
 
@@ -1207,7 +1209,7 @@ def _metres(stage, cl: np.ndarray, s: np.ndarray) -> list[tuple[float, float, fl
 
 
 def runs_in_metres(stage, cl: np.ndarray, s: np.ndarray) -> tuple[list[dict], list[str]]:
-    """The stage file's placed runs as {kind, side, from_m, to_m, depth_m, finish, offset_m} along cl, and a note for each one left out (an end
+    """The stage file's placed runs as {kind, side, from_m, to_m, depth_m, finish, offset_m, color} along cl, and a note for each one left out (an end
     further than MAX_OFF_M from the road: the line moved a lot since they were placed)."""
     from ..core.placement import MAX_OFF_M
 
@@ -1218,7 +1220,7 @@ def runs_in_metres(stage, cl: np.ndarray, s: np.ndarray) -> tuple[list[dict], li
         else:
             out.append(
                 {"kind": r.kind, "side": r.side, "from_m": a, "to_m": b, "depth_m": r.depth_m, "finish": r.finish,
-                 "offset_m": r.offset_m}
+                 "offset_m": r.offset_m, "color": r.color}
             )  # fmt: skip
     return out, skipped
 
@@ -1257,7 +1259,7 @@ def tape_lines(stage, cl: np.ndarray, hw, s: np.ndarray, s0: float, s1: float) -
         if r["kind"] == TAPE_LINE and b > a:
             line = tape_points(cl, hw, s, r["side"], a, b, r["offset_m"])
             if len(line) > 1:
-                out.append({"kind": "tape", "line": line})
+                out.append({"kind": "tape", "line": line, "color": r["color"]})
     return out
 
 

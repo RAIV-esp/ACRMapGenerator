@@ -986,7 +986,7 @@ terrain.draw = function () {
     if (terrain.hl === r.i) L.polyline(pts, { color: "#ffd400", weight: 16, opacity: 0.6, interactive: false }).addTo(terrain.layer); // picked
     L.polyline(pts, { color: kind.casing, weight: 7, ...style, interactive: false }).addTo(terrain.layer);
     const picked = terrain.picked === r.i;
-    const pl = L.polyline(pts, { color: terrain.colour(r), weight: picked ? 6 : 4, ...style })
+    const pl = L.polyline(pts, { color: terrain.colour(r), weight: picked ? 6 : 4, ...style, ...terrain.dash(r) })
       .bindTooltip(
         `${kind.name}, ${terrain.sideName(r.side)} · ${km(r.from_m / 1000)} – ${km(r.to_m / 1000)} (${Math.round(r.to_m - r.from_m)} m)${terrain.ditchText(r)}<br><span class="muted">${t(r.kind === "ditch" ? "terrain.run.tip.ditch" : terrain.gap.of(r) ? "terrain.run.tip.gap" : "terrain.run.tip")}</span>`,
         { sticky: true }
@@ -1051,6 +1051,7 @@ terrain.runs = () =>
     ...(r.depth_m != null ? { depth_m: r.depth_m } : {}), // a ditch's own depth and lining
     ...(r.finish ? { finish: r.finish } : {}),
     ...(r.offset_m != null ? { offset_m: r.offset_m } : {}), // a fence's or crowd barrier's own distance from the road
+    ...(r.color ? { color: r.color } : {}), // a tape's
   }));
 terrain.save = async function (runs, what, before = terrain.view && terrain.view.runs ? terrain.runs() : null) {
   const o = state.stage;
@@ -1167,6 +1168,7 @@ terrain.addClick = function (e) {
   if (i0 === i1) return;
   const run = { kind: a.kind, side: a.first.side, start: terrain.pointAt(i0), end: terrain.pointAt(i1) };
   if (terrain.gap.last[a.kind] != null) run.offset_m = terrain.gap.last[a.kind]; // as the last one was set
+  if (a.kind === "tape_line" && terrain.gap.color) run.color = terrain.gap.color;
   // the kind stays picked: the next two clicks add another, Esc ends
   for (const m of [a.marker, a.rubber]) if (m) terrain.layer.removeLayer(m);
   Object.assign(a, { first: null, marker: null, rubber: null });
@@ -1181,7 +1183,7 @@ terrain.addMove = function (e) {
   const [i0, i1] = [a.first.i, p.i].sort((x, y) => x - y);
   const pts = i0 === i1 ? [] : terrain.offsetLine(a.kind, a.first.side, L_.m[i0], L_.m[i1], terrain.gap.last[a.kind]);
   if (!a.rubber)
-    a.rubber = L.polyline(pts, { color: ROADSIDE[a.kind].color, weight: 4, opacity: 0.95, dashArray: "6 6", interactive: false }).addTo(terrain.layer);
+    a.rubber = L.polyline(pts, { color: terrain.colour({ kind: a.kind, color: terrain.gap.color }), weight: 4, opacity: 0.95, dashArray: "6 6", interactive: false }).addTo(terrain.layer);
   else a.rubber.setLatLngs(pts);
 };
 terrain.cancelAdd = function (quiet = false) {
@@ -1262,7 +1264,8 @@ $("terrain-generate").onclick = () => terrain.generate(terrain.kindsHere().filte
 
 // --- a ditch's depth and lining (the run clicked) ---
 terrain.finishOf = (r) => r.finish || (terrain.view && terrain.view.ditch ? terrain.view.ditch.finish : "concrete");
-terrain.colour = (r) => (r.kind === "ditch" ? (DITCH_FINISH[terrain.finishOf(r)] || DITCH_FINISH.concrete).color : ROADSIDE[r.kind].color);
+terrain.colour = (r) => (r.kind === "ditch" ? (DITCH_FINISH[terrain.finishOf(r)] || DITCH_FINISH.concrete).color : r.kind === "tape_line" ? TAPE_COLORS[r.color || ""] : ROADSIDE[r.kind].color);
+terrain.dash = (r) => (r.kind === "tape_line" && !r.color ? { dashArray: "7 7", lineCap: "butt" } : {}); // red and white: its white edge between
 terrain.ditchText = function (r) {
   if (r.kind !== "ditch") return "";
   const f = DITCH_FINISH[terrain.finishOf(r)];
@@ -1341,6 +1344,7 @@ $("terrain-ditch-finish").onchange = (e) =>
 // them is being added the card is the tool's: how far the next one drawn stands (openTool) ---
 terrain.gap = {
   last: {}, // kind -> m, as last set: the next one put on the map has it too
+  color: "", // a tape's, as last chosen ("": red and white)
   i: null, // the run the card is of
   tool: null, // the kind being added, while the card is the tool's
   dragging: false, // its slider held: not moved from here
@@ -1362,6 +1366,7 @@ terrain.gap = {
     terrain.draw();
   },
   close() {
+    if (this.tool) return this.hide();
     if (this.i === null) return;
     this.hide();
     terrain.hl = null;
@@ -1407,13 +1412,27 @@ terrain.gap = {
       this.next = null;
       if (stage !== state.stage) break;
       const did = t(all ? "terrain.gap.setAll" : "terrain.gap.set", { kind: ROADSIDE[kind].name, kinds: ROADSIDE[kind].plural, m: m.toFixed(1) });
-      await terrain.change((runs) => runs.forEach((x, k) => (k === i || (all && x.kind === kind)) && (x.offset_m = m)), did);
+      const change = (runs) =>
+        runs.forEach((x, k) => {
+          if (k !== i && !(all && x.kind === kind)) return;
+          x.offset_m = m;
+          if (all && kind === "tape_line") x.color = runs[i].color;
+        });
+      await terrain.change(change, did);
     }
     this.saving = false;
     this.check();
   },
+  // a tape's colour: of the one clicked, and of the next ones drawn
+  async paint(color) {
+    this.color = color;
+    const { i, stage } = this;
+    if (!this.tool) await terrain.change((runs) => (runs[i].color = color || undefined), t("props.did.coloured", { name: ROADSIDE.tape_line.name }));
+    else if (terrain.adding && terrain.adding.rubber) terrain.adding.rubber.setStyle({ color: TAPE_COLORS[color] });
+    if (this.tool || (this.i === i && i !== null && stage === state.stage)) this.render();
+  },
   render() {
-    const r = this.tool ? { kind: this.tool, offset_m: this.last[this.tool] } : terrain.view.runs[this.i];
+    const r = this.tool ? { kind: this.tool, offset_m: this.last[this.tool], color: this.color } : terrain.view.runs[this.i];
     const kind = ROADSIDE[r.kind];
     const range = el("input", { type: "range", ...this.reach(r.kind), step: 0.1 });
     const value = el("span");
@@ -1433,10 +1452,18 @@ terrain.gap = {
     };
     all.onclick = () => this.set(true);
     close.onclick = () => this.close();
+    const colours = el("div", { className: "row tight", hidden: r.kind !== "tape_line" }, t("props.card.color"), " ");
+    if (r.kind === "tape_line")
+      for (const c of Object.keys(TAPE_COLORS)) {
+        const b = el("button", { textContent: t(`props.card.color.${c || "red_white"}`), disabled: c === (r.color || "") });
+        b.onclick = () => this.paint(c);
+        colours.append(b);
+      }
     this.box.replaceChildren(
-      el("div", { className: "rally-card-head" }, el("i", { style: `background:${kind.color}` }), el("b", { textContent: kind.name }), close),
+      el("div", { className: "rally-card-head" }, el("i", { style: `background:${terrain.colour(r)}` }), el("b", { textContent: kind.name }), close),
       where,
       el("div", { className: "row tight gap-row", title: t("terrain.gap.title") }, el("span", { textContent: t("terrain.gap") }), " ", range, " ", value),
+      colours,
       el("div", { className: "row tight" }, all)
     );
     this.box.hidden = false;
@@ -1448,6 +1475,8 @@ const GapCard = L.Control.extend({
   onAdd() {
     terrain.gap.box = el("div", { className: "rally-card", hidden: true });
     L.DomEvent.disableClickPropagation(terrain.gap.box);
+    // a button its own click redraws is gone when Leaflet looks where the click was: it would take it for one on the map
+    terrain.gap.box.addEventListener("click", (e) => e.stopPropagation());
     L.DomEvent.disableScrollPropagation(terrain.gap.box);
     return terrain.gap.box;
   },
