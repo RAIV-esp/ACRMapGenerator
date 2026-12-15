@@ -170,6 +170,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         var roadTriCodes = new List<string>();   // fork extension: each road triangle's surface code (RoadLooks)
         var linings = GroundLooks.For(cfg, opt);   // fork extension: codes drawn with a texture of their own (GroundLooks)
         NativeGround.AddCodeLooks(linings, opt, roadCodes);   // fork extension: the native ground's classes by code (NativeGround)
+        RoadEdges.OpenGround(linings, cfg, opt);   // fork extension: beside a worn edge the verge and earth ditches are ground like the rest
         var glb = new Glb(Path.Combine(ir.Dir, "collision.glb"));
         foreach (var prim in glb.Primitives())
         {
@@ -276,11 +277,15 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
             float k = (float)(4 / cfg.Num("textured", "terrain_uv_m"));
             for (int i = 0; i < terrain.Uv.Count; i++) terrain.Uv[i] *= k;
         }
-        var edgeStrips = edges?.Cut(ir, pl, [(opt.Style ?? "road", cfg, road), .. styledRoads.Select(x => (x.Style, x.Cfg, x.Section))], EdgeMics(opt, dr2, openGame), r) ?? [];   // fork extension
+        // fork extension: the native ground's parts, and the road's edge cut out of them (RoadEdges), worn into each in its own texture
+        if (edges is not null && opt.NativeGround is not null) NativeGround.Weld([terrain, .. GroundLooks.Used(linings).Select(l => l.Section)]);
+        var nativeParts = opt.NativeGround is not null ? NativeParts(opt, terrain, linings) : null;
+        var edgeStrips = edges?.Cut(ir, pl, [(opt.Style ?? "road", cfg, road), .. styledRoads.Select(x => (x.Style, x.Cfg, x.Section))],
+                                    EdgeGrounds(opt, terrain, linings, nativeParts), EdgeMics(opt, dr2, openGame), r) ?? [];
         int terrainMat = Mat(ground, "terrain"), roadMat = Mat(ground, "road");
         var bakeSections = new List<(string name, ProcMesh.Section s, int mat)>();
         if (opt.NativeGround is not null)   // fork extension: the game's own tiling textures, no aerial imagery (Visuals.NativeGround.cs)
-            (terrain, terrainMat) = NativeGroundSections(opt, cfg, terrain, linings, dr2, MatPath, bakeSections, r, openGame);
+            (terrain, terrainMat) = NativeGroundSections(opt, cfg, nativeParts!, linings, dr2, MatPath, bakeSections, r, openGame);
         else if (opt.GroundBake is { } manifest)
         {
             // section 1 = the first tile, further tiles after the gates; triangles over no tile keep the grass slice below

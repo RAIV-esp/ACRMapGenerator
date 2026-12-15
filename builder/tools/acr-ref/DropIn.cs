@@ -205,6 +205,9 @@ internal sealed class Dr2Materials
         try { _ = new Dds(p); return true; } catch (NotSupportedException) { return false; }
     }
 
+    /// fork extension (EdgeMic): a texture with its maps, its repeat and, if not as it is, its tint.
+    internal sealed record EdgeLayer(string Colour, NativeGround.ReliefMaps Maps, double TileM, float[]? Tint = null);
+
     string? _terrainTex, _roadTex;
     /// The ground detail texture (a DDS name in the stage textures). The configured [dr2_textures] terrain/road are New
     /// Zealand's texture-array slices; elsewhere the stage's own diffuse texture array supplies the same slice number,
@@ -212,7 +215,10 @@ internal sealed class Dr2Materials
     /// fork extension (RoadEdges): a copy of the game's edge material (edge_mic_template) whose mask wears `first` into
     /// `second`: second in place of its trim textures, first as the Base_Tex* parameters it has from its parent, in the
     /// place of a terrain layer it carries but does not use (edge_mic_spare: the layer's parameters and textures).
-    public string EdgeMic(string name, (string colour, NativeGround.ReliefMaps maps) first, (string colour, NativeGround.ReliefMaps maps) second)
+    /// The material draws both from above, one repeat every edge_mic_world_m / tiling. first is tinted (times its colour gain
+    /// of 2) and tiled as the look says, in two more parameters it does not use (edge_mic_spare_tint, edge_mic_spare_tiling);
+    /// second as the ground beside it draws the same texture: its repeat, and edge_mic_ground_tint for M_Simple's gain of 1.5.
+    public string EdgeMic(string name, EdgeLayer first, EdgeLayer second)
     {
         if (_mics.TryGetValue(name, out var known)) return known;
         var tpl = _cfg.Str("dr2_textures", "edge_mic_template");
@@ -230,20 +236,36 @@ internal sealed class Dr2Materials
         }
         void Rename(string from, string to) => Put(Find(from), to);
         // the places are looked up before any is changed: the first texture may be the one the second takes the place of
-        List<(int, string)> Places(string key, (string colour, NativeGround.ReliefMaps maps) to)
+        List<(int, string)> Places(string key, EdgeLayer to)
         {
             var old = _cfg.Str("dr2_textures", key); var stem = old[..(old.LastIndexOf('_') + 1)];
-            return new[] { (old, to.colour), (stem + "L", to.maps.Orm), (stem + "N", to.maps.Normal) }
+            return new[] { (old, to.Colour), (stem + "L", to.Maps.Orm), (stem + "N", to.Maps.Normal) }
                 .SelectMany(x => new[] { (Find(x.Item1), x.Item2), (Find(Obj(x.Item1)), Obj(x.Item2)) }).ToList();
         }
         var spare = _cfg.Str("dr2_textures", "edge_mic_spare");
         foreach (var part in new[] { "Color", "Normal", "Packed" }) Rename(spare + part, "Base_Tex" + part);
         foreach (var (i, to) in Places("edge_mic_spare_texture", first).Concat(Places("edge_mic_trim_texture", second)).ToList()) Put(i, to);
+        Rename(_cfg.Str("dr2_textures", "edge_mic_spare_tint"), "Base_Tint");
+        Rename(_cfg.Str("dr2_textures", "edge_mic_spare_tiling"), "BaseTiling");
+        var data = pkg.GetExportData(0);
+        // a parameter in the export data: its name, association 2 (global), index -1, its value
+        void Set(string parameter, params float[] value)
+        {
+            var key = new byte[13]; BinaryPrimitives.WriteInt32LittleEndian(key, Find(parameter)); key[8] = 2; key.AsSpan(9).Fill(0xFF);
+            int p = data.AsSpan().IndexOf(key);
+            if (p < 0 || data.AsSpan(p + 1).IndexOf(key) >= 0) throw new InvalidDataException($"{tpl}: parameter {parameter} is not there once");
+            for (int i = 0; i < value.Length; i++) BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(p + 13 + i * 4), value[i]);
+        }
+        float world = (float)_cfg.Num("dr2_textures", "edge_mic_world_m"), gain = (float)_cfg.Num("dr2_textures", "edge_mic_ground_tint");
+        Set("Base_Tint", first.Tint ?? [1, 1, 1]);
+        Set("BaseTiling", (float)(world / first.TileM));
+        Set("Base_Tint_Exterior", gain, gain, gain);
+        Set("TrimExtTiling", (float)(world / second.TileM));
         Rename(pkg.ExportName(0), Obj(path));
         Rename(pkg.PackageName, path);
         pkg.SetPackageName(path);
         pkg.SaveTo(Path.Combine(_outRoot, "acr", "Content", path["/Game/".Length..].Replace('/', Path.DirectorySeparatorChar) + ".uasset"));
-        Log.Add($"{path}: {first.colour} into {second.colour}");
+        Log.Add($"{path}: {first.Colour} every {first.TileM} m into {second.Colour} every {second.TileM} m");
         return _mics[name] = path;
     }
 

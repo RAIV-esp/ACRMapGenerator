@@ -5,20 +5,38 @@ namespace AcrRef;
 
 internal static partial class Visuals
 {
-    /// fork extension (RoadEdges): the material of a ground texture worn into the stage's grass: the native ground's default
-    /// class, its first texture. Null without the native ground, or where either texture lacks the game's _L and _N maps.
-    static Func<string, string, string?> EdgeMics(Options opt, Dr2Materials? dr2, Func<DefaultFileProvider>? openGame) => (name, ground) =>
+    /// fork extension (RoadEdges): the ground's sections, each with the texture it is drawn in and its repeat (native ground:
+    /// the classes' variants and the ground looks; without it only the sections).
+    static List<RoadEdges.Ground> EdgeGrounds(Options opt, ProcMesh.Section terrain, Dictionary<string, GroundLooks.Lining> looks,
+                                              SortedDictionary<(string cls, int variant), ProcMesh.Section>? parts)
     {
-        if (opt.NativeGround is null || dr2 is null || openGame is null) return null;
-        var ng = NativeGround.Load(opt.NativeGround);
-        var c = ng.Classes[ng.Default];
-        if (c.Material is not null) return null;
-        string grass = c.Look(0);
-        var why = new JsonObject();
-        using var game = openGame();
-        var maps = NativeGround.FindReliefMaps([ground, grass], game, why);
-        if (maps[ground] is { } g && maps[grass] is { } t) return dr2.EdgeMic(name, (ground, g), (grass, t));
-        Console.WriteLine($"visuals: road edges: {name} without its grass: {string.Join("; ", why.Select(x => $"{x.Key}: {x.Value}"))}");
-        return null;
-    };
+        var linings = GroundLooks.Used(looks);
+        if (parts is null) return [new("terrain", terrain, null, 0), .. linings.Select(l => new RoadEdges.Ground(l.Name, l.Section, null, 0))];
+        var ng = NativeGround.Load(opt.NativeGround!);
+        // the default class first: what a ground without a usable texture falls back to
+        return [.. parts.OrderBy(p => p.Key.cls != ng.Default).Select(p => new RoadEdges.Ground($"{p.Key.cls}_{p.Key.variant}", p.Value,
+                        ng.Classes[p.Key.cls].Material is null ? ng.Classes[p.Key.cls].Look(p.Key.variant) : null, ng.Repeat(ng.Classes[p.Key.cls]))),
+                .. linings.Where(l => !l.Name.StartsWith(NativeGround.LiningPrefix)).Select(l => new RoadEdges.Ground(l.Name, l.Section, l.Texture, l.TileM))];
+    }
+
+    /// fork extension (RoadEdges): the material of a look's stones worn into the ground beside them, by the strip's name.
+    /// Null without the native ground, or where either texture lacks the game's _L and _N maps.
+    static RoadEdges.Mic EdgeMics(Options opt, Dr2Materials? dr2, Func<DefaultFileProvider>? openGame)
+    {
+        var maps = new Dictionary<string, NativeGround.ReliefMaps?>();
+        return (name, stones, ground) =>
+        {
+            if (opt.NativeGround is null || dr2 is null || openGame is null || ground.Texture is null) return null;
+            var missing = new[] { stones.Texture, ground.Texture }.Where(t => !maps.ContainsKey(t)).ToList();
+            if (missing.Count > 0)
+            {
+                var why = new JsonObject();
+                using var game = openGame();
+                foreach (var (t, m) in NativeGround.FindReliefMaps(missing, game, why)) maps[t] = m;
+                foreach (var (t, w) in why) Console.WriteLine($"visuals: road edges: {name}: {t} not usable: {w}");
+            }
+            return maps[stones.Texture] is { } a && maps[ground.Texture] is { } b
+                ? dr2.EdgeMic(name, new(stones.Texture, a, stones.TileM, stones.Tint), new(ground.Texture, b, ground.TileM)) : null;
+        };
+    }
 }

@@ -14,11 +14,14 @@ namespace AcrRef;
 /// same surface cut elsewhere. Two bands, each with the mask's uneven line in it (a look has either or both):
 ///   road_edge = "<material>": the game's own edge material, asphalt into loose stones, the line on the road's edge, so the
 ///     road keeps its width ("road:edge_<style>");
-///   road_edge_ground = "<texture>": that texture (the stones, or a gravel road's own gravel) into the stage's grass, the line
-///     road_edge_rim_m out from the edge (0: on it), in a copy of the game's edge material with the two textures changed
-///     (Dr2Materials.EdgeMic; "road:verge_<style>"). Only with the native ground, whose grass it takes.
-/// road_edge_mask_m is the mask's size across: the larger, the wider the two textures are mixed (a gravel road's stones
-/// thin out over a metre, asphalt ends within a hand's width).
+///   road_edge_ground = "<texture>": that texture (the stones, or a gravel road's own gravel; road_edge_ground_tint,
+///     road_edge_ground_tile_m) into the ground beside it, the line road_edge_rim_m out from the edge (0: on it), in a copy of
+///     the game's edge material with the two textures changed (Dr2Materials.EdgeMic; "road:verge_<style>_<ground>"). Only
+///     with the native ground: each of its textures gets a strip of its own, worn into that same texture, so the strip
+///     ends in what lies beside it. The strip is narrow: the material draws from above and would smear on a bank.
+/// road_edge_mask_m is the mask's size across: the larger, the wider the two textures are mixed.
+/// Where a stage's road has such an edge, the codes of road_edge_open_codes (the verge, an earth ditch) are drawn as the
+/// ground around them instead of as a band of their own (OpenGround): grass begins beside the stones.
 /// Both lines wander along the road besides the mask's own unevenness (road_edge_wear_m, road_edge_wander_m).
 /// The edge is where a road triangle (or a painted line's) meets ground, side roads' too. It gets no strip beside the linings of
 /// road_edge_not_over (a concrete ditch), where the road's look changes (RoadLooks' patches), nor beside a look without
@@ -31,12 +34,18 @@ internal sealed class RoadEdges
     const float Snap = 1;
 
     /// An edge segment from A to B, the ground beside it taking a strip or not; its place in its chain, how far along (cm).
-    sealed class Seg { public Vector3 A, B; public bool Ground; public int Style = -1; public int Chain = -1, At; public float From; }
+    sealed class Seg { public Vector3 A, B; public bool Ground; public int Style = -1, Look = -1; public int Chain = -1, At; public float From; }
 
     readonly List<Seg> _segs = new();
     readonly List<List<int>> _chains = new();
     readonly Dictionary<(int, int), List<int>> _cells = new();
-    readonly List<ProcMesh.Section> _ground = new();
+    HashSet<string> _not = [];
+
+    /// A section of the ground and what it is drawn in (null: not a tiling texture known here).
+    internal sealed record Ground(string Name, ProcMesh.Section Section, string? Texture, double TileM);
+    internal sealed record Stones(string Texture, double TileM, float[]? Tint);
+    /// The material of stones worn into a ground, by the strip's name; null: there is none.
+    internal delegate string? Mic(string name, Stones stones, Ground ground);
 
     static string? Key(Toml cfg, string key) => cfg["textured"].TryGetValue(key, out var v) && v is string { Length: > 0 } s ? s : null;
     static float Cm(Toml cfg, string key) => (float)cfg.Num("textured", key) * 100;
@@ -47,23 +56,32 @@ internal sealed class RoadEdges
     {
         if (!ir.FromProducer || !opt.Textured || opt.Dr2 || opt.Ground != "collision") return null;
         if (!cfg.Sections().Any(s => s.StartsWith("textured") && (cfg[s].ContainsKey("road_edge") || cfg[s].ContainsKey("road_edge_ground")))) return null;
-        var not = cfg["textured"].TryGetValue("road_edge_not_over", out var n) && n is object[] names ? names.OfType<string>().ToHashSet() : [];
+        var not = Names(cfg, "road_edge_not_over");
         var looks = linings.Values.Distinct().ToList();
         var e = new RoadEdges();
-        e._ground.Add(terrain);
-        e._ground.AddRange(looks.Where(l => !not.Contains(l.Name)).Select(l => l.Section));
+        e._not = not;
 
         // the edges one road triangle has and no other, in its direction; a painted line's triangles are road
         var open = new Dictionary<(Vector3, Vector3), bool>();
         foreach (var s in looks.Where(l => l.Name == "paint").Select(l => l.Section).Prepend(road))
             foreach (var (a, b) in Edges(s)) { if (!open.Remove((b, a))) open[(a, b)] = false; }
         // the ground's triangles run the same way round, so along a shared edge the other way
-        foreach (var s in e._ground)
+        foreach (var s in looks.Where(l => !not.Contains(l.Name)).Select(l => l.Section).Prepend(terrain))
             foreach (var (a, b) in Edges(s)) if (open.ContainsKey((b, a))) open[(b, a)] = true;
         foreach (var ((a, b), ground) in open) e._segs.Add(new Seg { A = a, B = b, Ground = ground });
         e.Chain();
         e.Index();
         return e;
+    }
+
+    static HashSet<string> Names(Toml cfg, string key) =>
+        cfg["textured"].TryGetValue(key, out var v) && v is object[] names ? names.OfType<string>().ToHashSet() : [];
+
+    /// With the native ground and a worn edge on the stage's own road look: the codes drawn as the ground around them.
+    public static void OpenGround(Dictionary<string, GroundLooks.Lining> linings, Toml cfg, Visuals.Options opt)
+    {
+        if (opt.NativeGround is null || opt.Ground != "collision" || Key(cfg, "road_edge_ground") is null) return;
+        foreach (var code in Names(cfg, "road_edge_open_codes")) linings.Remove(code);
     }
 
     static IEnumerable<(Vector3, Vector3)> Edges(ProcMesh.Section s)
@@ -146,7 +164,8 @@ internal sealed class RoadEdges
 
     /// A band of the strip: from Lo to Hi out from the edge (cm, inside the road below 0), the mask's line (U Line) at At,
     /// wandering up to Wander either way.
-    sealed record Band(string Name, string Material, float Lo, float Hi, float At, float Wander);
+    /// Material null: one for each ground (Stones into it).
+    sealed record Band(string Name, string? Material, Stones? Stones, float Lo, float Hi, float At, float Wander);
 
     /// The mask's U where its first texture ends.
     const float Line = 0.2f;
@@ -166,24 +185,31 @@ internal sealed class RoadEdges
     readonly record struct Corner(int I, int J, float S, Vector3 P, Vector3 N, float D);
 
     /// The look's bands, inner first; none without its keys (or, for the outer one, without the native ground's grass).
-    static List<Band> Bands(string style, Toml cfg, Func<string, string, string?> mic)
+    static List<Band> Bands(string style, Toml cfg, Mic mic, Ground first)
     {
         float inset = Cm(cfg, "road_edge_inset_m"), outer = Cm(cfg, "road_edge_width_m") - inset, rim = Cm(cfg, "road_edge_rim_m");
         var bands = new List<Band>();
         string? edge = Key(cfg, "road_edge"), ground = Key(cfg, "road_edge_ground");
-        var verge = ground is null ? null : mic("edge_" + style, ground);
+        var stones = ground is null ? null : new Stones(ground, cfg.Num("textured", "road_edge_ground_tile_m"),
+            cfg["textured"].TryGetValue("road_edge_ground_tint", out var t) && t is object[] rgb ? rgb.Select(Convert.ToSingle).ToArray() : null);
+        var verge = stones is null || mic($"edge_{style}_{first.Name}", stones, first) is null ? null : stones;
         float from = edge is null ? -inset : rim - Overlap;
-        if (edge is not null) bands.Add(new Band("road:edge_" + style, edge, -inset, verge is null ? outer : from, 0, Cm(cfg, "road_edge_wear_m")));
-        if (verge is not null) bands.Add(new Band("road:verge_" + style, verge, from, outer, rim, Cm(cfg, "road_edge_wander_m")));
+        if (edge is not null) bands.Add(new Band("road:edge_" + style, edge, null, -inset, verge is null ? outer : from, 0, Cm(cfg, "road_edge_wear_m")));
+        if (verge is not null) bands.Add(new Band("road:verge_" + style, null, verge, from, outer, rim, Cm(cfg, "road_edge_wander_m")));
         return bands;
     }
 
-    /// The strips cut out of the roads (every look's section with its config) and the ground, in place. mic: the material
-    /// of a ground texture worn into the grass, by name (null: there is none).
+    /// The strips cut out of the roads (every look's section with its config) and the ground's sections, in place.
     public List<Strip> Cut(StageBuild.Ir ir, StageBuild.Placement pl, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads,
-                           Func<string, string, string?> mic, JsonObject report)
+                           IReadOnlyList<Ground> grounds, Mic mic, JsonObject report)
     {
-        var bands = roads.Select(r => Bands(r.style, r.cfg, mic)).ToList();
+        var bands = roads.Select(r => Bands(r.style, r.cfg, mic, grounds[0])).ToList();
+        // the ground at each edge, for the road's side of it
+        var ends = _segs.Select(s => s.A).ToHashSet(); var at = new Dictionary<Vector3, int>();
+        for (int i = 0; i < grounds.Count; i++)
+            if (!_not.Contains(grounds[i].Name))
+                foreach (uint v in grounds[i].Section.Idx) if (grounds[i].Section.Pos[(int)v] is var p && ends.Contains(p)) at.TryAdd(p, i);
+        foreach (var s in _segs) s.Look = at.GetValueOrDefault(s.A, 0);
         // an edge's look is that of the road triangle on it: none where the looks are mixed (its triangle was cut up)
         var styleAt = new Dictionary<(Vector3, Vector3), int>();
         for (int i = 0; i < roads.Count; i++)
@@ -191,20 +217,31 @@ internal sealed class RoadEdges
                 foreach (var edge in Edges(roads[i].s)) styleAt[edge] = i;
         foreach (var s in _segs) s.Style = s.Ground && styleAt.TryGetValue((s.A, s.B), out int i) ? i : -1;
 
-        var drawn = new Dictionary<(int style, int band), Drawn>();
-        foreach (var r in roads) CutSection(r.s, true, roads, bands, drawn);
-        foreach (var g in _ground) CutSection(g, false, roads, bands, drawn);
+        var drawn = new Dictionary<(int style, int band, int look), Drawn>();
+        // a ground without a material of its own takes the first one's
+        var mics = new Dictionary<(int style, int look), string?>();
+        int LookOf(int style, int look)
+        {
+            if (bands[style][^1].Stones is not { } stones) return 0;
+            if (!mics.TryGetValue((style, look), out var m)) mics[(style, look)] = m = mic($"edge_{roads[style].style}_{grounds[look].Name}", stones, grounds[look]);
+            return m is null ? 0 : look;
+        }
+        foreach (var r in roads) CutSection(r.s, null, roads, bands, drawn, LookOf);
+        for (int i = 0; i < grounds.Count; i++)
+            if (!_not.Contains(grounds[i].Name)) CutSection(grounds[i].Section, i, roads, bands, drawn, LookOf);
 
         var result = new List<Strip>(); var rep = new JsonArray();
-        foreach (var ((i, b), d) in drawn.OrderBy(x => x.Key))
+        foreach (var ((i, b, look), d) in drawn.OrderBy(x => x.Key))
         {
             var band = bands[i][b];
+            string name = band.Stones is null ? band.Name : $"{band.Name}_{grounds[look].Name}";
+            string material = band.Material ?? mic($"edge_{roads[i].style}_{grounds[look].Name}", band.Stones!, grounds[look])!;
             Normals(d.S, d.Rim);
             RoadUv.Apply(ir, pl, roads[i].cfg, d.S);   // UV1..UV3 and the colour as the road's; it may copy vertices, never triangles
             for (int c = 0; c < d.S.Idx.Count; c++) d.S.Uv[(int)d.S.Idx[c]] = d.Uv[c];
             Compact(d.S);
-            result.Add(new Strip(band.Name, band.Material, d.S));
-            rep.Add(new JsonObject { ["name"] = band.Name, ["material"] = band.Material, ["from_m"] = band.Lo / 100, ["to_m"] = band.Hi / 100,
+            result.Add(new Strip(name, material, d.S));
+            rep.Add(new JsonObject { ["name"] = name, ["material"] = material, ["from_m"] = band.Lo / 100, ["to_m"] = band.Hi / 100,
                                      ["triangles"] = d.S.Idx.Count / 3, ["vertices"] = d.S.Pos.Count });
         }
         double Length(Func<Seg, bool> of) => Math.Round(_segs.Where(of).Sum(x => Vector2.Distance(XY(x.A), XY(x.B))) / 100.0);
@@ -216,9 +253,11 @@ internal sealed class RoadEdges
         return result;
     }
 
-    void CutSection(ProcMesh.Section s, bool road, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, List<List<Band>> bands,
-                    Dictionary<(int, int), Drawn> drawn)
+    /// ground: which of the grounds the section is; null: a road.
+    void CutSection(ProcMesh.Section s, int? ground, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, List<List<Band>> bands,
+                    Dictionary<(int, int, int), Drawn> drawn, Func<int, int, int> lookOf)
     {
+        bool road = ground is null;
         int nv = s.Pos.Count;
         var near = new (float dist, int seg)[nv];
         for (int i = 0; i < nv; i++) near[i] = Nearest(s.Pos[i]);
@@ -257,7 +296,8 @@ internal sealed class RoadEdges
                 var b = of[n];
                 var part = Slice(tri, b.Lo, b.Hi);
                 if (part.Count < 3) continue;
-                if (!drawn.TryGetValue((style, n), out var to)) drawn[(style, n)] = to = new Drawn();
+                int look = b.Stones is null ? 0 : lookOf(style, ground ?? _segs[seg].Look);
+                if (!drawn.TryGetValue((style, n, look), out var to)) drawn[(style, n, look)] = to = new Drawn();
                 var ring = part.Select(c =>
                 {
                     float along = Along(c.P, seg), at = b.At + b.Wander * Wander(along / wave, _segs[seg].Chain * 2 + n);
