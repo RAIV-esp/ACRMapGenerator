@@ -75,7 +75,7 @@ rally.change = function (fn, what) {
 rally.ask = function (call, args, what, undo = true) {
   const o = state.stage;
   rally.hl = null;
-  map.closePopup(rally.popup);
+  rally.closeCard();
   rally.busy++;
   rally.render();
   rally.queue = rally.queue.then(async () => {
@@ -100,7 +100,7 @@ rally.undo = (before) => rally.ask("set_rally", [before], t("props.did.undone"),
 rally.remove = function (i) {
   const d = RALLY[rally.data.objects[i].kind];
   rally.hl = null;
-  map.closePopup(rally.popup);
+  rally.closeCard();
   rally.change((a) => a.splice(i, 1), t("props.did.removed", { name: d.name }));
 };
 
@@ -210,7 +210,10 @@ rally.icon = function (o, picked) {
 rally.draw = function () {
   rally.layer.clearLayers();
   rally.handle = null;
-  if (!rally.on() || !rally.here() || rally.label !== (state.stage || {}).label || !boxOn("rally")) return; // hidden: the legend's box
+  if (!rally.on() || !rally.here() || rally.label !== (state.stage || {}).label || !boxOn("rally")) {
+    rally.box.hidden = true; // its card goes with them
+    return; // hidden: the legend's box
+  }
   rally.layer.addTo(terrain.layer);
   const box = map.getBounds().pad(0.3); // what the map shows: a long stage has hundreds
   rally.drawn = box;
@@ -228,7 +231,6 @@ rally.drawPoint = function (o, i) {
   mk.on("dragstart", () => rally.handle && rally.layer.removeLayer(rally.handle));
   mk.on("dragend", () => {
     const p = mk.getLatLng();
-    if (rally.hl === i) rally.popup.setLatLng(p);
     rally.change((a) => (a[i].at = [p.lng, p.lat]), t("props.did.moved", { name: d.name }));
   });
   mk.on("click", (e) => {
@@ -258,11 +260,7 @@ rally.drawHandle = function (o, i, mk) {
   };
   knob.on("drag", () => {
     stem.setLatLngs([[o.at[1], o.at[0]], knob.getLatLng()]);
-    // a badge turns its nose, a footprint itself
-    const e = mk.getElement();
-    const s = e.querySelector("s");
-    if (s) s.style.transform = `rotate(${heading()}deg)`;
-    else e.querySelector("b").style.transform = `translate(-50%,-50%) rotate(${heading()}deg)`;
+    rally.turnShown(mk, heading());
   });
   knob.on("dragend", () => {
     const h = heading();
@@ -310,10 +308,31 @@ rally.drawTape = function (o, i) {
   });
 };
 
-// the one picked: its card, with its arrows, the way it looks, one more like it
-rally.popup = L.popup({ closeButton: true, autoPan: false, minWidth: 220, offset: [0, -16], className: "ditch-popup" });
+// a marker shown turned before the change is made: a badge turns its nose, a footprint itself
+rally.turnShown = function (mk, h) {
+  const e = mk && mk.getElement();
+  if (!e) return;
+  const s = e.querySelector("s");
+  if (s) s.style.transform = `rotate(${h}deg)`;
+  else e.querySelector("b").style.transform = `translate(-50%,-50%) rotate(${h}deg)`;
+};
+// the one picked: its card, with its arrows, the way it looks, one more like it. On the map's right under + / −, the
+// same place for each, never over the one picked or its handle; × or Esc closes it, and a click beside everything
+const RallyCard = L.Control.extend({
+  options: { position: "topright" },
+  onAdd() {
+    rally.box = el("div", { className: "rally-card", hidden: true });
+    L.DomEvent.disableClickPropagation(rally.box);
+    L.DomEvent.disableScrollPropagation(rally.box);
+    return rally.box;
+  },
+});
+new RallyCard().addTo(map);
+rally.closeCard = function () {
+  rally.box.hidden = true;
+  rally.unpick();
+};
 rally.pick = function (i) {
-  if (rally.hl !== null && rally.hl !== i) map.closePopup(rally.popup);
   rally.hl = i;
   rally.draw();
   rally.card(i);
@@ -321,7 +340,10 @@ rally.pick = function (i) {
 rally.card = function (i) {
   const o = rally.data.objects[i];
   const d = RALLY[o.kind];
-  if (o.kind === "tape") return setStatus(t("props.status.tapePicked"));
+  if (o.kind === "tape") {
+    rally.box.hidden = true;
+    return setStatus(t("props.status.tapePicked"));
+  }
   const turn = (h, what) => {
     rally.change((a) => (a[i].heading = h), what);
     rally.card(i);
@@ -349,16 +371,21 @@ rally.card = function (i) {
   const del = el("button", { textContent: t("props.card.remove") });
   del.onclick = () => rally.remove(i);
   rows.push(el("div", { className: "row tight" }, more, del));
-  rally.popup.setLatLng([o.at[1], o.at[0]]).setContent(el("div", {}, el("b", { textContent: d.name }), ...rows));
-  if (!map.hasLayer(rally.popup)) rally.popup.openOn(map);
+  const cat = RALLY_CATEGORIES[rallyCategory(o.kind)];
+  const close = el("button", { className: "close", textContent: "×", title: t("props.card.close") });
+  close.onclick = () => rally.closeCard();
+  const head = el("div", { className: "rally-card-head" }, el("i", { style: `background:${cat ? cat.color : d.color}` }), el("b", { textContent: d.name }), close);
+  rally.box.replaceChildren(head, ...rows);
+  rally.box.hidden = false;
 };
 rally.unpick = function () {
   if (rally.hl === null) return;
   rally.hl = null;
   if (rally.here()) rally.draw();
 };
-map.on("popupclose", (e) => e.popup === rally.popup && rally.unpick());
-map.on("click", () => !rally.adding && rally.unpick()); // beside everything: nothing picked
+// beside everything: nothing picked. A card's button that wrote the card anew is out of the page by the time the map
+// hears its click, which is not one beside it
+map.on("click", (e) => !rally.adding && e.originalEvent.target.isConnected && rally.closeCard());
 map.on("zoomend", () => rally.here() && rally.draw());
 map.on("moveend", () => rally.here() && rally.drawn && !rally.drawn.contains(map.getBounds()) && rally.draw());
 
@@ -381,8 +408,7 @@ rally.startAdd = function (kind, heading = null) {
   if (!rally.on()) return setStatus(t("props.status.turnOn"));
   if (rally.adding && rally.adding.kind === kind && heading === null) return terrain.cancelAdd();
   terrain.cancelAdd(true);
-  map.closePopup(rally.popup);
-  rally.unpick();
+  rally.closeCard();
   rally.adding = kind === "tape" ? { kind, pts: [], rubber: null } : { kind, heading };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
@@ -437,12 +463,38 @@ addEventListener("keydown", (e) => {
   if (state.stepNo !== STEP.props || (e.target.closest && e.target.closest("input, textarea, select"))) return;
   if (e.key === "Enter" && rally.adding) rally.finishTape();
   if (e.key === "Delete" && rally.hl !== null) rally.remove(rally.hl);
+  if (e.key === "Escape" && !rally.adding && !rally.box.hidden) rally.closeCard();
+  if ((e.code === "KeyQ" || e.code === "KeyE") && rally.hl !== null && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    rally.nudge((e.code === "KeyQ" ? -1 : 1) * (e.shiftKey ? 10 : 1));
+  }
 });
+// Q and E turn the one picked 1° left and right (with Shift 10°; held, on): shown at once, made one change (one
+// undo) once the keys rest
+rally.nudge = function (by) {
+  const i = rally.hl;
+  const o = rally.data.objects[i];
+  if (!o || o.kind === "tape") return;
+  const n = rally.nudging && rally.nudging.i === i ? rally.nudging : (rally.nudging = { i, h: o.heading || 0 });
+  n.h = Math.round(((((n.h + by) % 360) + 360) % 360) * 10) / 10;
+  let mk = null;
+  rally.layer.eachLayer((l) => l.options && l.options.icon && l.options.icon.options.className.includes(" sel") && (mk = l));
+  rally.turnShown(mk, n.h);
+  const deg = rally.box.querySelector('input[type="number"]');
+  if (deg) deg.value = Math.round(n.h);
+  clearTimeout(n.timer);
+  n.timer = setTimeout(() => {
+    rally.nudging = null;
+    if (rally.hl !== i) return;
+    rally.change((a) => (a[i].heading = n.h), t("props.did.turned", { name: RALLY[o.kind].name }));
+    rally.card(i);
+  }, 500);
+};
 // the language changed (Settings): the panel, the map's tooltips and the card of the one picked drawn again in it
 onLanguage(() => {
   const o = state.stage;
   if (!o || !rally.data || rally.label !== o.label) return;
   rally.show(o);
   const picked = rally.hl !== null && rally.data.objects[rally.hl];
-  if (picked && picked.kind !== "tape" && map.hasLayer(rally.popup)) rally.card(rally.hl);
+  if (picked && picked.kind !== "tape" && !rally.box.hidden) rally.card(rally.hl);
 });
