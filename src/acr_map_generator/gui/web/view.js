@@ -311,7 +311,9 @@ document.addEventListener("keydown", (e) => {
   // typing in a field: not one hidden since (e.g. the 3D view's boxes, kept focused once the map is back)
   const inField = f instanceof Element && f.closest("input, select, textarea") && f.getClientRects().length > 0;
   const redoKey = (e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"));
-  if (!inField && redoKey) {
+  // a slider or a list on a card over the map has nothing of its own to undo
+  const typing = inField && !f.matches(".rally-card :is(select, input[type=range])");
+  if (!typing && redoKey) {
     e.preventDefault();
     if (state.stepNo === STEP.build) {
       const lineRedo = build.redo.length && state.stage && build.vertsKey === state.stage.label;
@@ -322,7 +324,7 @@ document.addEventListener("keydown", (e) => {
     if (state.stepNo === STEP.route) redoEdit();
     return;
   }
-  if (!inField && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+  if (!typing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
     if (state.stepNo === STEP.build) {
       const lineUndo = build.undo.length && state.stage && build.vertsKey === state.stage.label;

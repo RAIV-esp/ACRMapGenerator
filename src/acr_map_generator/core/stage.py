@@ -381,6 +381,9 @@ class RoadsideRun(_Strict):
     depth_m: float | None = Field(default=None, ge=0.05, le=1.0)
     finish: Literal["concrete", "gravel", "earth"] | None = None
 
+    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence, 1.5 m the crowd barrier)
+    offset_m: float | None = Field(default=None, ge=0.5, le=10.0)
+
     @field_validator("kind", mode="before")
     @classmethod
     def _renamed(cls, v):
@@ -1212,8 +1215,8 @@ def roadside_block(rs: dict) -> str:
         block += "runs = [\n" if runs else "runs = []\n"
         for r in runs:
             ends = ", ".join(f"{k} = [{r[k][0]:.7f}, {r[k][1]:.7f}]" for k in ("start", "end"))
-            # a ditch's own depth and lining, when set
-            extra = "".join(f", {k} = {lit(r[k])}" for k in ("depth_m", "finish") if r.get(k) is not None)
+            # a ditch's own depth and lining, a line's own distance from the road, when set
+            extra = "".join(f", {k} = {lit(r[k])}" for k in ("depth_m", "finish", "offset_m") if r.get(k) is not None)
             block += f'  {{ kind = "{r["kind"]}", side = "{r["side"]}", {ends}{extra} }},\n'
         block += "]\n" if runs else ""
     return block + "\n"

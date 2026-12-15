@@ -28,6 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The ambulance's livery** (3 · Props): the stage's country's where the game has it, as until now (France, Monte
   Carlo, Greece, Spain, Wales, Finland, Sweden, Japan), elsewhere the nearest in looks; its card has the eight to
   choose another from. In the stage file: `model` on an `ambulance`.
+- **Fences and crowd barriers further from the road** (3 · Props, Side props): clicking one opens a card on the
+  map's right with its distance from the road's edge, 0.5 to 10 m (until now always 1.5 m a crowd barrier, 1.8 m a
+  fence), for it alone or for all of its kind; the next one put on the map has it too. In the stage file: `offset_m` on its run.
 - **The tape's colour** (3 · Props): clicking a tape opens its card, with red and white, red or green, the game's own
   three; One more draws another of the same colour. In the stage file: `color` on a `tape`.
 - **Crowd barriers drawn anywhere** (3 · Props, Free props, Rally lines): click the line's points, as for the tape,
