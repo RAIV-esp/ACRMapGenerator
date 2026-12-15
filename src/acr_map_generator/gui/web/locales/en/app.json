@@ -56,6 +56,7 @@
   "settings.export.help": "The project as saved, as one zip to send to someone (a bug report, a stage to build on another computer): its project file and its stages' files, without what Fetch and Build get again (_cache, each stage's build and stage_ir). Unzipped into the projects folder, it opens as it was.",
   "about.madeBy": "Made by",
   "about.source": "Source",
+  "about.support": "Support",
   "about.licence": "Licence",
   "about.data": "Data",
   "about.uses": "Uses",

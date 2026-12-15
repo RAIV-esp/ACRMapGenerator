@@ -112,6 +112,7 @@ This tool is open source and free, but it is the work of its developer's time, p
 development time, testing in the game, and keeping up the tools it needs.
 
 - [GitHub Sponsors](https://github.com/sponsors/icq4ever)
+- [Ko-fi](https://ko-fi.com/studio42)
 - Kakao Pay: <br/>
 <img src="assets/kakaoDonation.jpg" alt="Kakao Pay" width="160">
 
