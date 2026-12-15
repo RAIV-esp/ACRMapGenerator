@@ -101,6 +101,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Spectators no longer stand in the woods**: a small clearing was enough, deep among the trees and with no view of
+  the road. A group's place now has at most one tree within 10 m, and none between it and the road. Where a stage has
+  few such places there are fewer spectators than asked for. Press By rules (3 · Props, Spectators) for a stage placed
+  before.
 - **The app's text no longer goes missing after a quick restart**: opened while the one before was still closing, the
   app could show names like `map.box.side` in place of its text, and the language could not be changed. It now waits
   for the other to end, and asks for its text again when it does not come.
