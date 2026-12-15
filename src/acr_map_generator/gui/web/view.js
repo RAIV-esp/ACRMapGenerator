@@ -62,11 +62,13 @@ function setMarks(on) {
 }
 // Props' kinds, by way of placing (a line: two clicks along the road; a point: one) and by what they are for: a button
 // each on the map, its picker listing the kinds (issue #125). Sets with no kinds yet show no button. The rally day's
-// are its categories (rally_kinds.js RALLY_CATEGORIES: cat), named in the language chosen (props.category.<cat>)
+// are its categories (rally_kinds.js RALLY_CATEGORIES: cat), named in the language chosen (props.category.<cat>).
+// side: those that follow the road, two clicks along it (Side props), under their own caption on the map apart from
+// those put anywhere (Free props)
 const PROP_SETS = [
-  { id: "road-lines", name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence"] },
+  { id: "road-lines", side: true, name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "crowd_barrier"] },
+  { id: "road-objects", side: true, name: "Road objects", how: "point", kinds: [] },
   { id: "rally-lines", cat: "lines", name: "Rally lines", how: "line" },
-  { id: "road-objects", name: "Road objects", how: "point", kinds: [] },
   { id: "control", cat: "control", name: "Control signs", how: "point" },
   { id: "safety", cat: "safety", name: "Safety points", how: "point" },
   { id: "course", cat: "course", name: "Course marking", how: "point" },
@@ -177,12 +179,15 @@ const Tools = L.Control.extend({
     // Terrain: one of each kind put beside the road by hand (its picture shows on the mouse over; terrain.js)
     group("tools-roadside", "map.tools.roadside");
     for (const kind of ["ditch", "wall", "rockface"]) mk(`tool-add-${kind}`, kind, "", "", () => terrain.startAdd(kind)).dataset.add = kind;
-    // Props: a split button per set (PROP_SETS): the kind used last, ▾ the others (terrain.js)
-    group("tools-props", "map.tools.props");
-    for (const set of PROP_SETS.filter((s) => s.kinds.length)) {
-      const b = mk(`tool-set-${set.id}`, set.kinds[0], "", "", (e) => (e.target.closest(".caret") ? terrain.openPicker(set, b) : terrain.startAdd(b.dataset.add)));
-      b.dataset.set = set.id;
-      b.classList.add("split");
+    // Props: a split button per set (PROP_SETS): the kind used last, ▾ the others (terrain.js); those that follow the
+    // road under one caption, those put anywhere under another
+    for (const [id, caption, side] of [["tools-props-side", "map.tools.propsSide", true], ["tools-props", "map.tools.propsFree", false]]) {
+      group(id, caption);
+      for (const set of PROP_SETS.filter((s) => s.kinds.length && !!s.side === side)) {
+        const b = mk(`tool-set-${set.id}`, set.kinds[0], "", "", (e) => (e.target.closest(".caret") ? terrain.openPicker(set, b) : terrain.startAdd(b.dataset.add)));
+        b.dataset.set = set.id;
+        b.classList.add("split");
+      }
     }
     L.DomEvent.disableClickPropagation(d);
     return d;
@@ -231,8 +236,10 @@ function updateTools() {
   requestAnimationFrame(alignRightTools);
   const rg = document.getElementById("tools-roadside");
   if (rg) rg.style.display = state.stepNo === STEP.terrain ? "" : "none";
-  const pg = document.getElementById("tools-props");
-  if (pg) pg.style.display = state.stepNo === STEP.props ? "" : "none";
+  for (const id of ["tools-props-side", "tools-props"]) {
+    const pg = document.getElementById(id);
+    if (pg) pg.style.display = state.stepNo === STEP.props ? "" : "none";
+  }
   const pb = document.getElementById("tool-profile");
   if (pb) {
     pb.classList.toggle("off", document.body.classList.contains("no-profile"));

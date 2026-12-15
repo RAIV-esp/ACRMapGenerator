@@ -59,7 +59,7 @@ const RALLY_CATEGORIES = {
   chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator"] },
-  lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
+  lines: { color: "#c62828", kinds: ["tape"] },
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
 // a kind's category (its key), or null for the road's own (guardrails, walls...)
