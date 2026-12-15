@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { rallyShape } from "./rally_shapes3d.js";
 
 const SKY = 0xbfd4e6;
 const EYE = 1.4; // m above the road when driving
@@ -369,7 +370,8 @@ function addLines(sc, parent, single) {
 
 // what stands beside the road (builds.ir_roadside): the Stage IR's preview meshes (render/objects.glb, a node per
 // template, roadside.py: guardrails, walls, the line props' stand-ins in bars; the builder draws the game's meshes) at
-// each of its pieces, one instanced mesh per template. Shown or hidden with the roadside toggle.
+// each of its pieces, one instanced mesh per template; the rally day's in shapes of their own (rally_shapes3d.js),
+// where the Stage IR has boxes. Shown or hidden with the roadside toggle.
 const ROADSIDE_COLOURS = {
   guardrail_metal: 0xb4b9be,
   retaining_wall_stone: 0x9e9384,
@@ -401,6 +403,7 @@ const ROADSIDE_COLOURS = {
   rally_paint_green: 0x1b6b2a,
   rally_paint_orange: 0xf4793a,
 };
+const RALLY_TEMPLATE = "acrmg_rally_"; // export/rally_objects.py PREFIX
 async function addRoadside(rs, parent, loader) {
   let gl;
   try {
@@ -423,13 +426,23 @@ async function addRoadside(rs, parent, loader) {
   for (const [tpl, pieces] of Object.entries(rs.pieces)) {
     const node = gl.scene.getObjectByName(tpl);
     if (!node || !node.isMesh) continue;
+    const rally = tpl.startsWith(RALLY_TEMPLATE);
+    let shape = null;
+    try {
+      shape = rally && (await rallyShape(tpl.slice(RALLY_TEMPLATE.length), node));
+    } catch (e) {
+      console.error(tpl, e); // its box then
+    }
     const colour = ROADSIDE_COLOURS[node.material?.name] ?? 0x9a9a9a;
-    const mesh = new THREE.InstancedMesh(node.geometry, new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide }), pieces.length);
-    pieces.forEach(([x, y, z, qx, qy, qz, qw, sx, sy, sz], i) => {
-      m.compose(p.set(x, y, z), q.set(qx, qy, qz, qw), k.set(sx, sy, sz));
-      mesh.setMatrixAt(i, m);
-    });
-    (tpl.startsWith("acrmg_rally") ? day : group).add(mesh);
+    shape = shape || [{ geometry: node.geometry, material: new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide }) }];
+    for (const { geometry, material } of shape) {
+      const mesh = new THREE.InstancedMesh(geometry, material, pieces.length);
+      pieces.forEach(([x, y, z, qx, qy, qz, qw, sx, sy, sz], i) => {
+        m.compose(p.set(x, y, z), q.set(qx, qy, qz, qw), k.set(sx, sy, sz));
+        mesh.setMatrixAt(i, m);
+      });
+      (rally ? day : group).add(mesh);
+    }
   }
   if (day.children.length) document.getElementById("v3-rally").hidden = false;
 }
