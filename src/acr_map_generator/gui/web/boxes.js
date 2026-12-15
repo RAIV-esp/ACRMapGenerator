@@ -191,7 +191,7 @@ boxes.draw = function () {
       const tip = `${RALLY[it.kind] ? RALLY[it.kind].name : it.kind}<br><span class="muted">${t("pacenotes.changedInProps")}</span>`;
       if (it.line) {
         const pts = it.line.map((p) => [p[1], p[0]]);
-        const look = rally.lineLook(it.kind, pts, { pane: "boxes", interactive: true, bubblingMouseEvents: true });
+        const look = rally.lineLook(it, pts, { pane: "boxes", interactive: true, bubblingMouseEvents: true });
         for (const l of look) l.bindTooltip(tip, { sticky: true }).addTo(boxes.layer);
       } else if (RALLY[it.kind]) {
         L.marker([it.at[1], it.at[0]], { pane: "boxes", icon: rally.icon(it, false), keyboard: false, bubblingMouseEvents: true }).bindTooltip(tip).addTo(boxes.layer);
