@@ -258,7 +258,11 @@ rally.drawHandle = function (o, i, mk) {
   };
   knob.on("drag", () => {
     stem.setLatLngs([[o.at[1], o.at[0]], knob.getLatLng()]);
-    mk.getElement().querySelector("b").style.transform = `translate(-50%,-50%) rotate(${heading()}deg)`;
+    // a badge turns its nose, a footprint itself
+    const e = mk.getElement();
+    const s = e.querySelector("s");
+    if (s) s.style.transform = `rotate(${heading()}deg)`;
+    else e.querySelector("b").style.transform = `translate(-50%,-50%) rotate(${heading()}deg)`;
   });
   knob.on("dragend", () => {
     const h = heading();
