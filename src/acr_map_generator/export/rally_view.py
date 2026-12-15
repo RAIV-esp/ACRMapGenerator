@@ -11,6 +11,7 @@ from ..core.rally import GROUPS, HAND_KINDS, KINDS, MAX_SPECTATORS, MODELS, OWN_
 from .rally_objects import generate
 
 NEAR_PUBLIC = 4.0  # m: a tape this near a spectator is the one in front of them
+TAPE_SIGN = 1.5  # m: not one with a no-public sign or a barrier this near, which closes a side road or a bend
 
 
 def view(stage) -> dict:
@@ -69,14 +70,19 @@ def replaced(stage, kinds) -> tuple[list[dict], list[str]]:
 
 
 def _public_tapes(objects: list[dict], people: list[dict]) -> set[int]:
-    """The indices of the tapes in `objects` that stand in front of these spectators."""
+    """The indices of the tapes in `objects` that stand in front of these spectators (rally.js publicTapes too)."""
     if not people:
         return set()
     at = np.array([p["at"] for p in people], float)
     k = np.array([111320 * np.cos(np.radians(at[0, 1])), 111320.0])
+    signs = np.array([o["at"] for o in objects if o["kind"] in ("no_public", "plastic_barrier")], float).reshape(-1, 2)
     out = set()
     for i, o in enumerate(objects):
         if o["kind"] == "tape":
+            if len(signs):
+                gap = np.hypot(*((signs[:, None] - np.array(o["line"], float)) * k).transpose(2, 0, 1)).min()
+                if gap < TAPE_SIGN:
+                    continue
             mid = np.mean(o["line"], axis=0)
             ends = np.vstack([o["line"], mid])
             if np.hypot(*((at[:, None] - ends) * k).transpose(2, 0, 1)).min() < NEAR_PUBLIC:
