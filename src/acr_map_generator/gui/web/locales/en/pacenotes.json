@@ -4,7 +4,7 @@
   "pacenotes.mode.map": "Map",
   "pacenotes.mode.map.title": "The calls on the map: click to change them",
   "pacenotes.mode.3d": "3D",
-  "pacenotes.mode.3d.title": "The stage in 3D from above, with every call on the road: drag to turn, right-drag to move, wheel to zoom, double-click to centre",
+  "pacenotes.mode.3d.title": "The stage in 3D from above, with every call on the road: drag to turn, right-drag to move, wheel to zoom, double-click to centre. Space: play / pause, the view goes along with the car",
   "pacenotes.mode.drive": "Drive",
   "pacenotes.mode.drive.title": "Drive the stage in 3D with the calls ahead (visual pacenotes); C changes the call there (Recce). Space: play / pause, ← →: 50 m back / on",
   "pacenotes.play.title": "Play the calls on the map (Space): the car follows the road at the speed of its bends",
