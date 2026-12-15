@@ -985,3 +985,65 @@ def test_pieces_of_runs_starting_in_the_same_metre_get_their_own_ids():
     ids = [i["id"] for i in obj["instances"]]
     assert len(ids) == len(set(ids))
     assert any(i.endswith("-2") for i in ids)  # the repeats renamed, the first ones kept
+
+
+def test_tape_along_the_road_keeps_its_distance_from_the_edge():
+    """A tape_line runs beyond the road's edge, has no pieces of the game's, and is the rally day's tape in the build."""
+    cl, hw, cf = road()
+    s = np.arange(len(cl)) * float(np.hypot(*(cl[1, :2] - cl[0, :2])))
+    wide = hw + 2.0 * (s > 200)  # the road widens: the tape goes out with it
+    for side, sign in (("left", 1.0), ("right", -1.0)):
+        for a, half in ((100.0, HW), (240.0, HW + 2.0)):
+            p = rs.tape_points(cl, wide, s, side, a, a + 40.0, 3.0)
+            assert np.allclose(rs.along(cl, s, p)[1], sign * (half + 3.0), atol=0.05) and len(p) == 11
+    p = rs.tape_points(cl, hw, s, "left", 0.0, 40.0, None)
+    assert np.allclose(rs.along(cl, s, p)[2], HW + rs.TAPE_OFFSET, atol=0.05)
+    run = {"kind": "tape_line", "side": "left", "from_m": 100.0, "to_m": 140.0, "offset_m": 3.0}
+    plan = rs.plan_roadside(Terrain(), cl, hw, cf, RoadsideConfig(enabled=True), runs=[run], rule_kinds=set())
+    assert plan.runs == [run]
+    obj, meshes, lines = rs.build_objects(plan, Terrain(), cl, hw, cf, (OX, OY), 0.0, 400.0)
+    assert obj is None and not meshes and len(lines) == 1
+
+
+def test_tape_inside_a_tight_bend_does_not_turn_back():
+    th = np.linspace(0, np.pi, 80)
+    cl = np.vstack(
+        [
+            np.column_stack([np.arange(-40, 0, 1.0), np.zeros(40)]),
+            np.column_stack([8 * np.sin(th), 8 - 8 * np.cos(th)]),  # a hairpin to the left, 8 m
+            np.column_stack([np.arange(-1, -41, -1.0), np.full(40, 16.0)]),
+        ]
+    )
+    cl = np.column_stack([cl, np.zeros(len(cl))])
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(cl[:, :2], axis=0).T))])
+    half = np.full(len(cl), 3.0)
+    p = rs.tape_points(cl, half, s, "left", 0.0, float(s[-1]), 4.0)
+    assert len(p) and rs.along(cl, s, p)[2].min() > 6.6
+    assert len(rs.tape_points(cl, half, s, "left", 0.0, float(s[-1]), 8.0)) == 0  # no room for it in there
+
+
+def test_a_tape_stands_three_metres_out_at_most():
+    from acr_map_generator.core.stage import RoadsideRun
+
+    ends = {"side": "left", "start": [2.0, 45.0], "end": [2.001, 45.0]}
+    far = [RoadsideRun(kind="tape_line", offset_m=m, **ends).offset_m for m in (0.0, 1.5, 7.0)]
+    assert far == [0.0, 1.5, 3.0]
+    assert RoadsideRun(kind="wire_fence", offset_m=7.0, **ends).offset_m == 7.0
+    with pytest.raises(ValueError):
+        RoadsideRun(kind="wire_fence", offset_m=0.0, **ends)
+
+
+def test_a_tape_along_the_road_has_a_color(monkeypatch):
+    from acr_map_generator.core.stage import RoadsideRun, set_roadside_runs
+
+    ends = {"side": "left", "start": [2.0, 45.0], "end": [2.001, 45.0]}
+    assert 'color = "green"' in set_roadside_runs("", [{"kind": "tape_line", "color": "green", **ends}])
+    with pytest.raises(ValueError):
+        RoadsideRun(kind="wire_fence", color="green", **ends)
+    cl, hw, cf = road()
+    s = np.arange(len(cl)) * float(np.hypot(*(cl[1, :2] - cl[0, :2])))
+    run = {"kind": "tape_line", "side": "left", "from_m": 100.0, "to_m": 140.0, "offset_m": 1.0, "color": "green"}
+    monkeypatch.setattr(rs, "runs_in_metres", lambda *a: ([run], []))
+    stage = type("S", (), {"config": type("C", (), {"roadside": type("R", (), {"runs": [1]})})})
+    (tape,) = rs.tape_lines(stage, cl, hw, s, 0.0, 120.0)  # the part built only
+    assert (tape["kind"], tape["color"], len(tape["line"])) == ("tape", "green", 6)
