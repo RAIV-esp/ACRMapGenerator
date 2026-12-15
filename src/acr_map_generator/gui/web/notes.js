@@ -1356,10 +1356,10 @@ notes.listAt = function (m) {
   if (r.top < b.top || r.bottom > b.bottom) li.scrollIntoView({ block: "center", behavior: "smooth" });
 };
 notes.playStop = function () {
+  if (notes.play.on) notes.playToggle(false); // draws the cards once more: hidden after it
   $("np-cards").hidden = true;
   notes.play.cardKey = null;
   notes.play.cardShown = null;
-  if (notes.play.on) notes.playToggle(false);
   if (notes.play.marker) notes.layer.removeLayer(notes.play.marker);
   notes.play.marker = null;
 };
@@ -1475,7 +1475,7 @@ notes.show3d = async function () {
   if (c) window.viewer3d.goToM(c.m);
   else if (from) window.viewer3d.goTo(from);
   if (notes.mode !== "map") window.viewer3d.drive(want === "drive");
-  if (c && c.playing && want === "drive") window.viewer3d.play(true);
+  if (c && c.playing && notes.mode !== "map") window.viewer3d.play(true);
 };
 // the point of the line (Stage IR x, z) nearest the map's centre, when the map is zoomed in (15+) on the road
 // (within 300 m of it); else null

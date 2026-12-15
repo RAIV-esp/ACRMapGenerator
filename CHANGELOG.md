@@ -16,6 +16,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Versions of a stage's pacenotes** (4 · Pacenotes): a list above the calls. Generate new makes one with every call as
   the app finds it on the road, Copy this one starts from the calls in use; a click changes between them, on the map, in
   3D and while driving. Each is changed on its own and has its own name; all are saved, and Build uses the one in use.
+- **Pacenotes' 3D view plays the stage** (4 · Pacenotes, 3D): the bar of Drive is there too, a car runs along the road
+  with the calls shown and read, and the view goes along with it, turned and zoomed with the mouse as you like. Going
+  between Map, 3D and Drive, it plays on from where it is. The 3D view of the other steps stays without it.
+
+### Fixed
+
+- **Call cards left on the screen**: the cards of Pacenotes stayed over the other steps when one was opened while the
+  stage was playing, and over Build's 3D view.
+- **The playback bar in a small window** went past both sides of the 3D view: it now fits.
 
 ## [0.9.1] - 2026-12-16
 

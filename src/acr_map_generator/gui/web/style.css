@@ -612,7 +612,7 @@ body.no-profile #notes-mapplay { bottom: 30px; } /* above the map's attribution 
   box-shadow: 0 1px 4px rgba(0,0,0,.3); pointer-events: none; }
 #v3-note[hidden] { display: none; }
 body.notes-drive #v3-note { left: 10px; transform: none; max-width: 220px; text-align: left; }
-#v3-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
+#v3-bar { position: absolute; left: 50%; bottom: 14px; width: max-content; max-width: calc(100% - 20px); box-sizing: border-box; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
   background: rgba(20,24,28,.84); color: #fff; border-radius: 12px; padding: 5px 10px; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
 #v3-bar[hidden] { display: none; }
 #v3-bar button.icon { width: 32px; height: 32px; padding: 0; border: none; border-radius: 8px; background: transparent; color: #fff;
@@ -627,7 +627,7 @@ body.notes-drive #v3-note { left: 10px; transform: none; max-width: 220px; text-
 #v3-bar select option { color: #000; }
 #v3-voice-pick { max-width: 110px; }
 .v3-sep { width: 1px; height: 20px; background: rgba(255,255,255,.25); margin: 0 4px; }
-#v3-pos { width: min(640px, 44vw); accent-color: #7fc4ff; }
+#v3-pos { width: min(640px, 44vw); flex: 0 1 auto; min-width: 60px; accent-color: #7fc4ff; }
 #v3-bar #v3-km { background: none; color: #fff; min-width: 190px; white-space: nowrap; }
 #v3-km, #v3-status { background: var(--panel); color: var(--text); border-radius: 4px; padding: 2px 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 #v3-status:empty { display: none; }

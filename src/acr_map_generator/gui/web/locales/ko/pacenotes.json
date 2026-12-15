@@ -4,7 +4,7 @@
   "pacenotes.mode.map": "지도",
   "pacenotes.mode.map.title": "지도 위의 콜: 클릭해서 고칩니다",
   "pacenotes.mode.3d": "3D",
-  "pacenotes.mode.3d.title": "스테이지를 위에서 본 3D, 도로 위에 모든 콜: 드래그로 회전, 오른쪽 드래그로 이동, 휠로 확대, 더블클릭으로 가운데 맞춤",
+  "pacenotes.mode.3d.title": "스테이지를 위에서 본 3D, 도로 위에 모든 콜: 드래그로 회전, 오른쪽 드래그로 이동, 휠로 확대, 더블클릭으로 가운데 맞춤. Space: 재생 / 일시정지, 화면이 차를 따라갑니다",
   "pacenotes.mode.drive": "주행",
   "pacenotes.mode.drive.title": "앞의 콜을 보며 3D로 스테이지 주행(비주얼 페이스노트). C로 그 자리의 콜을 고칩니다(Recce). Space: 재생 / 일시정지, ← →: 50 m 뒤로 / 앞으로",
   "pacenotes.play.title": "지도에서 콜 재생(Space): 차가 굽은 정도에 맞는 속도로 도로를 따라갑니다",
