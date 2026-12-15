@@ -57,6 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The legend is in the bottom right corner**, on the map and in the 3D view, away from the tools on the left. While
+  driving in 3D it stays at the left: the minimap has that corner.
 - **The LiDAR point cloud downloads faster in France**: each request waited for the answer to the one before, about
   5 s each and 15 s or more when IGN's server did not answer at all. Up to 6 now wait for their answers at once; they still
   start at least 1.1 s apart, as the server allows one a second, and all stop for a while when it says they are too many.
