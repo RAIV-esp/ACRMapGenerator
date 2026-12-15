@@ -167,7 +167,7 @@ behind it.
 
 Corners come from the centreline, smoothed with an 8 m Gaussian first: the LiDAR line's ±0.2 m jitter otherwise reads
 as extra corners. Runs with a radius under 400 m over a ±5 m window that turn at least 5° become corners (200 m and 12°
-in calls changed by hand before 0.9.1, which stay as they were): on the game's own stages this finds 98 % of the calls,
+in calls changed by hand before 0.10.0, which stay as they were): on the game's own stages this finds 98 % of the calls,
 90 % of the 6s instead of 22 %. Gentle bends one way and the other, less than 20 m apart, are called as kinks, and the
 gentlest bends flat; the game's authors call these 6 as often as flat. Severity
 comes from sqrt(turn°) / min radius, with cut points calibrated against stock ACR calls; hairpins and squares are
