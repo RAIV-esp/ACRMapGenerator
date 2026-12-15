@@ -10,39 +10,22 @@ code, pre, kbd, samp { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 * { scrollbar-width: thin; } /* not inherited: on every scrolling box */
 /* the browser's own parts (scrollbars, pickers) light or dark with the app; the scrollbars thin, in the panel's colours */
 :root {
-  color-scheme: light dark;
+  color-scheme: light dark; /* the system's; light or dark alone when chosen in Settings (theme.js) */
   scrollbar-color: #8888 transparent; /* inherited */
-  --bg: #e6ebf0;
-  --panel: #f9fbfc;
-  --text: #1e2a35;
-  --muted: #5b6977;
-  --line: #cbd5de;
-  --accent: #2b6a8f;
-  --accent-text: #ffffff;
-  --error: #c62828;
-  --warn: #8f5000;
-  --sel: #dae7ef;
-  --todo: #f0bd66; /* a button with work waiting (Fetch, Build) */
-  --todo-hover: #f5cb84;
-  --edited: #8f5000; /* a call changed by hand */
+  --bg: light-dark(#e6ebf0, #15181c);
+  --panel: light-dark(#f9fbfc, #1d2127);
+  --text: light-dark(#1e2a35, #e6e9ed);
+  --muted: light-dark(#5b6977, #9aa3ad);
+  --line: light-dark(#cbd5de, #2f353d);
+  --accent: light-dark(#2b6a8f, #4c8dff);
+  --accent-text: light-dark(#ffffff, #0b0d10);
+  --error: light-dark(#c62828, #ff6b6b);
+  --warn: light-dark(#8f5000, #f0b35a);
+  --sel: light-dark(#dae7ef, #23324a);
+  --todo: light-dark(#f0bd66, #ffb300); /* a button with work waiting (Fetch, Build) */
+  --todo-hover: light-dark(#f5cb84, #ffc233);
+  --edited: light-dark(#8f5000, #ffd400); /* a call changed by hand */
   accent-color: var(--accent); /* checkboxes, sliders */
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15181c;
-    --panel: #1d2127;
-    --text: #e6e9ed;
-    --muted: #9aa3ad;
-    --line: #2f353d;
-    --accent: #4c8dff;
-    --accent-text: #0b0d10;
-    --error: #ff6b6b;
-    --warn: #f0b35a;
-    --sel: #23324a;
-    --todo: #ffb300;
-    --todo-hover: #ffc233;
-    --edited: #ffd400;
-  }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

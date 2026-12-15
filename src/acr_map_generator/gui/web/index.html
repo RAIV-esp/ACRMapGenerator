@@ -7,6 +7,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <div id="projectbar">
@@ -503,6 +504,8 @@
     <label for="st-language" data-i18n="settings.language">Language</label>
     <p><select id="st-language"></select></p>
     <p class="muted small" data-i18n="settings.language.help">The app's menus, buttons and messages, at once; the co-driver's calls and the log stay in English (the game's co-driver speaks English, and the log goes into issues as it is).</p>
+    <label for="st-theme" data-i18n="settings.theme">Theme</label>
+    <p><select id="st-theme"><option value="system" data-i18n="settings.theme.system">As the system</option><option value="light" data-i18n="settings.theme.light">Light</option><option value="dark" data-i18n="settings.theme.dark">Dark</option></select></p>
     <label data-i18n="settings.updates">Updates</label>
     <label><input type="checkbox" id="st-check-updates"> <span data-i18n="settings.updates.check">Check for a new version when the app starts</span></label>
     <p class="muted small" data-i18n="settings.updates.help">The app asks GitHub for the latest release and shows a link to it at the top when it is newer. Nothing is downloaded or installed, and nothing about you or your projects is sent.</p>

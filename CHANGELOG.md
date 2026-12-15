@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Theme** (Settings): light, dark, or as the system has it, as until now unless you choose. It changes at once.
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
 
 ### Changed
