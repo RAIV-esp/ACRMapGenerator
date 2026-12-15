@@ -18,6 +18,7 @@ const build = {
   view: null, // built_view() of the selected stage
   states: {}, // stage label -> build_states() row
   job: null, // build_status() while a build runs
+  verbs: {}, // stage label -> build, update or rebuild: what the job started here does to it
   timer: null,
   saved: [], // the Route step's overlays, hidden while this step shows
   cursor: null, // the map marker that follows the profile
@@ -699,6 +700,13 @@ function needTitle(label) {
   const what = s.route_changed ? t("build.button.stage.update.routeChanged") : t("build.button.stage.update.changed");
   return s.todo && s.todo.length ? t("build.button.stage.update.todo", { what, todo: s.todo.join(", ") }) : t("build.button.stage.update.title", { what });
 }
+// the stage a running job is at, as a button says it: "SS2", of several "SS2 (1/4)"
+function jobStage() {
+  const j = build.job;
+  const id = j.stage || j.stages[0];
+  const o = state.outlines.find((x) => x.stage_id === id);
+  return `${(o && codeOf(o)) || id}${j.stages.length > 1 ? ` (${j.stages.indexOf(id) + 1}/${j.stages.length})` : ""}`;
+}
 function updateBuildButtons() {
   const running = !!(build.job && build.job.running);
   const force = $("build-force").checked;
@@ -717,6 +725,12 @@ function updateBuildButtons() {
   $("build-all").textContent = t(`build.button.all.${allVerb}`);
   $("build-all").title = t(`build.button.all.${allVerb}.title`);
   $("build-all").disabled = running || !state.outlines.length || (all === "current" && !force);
+  if (running && !build.job.fetch) {
+    // the button of the job says what runs, whichever stage is selected meanwhile
+    const at = state.outlines.find((x) => x.stage_id === (build.job.stage || build.job.stages[0]));
+    const doing = (at && build.verbs[at.label]) || "build";
+    $(build.job.stages.length > 1 ? "build-all" : "build-stage").textContent = t(`build.button.running.${doing}`, { code: jobStage() });
+  }
   $("build-cancel").hidden = !running;
   $("build-cancel").disabled = !!(build.job && build.job.cancelling);
 }
@@ -732,8 +746,10 @@ async function startBuild(labels, targets = null, force = $("build-force").check
     labels = labels.filter((k) => state.outlines.some((o) => o.label === k));
     if (!labels.length) return;
   }
+  const verbs = Object.fromEntries(labels.map((k) => [k, force ? "rebuild" : buildNeed(k) === "build" ? "build" : "update"]));
   try {
     build.job = await api("build", labels, state.opts, force, targets);
+    build.verbs = verbs; // what each is, as the buttons say it while it runs
   } catch (e) {
     reportError(e.message);
     return;

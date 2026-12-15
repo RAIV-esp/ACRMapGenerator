@@ -47,6 +47,7 @@
   "route.fetch": "Fetch",
   "route.fetch.stage": "{{stage}} Fetch",
   "route.fetch.done": "{{stage}} Fetch 완료",
+  "route.fetch.running": "{{stage}} Fetch 중…",
   "route.fetch.theStage": "스테이지",
   "route.fetch.all": "모두 Fetch",
   "route.fetch.allDone": "모두 Fetch 완료",

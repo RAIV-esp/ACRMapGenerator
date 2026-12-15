@@ -37,6 +37,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The buttons say what is running**: Fetch, Build and Update read "Fetching SS2…", "Updating SS2…" until it is done,
+  Fetch all and Update all the stage they are at ("Updating SS2 (1/4)…"), and in 7 · Install the stage's own button
+  "Installing…", "Updating…" or "Removing…".
 - **A rally item's card on the map's right** (3 · Props): clicking one opens its card under + / −, the same place
   for each, no longer over the item and its turning handle; × or Esc closes it. Q and E turn the one picked 5° left
   and right, with Shift 1° (held, it keeps turning; one undo once the keys rest). One just put there
