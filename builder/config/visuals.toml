@@ -172,6 +172,15 @@ uv_wrap_trajectory_repeats = 4
 road_look_blend_m = 30
 road_look_patch_m = 2.5
 road_look_detail_m = 0.4
+# fork extension, IR stages: a road look with road_edge = "<material>" (below) gets the game's own worn edge
+# (RoadEdges.cs): a strip from road_edge_inset_m inside the road's edge, road_edge_width_m wide, in that material, whose
+# mask ends the asphalt on an uneven line at 0.2 of the width and lets its dust fade out by 0.4. The size and the repeat
+# along the road are the game's (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). Not over the linings of
+# road_edge_not_over (ground_look_<code>): a concrete ditch keeps its line, painted lines stay whole.
+road_edge_inset_m = 0.4
+road_edge_width_m = 2.0
+road_edge_along_m = 3.84
+road_edge_not_over = ["concrete", "paint", "rock"]
 # fork extension, textured without DR2 textures (IR stages): roadside posts like French delineators instead of the physics
 # debug colour (needs the ground bake's MIC writer, else the [materials] posts colour stays), and with a ground bake,
 # ground steeper than bake_max_slope_deg gets a tiling rock texture (box UVs) instead of the smeared top-down image
@@ -238,6 +247,7 @@ service_park_tile_m = 4
 # road meshes (SM_MonteCarloS2SisteronTrack0001_Road_0): UV0 2.35 m across x 3.84 m along, UV1 7.8 m, UV2 5.5 x 100 m,
 # vertex colours mostly (0, 0, 0, 0). Before: MI_SaverneAsphalt1Simple, UV0 2.3 x 3.9 m, UV1 7.9 m.
 road = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1"
+road_edge = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1SideInner"
 road_uv0_across_m = 2.35
 road_uv0_along_m = 3.84
 road_uv1_along_m = 7.8
@@ -249,6 +259,7 @@ road_color = [0, 0, 0, 0]
 [textured.tarmac_montecarlo]
 # the same as [textured.tarmac]: grey, worn, cracks and tyre marks
 road = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1"
+road_edge = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1SideInner"
 road_uv0_across_m = 2.35
 road_uv0_along_m = 3.84
 road_uv1_along_m = 7.8
@@ -257,6 +268,7 @@ road_color = [0, 0, 0, 0]
 [textured.tarmac_alsace]
 # the first IR stages' asphalt: light grey, smooth, macro variation only (M_AsphaltSimple), Munster's road layout
 road = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt1Simple"
+road_edge = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt1SideFirstChildInner"
 road_uv0_across_m = 2.3
 road_uv0_along_m = 3.9
 road_uv1_along_m = 7.9
@@ -265,6 +277,7 @@ road_color = [0, 0, 0, 0]
 [textured.tarmac_alsace_dark]
 # darker, newer asphalt (T_AlsaceAsphalt2, mean texel 62, 61, 62) with cracks and tyre marks (M_AsphaltMaster_Adv)
 road = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt2"
+road_edge = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt2SideFirstChildInner"
 road_uv0_across_m = 2.3
 road_uv0_along_m = 3.9
 road_uv1_along_m = 7.9
