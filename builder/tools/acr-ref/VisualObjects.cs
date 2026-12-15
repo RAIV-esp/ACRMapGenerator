@@ -101,6 +101,7 @@ internal static partial class VisualObjects
             if (gameMesh is not null && tpl?["acr_render"] is JsonObject ar) AddGameMesh(tname, ar, gameMesh, skipMats, meshes, sec, gameMeshes);   // fork extension
         }
         MarkOnRoad(templates, meshes);   // fork extension: OnRoad.cs
+        MarkOnSurface(templates, meshes);   // fork extension: OnSurface.cs
         var treeClasses = cfg.Arr("objects", "tree_shape_classes").Cast<string>().ToHashSet();
         int instances = 0, outside = 0, noMesh = 0, meshInstances = 0, proxyInstances = 0, notSolid = 0, treeInstances = 0;
         int alignChecked = 0, misaligned = 0, crownsDrawn = 0, crownsDropped = 0;
@@ -128,7 +129,7 @@ internal static partial class VisualObjects
         V3 Ue(Vector3 dr2) => pl.ToUe([dr2.X, dr2.Y, dr2.Z]);
         // fork extension: game meshes placed by reference instead of copied, if clear of the road at the LOD the game draws
         var byRefs = new ByReference(byRef, Ue, (mesh, m) => mesh.OnRoad || mesh.Lod0 is not { } l0
-            || MeshDepth(new Mesh(l0.Pos, l0.Idx, l0.Min, l0.Max, [], []), m, Ue, objs.Probe, overhang) <= meshPenLimit);
+            || MeshDepth(new Mesh(l0.Pos, l0.Idx, l0.Min, l0.Max, [], []) { OnSurface = mesh.OnSurface }, m, Ue, objs.Probe, overhang) <= meshPenLimit);
 
         foreach (var inst in stage["instances"]!.AsArray())
         {
@@ -611,6 +612,7 @@ internal static partial class VisualObjects
     static double MeshDepth(Mesh mesh, Matrix4x4 m, Func<Vector3, V3> ue, RoadProbe probe, double overhang)
     {
         if (mesh.OnRoad) return 0;   // fork extension: OnRoad.cs
+        if (mesh.OnSurface && OnSurface.Low(mesh.Max.Y - mesh.Min.Y, new Vector3(m.M21, m.M22, m.M23))) return 0;   // fork extension: OnSurface.cs
         var (bmn, bmx) = WorldBox(mesh.Min, mesh.Max, m, ue);
         var bc = (bmn + bmx) * 0.5;
         if (probe.Road.QueryNear(bc.X, bc.Y).clearance > Math.Sqrt(Math.Pow(bmx.X - bmn.X, 2) + Math.Pow(bmx.Y - bmn.Y, 2)) / 2) return 0;
