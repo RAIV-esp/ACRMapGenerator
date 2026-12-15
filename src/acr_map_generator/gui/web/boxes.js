@@ -4,10 +4,10 @@
 // names on the map; one with nothing to show stays out. One setting each (view[...], kept), shared by the four steps
 // and the 3D view: what is off in one is off in the others. What a step does not draw itself (it is changed in another
 // step) is drawn here, read only: the props along the road and the rally items in Pacenotes and Build, the rally items
-// in Terrain, the side roads in Pacenotes. Build's legend keeps its own rows (the road, its views'): the boxes go under
+// in Terrain, the side roads in Pacenotes. Props has one more: the stage's start, finish and stop. Build's legend keeps its own rows (the road, its views'): the boxes go under
 // them, its side roads' row (Build edits them) the first box.
 
-const BOX_KEYS = { side: "mapSideRoads", scenery: "mapScenery", surfaces: "mapSurfaces", edges: "roadEdges", props: "mapProps", rally: "mapRally" };
+const BOX_KEYS = { side: "mapSideRoads", scenery: "mapScenery", surfaces: "mapSurfaces", edges: "roadEdges", props: "mapProps", rally: "mapRally", timing: "mapTiming" };
 // one step's settings in an older app, carried over (the props along the road were off in Pacenotes only: not those)
 for (const [k, old] of [
   ["mapSideRoads", "terrainSideRoads"],
@@ -66,6 +66,8 @@ boxes.rallyItems = function () {
   if (state.stepNo === STEP.props && rally.label === o.label && rally.data) return rally.on() ? rally.data.objects : [];
   return boxes.label === o.label && boxes.rally ? boxes.rally.objects : [];
 };
+// the start, finish and stop placemarks, in Props: the rally items stand around them
+boxes.timing = () => (state.stage && state.stepNo === STEP.props ? state.stage.marks.filter((m) => ["start", "finish", "stop"].includes(m.timing)) : []);
 boxes.edgesDrawn = () => !!(state.stage && edgeEdit.label === state.stage.label && edgeEdit.drawn.some((e) => e.vertices));
 boxes.surfacesShown = function () {
   const o = state.stage;
@@ -99,6 +101,10 @@ boxes.rows = function () {
   if (boxes.surfacesShown())
     rows.push(boxRow("surfaces", boxSwatch("background:linear-gradient(90deg,#fbc02d 50%,#8d6e63 50%)"), t("map.box.surfaces"), t("map.box.surfaces.title")));
   if (boxes.edgesDrawn()) rows.push(boxRow("edges", boxSwatch(`background:${EDGE_COLOURS[2]}`), t("map.box.edges"), t("map.box.edges.title")));
+  if (boxes.timing().length) {
+    const { start, finish } = TIMING_COLORS;
+    rows.push(boxRow("timing", boxSwatch(`background:linear-gradient(90deg,${start} 50%,${finish} 50%)`), t("map.box.timing"), t("map.box.timing.title")));
+  }
   const { runs } = boxes.propRuns();
   if (runs.length) {
     const metres = Math.round(runs.reduce((a, r) => a + (r.to_m - r.from_m), 0));
@@ -155,6 +161,25 @@ boxes.apply = function (name) {
 };
 
 // --- what this file draws, read only ---
+// Props' start, finish and stop: Route's badges, held up on a pin, as the signs of the rules stand on the very place
+// and would hide them. Only the badge takes the mouse, and a click on it goes on to the map, to put an item there
+const PIN_PX = 30;
+boxes.drawTiming = function (layer) {
+  if (!boxOn("timing")) return;
+  for (const m of boxes.timing()) {
+    const b = badgeSpec(m);
+    const [w, h] = b.size;
+    const html = `<div class="badge ${b.cls}" style="height:${h}px;${b.bg ? `background:${b.bg}` : ""}">${b.text}</div><i style="height:${PIN_PX}px"></i>`;
+    L.marker([m.lat, m.lon], {
+      icon: L.divIcon({ className: "timing-pin", html, iconSize: [w, h + PIN_PX], iconAnchor: [w / 2, h + PIN_PX] }),
+      zIndexOffset: 1000,
+      bubblingMouseEvents: true,
+      keyboard: false,
+    })
+      .bindTooltip(`${markTitle(m)}<br><span class="muted">${t("map.box.timing.changed")}</span>`, { direction: "top", offset: [0, -h - PIN_PX], className: "mark-label" })
+      .addTo(layer);
+  }
+};
 boxes.draw = function () {
   boxes.layer.clearLayers();
   const n = state.stepNo,
