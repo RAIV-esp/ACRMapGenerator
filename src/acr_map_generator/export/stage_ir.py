@@ -592,7 +592,7 @@ def export_stage_ir(
         finish,
         s0,
         edits=_pacenote_edits(stage, frame),
-        z=st[:, 2],
+        z=st[:, 2] if stage.config.pacenotes.crests else None,
         grip=road_grip(stage.surface_runs(0.0, float(s[-1]), cl[:, :2], s), s),
     )
     print(f"  pacenotes: {pacenote_summary(pacenotes)}")

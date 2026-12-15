@@ -43,6 +43,7 @@ def pacenote_view(stage_id: str) -> dict:
         return {"stage_id": stage_id, "built": False}
     draft = pacenote_draft(stage_id)  # the edits not saved yet, when there are
     in_use = [PacenoteEdit.model_validate(e) for e in draft] if draft is not None else st.config.pacenotes.edits
+    crests = pacenote_crests(stage_id)
     feat = read_feature(path)
     cl = np.array(feat["geometry"]["coordinates"], dtype=float)
     n = len(cl)
@@ -65,7 +66,8 @@ def pacenote_view(stage_id: str) -> dict:
         x, y = fwd.transform(*e.at)
         edits.append({**e.model_dump(exclude={"at"}), "xy": (float(x), float(y)), "index": k})
     runs = st.surface_runs(0.0, float(s[-1]), cl[:, :2], s)
-    pn = make_pacenotes(cl[:, :2], s, start, finish, 0.0, edits=edits, z=cl[:, 2], grip=road_grip(runs, s))
+    z = cl[:, 2] if crests else None
+    pn = make_pacenotes(cl[:, :2], s, start, finish, 0.0, edits=edits, z=z, grip=road_grip(runs, s))
 
     def ll(m) -> list[float]:
         m = np.atleast_1d(np.asarray(m, dtype=float))
@@ -134,6 +136,7 @@ def pacenote_view(stage_id: str) -> dict:
         "cuts": CUTS,
         "plus_minus": PLUS_MINUS,
         "surfaces": surfaces,
+        "crests": crests,  # crests and jumps among the automatic calls (not in calls edited before there were any)
         "other": pacenote_other(stage_id),  # the set of calls kept to compare with these, or None
         "unsaved": draft is not None,  # changes not saved yet (the draft): Save puts them in use
     }
@@ -167,7 +170,7 @@ KEEP = object()  # set_pacenote_edits: the other set of calls stays as it is
 
 def pacenote_other(stage_id: str) -> dict | None:
     """The stage's other set of calls, kept to compare with the one in use (the app's "Earlier" and "New" calls):
-    {"is": "earlier" or "new", "edits": [...]}, from the edits not saved yet when there are, else the saved ones."""
+    {"is": "earlier" or "new", "edits": [...], "crests": bool}, from the edits not saved yet when there are, else the saved ones."""
     from ..core.stage import pacenotes_draft_path, pacenotes_path, read_pacenotes_file
 
     data = read_pacenotes_file(pacenotes_draft_path(stage_id))
@@ -187,7 +190,22 @@ def _norm_other(other: dict | None) -> dict | None:
         return None
     if other.get("is") not in ("earlier", "new"):
         raise ValueError(f"the other calls are 'earlier' or 'new', not {other.get('is')!r}")
-    return {"is": other["is"], "edits": _norm_edits(other.get("edits"))}
+    return {"is": other["is"], "edits": _norm_edits(other.get("edits")), "crests": _crests_of(other)}
+
+
+def _crests_of(data: dict) -> bool:
+    from ..core.stage import PacenotesConfig
+
+    return PacenotesConfig.model_validate({k: data[k] for k in ("edits", "crests") if k in data}).crests
+
+
+def pacenote_crests(stage_id: str) -> bool:
+    """Whether the stage's automatic calls have crests and jumps: of the edits not saved yet when there are, else of
+    the ones in use (core/stage.py PacenotesConfig.crests)."""
+    from ..core.stage import pacenotes_draft_path, read_pacenotes_file
+
+    data = read_pacenotes_file(pacenotes_draft_path(stage_id))
+    return load_stage(stage_id).config.pacenotes.crests if data is None else _crests_of(data)
 
 
 def _norm_edits(edits) -> list[dict]:
@@ -204,18 +222,19 @@ def pacenote_draft(stage_id: str) -> list[dict] | None:
     return None if data is None else data.get("edits", [])
 
 
-def change_pacenote_edits(stage_id: str, edits: list[dict], other=KEEP) -> Path | None:
+def change_pacenote_edits(stage_id: str, edits: list[dict], other=KEEP, crests=KEEP) -> Path | None:
     """An edit in the app: into the edits not saved yet (the draft, <stage>.pacenotes.~draft.json), for the app's one
     Save (save_pacenote_drafts) to put in use. Back to the edits in use (Ctrl+Z): the draft goes, None."""
     from ..core.stage import load_stage
 
     other = pacenote_other(stage_id) if other is KEEP else _norm_other(other)
-    if _norm_edits(edits) == _norm_edits(load_stage(stage_id).config.pacenotes.edits) and other == _saved_other(
-        stage_id
-    ):
+    crests = pacenote_crests(stage_id) if crests is KEEP else bool(crests)
+    saved = load_stage(stage_id).config.pacenotes
+    same = _norm_edits(edits) == _norm_edits(saved.edits) and crests == saved.crests
+    if same and other == _saved_other(stage_id):
         discard_pacenote_draft(stage_id)
         return None
-    return set_pacenote_edits(stage_id, edits, draft=True, other=other)
+    return set_pacenote_edits(stage_id, edits, draft=True, other=other, crests=crests)
 
 
 def discard_pacenote_draft(stage_id: str) -> None:
@@ -225,12 +244,12 @@ def discard_pacenote_draft(stage_id: str) -> None:
     pacenotes_draft_path(stage_id).unlink(missing_ok=True)
 
 
-def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, other=KEEP) -> Path:
+def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, other=KEEP, crests=KEEP) -> Path:
     """Write the stage's pacenote edits (each {at: [lon, lat], severity?, direction?, cut?, plus_minus?, extras?, no_words?,
     delete?, add?}) to <stage>.pacenotes.json beside its stage file, the ones in use (the next Stage IR export applies them), or
     with draft, to the edits not saved yet (<stage>.pacenotes.~draft.json). Edits still in the stage file
     ([[pacenotes.edits]], the earlier place) move out of it. other: the set of calls kept beside them (pacenote_other),
-    None for none."""
+    None for none. crests: crests and jumps among the automatic calls."""
     from ..core.files import write_atomic
     from ..core.pacenote_words import PRE_WORDS
     from ..core.stage import PacenoteEdit, pacenotes_draft_path, pacenotes_path, parse_stage_file, stage_path
@@ -247,17 +266,23 @@ def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, ot
         return ("\n" + ",\n".join(rows) + "\n  ") if rows else ""
 
     other = pacenote_other(stage_id) if other is KEEP else _norm_other(other)
+    crests = pacenote_crests(stage_id) if crests is KEEP else bool(crests)
     head = {
         "schema": "acrmg/pacenotes",
         "version": 1,
         "stage": stage_id,
         **({"draft": True} if draft else {}),
         "note": "The co-driver's calls changed by hand (the app's Pacenotes step): the corner at each point.",
+        "crests": crests,
     }
     body = "".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)},\n" for k, v in head.items())
     text = "{\n" + body + '  "edits": [' + rows_of(edits) + "]"
     if other:  # the set not in use: the build does not read it
-        text += f',\n  "other": {{"is": {json.dumps(other["is"])}, "edits": [' + rows_of(other["edits"]) + "]}"
+        text += (
+            f',\n  "other": {{"is": {json.dumps(other["is"])}, "crests": {json.dumps(other["crests"])}, "edits": ['
+            + rows_of(other["edits"])
+            + "]}"
+        )
     text += "\n}\n"
     out = pacenotes_draft_path(stage_id) if draft else pacenotes_path(stage_id)
     write_atomic(out, text)

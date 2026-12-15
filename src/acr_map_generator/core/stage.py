@@ -297,6 +297,15 @@ class PacenoteEdit(_Strict):
 
 class PacenotesConfig(_Strict):
     edits: list[PacenoteEdit] = []
+    # crests and jumps among the automatic calls (export/pacenotes.py find_crests). Not set: yes when nothing is changed
+    # by hand; calls edited before there were any stay as they were until they are generated again
+    crests: bool | None = None
+
+    @model_validator(mode="after")
+    def _crests_of_before(self):
+        if self.crests is None:
+            self.crests = not self.edits
+        return self
 
 
 class SideRoad(_Strict):
@@ -1702,7 +1711,11 @@ def load_stage(name: str) -> Stage:
     side = read_pacenotes_file(side_path)  # the pacenote edits beside the stage file take the place of its own
     if side is not None:
         try:
-            cfg = cfg.model_copy(update={"pacenotes": PacenotesConfig.model_validate({"edits": side.get("edits", [])})})
+            cfg = cfg.model_copy(
+                update={
+                    "pacenotes": PacenotesConfig.model_validate({k: side[k] for k in ("edits", "crests") if k in side})
+                }
+            )
         except ValidationError as e:
             raise StageError(f"{side_path}: {e}") from None
     from .route_store import read_line

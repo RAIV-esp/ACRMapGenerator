@@ -501,3 +501,26 @@ def test_the_grip_follows_the_surface():
     runs = [{"from_m": 0.0, "surface": "TarmacSmooth"}, {"from_m": 50.0, "surface": "GravelHard"}]
     g = road_grip(runs, np.array([0.0, 49.0, 50.0, 90.0]))
     assert g.tolist() == [GRIP["Tarmac"]] * 2 + [GRIP["Gravel"]] * 2
+
+
+def test_calls_edited_before_there_were_crests_stay_as_they_were(example_location):
+    import json
+
+    from acr_map_generator import builds
+    from acr_map_generator.builds.pacenotes import pacenote_crests, pacenote_other
+
+    stages = example_location()
+    mine = [{"at": [3.09, 44.87], "severity": "3"}]
+    assert pacenote_crests("x_t")  # nothing by hand: the automatic calls, with them
+    builds.change_pacenote_edits("x_t", mine)
+    builds.save_pacenote_drafts(["x_t"])
+    assert pacenote_crests("x_t")  # a first edit keeps them
+    old = {"schema": "acrmg/pacenotes", "version": 1, "stage": "x_t", "edits": mine}
+    (stages / "t.pacenotes.json").write_text(json.dumps(old), encoding="utf-8")
+    assert not pacenote_crests("x_t")
+    builds.change_pacenote_edits("x_t", mine + [{"at": [3.1, 44.88], "delete": True}])
+    assert not pacenote_crests("x_t")
+    # generated again: the new set has them, the earlier one beside it does not
+    builds.change_pacenote_edits("x_t", [], {"is": "earlier", "edits": mine, "crests": False}, True)
+    builds.save_pacenote_drafts(["x_t"])
+    assert pacenote_crests("x_t") and pacenote_other("x_t")["crests"] is False
