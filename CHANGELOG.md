@@ -90,6 +90,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A browser notice no longer shows as an error**: "ResizeObserver loop completed with undelivered notifications" in the
+  status bar and the log, for example with the height graph open ([#259](https://github.com/icq4ever/ACRMapGenerator/issues/259)).
+  Nothing was wrong; real errors still show.
 - **The 3D view turns and zooms around what is under the cursor**
   ([#276](https://github.com/icq4ever/ACRMapGenerator/issues/276)): a left drag turned the view around the orbit centre
   (on opening, the middle of the whole stage, often far off screen or in the air), and the wheel zoomed toward it, so
