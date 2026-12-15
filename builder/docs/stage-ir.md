@@ -386,6 +386,7 @@ ACRMapGenerator): which keys the build reads, which it ignores, and what it expe
 |---|---|---|
 | `location.name` | menu location: the text before the first comma ("Corsica, FR" -> "Corsica"); also the location row (PascalCase) | the stage `name` |
 | `location.country` | flag and "Nation": an ISO 3166 alpha-2 code (`FR`) or an English country name, matched to a vanilla `DT_Countries` row | the template location's flag |
+| `road_line[]` (fork extension) | `[x, y, z, width]` (m) every metre or so along the road, optional: the road's UVs, its wheel lines among them, follow it instead of `centreline`, whose points 10 to 15 m apart make a corner of a hairpin; what lies over 1.5 m beyond the road's edge there (a side road) gets world-planar UVs |
 | `surface_segments[]` | `{from, to, surface}`: the longest `surface` picks the menu surface (asphalt / tarmac / concrete / paved -> Tarmac, snow / ice -> Snow, else Gravel) and the vanilla location copied for it (Alsace / Livigno / Wales). **Fork extension:** `style`, a `[textured.<style>]` of `config/visuals.toml`: that stretch's road is drawn in it (`RoadLooks.cs`); null or absent: its kind's (`--visuals-road-styles`), else the stage's (`--visuals-style`) | Gravel; one road look |
 | `sources.attribution[]` | the location's info-box text ("<location.name>. Built from <attribution>.") | `location.name` |
 | `sources.credit` | appended to the info-box text ("... <credit>."), e.g. the producer tool's credit line | nothing appended |

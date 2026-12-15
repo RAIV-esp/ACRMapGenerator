@@ -15,8 +15,13 @@ namespace AcrRef;
 /// materials' wheel lines and their gravel, finer in the middle than at the sides, go by these). The line is the centreline here.
 /// "along" is metres along the DR2 centreline, "across" the signed plan offset from it. Each vertex is projected onto
 /// the centreline segments near its first triangle, so the two legs of a hairpin do not mix.
+/// fork extension: an IR with a road_line ([x, y, z, width] every metre or so; ACRMapGenerator) is followed along that instead of
+/// the centreline's points, one per gate: 10 m apart, a hairpin is one corner of 90 degrees and the wheel lines turn in it.
+/// What lies more than SideRoadM beyond the road's edge there, a side road, gets the world-planar UVs from that line on.
 internal static class RoadUv
 {
+    const double SideRoadM = 1.5;   // past the widest strip drawn along an edge (RoadEdges)
+
     public static JsonObject Apply(StageBuild.Ir ir, StageBuild.Placement pl, Toml cfg, ProcMesh.Section road)
     {
         double a0 = cfg.Num("textured", "road_uv0_across_m") * 100, l0 = cfg.Num("textured", "road_uv0_along_m") * 100;
@@ -32,6 +37,39 @@ internal static class RoadUv
         var gates = ir.Gates.Select(g => { var l = pl.ToUe(g.left); var r = pl.ToUe(g.right);
             return (mid: new Vector2((float)(l.X + r.X) / 2, (float)(l.Y + r.Y) / 2), w: Math.Sqrt(Math.Pow(l.X - r.X, 2) + Math.Pow(l.Y - r.Y, 2))); }).ToArray();
         var width = cl.Select(q => gates.MinBy(g => (g.mid - q).LengthSquared()).w).ToArray();
+        bool smooth = false;   // along a road_line
+        int reach = 6;   // how many segments either way a triangle's vertices are looked for
+        JsonNode? json = ir.Json;
+        if (ir.FromProducer && json?["road_line"] is JsonArray { Count: > 1 } fine)   // fork extension
+        {
+            var pts = fine.Select(p => p!.AsArray().Select(x => x!.GetValue<double>()).ToArray()).ToArray();
+            cl = pts.Select(p => pl.ToUe(p[..3])).Select(q => new Vector2((float)q.X, (float)q.Y)).ToArray();
+            width = pts.Select(p => p[3] * 100).ToArray();
+            s = new double[cl.Length];
+            for (int k = 1; k < cl.Length; k++) s[k] = s[k - 1] + (cl[k] - cl[k - 1]).Length();
+            smooth = true;
+            reach = Math.Max(6, (int)Math.Ceiling(2000 / (s[^1] / (cl.Length - 1))));   // 20 m
+        }
+        // the segments by the 20 m squares they touch: the nearest to a point within one of it, else (none there) any
+        const float Square = 2000;
+        static (int, int) At(Vector2 q) => ((int)MathF.Floor(q.X / Square), (int)MathF.Floor(q.Y / Square));
+        var squares = new Dictionary<(int, int), List<int>>();
+        for (int k = 0; k + 1 < cl.Length; k++)
+        {
+            var (a, b) = (At(Vector2.Min(cl[k], cl[k + 1])), At(Vector2.Max(cl[k], cl[k + 1])));
+            for (int x = a.Item1; x <= b.Item1; x++)
+                for (int y = a.Item2; y <= b.Item2; y++)
+                    (squares.TryGetValue((x, y), out var l) ? l : squares[(x, y)] = new()).Add(k);
+        }
+        IEnumerable<int> Near(Vector2 q)
+        {
+            var (x, y) = At(q);
+            var near = new SortedSet<int>();
+            for (int i = x - 1; i <= x + 1; i++)
+                for (int j = y - 1; j <= y + 1; j++)
+                    if (squares.TryGetValue((i, j), out var l)) near.UnionWith(l);
+            return near;
+        }
 
         (double along, double across, double w, double dist) Project(Vector2 v, int lo, int hi)
         {
@@ -53,6 +91,7 @@ internal static class RoadUv
         int nv = road.Pos.Count;
         var done = new bool[nv];
         var off = new double[nv];
+        var side = new bool[nv];
         road.Uv1.Clear(); road.Uv2.Clear(); road.Uv3.Clear();
         for (int i = 0; i < nv; i++) { road.Uv1.Add(Vector2.Zero); road.Uv2.Add(Vector2.Zero); road.Uv3.Add(Vector2.Zero); }
         double far = 0;
@@ -61,19 +100,26 @@ internal static class RoadUv
             var g = Enumerable.Range(0, 3).Select(k => road.Pos[(int)road.Idx[t + k]]).Aggregate(Vector3.Zero, (a, b) => a + b) / 3;
             // nearest segment of the centroid (global), then each vertex against its neighbourhood
             int j = 0; double bestD = double.MaxValue;
-            for (int k = 0; k + 1 < cl.Length; k++)
+            foreach (var k in Near(new Vector2(g.X, g.Y)))
             {
                 double d = (Project(new Vector2(g.X, g.Y), k, k + 1)).dist;
                 if (d < bestD) { bestD = d; j = k; }
             }
+            if (bestD > Square)   // a nearer one may lie outside the squares looked in
+                for (int k = 0; k + 1 < cl.Length; k++)
+                {
+                    double d = (Project(new Vector2(g.X, g.Y), k, k + 1)).dist;
+                    if (d < bestD) { bestD = d; j = k; }
+                }
             for (int k = 0; k < 3; k++)
             {
                 int v = (int)road.Idx[t + k];
                 if (done[v]) continue;
                 done[v] = true;
-                var (along, across, w, dist) = Project(new Vector2(road.Pos[v].X, road.Pos[v].Y), j - 6, j + 7);
+                var (along, across, w, dist) = Project(new Vector2(road.Pos[v].X, road.Pos[v].Y), j - reach, j + reach + 1);
                 far = Math.Max(far, dist);
                 off[v] = dist;
+                side[v] = smooth && dist > w / 2 + SideRoadM * 100;
                 road.Uv[v] = new Vector2((float)(across / a0), (float)(along / l0));
                 road.Uv1[v] = new Vector2((float)Math.Clamp(0.5 + share * across / w, 0, 1), (float)(along / l1));
                 road.Uv2[v] = new Vector2((float)(0.5 - across / ta), (float)(along / tl));
@@ -88,7 +134,7 @@ internal static class RoadUv
         bool tan = road.Tan.Count == nv;
         for (int t = 0; t + 2 < road.Idx.Count; t += 3)
         {
-            if (!Enumerable.Range(0, 3).Any(k => off[road.Idx[t + k]] > maxOff)) continue;
+            if (!Enumerable.Range(0, 3).Any(k => off[road.Idx[t + k]] > maxOff || side[road.Idx[t + k]])) continue;
             planar++;
             for (int k = 0; k < 3; k++)
             {
@@ -97,7 +143,7 @@ internal static class RoadUv
                 road.Idx[t + k] = (uint)road.Pos.Count;
                 road.Pos.Add(q); road.Nrm.Add(road.Nrm[v]); if (tan) road.Tan.Add(road.Tan[v]);
                 road.Uv.Add(new Vector2((float)(q.X / a0), (float)(q.Y / l0)));
-                road.Uv1.Add(new Vector2(0.5f, (float)(q.Y / l1)));
+                road.Uv1.Add(new Vector2(ideal > 0 && side[v] ? road.Uv1[v].X : 0.5f, (float)(q.Y / l1)));
                 road.Uv2.Add(new Vector2(0.5f, (float)(q.Y / tl)));
                 road.Uv3.Add(ideal > 0 ? road.Uv3[v] : new Vector2(0.5f, (float)(q.Y / tl)));
             }
