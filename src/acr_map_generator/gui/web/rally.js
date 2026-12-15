@@ -244,7 +244,8 @@ rally.drawPoint = function (o, i) {
     rally.change((a) => (a[i].at = [p.lng, p.lat]), t("props.did.moved", { name: d.name }));
   });
   mk.on("click", (e) => {
-    if (rally.adding || terrain.adding) return;
+    if (terrain.adding || (rally.adding && rally.adding.pts)) return;
+    rally.cancelAdd(true); // a click on one picks it with a tool on too: the one just put there, say
     L.DomEvent.stop(e);
     rally.pick(i);
   });
@@ -516,7 +517,10 @@ rally.cancelAdd = function (quiet) {
   if (!quiet) setStatus(t("props.status.done", { name: RALLY[a.kind].name }));
 };
 addEventListener("keydown", (e) => {
-  if (state.stepNo !== STEP.props || (e.target.closest && e.target.closest("input, textarea, select"))) return;
+  if (state.stepNo !== STEP.props) return;
+  const field = e.target.closest && e.target.closest("input, textarea, select");
+  // in the card's own fields Q, E and Esc work on (no letters go there)
+  if (field && !(rally.box.contains(field) && ["KeyQ", "KeyE", "Escape"].includes(e.code))) return;
   if (e.key === "Enter" && rally.adding) rally.finishLine();
   if (e.key === "Delete" && rally.hl !== null) rally.remove(rally.hl);
   if (e.key === "Escape" && !rally.adding && !rally.box.hidden) rally.closeCard();
