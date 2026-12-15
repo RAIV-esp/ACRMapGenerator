@@ -1,5 +1,5 @@
 // Props' trees planted by hand ([planting] in the stage file; core/planting.py): with its tool a click plants one, and
-// the button held down and moved plants a row of them, one every few metres. One planted is dragged to move it, its card
+// the button held down and moved plants a row of them, one every few metres; the right button moves the map. One planted is dragged to move it, its card
 // changes its kind and height, right-click removes it. The trees found in the LiDAR (terrain.js drawScenery) are not
 // changed here. Each change goes into the stage's Terrain draft (set_planting); Ctrl+Z undoes it (terrain.undo).
 // terrain.js calls load, draw, startAdd, cancelAdd. The kinds and their pictures: rally_kinds.js TREES.
@@ -66,14 +66,14 @@ planting.remove = function (i) {
 };
 
 // --- the map: shown with the trees and buildings' box, in every step that has it; changed in Props ---
-planting.dot = function ({ at, kind, height }, picked = false) {
-  const { color, crown } = TREES[`tree_${kind}`];
+planting.dot = function ({ at, kind }, picked = false) {
+  const { color } = TREES[`tree_${kind}`];
   return L.circleMarker([at[1], at[0]], {
-    radius: Math.max(4, (crown * height) / metresPerPixel()),
+    radius: picked ? 6 : 4.5, // a little more than those found in the LiDAR
     color: picked ? "#ffd400" : "#fff",
-    weight: picked ? 3 : 1.5,
+    weight: picked ? 3 : 1,
     fillColor: color,
-    fillOpacity: 0.75,
+    fillOpacity: 0.9,
     interactive: planting.here() && !planting.adding,
     bubblingMouseEvents: false,
   });
@@ -115,7 +115,6 @@ planting.grab = function (i, mk, e) {
     planting.change((a) => (a[i].at = [p.lng, p.lat]), t("props.did.moved", { name: TREES[`tree_${planting.trees[i].kind}`].name }));
   }, { once: true });
 };
-map.on("zoomend", () => planting.draw());
 map.on("moveend", () => planting.drawn && !planting.drawn.contains(map.getBounds()) && planting.draw());
 
 // --- the card (rally.js RallyCard's box): the tree picked, or with the tool on what it plants ---
@@ -183,7 +182,7 @@ planting.card = function () {
   rally.box.hidden = false;
 };
 
-// --- planting: the kind stays picked; Esc ends. The map does not move while the tool is on (the wheel zooms) ---
+// --- planting: the kind stays picked; Esc ends. The left button plants, so the right one moves the map while the tool is on ---
 planting.startAdd = function (kind) {
   if (!terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
   if (planting.adding && planting.adding.kind === TREES[kind].kind) return terrain.cancelAdd();
@@ -198,6 +197,7 @@ planting.startAdd = function (kind) {
   planting.adding = { kind: TREES[kind].kind, stroke: null, dots: [] };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
+  map.getContainer().classList.add("planting"); // nothing else on the map takes the mouse (style.css)
   map.dragging.disable();
   map.on("mousedown", planting.down);
   map.on("mousemove", planting.move);
@@ -219,15 +219,36 @@ planting.drop = function (latlng) {
   a.stroke.push(tree);
   a.dots.push(planting.dot(tree).addTo(map));
 };
+// no menu, and nothing removed, where the right button is let go
+map.getContainer().addEventListener("contextmenu", (e) => {
+  if (!planting.adding) return;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+planting.pan = function (e) {
+  let [x, y] = [e.clientX, e.clientY];
+  const move = (ev) => {
+    map.panBy([x - ev.clientX, y - ev.clientY], { animate: false });
+    [x, y] = [ev.clientX, ev.clientY];
+  };
+  document.addEventListener("mousemove", move);
+  const up = (ev) => {
+    if (ev.button !== 2) return;
+    document.removeEventListener("mousemove", move);
+    document.removeEventListener("mouseup", up);
+  };
+  document.addEventListener("mouseup", up);
+};
 planting.down = function (e) {
+  if (e.originalEvent.button === 2) return planting.pan(e.originalEvent);
   if (e.originalEvent.button !== 0) return;
   planting.adding.stroke = [];
   planting.drop(e.latlng);
 };
 planting.move = (e) => planting.adding.stroke && planting.drop(e.latlng);
-planting.up = function () {
+planting.up = function (e) {
   const a = planting.adding;
-  if (!a || !a.stroke) return;
+  if (!a || !a.stroke || e.button !== 0) return;
   const { stroke } = a;
   for (const d of a.dots) map.removeLayer(d);
   Object.assign(a, { stroke: null, dots: [] });
@@ -245,6 +266,7 @@ planting.cancelAdd = function (quiet) {
   document.removeEventListener("mouseup", planting.up);
   map.dragging.enable();
   map.getContainer().style.cursor = "";
+  map.getContainer().classList.remove("planting");
   terrain.addButtons().forEach((b) => b.classList.remove("active"));
   rally.box.hidden = true;
   planting.draw();

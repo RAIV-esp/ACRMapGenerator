@@ -154,6 +154,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .leaflet-left #legend { margin-left: 5px; }
 /* Props has the longest column of tools: the legend beside it, not over its last ones */
 body.step-props .leaflet-left #legend { margin-left: 66px; }
+/* planting trees (planting.js): the items under the mouse are neither dragged nor picked */
+#map.planting .leaflet-interactive { pointer-events: none !important; }
 
 /* map tool buttons (R, M, B) under the zoom */
 .map-tools { display: flex; flex-direction: column; gap: 6px; }
