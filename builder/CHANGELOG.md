@@ -16,6 +16,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `stage-check` no longer stops at a stage whose only objects are decor (no largest drawn object).
 - IR stages (fork extension): decor that lies on the road. A template with `on_surface: true` (ACRMapGenerator's loose
   stones on gravel and along asphalt) is kept on the road where other decor is left out, if it has no collider and stands at most 15 cm
   high as placed (`OnSurface.cs`); the road checks around it stay on, unlike `on_road`'s. `pebble_cull_m`,
