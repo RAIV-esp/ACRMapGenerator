@@ -603,6 +603,7 @@ map, a vehicle's picked by chance.
 | parked_car | hatchback: white, black, blue, red; sedan: white, gray, black, blue, beige; estate: white, gray, black, blue, red; mpv: white, black, blue, beige, red; suv: white, gray, blue, red, beige, brown, yellow; motorhome: white, beige, gray, blue |
 | crew_van | cargo, passenger: white, gray, black, blue, red |
 | recovery_tractor | tractor: green, red, blue |
+| ambulance | france, monte_carlo, greece, spain, wales, finland, sweden, japan: its livery, no color. Without it the one of the stage's country (`[location] country`), or the nearest in looks where the game has none |
 | junction_arrow | left, right, straight (as the drivers see it): orange, yellow |
 | distance_sign | "50", "100", "150", "200": white (50 is red), yellow |
 | jump_measure | "5", "10", "15", "20", "25", "30", "40", "50", "60": white |

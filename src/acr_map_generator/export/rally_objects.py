@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..core.rally import GROUPS, LINES, MODELS, RallyConfig
+from ..core.rally import GROUPS, LINES, MODELS, RallyConfig, livery_of
 from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
 from .rally import SideRoads, Track, Where, place
 from .roadside import LINE_PROPS, line_prop_mesh, piece_transform
@@ -86,9 +86,6 @@ PIECES: dict[str, Piece] = {
     "hay_bale": Piece(
         "/Game/Props/WalesProps/WalHafHaybaleA/SM_WalHafHaybaleA1", (-0.75, 0.75, 0.0, 1.5, -0.92, 0.83), "rally_hay",
         solid=("sHaybail", HAY), tilt=True,
-    ),
-    "ambulance": Piece(
-        CARS + "VanA/SM_VanCrew", (-3.12, 2.94, 0.0, 2.7, -1.24, 1.24), "rally_white", "x", 1, ("sMetalCar", BODY), True
     ),
     "intervention_car": Piece(
         CARS + "SuvA/SM_SuvA", (-2.55, 2.55, 0.0, 1.88, -1.19, 1.19), "rally_red", "x", 2, ("sMetalCar", BODY), True
@@ -158,6 +155,26 @@ def _vehicles() -> dict[str, Piece]:
 PIECES |= _vehicles()
 
 
+def _ambulances() -> tuple[dict[str, Piece], dict[str, Piece]]:
+    """The game's ambulance (BC_Ambulance) in each livery, by name(): the van, and the lights and boards on it."""
+    a, vans, lights = CARS + "Ambulance/", {}, {}
+    for v in MODELS["ambulance"]:
+        its = v.title().replace("_", "")  # monte_carlo: MonteCarlo
+        vans[f"ambulance_{v}"] = Piece(
+            CARS + "VanA/SM_VanCrew", (-3.12, 2.94, 0.0, 2.7, -1.24, 1.24), "rally_white", "x", 1, ("sMetalCar", BODY),
+            True, materials=(None, None, f"{a}MI_VanAmbulance{its}"),
+        )  # fmt: skip
+        lights[f"ambulance_{v}_lights"] = Piece(
+            a + "SM_AmbulanceAccessories01", (-2.86, 3.04, 2.4, 2.71, -1.08, 1.08), "rally_blue", "x",
+            materials=(f"{a}MI_AmbulanceAccessoriesGlass{its}", f"{a}MI_VanAmbulanceAccessories{its}"),
+        )  # fmt: skip
+    return vans, lights
+
+
+_vans, LIGHTS = _ambulances()
+PIECES |= _vans
+
+
 def _boards() -> tuple[dict[str, Piece], dict[str, Piece]]:
     """The course marking's pieces of core.rally.MODELS, by name(), and the distance boards on a rubber foot (a road)."""
     out, footed = {}, {}
@@ -207,7 +224,8 @@ def name(o: dict) -> str:
     if not models:
         return o["kind"]
     model = o.get("model") or next(iter(models))
-    return f"{o['kind']}_{model}_{o.get('color') or models[model][0]}"
+    color = o.get("color") or next(iter(models[model]), None)
+    return f"{o['kind']}_{model}" + (f"_{color}" if color else "")
 
 
 BALE_FLIP = 1.13  # m up once upside down: what was 0.09 m in the ground is again
@@ -252,13 +270,6 @@ _POCKETS_2 = ("Carla_Summer", "Carla_Winter", "Corey_Autumn")
 PERSON = (-0.25, 0.25, 0.0, 1.75, -0.15, 0.15)
 POSES = ("standing", "standing", "pockets", "talking")  # standing twice: half of them
 
-# the ambulance's livery by country (the game's eight); others: the nearest in looks
-LIVERY = {
-    "ES": "Spain", "FR": "France", "GR": "Greece", "JP": "Japan", "MC": "MonteCarlo", "SE": "Sweden", "FI": "Finland",
-    "GB": "Wales", "IE": "Wales", "NO": "Sweden", "DK": "Sweden", "EE": "Finland", "LV": "Finland", "CY": "Greece",
-    "PT": "Spain", "AD": "Spain", "BE": "France", "LU": "France", "CH": "France", "IT": "MonteCarlo",
-}  # fmt: skip
-
 
 def _crowd(name: str, pose: str) -> dict:
     """acr_render of a person in a pose. The mesh's own material draws the bind pose (arms out); the pose is in the
@@ -286,11 +297,11 @@ def _template(key: str, p: Piece, game: dict) -> dict:
     return {"on_road": True, **loose, **template(key, "acr-map-generator rally day", shapes, game, decor=not p.solid)}
 
 
-def templates(kinds, people, livery: str) -> dict[str, dict]:
+def templates(kinds, people) -> dict[str, dict]:
     """The templates of these kinds (and POLES' names), and of these people ((name, pose))."""
     out = {}
     for k in sorted(kinds):
-        p = PIECES.get(k) or POLES[k]
+        p = PIECES.get(k) or POLES.get(k) or LIGHTS[k]
         g = game_mesh(p.mesh, p.lod)
         if p.place:
             at, rot, k_ = p.place
@@ -303,17 +314,6 @@ def templates(kinds, people, livery: str) -> dict[str, dict]:
             g["transform"]["position"] = [BARRIER.shift, 0.0, 0.0]
         if k == "stake":
             g["transform"]["position"] = [0.0, STAKE_LIFT, 0.0]
-        if k == "ambulance":
-            a = CARS + "Ambulance/"
-            g["materials"] = [None, None, f"{a}MI_VanAmbulance{livery}"]
-            lights = game_mesh(a + "SM_AmbulanceAccessories01")
-            lights["materials"] = [
-                f"{a}MI_AmbulanceAccessoriesGlass{livery}",
-                f"{a}MI_VanAmbulanceAccessories{livery}",
-            ]
-            out[PREFIX + "ambulance_lights"] = _template(
-                PREFIX + "ambulance_lights", Piece("", (-2.86, 3.04, 2.4, 2.71, -1.08, 1.08), p.look), lights
-            )
         out[PREFIX + k] = _template(PREFIX + k, p, g)
     for name, pose in sorted(people):
         key = f"{PREFIX}person_{name}_{pose}"
@@ -395,11 +395,11 @@ def _tape(key: str, poles: np.ndarray, ids: list[str], color: str | None = None)
     }, (*_ribbon(line), f"rally_tape_{color}" if color else "rally_tape")
 
 
-def build(objects: list[dict], track: Track, origin, livery: str = "Spain", winter: bool = False, seed: int = 1,
+def build(objects: list[dict], track: Track, origin, livery: str = "spain", winter: bool = False, seed: int = 1,
           side_roads=(), stand=None) -> tuple[dict | None, dict]:  # fmt: skip
     """The IR `objects` block (None: nothing) and the preview meshes {template: (positions, normals, triangles,
     material)} of the rally day's objects (E, N: rally.place's, or the stage file's). stand(points) -> heights: the
-    ground as built (None: the track's)."""
+    ground as built (None: the track's). livery: an ambulance's without a model."""
     if not objects:
         return None, {}
     stand = stand or track.height
@@ -427,7 +427,10 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
     def soft(q: np.ndarray) -> np.ndarray:  # a stake goes into the ground: not on the road nor at a side road's mouth
         return (track.locate(q)[2] > 0.3) & ~SideRoads(side_roads).near(q, 2.0)
 
-    names = [name(o) for _, o in points]
+    names = [
+        name({"model": livery, **{k: v for k, v in o.items() if v}} if o["kind"] == "ambulance" else o)
+        for _, o in points
+    ]
     if hard := [j for j, (_, o) in enumerate(points) if o["kind"] == "distance_sign"]:
         for j, stuck in zip(hard, soft(xy[hard])):
             names[j] += "" if stuck else FOOT
@@ -451,7 +454,8 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
         rot = _lying(yaw, *g) if t else yaw_quat(yaw)
         add(f"{kind}_{i}", piece, e, n, h, rot)
         if kind == "ambulance":
-            add(f"{kind}_{i}_lights", "ambulance_lights", e, n, h, rot)
+            used.add(piece + "_lights")
+            add(f"{kind}_{i}_lights", piece + "_lights", e, n, h, rot)
         if kind == "junction_arrow":
             used.add("arrow_pole")
             add(f"{kind}_{i}_pole", "arrow_pole", e, n, h, rot)
@@ -486,7 +490,7 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
 
     if not instances:  # a crowd barrier too short for one piece
         return None, {}
-    tpls = {**templates(used, people, livery), **strips}
+    tpls = {**templates(used, people), **strips}
     for key in tpls:
         if key not in meshes:
             meshes[key] = _stand_in(key)
@@ -523,7 +527,7 @@ def _stand_in(key: str):
     kind = key.removeprefix(PREFIX)
     if kind.startswith("person_"):
         return (*box(*PERSON), "rally_person")
-    if kind == "ambulance_lights":
+    if kind in LIGHTS:
         return (*box(-0.2, 0.4, 2.7, 2.85, -0.7, 0.7), "rally_blue")
     if kind == "crowd_barrier":
         mesh, look = line_prop_mesh("crowd_barrier_line", BARRIER.seg)
@@ -669,7 +673,7 @@ def stage_objects(stage, road, sec, ground, runs, origin, mesh=None) -> tuple[di
                 notes.append(f"{int((~keep).sum())} objects left out: not beside the road that is built")
                 objs = [o for o, k in zip(objs, keep) if k]
     winter = CATEGORY.get(stage.config.route.surface) == "Snow"  # the spectators' clothes
-    livery = LIVERY.get(stage.config.location.country, "Spain")
+    livery = livery_of(stage.config.location.country)
 
     def stand(xy):
         z = track.height(xy)

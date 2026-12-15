@@ -45,7 +45,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
 BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
 HAND_KINDS = ("jump_measure", "corner_cut")  # kinds with no rule in a group that has them: placing it keeps these
 # the kinds there are several of: kind -> model (a board's number, an arrow's way) -> the colours the game has it in. Without a model or a
-# color: the first
+# color: the first; an ambulance without a model: LIVERY's
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     "parked_car": {
         "hatchback": ("white", "black", "blue", "red"),
@@ -56,16 +56,33 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
         "motorhome": ("white", "beige", "gray", "blue"),
     },
     "crew_van": {v: ("white", "gray", "black", "blue", "red") for v in ("cargo", "passenger")},
+    "ambulance": {  # its livery, painted one way
+        v: () for v in ("france", "monte_carlo", "greece", "spain", "wales", "finland", "sweden", "japan")
+    },
     "recovery_tractor": {"tractor": ("green", "red", "blue")},
     "junction_arrow": {v: ("orange", "yellow") for v in ("left", "right", "straight")},  # as the drivers see it
     "distance_sign": {v: ("white", "yellow") for v in ("50", "100", "150", "200")},
     "jump_measure": {v: ("white",) for v in ("5", "10", "15", "20", "25", "30", "40", "50", "60")},
 }
+# the countries whose ambulance the game has, and the nearest in looks for others
+OWN_LIVERY = {
+    "FR": "france", "MC": "monte_carlo", "GR": "greece", "ES": "spain", "GB": "wales", "FI": "finland", "SE": "sweden",
+    "JP": "japan",
+}  # fmt: skip
+LIVERY = OWN_LIVERY | {
+    "IE": "wales", "NO": "sweden", "DK": "sweden", "EE": "finland", "LV": "finland", "CY": "greece", "PT": "spain",
+    "AD": "spain", "BE": "france", "LU": "france", "CH": "france", "IT": "monte_carlo",
+}  # fmt: skip
 TAPE_COLORS = ("red", "green")  # a tape's, all over
 LINES = ("tape", "crowd_barrier")  # the kinds with a line, the others have a place
 KINDS: tuple[str, ...] = get_args(Kind)
 MAX_OBJECTS = 5000  # in one stage file
 MAX_SPECTATORS = 1000
+
+
+def livery_of(country: str | None) -> str:
+    """The ambulance's livery in a country (ISO 3166-1 alpha-2) where the stage file picks none."""
+    return LIVERY.get(country or "", "spain")
 
 
 class RallyObject(BaseModel):

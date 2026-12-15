@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   recovery tractor, the game's own, put anywhere by hand. Each gets a model and a colour by chance, both changed on its
   card. Solid, as in the game's stages. In the stage file: `parked_car`, `crew_van`, `recovery_tractor` with `model`
   and `color`.
+- **The ambulance's livery** (3 · Props): the stage's country's where the game has it, as until now (France, Monte
+  Carlo, Greece, Spain, Wales, Finland, Sweden, Japan), elsewhere the nearest in looks; its card has the eight to
+  choose another from. In the stage file: `model` on an `ambulance`.
 - **The tape's colour** (3 · Props): clicking a tape opens its card, with red and white, red or green, the game's own
   three; One more draws another of the same colour. In the stage file: `color` on a `tape`.
 - **Crowd barriers drawn anywhere** (3 · Props, Free props, Rally lines): click the line's points, as for the tape,

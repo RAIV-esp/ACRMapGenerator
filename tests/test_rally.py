@@ -83,7 +83,8 @@ def test_what_does_not_read_is_refused(bad):
 
 def test_every_kind_has_a_group_and_a_piece():
     assert sorted(k for g in GROUPS.values() for k in g) == sorted(KINDS)
-    several = {f"{k}_{m}_{c}" for k, v in rally.MODELS.items() for m, cs in v.items() for c in cs}
+    several = {f"{k}_{m}_{c}" for k, v in rally.MODELS.items() for m, cs in v.items() for c in cs if cs}
+    several |= {f"ambulance_{m}" for m in rally.MODELS["ambulance"]}
     assert set(KINDS) - {"tape", "spectator"} - set(rally.MODELS) | several == set(ro.PIECES)
 
 
@@ -274,19 +275,19 @@ def test_objects_the_builder_reads():
         {"kind": "spectator", "xy": (140.0, 12.0), "heading": 180.0},
         {"kind": "tape", "line": np.array([[150.0, -5.0], [160.0, -5.0]])},
     ]
-    block, meshes = ro.build(objs, t, (50.0, 10.0), "Spain")
+    block, meshes = ro.build(objs, t, (50.0, 10.0), "spain")
     tpl, inst = block["templates"], {i["id"]: i for i in block["instances"]}
     assert set(tpl) == set(meshes) and {i["template"] for i in inst.values()} == set(tpl)
     assert all(v["on_road"] for v in tpl.values())
     # solid: the bales and the vehicle; decor: the cone, the person, the tape and its poles
     solid = {k for k, v in tpl.items() if any(b["shapes"] for b in v["bodies"])}
-    assert solid == {"acrmg_rally_bale_left", "acrmg_rally_bale_right", "acrmg_rally_ambulance"}
+    assert solid == {"acrmg_rally_bale_left", "acrmg_rally_bale_right", "acrmg_rally_ambulance_spain"}
     assert all(v.get("decor") for k, v in tpl.items() if k not in solid)
     # x east, y up, z south of the origin
     bale = next(i for i in inst.values() if i["template"] == "acrmg_rally_bale_left")
     assert bale["transform"]["position"] == [50.0, 100.0, 10.0]
     assert tpl["acrmg_rally_bale_right"]["acr_render"]["transform"]["rotation"] == [0.0, 0.0, 1.0, 0.0]
-    assert tpl["acrmg_rally_ambulance"]["acr_render"]["materials"][2].endswith("MI_VanAmbulanceSpain")
+    assert tpl["acrmg_rally_ambulance_spain"]["acr_render"]["materials"][2].endswith("MI_VanAmbulanceSpain")
     person = next(v for k, v in tpl.items() if "person" in k)
     assert len(person["acr_render"]["materials"]) == 4 and person["acr_render"]["materials"][3] is None
     strip = next(v["acr_strip"] for v in tpl.values() if "acr_strip" in v)
@@ -408,6 +409,21 @@ def test_everything_stands_on_the_ground_as_built():
     assert tilt == pytest.approx({"radio_point": 11.31, "hay_bale": 11.31, "no_public": 0.0}, abs=0.01)
 
 
+def test_an_ambulance_has_the_countrys_livery_or_the_one_chosen():
+    assert (rally.livery_of("FR"), rally.livery_of("MC"), rally.livery_of("KR")) == ("france", "monte_carlo", "spain")
+    assert set(rally.LIVERY.values()) == set(rally.MODELS["ambulance"])
+    one = {"kind": "ambulance", "xy": (100.0, -12.0), "heading": 90.0, "color": None}
+    block, _ = ro.build([{**one, "model": None}, {**one, "model": "monte_carlo"}], road(400.0), (0.0, 0.0), "japan")
+    tpl = {k.removeprefix(ro.PREFIX): v["acr_render"]["materials"] for k, v in block["templates"].items()}
+    assert sorted(tpl) == [f"ambulance_{c}{x}" for c in ("japan", "monte_carlo") for x in ("", "_lights")]
+    assert tpl["ambulance_monte_carlo"][2].endswith("MI_VanAmbulanceMonteCarlo")
+    assert [m.rsplit("/")[-1] for m in tpl["ambulance_japan_lights"]] == [
+        "MI_AmbulanceAccessoriesGlassJapan",
+        "MI_VanAmbulanceAccessoriesJapan",
+    ]
+    assert len(block["instances"]) == 4
+
+
 def test_the_car_knocks_over_what_the_game_has_loose():
     loose = {k for k, p in ro.PIECES.items() if p.loose}
     assert loose == {
@@ -422,7 +438,7 @@ def test_the_car_knocks_over_what_the_game_has_loose():
         *(k for k in ro.PIECES if k.startswith(("junction_arrow_", "distance_sign_", "jump_measure_"))),
     }
     assert not any(ro.PIECES[k].solid for k in loose) and all(p.loose for p in ro.POLES.values())
-    tpl = ro.templates({"start", "hay_bale"}, (), "Spain")
+    tpl = ro.templates({"start", "hay_bale"}, ())
     assert tpl["acrmg_rally_start"]["knock_over"] is True and "knock_over" not in tpl["acrmg_rally_hay_bale"]
 
 

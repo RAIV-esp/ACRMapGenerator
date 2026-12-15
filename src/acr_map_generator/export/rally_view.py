@@ -7,7 +7,7 @@ import json
 import numpy as np
 
 from ..core import manifest
-from ..core.rally import GROUPS, HAND_KINDS, KINDS, MAX_SPECTATORS, MODELS, SETTINGS, RallyConfig
+from ..core.rally import GROUPS, HAND_KINDS, KINDS, MAX_SPECTATORS, MODELS, OWN_LIVERY, SETTINGS, RallyConfig, livery_of
 from .rally_objects import generate
 
 NEAR_PUBLIC = 4.0  # m: a tape this near a spectator is the one in front of them
@@ -17,13 +17,15 @@ def view(stage) -> dict:
     """The stage's rally day for the map: its settings, `placed` (the stage file lists the objects: edited) or not (the
     build places them by the rules, as shown), the objects {kind, at: [lon, lat], heading} or {kind (core.rally.LINES), line:
     [[lon, lat], ...]}, and the rules' notes (what had no room)."""
-    cfg = stage.config.rally
+    cfg, country = stage.config.rally, stage.config.location.country
     path = manifest.layer_path(stage.area, "centreline")
     out = {
         "built": path is not None and path.exists(),
         "config": {k: getattr(cfg, k) for k in SETTINGS},
         "groups": {k: list(v) for k, v in GROUPS.items()},
         "models": {k: {m: list(c) for m, c in v.items()} for k, v in MODELS.items()},
+        # the ambulance's without a model; own: the country's, so there is nothing to choose
+        "livery": {"model": livery_of(country), "own": country in OWN_LIVERY},
         "most_spectators": MAX_SPECTATORS,
         "placed": cfg.objects is not None,
         "objects": [],
