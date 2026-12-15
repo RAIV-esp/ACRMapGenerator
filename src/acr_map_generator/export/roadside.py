@@ -660,6 +660,8 @@ def plan_roadside(
         if r["kind"] in LINE_PROPS:
             a, b = sorted((r["from_m"], r["to_m"]))
             plan.runs.append({"kind": r["kind"], "side": r["side"], "from_m": float(a), "to_m": float(b)})
+            if r.get("offset_m") is not None:
+                plan.runs[-1]["offset_m"] = float(r["offset_m"])
     plan.runs.sort(key=lambda r: (r["from_m"], r["side"], r["kind"]))
     return plan
 
@@ -1023,7 +1025,7 @@ def build_objects(
             tpl = LINE_TEMPLATE + r["kind"]
             used.add(tpl)
             t = np.linspace(a, b, max(2, int(np.ceil((b - a) / FINE)) + 1))
-            en, z_edge, away = point(t, sg, lp.offset)
+            en, z_edge, away = point(t, sg, r.get("offset_m", lp.offset))
             p = ir(en, sample(ground, en, z_edge) - lp.sink)
             away3 = np.column_stack([away[:, 0], np.zeros(len(away)), -away[:, 1]])
             for i, (ia, ib) in enumerate(pieces(en, lp.seg)):
@@ -1194,7 +1196,7 @@ def _metres(stage, cl: np.ndarray, s: np.ndarray) -> list[tuple[float, float, fl
 
 
 def runs_in_metres(stage, cl: np.ndarray, s: np.ndarray) -> tuple[list[dict], list[str]]:
-    """The stage file's placed runs as {kind, side, from_m, to_m, depth_m, finish} along cl, and a note for each one left out (an end
+    """The stage file's placed runs as {kind, side, from_m, to_m, depth_m, finish, offset_m} along cl, and a note for each one left out (an end
     further than MAX_OFF_M from the road: the line moved a lot since they were placed)."""
     from ..core.placement import MAX_OFF_M
 
@@ -1204,8 +1206,9 @@ def runs_in_metres(stage, cl: np.ndarray, s: np.ndarray) -> tuple[list[dict], li
             skipped.append(f"{r.kind} on the {r.side} ({far:.0f} m from the road)")
         else:
             out.append(
-                {"kind": r.kind, "side": r.side, "from_m": a, "to_m": b, "depth_m": r.depth_m, "finish": r.finish}
-            )
+                {"kind": r.kind, "side": r.side, "from_m": a, "to_m": b, "depth_m": r.depth_m, "finish": r.finish,
+                 "offset_m": r.offset_m}
+            )  # fmt: skip
     return out, skipped
 
 

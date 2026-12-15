@@ -48,6 +48,7 @@ SIDES = {"left": 1.0, "right": -1.0}
 SIGN_OFF = 1.0  # a control sign 0.76 m wide: 0.6 m clear of the road
 POINT_OFF = 1.15  # radio and medical signs (0.6 m wide): 0.8 m clear
 RAIL_EXTRA = 0.75  # further out where a guardrail, parapet or fence stands in between
+CLEAR_LINE = 1.8  # m beyond the edge: a fence or crowd barrier set further out than this has the signs before it
 SIGN_GAP = 2.5  # m between two of those signs at least
 REACH = 24.0  # m a sign may move along the road to a free place (not on a bridge, a side road's mouth or in a wall)
 LEVEL = 0.15  # m its ground may be above or below the road's edge
@@ -201,11 +202,14 @@ class _Placer:
         self.bridge = bridge
         self.mouth = side_road_mouths(t.cl, (t.hl, t.hr), [line for line, _ in where.side_roads])
         self.rail = {k: np.zeros(len(s), bool) for k in SIDES}  # a sign stands behind it
+        self.far = {k: np.zeros(len(s), bool) for k in SIDES}  # a fence with room for a sign between it and the road
         self.solid = {k: np.zeros(len(s), bool) for k in SIDES}  # nothing stands there
         self.ditch = {k: np.zeros(len(s), bool) for k in SIDES}  # (the terrain model does not have them)
         for r in where.runs:
             k = (s >= r["from_m"] - 1.5) & (s <= r["to_m"] + 1.5)
-            if r["kind"] in ("guardrail", "parapet", *LINE_PROPS):
+            if r["kind"] in LINE_PROPS and (r.get("offset_m") or 0) > CLEAR_LINE:
+                self.far[r["side"]] |= k
+            elif r["kind"] in ("guardrail", "parapet", *LINE_PROPS):
                 self.rail[r["side"]] |= k
             elif r["kind"] in ("wall", "rockface"):
                 self.solid[r["side"]] |= k
@@ -391,7 +395,7 @@ class _Placer:
             rise = z.max(0) - z.min(0)  # nan: no terrain
             edge = t.locate(foot.reshape(-1, 2))[2].reshape(6, -1).min(0)
             ok = (rise <= CAR_LEVEL) & (edge >= 4.6) & (np.abs(z.mean(0) - deck) < 1.5) & ~self.bridge[j]
-            ok &= ~self.solid[side][j] & ~self.rail[side][j]
+            ok &= ~self.solid[side][j] & ~self.rail[side][j] & ~self.far[side][j]
             if self.tree is not None:
                 ok &= self.tree.query(p)[0] > 4.5
             ok &= ~self.in_building(foot.reshape(-1, 2), CAR_CLEAR).reshape(6, -1).any(0)
@@ -512,7 +516,7 @@ class _Placer:
             tight = np.zeros(len(s), bool)
             for a, b in _mask_runs(self.kappa * -sg > TIGHT):  # turning left: the outside is the right
                 tight |= (s >= s[a]) & (s <= s[b] + BEND_AFTER)
-            tight &= self.free[side] & ~self.rail[side] & (s > self.w.s0 + 5) & (s < self.w.s1 - 5)
+            tight &= self.free[side] & ~self.rail[side] & ~self.far[side] & (s > self.w.s0 + 5) & (s < self.w.s1 - 5)
             p = t.point(s, side, BEND_OFF)
             idx = np.flatnonzero(tight)
             if not len(idx):

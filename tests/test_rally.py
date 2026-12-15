@@ -120,6 +120,32 @@ def test_nothing_by_the_rules_stands_on_the_road():
     assert not of(objs, *(k for g in rally.BY_HAND for k in GROUPS[g]))  # what is placed by hand only
 
 
+def test_a_sign_stands_before_a_crowd_barrier_set_further_out():
+    def edge(**own):
+        run = {"kind": "crowd_barrier_line", "side": "right", "from_m": 0, "to_m": 300, **own}
+        t, objs, _ = rules(Where(100.0, 4700.0, 4900.0, 0.0, 5000.0, runs=[run]), max_spectators=0)
+        m, lat, off = t.locate([o["xy"] for o in of(objs, "start")])
+        return float(off[lat < 0][0])
+
+    assert (edge(), edge(offset_m=4.0)) == (
+        pytest.approx(1.75),
+        pytest.approx(1.0),
+    )  # behind it; between it and the road
+
+
+def test_vehicles_and_a_bends_tape_keep_off_the_side_of_a_fence_set_further_out():
+    def right(t, kind, **fence):
+        length = float(t.s[-1])
+        runs = [{"kind": "wire_fence", "side": "right", "from_m": 0, "to_m": length, **fence}] if fence else []
+        w = Where(100.0, length - 300, length - 100, 0.0, length, runs=runs)
+        return len(of(place(t, w, RallyConfig(max_spectators=0))[0], kind))
+
+    # the bank is on the left: a vehicle goes to the right or nowhere
+    assert right(road(), "ambulance") and not right(road(), "ambulance", offset_m=10.0)
+    left_bend = bent(-120.0)  # its outside is the right
+    assert right(left_bend, "tape") > right(left_bend, "tape", offset_m=2.5)
+
+
 def bent(degrees: float, straight=600.0, radius=14.0) -> Track:
     """A road to the east that turns by so many degrees (to the right) after a straight, then goes on straight."""
     s = np.arange(0, 1400, 2.0)

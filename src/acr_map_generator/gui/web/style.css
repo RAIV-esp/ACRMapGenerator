@@ -823,7 +823,8 @@ button.todo:hover { background: #ffc233; border-color: #ffc233; }
 #terrain-list .swatch { width: 14px; height: 6px; border: 2px solid; border-radius: 2px; flex: none; }
 #terrain-list button.icon { padding: 0 6px; line-height: 1.2; }
 #terrain-list li.sel { background: var(--sel); font-weight: 600; }
-#terrain-ditch input[type="range"] { flex: 1; min-width: 8em; }
+:is(#terrain-ditch, .gap-row) input[type="range"] { flex: 1; min-width: 8em; }
+.gap-row > span { flex: none; white-space: nowrap; }
 #terrain-ditch select { font: inherit; font-size: 12px; }
 /* Terrain: advanced settings ([roadside] and [road_lines] keys beyond the kinds) */
 #terrain-advanced { margin-top: 10px; font-size: 13px; }

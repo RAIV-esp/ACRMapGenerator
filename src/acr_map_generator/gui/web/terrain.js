@@ -119,6 +119,8 @@ terrain.enter = function () {
 
 terrain.leave = function () {
   terrain.cancelAdd(true);
+  if (terrain.gap.i !== null) terrain.hl = null;
+  terrain.gap.hide();
   if (state.lineEdit) toggleLine(false);
   if (isOn(() => edgeEdit.on)) edgeEdit.toggle(false);
   if (measure.on) measure.finish();
@@ -202,6 +204,8 @@ for (const b of document.querySelectorAll("#terrain-views button")) b.onclick = 
 // no stage chosen: every stage's line, each one a click away
 terrain.none = function (keepView = true) {
   terrain.cancelAdd(true);
+  terrain.hl = null;
+  terrain.gap.hide();
   terrain.view = null;
   terrain.look = null;
   terrain.lookFor = null;
@@ -230,6 +234,7 @@ terrain.none = function (keepView = true) {
 terrain.select = async function (o, keepView = false) {
   stageProfile(o); // the elevation graph under the map, as in Route
   terrain.cancelAdd(true);
+  terrain.gap.hide();
   terrain.picked = terrain.hl = null;
   state.stage = o;
   markSelected();
@@ -832,7 +837,7 @@ terrain.renderList = function () {
       del
     );
     li.onclick = () => {
-      const pts = terrain.offsetLine(r.kind, r.side, r.from_m, r.to_m);
+      const pts = terrain.offsetLine(r.kind, r.side, r.from_m, r.to_m, r.offset_m);
       if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.6), { maxZoom: 18 });
       terrain.hl = r.i;
       if (r.kind === "ditch") terrain.pick(r.i, pts.length ? pts[Math.floor(pts.length / 2)] : null);
@@ -841,6 +846,7 @@ terrain.renderList = function () {
         terrain.renderDitch();
         terrain.renderList();
         terrain.draw();
+        if (terrain.gap.of(r)) terrain.gap.open(r.i);
       }
     };
     list.append(li);
@@ -860,11 +866,12 @@ terrain.index = function (m) {
   return lo;
 };
 // the run's line beside the road: the centre line from a to b moved out to the road edge plus the kind's offset
-terrain.offsetLine = (kind, side, a, b) => terrain.offsetLineOf(terrain.view, kind, side, a, b);
+// (off: the run's own offset_m, when it has one)
+terrain.offsetLine = (kind, side, a, b, off) => terrain.offsetLineOf(terrain.view, kind, side, a, b, off);
 // the same on another roadside view (v: roadside_view's; the Pacenotes step draws the props from one of its own)
-terrain.offsetLineOf = function (v, kind, side, a, b) {
+terrain.offsetLineOf = function (v, kind, side, a, b, off = null) {
   const L_ = v.line;
-  const off = v.offsets[kind];
+  if (off == null) off = v.offsets[kind];
   const sg = side === "left" ? 1 : -1;
   const at = (m) => {
     let lo = 0,
@@ -934,6 +941,7 @@ terrain.legend = function () {
 
 terrain.draw = function () {
   terrain.layer.clearLayers();
+  terrain.gap.check();
   $("legend").hidden = true;
   const o = state.stage;
   const v = terrain.view;
@@ -950,7 +958,7 @@ terrain.draw = function () {
     if (r.from_m === null || r.off_road) continue;
     if (PART_KINDS.props.includes(r.kind) && !boxOn("props")) continue; // hidden: the legend's box
     const kind = ROADSIDE[r.kind];
-    const pts = terrain.offsetLine(r.kind, r.side, r.from_m, r.to_m);
+    const pts = terrain.offsetLine(r.kind, r.side, r.from_m, r.to_m, r.offset_m);
     if (!terrain.here(r.kind)) {
       // the other step's: drawn faintly, to see what it keeps clear of; edited there
       L.polyline(pts, { color: kind.casing, weight: 5, opacity: 0.3, interactive: false }).addTo(terrain.layer);
@@ -963,7 +971,7 @@ terrain.draw = function () {
     const picked = terrain.picked === r.i;
     const pl = L.polyline(pts, { color: terrain.colour(r), weight: picked ? 6 : 4, ...style })
       .bindTooltip(
-        `${kind.name}, ${terrain.sideName(r.side)} · ${km(r.from_m / 1000)} – ${km(r.to_m / 1000)} (${Math.round(r.to_m - r.from_m)} m)${terrain.ditchText(r)}<br><span class="muted">${t(r.kind === "ditch" ? "terrain.run.tip.ditch" : "terrain.run.tip")}</span>`,
+        `${kind.name}, ${terrain.sideName(r.side)} · ${km(r.from_m / 1000)} – ${km(r.to_m / 1000)} (${Math.round(r.to_m - r.from_m)} m)${terrain.ditchText(r)}<br><span class="muted">${t(r.kind === "ditch" ? "terrain.run.tip.ditch" : terrain.gap.of(r) ? "terrain.run.tip.gap" : "terrain.run.tip")}</span>`,
         { sticky: true }
       )
       .addTo(terrain.layer);
@@ -972,6 +980,12 @@ terrain.draw = function () {
         if (terrain.adding) return;
         L.DomEvent.stop(e); // not on to the map, which would close the popup it opens
         terrain.pick(r.i, e.latlng);
+      });
+    if (terrain.gap.of(r))
+      pl.on("click", (e) => {
+        if (terrain.adding || rally.adding || measure.on) return; // a point of theirs, on the map
+        L.DomEvent.stop(e);
+        terrain.gap.open(r.i);
       });
     pl.on("contextmenu", (e) => {
       L.DomEvent.preventDefault(e.originalEvent);
@@ -988,7 +1002,7 @@ terrain.draw = function () {
         const { i } = terrain.at(mk.getLatLng());
         const m = v.line.m[i];
         const [a, b] = end === "start" ? [m, r.to_m] : [r.from_m, m];
-        pl.setLatLngs(terrain.offsetLine(r.kind, r.side, Math.min(a, b), Math.max(a, b)));
+        pl.setLatLngs(terrain.offsetLine(r.kind, r.side, Math.min(a, b), Math.max(a, b), r.offset_m));
       });
       mk.on("dragend", () => {
         const { i } = terrain.at(mk.getLatLng());
@@ -1019,6 +1033,7 @@ terrain.runs = () =>
     end: r.end,
     ...(r.depth_m != null ? { depth_m: r.depth_m } : {}), // a ditch's own depth and lining
     ...(r.finish ? { finish: r.finish } : {}),
+    ...(r.offset_m != null ? { offset_m: r.offset_m } : {}), // a fence's or crowd barrier's own distance from the road
   }));
 terrain.save = async function (runs, what, before = terrain.view && terrain.view.runs ? terrain.runs() : null) {
   const o = state.stage;
@@ -1038,7 +1053,7 @@ terrain.save = async function (runs, what, before = terrain.view && terrain.view
 terrain.change = function (fn, what) {
   const runs = terrain.runs();
   fn(runs);
-  terrain.save(runs, what);
+  return terrain.save(runs, what);
 };
 terrain.remove = function (i) {
   const r = terrain.view.runs[i];
@@ -1054,7 +1069,11 @@ terrain.undoLast = async function () {
   if (last.rally) return rally.undo(last.rally);
   if (last.marks) return terrain.commitMarks(o, last.marks, null, t("terrain.surf.undone"));
   try {
+    const was = terrain.view.runs;
     terrain.view = await api("set_roadside_runs", o.label, last.runs);
+    const now = terrain.view.runs;
+    const kinds = (runs) => (runs || []).map((r) => r.kind + r.side).join();
+    if (kinds(was) !== kinds(now)) terrain.picked = terrain.hl = null; // one back or gone: the indices move
     terrain.markUnsaved(o);
     terrain.render();
     setStatus(t("terrain.status.undone", { stage: shown(o) }));
@@ -1081,7 +1100,7 @@ terrain.generate = async function (kinds = ROADSIDE_ORDER) {
     (terrain.undo[o.label] = terrain.undo[o.label] || []).push({ runs: before });
     if (state.stage !== o) return;
     terrain.view = nv;
-    terrain.picked = null;
+    terrain.picked = terrain.hl = null; // the indices move
     terrain.render();
     const n = nv.runs.filter((r) => kinds.includes(r.kind)).length;
     setStatus(t("terrain.generate.done", { stage: shown(o), names, count: n }));
@@ -1105,6 +1124,7 @@ terrain.startAdd = function (kind) {
   if (btn && btn.classList.contains("disabled")) return setStatus(t("terrain.add.fetchFirst"));
   if (terrain.adding && terrain.adding.kind === kind) return terrain.cancelAdd();
   terrain.cancelAdd(true);
+  terrain.gap.close();
   terrain.adding = { kind, first: null, marker: null };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
@@ -1118,7 +1138,7 @@ terrain.addClick = function (e) {
   const p = terrain.at(e.latlng);
   if (!a.first) {
     a.first = p;
-    const at = terrain.offsetLine(a.kind, p.side, terrain.view.line.m[p.i], terrain.view.line.m[p.i])[0]; // on its side
+    const at = terrain.offsetLine(a.kind, p.side, terrain.view.line.m[p.i], terrain.view.line.m[p.i], terrain.gap.last[a.kind])[0]; // on its side
     a.marker = L.circleMarker(at, { radius: 6, color: ROADSIDE[a.kind].casing, fillColor: ROADSIDE[a.kind].color, fillOpacity: 1, interactive: false }).addTo(terrain.layer);
     setStatus(t("terrain.add.second", { kind: ROADSIDE[a.kind].name, side: terrain.sideName(p.side) }));
     return;
@@ -1126,6 +1146,7 @@ terrain.addClick = function (e) {
   const [i0, i1] = [a.first.i, p.i].sort((x, y) => x - y);
   if (i0 === i1) return;
   const run = { kind: a.kind, side: a.first.side, start: terrain.pointAt(i0), end: terrain.pointAt(i1) };
+  if (terrain.gap.last[a.kind] != null) run.offset_m = terrain.gap.last[a.kind]; // as the last one was set
   // the kind stays picked: the next two clicks add another, Esc ends
   for (const m of [a.marker, a.rubber]) if (m) terrain.layer.removeLayer(m);
   Object.assign(a, { first: null, marker: null, rubber: null });
@@ -1138,7 +1159,7 @@ terrain.addMove = function (e) {
   const L_ = terrain.view.line;
   const p = terrain.at(e.latlng);
   const [i0, i1] = [a.first.i, p.i].sort((x, y) => x - y);
-  const pts = i0 === i1 ? [] : terrain.offsetLine(a.kind, a.first.side, L_.m[i0], L_.m[i1]);
+  const pts = i0 === i1 ? [] : terrain.offsetLine(a.kind, a.first.side, L_.m[i0], L_.m[i1], terrain.gap.last[a.kind]);
   if (!a.rubber)
     a.rubber = L.polyline(pts, { color: ROADSIDE[a.kind].color, weight: 4, opacity: 0.95, dashArray: "6 6", interactive: false }).addTo(terrain.layer);
   else a.rubber.setLatLngs(pts);
@@ -1292,6 +1313,115 @@ $("terrain-ditch-depth").oninput = (e) => ($("terrain-ditch-depth-v").textConten
 $("terrain-ditch-depth").onchange = (e) => terrain.setDitch({ depth_m: Number(e.target.value) / 100 }, t("terrain.ditch.deep", { cm: e.target.value }));
 $("terrain-ditch-finish").onchange = (e) =>
   terrain.setDitch({ finish: e.target.value || null }, t("terrain.ditch.lined", { finish: e.target.value ? DITCH_FINISH[e.target.value].name.toLowerCase() : t("terrain.ditch.stagesOwn") }));
+
+// --- how far from the road a fence or crowd barrier stands (a run's offset_m): the one clicked has a card on the map's
+// right, as a rally item has (rally.js), never over it; × or Esc closes it, and a click beside everything ---
+terrain.gap = {
+  last: {}, // kind -> m, as last set: the next one put on the map has it too
+  i: null, // the run the card is of
+  dragging: false, // its slider held: not moved from here
+  next: null, // the distance to save once the one being saved is in: the slider's keys are faster than that
+  saving: false,
+  of: (r) => ["wire_fence", "wooden_fence", "crowd_barrier_line"].includes(r.kind), // export/roadside.py LINE_PROPS
+  open(i) {
+    rally.closeCard(); // one card at a time
+    Object.assign(this, { i, stage: state.stage, dragging: false });
+    terrain.hl = i;
+    terrain.renderList();
+    this.render();
+    terrain.draw();
+  },
+  close() {
+    if (this.i === null) return;
+    this.hide();
+    terrain.hl = null;
+    terrain.renderList();
+    terrain.draw();
+  },
+  hide() {
+    this.i = null;
+    this.box.hidden = true;
+  },
+  // at each drawing of the map: closed when its run is gone, hidden or not the one picked; else as the run is now
+  check() {
+    if (this.i === null) return;
+    const r = terrain.view && (terrain.view.runs || [])[this.i];
+    if (!r || !this.of(r) || terrain.hl !== this.i || this.stage !== state.stage || !terrain.here(r.kind) || !boxOn("props")) return this.hide();
+    if (!this.dragging && !this.saving) this.fill(r);
+  },
+  fill(r) {
+    const { range, value, where, all } = this.parts;
+    range.value = r.offset_m ?? terrain.view.offsets[r.kind];
+    value.textContent = this.says(range.value);
+    where.textContent = `${terrain.sideName(r.side)} · ${km(r.from_m / 1000)} · ${Math.round(r.to_m - r.from_m)} m`;
+    const n = terrain.view.runs.filter((x) => x.kind === r.kind).length;
+    all.textContent = t("terrain.gap.all", { count: n });
+    all.hidden = n < 2;
+  },
+  says: (m) => t("terrain.gap.m", { m: (+m).toFixed(1) }),
+  async set(all) {
+    const { kind } = terrain.view.runs[this.i];
+    const m = +this.parts.range.value;
+    this.last[kind] = m;
+    this.next = { i: this.i, stage: this.stage, kind, m, all };
+    if (this.saving) return;
+    this.saving = true;
+    while (this.next) {
+      const { i, stage, kind, m, all } = this.next;
+      this.next = null;
+      if (stage !== state.stage) break;
+      const did = t(all ? "terrain.gap.setAll" : "terrain.gap.set", { kind: ROADSIDE[kind].name, kinds: ROADSIDE[kind].plural, m: m.toFixed(1) });
+      await terrain.change((runs) => runs.forEach((x, k) => (k === i || (all && x.kind === kind)) && (x.offset_m = m)), did);
+    }
+    this.saving = false;
+    this.check();
+  },
+  render() {
+    const r = terrain.view.runs[this.i];
+    const kind = ROADSIDE[r.kind];
+    const range = el("input", { type: "range", min: 0.5, max: 10, step: 0.1 });
+    const value = el("span");
+    const where = el("div", { className: "muted" });
+    const all = el("button", { title: t("terrain.gap.all.title", { kinds: kind.plural.toLowerCase() }) });
+    const close = el("button", { className: "close", textContent: "×", title: t("props.card.close") });
+    this.parts = { range, value, where, all };
+    range.oninput = () => {
+      this.dragging = true;
+      value.textContent = this.says(range.value);
+    };
+    range.onpointerup = range.onblur = () => (this.dragging = false); // let go where it was: no change event
+    range.onchange = () => {
+      this.dragging = false;
+      this.set(false);
+    };
+    all.onclick = () => this.set(true);
+    close.onclick = () => this.close();
+    this.box.replaceChildren(
+      el("div", { className: "rally-card-head" }, el("i", { style: `background:${kind.color}` }), el("b", { textContent: kind.name }), close),
+      where,
+      el("div", { className: "row tight gap-row", title: t("terrain.gap.title") }, el("span", { textContent: t("terrain.gap") }), " ", range, " ", value),
+      el("div", { className: "row tight" }, all)
+    );
+    this.box.hidden = false;
+    this.fill(r);
+  },
+};
+const GapCard = L.Control.extend({
+  options: { position: "topright" },
+  onAdd() {
+    terrain.gap.box = el("div", { className: "rally-card", hidden: true });
+    L.DomEvent.disableClickPropagation(terrain.gap.box);
+    L.DomEvent.disableScrollPropagation(terrain.gap.box);
+    return terrain.gap.box;
+  },
+});
+new GapCard().addTo(map);
+map.on("click", () => !terrain.adding && terrain.gap.close()); // beside everything
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || terrain.gap.i === null || terrain.adding || rally.adding) return;
+  const field = e.target.closest && e.target.closest("input, textarea, select");
+  if (!field || terrain.gap.box.contains(field)) terrain.gap.close();
+});
 
 // --- trees and buildings from the LiDAR ([scenery]): the choices into the stage file at once (set_scenery), turned on
 // only where the stage's data can place them (scenery().support) ---
@@ -1515,4 +1645,5 @@ onLanguage(() => {
     terrain.render();
   } else $("terrain-meta").replaceChildren(el("div", { className: "muted", textContent: t("terrain.reading") }));
   terrain.drawScenery();
+  if (terrain.gap.i !== null) terrain.gap.render();
 });

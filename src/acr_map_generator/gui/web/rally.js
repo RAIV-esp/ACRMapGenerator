@@ -367,6 +367,7 @@ rally.pick = function (i) {
   rally.card(i);
 };
 rally.card = function (i) {
+  terrain.gap.close(); // one card at a time
   const o = rally.data.objects[i];
   const d = RALLY[o.kind];
   const turn = (h, what) => {
@@ -495,6 +496,7 @@ rally.startAdd = function (kind, heading = null, { model, color } = {}) {
   if (!rally.on()) return setStatus(t("props.status.turnOn"));
   if (rally.adding && rally.adding.kind === kind && heading === null) return terrain.cancelAdd();
   terrain.cancelAdd(true);
+  terrain.gap.close();
   rally.closeCard();
   rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, heading, model, color };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));

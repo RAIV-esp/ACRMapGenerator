@@ -174,7 +174,7 @@ boxes.draw = function () {
     const { v, runs } = boxes.propRuns();
     for (const r of runs) {
       const kind = ROADSIDE[r.kind];
-      const pts = terrain.offsetLineOf(v, r.kind, r.side, r.from_m, r.to_m);
+      const pts = terrain.offsetLineOf(v, r.kind, r.side, r.from_m, r.to_m, r.offset_m);
       // what it is on hover; a click goes on to the map (bubbles), so the road under it still takes a new call
       L.polyline(pts, { pane: "boxes", color: kind.casing, weight: 6, opacity: 0.9, bubblingMouseEvents: true })
         .bindTooltip(

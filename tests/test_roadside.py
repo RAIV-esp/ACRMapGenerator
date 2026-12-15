@@ -514,6 +514,12 @@ def test_fences_and_a_crowd_barrier_are_built_as_placed():
     wood = [i for i in obj["instances"] if i["template"] == "acrmg_line_wooden_fence"]
     shape = obj["templates"]["acrmg_line_wooden_fence"]["bodies"][0]["shapes"][0]
     assert len(wood) == 32 and shape["shape_class"] == "sLogWood"  # 96 m in 3 m pieces, wood to hit
+    # further out when its run says so
+    plan = rs.plan_roadside(
+        Terrain(), cl, hw, cf, cfg, seed="t", runs=[placed[0] | {"offset_m": 4.0}], rule_kinds=set()
+    )
+    far = rs.build_objects(plan, Terrain(), cl, hw, cf, (OX, OY), 0.0, 400.0)[0]["instances"]
+    assert len(far) == 100 and all(i["transform"]["position"][2] == pytest.approx(HW + 4, abs=0.05) for i in far)
     # the rules never place them
     assert not any(r["kind"] in rs.LINE_PROPS for r in rs.plan_roadside(Terrain(), cl, hw, cf, cfg).runs)
 
