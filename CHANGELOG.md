@@ -11,6 +11,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
 
+### Fixed
+
+- **Build and Install on an older CPU** ([#328](https://github.com/icq4ever/ACRMapGenerator/issues/328)): on one without
+  AVX2 and BMI2 (before about 2013, such as a Xeon E5 v2 or a third generation Core i7) they stopped with
+  `0xC000001D`. The Oodle library they used, which unpacks the game's files, does not run there. Another one that does, already
+  on the PC for another tool, is used on these CPUs.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added
