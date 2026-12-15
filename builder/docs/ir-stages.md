@@ -22,10 +22,12 @@ The DR2 path (`config/stages.toml`, `scripts/gen-stage-specs.ps1`, the launcher)
 - The usmap for the installed game build (starts ACR, reads it, closes it; read-only):
 
   ```powershell
-  work\bin\bin\acr-mappings.exe dump --game "<ACR dir>"
+  work\bin\bin\acr-mappings.exe dump --game "<ACR dir>" --allow-build-mismatch
   work\bin\bin\acr-mappings.exe validate --game "<ACR dir>" --tool work\bin\acr-additive\acr-additive.exe
   ```
 
+  `--allow-build-mismatch` is for a game build newer than the one in `tools\acr-mappings\signatures.toml`
+  (`verified_build`); `validate` then tells whether the file is good. ACRMG's app runs both the same way.
   It writes `work\mappings\<build>.usmap`. Point `ACR_USMAP` at it for `mods\additive\build.ps1`.
 - `mods\stage\build.ps1 -ExtractOnly` once (texture templates in `work\acr\legacy-vanilla`).
 
