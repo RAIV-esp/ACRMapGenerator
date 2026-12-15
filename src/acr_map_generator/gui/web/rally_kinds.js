@@ -72,11 +72,10 @@ const RALLY_CATEGORIES = {
   trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer"] }, // not the rally day's: planting.js
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
-// the trees planted by hand (planting.js): kind as the stage file has it, crown: its radius per m of height
-// (core/planting.py CROWN)
+// the trees planted by hand (planting.js): kind as the stage file has it
 const TREES = {
-  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342", crown: 0.35 },
-  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20", crown: 0.2 },
+  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342" },
+  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20" },
 };
 for (const [kind, d] of Object.entries(TREES)) {
   const { name, plural } = d;

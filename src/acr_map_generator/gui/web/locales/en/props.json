@@ -109,7 +109,7 @@
   "props.tree.clear.confirm_one": "Remove the {{count}} tree planted by hand? Those found in the LiDAR stay.",
   "props.tree.clear.confirm_other": "Remove the {{count}} trees planted by hand? Those found in the LiDAR stay.",
   "props.tree.most": "At most {{count}} trees by hand",
-  "props.tree.status": "{{name}}: click to plant one, or hold the button down and move for a row · the wheel zooms · Esc ends",
+  "props.tree.status": "{{name}}: click to plant one, or hold the button down and move for a row · right button down: move the map · Esc ends",
   "props.tree.did.planted_one": "{{count}} tree planted",
   "props.tree.did.planted_other": "{{count}} trees planted",
   "props.tree.did.height": "a tree {{m}} m high",

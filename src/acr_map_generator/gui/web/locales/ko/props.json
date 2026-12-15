@@ -107,7 +107,7 @@
   "props.tree.clear": "심은 나무 모두 지우기",
   "props.tree.clear.confirm_other": "직접 심은 나무 {{count}}그루를 지울까요? LiDAR에서 찾은 나무는 그대로 둡니다.",
   "props.tree.most": "직접 심는 나무는 최대 {{count}}그루입니다",
-  "props.tree.status": "{{name}}: 클릭하면 한 그루, 누른 채 끌면 줄지어 심기 · 휠로 확대/축소 · Esc 끝",
+  "props.tree.status": "{{name}}: 클릭하면 한 그루, 누른 채 끌면 줄지어 심기 · 오른쪽 버튼으로 끌면 지도 이동 · Esc 끝",
   "props.tree.did.planted_other": "나무 {{count}}그루 심음",
   "props.tree.did.height": "나무 높이 {{m}} m",
   "props.tree.did.clear": "직접 심은 나무 모두 지움",
