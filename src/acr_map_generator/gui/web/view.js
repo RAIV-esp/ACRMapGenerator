@@ -141,6 +141,7 @@ const ICONS = {
   chevron_right: '<path d="M2 5h16v8H2zM5 13v4M15 13v4" /><path d="M7 6.5L9 9l-2 2.5M12 6.5L14 9l-2 2.5" />',
   cone: '<path d="M10 3l4 13H6zM3 16.5h14M8 10h4" />',
   ...Object.fromEntries(Object.entries(SIGN_ART).map(([k, art]) => [k, `<path d="M3 2h14v12H3zM7 14v4M13 14v4" />${art}`])),
+  points: '<path d="M4 15C5 8 8 12 10 9s3-5 5-4" /><circle cx="4" cy="16" r="1.8" fill="currentColor" /><circle cx="10" cy="9" r="1.8" fill="currentColor" /><circle cx="16" cy="5" r="1.8" fill="currentColor" />',
   profile: '<path d="M2 16l4-6 3 3 4-8 5 7" /><path d="M2 18h16" />',
 };
 const Tools = L.Control.extend({
@@ -174,6 +175,7 @@ const Tools = L.Control.extend({
     group("tools-edit", "map.tools.edit");
     mk("tool-edit", "editMarks", "E", "map.tools.editMarks", () => toggleEdit());
     mk("tool-line", "line", "L", "", () => (state.stepNo === STEP.build ? togglePins() : onTerrainStep() ? terrain.lineEdit() : toggleLine())); // its title: updateTools
+    mk("tool-points", "points", "P", "map.tools.points", () => toggleLine(undefined, true));
     mk("tool-sideadd", "sideAdd", "A", "map.tools.sideAdd", () => sideDraw.toggle());
     mk("tool-zone", "zone", "Z", "map.tools.zone", () => zone.toggle());
     mk("tool-edges", "edges", "W", "map.tools.edges", () => {
@@ -230,8 +232,13 @@ function updateTools() {
   const lb = document.getElementById("tool-line");
   if (lb) {
     const step2 = state.stepNo === STEP.build;
-    lb.classList.toggle("active", step2 ? typeof build !== "undefined" && build.pinEdit : state.lineEdit);
+    lb.classList.toggle("active", step2 ? typeof build !== "undefined" && build.pinEdit : state.lineEdit && !state.linePoints);
     lb.title = t(step2 ? "map.tools.line.build" : "map.tools.line");
+  }
+  const rp = document.getElementById("tool-points");
+  if (rp) {
+    rp.classList.toggle("active", state.linePoints);
+    rp.style.display = state.stepNo === STEP.route ? "" : "none";
   }
   const mb = document.getElementById("tool-measure");
   if (mb) mb.classList.toggle("active", measure.on);
@@ -277,6 +284,7 @@ function updateModeBanner() {
     [isOn(() => zone.on), "map.mode.zone"],
     [state.edit, "map.mode.marks"],
     [isOn(() => edgeEdit.on), "map.mode.edges"],
+    [!step2 && state.linePoints, "map.mode.points"],
     [!step2 && state.lineEdit, "map.mode.line"],
     [step2 && isOn(() => build.pinEdit), "map.mode.refine"],
     [measure.on, "map.mode.measure"],
@@ -333,6 +341,7 @@ document.addEventListener("keydown", (e) => {
       return;
     }
     if (state.stepNo === STEP.notes) return notes.undoLast();
+    if (drawing.on) return drawing.undoChange();
     if (isOn(() => edgeEdit.on)) return edgeEdit.undo();
     if (onTerrainStep() && !state.lineEdit) return terrain.undoLast();
     undoEdit();
@@ -490,7 +499,7 @@ document.addEventListener("keydown", (e) => {
   else if (drawing.on && !e.repeat && k === "f") drawing.toggleFollow();
   else if (state.lineEdit && !e.repeat && k === "f") {
     drawing.follow = !drawing.follow;
-    toggleLine(true); // the hint says which
+    toggleLine(true, state.linePoints); // the hint says which
   }
   else if (drawing.on && k === "backspace") {
     e.preventDefault();
@@ -499,6 +508,7 @@ document.addEventListener("keydown", (e) => {
   else if (drawing.on && !e.repeat && k === "escape") drawing.cancel();
   else if (!e.repeat && k === "n" && state.file) newStage();
   else if (!e.repeat && k === "l") toggleLine();
+  else if (!e.repeat && k === "p" && !drawing.on) toggleLine(undefined, true);
   else if (!e.repeat && e.key === "F2" && state.stage) {
     e.preventDefault();
     startRename(state.stage);

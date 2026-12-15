@@ -59,6 +59,9 @@ src/acr_map_generator/
                      stage file;
                      analyse_route() computes (RouteAnalysis), report() / stage_text() / write_views() print and
                      write; surfaces from OSM tags when the file has no surface placemark
+    draw.py        the app's lines along the OSM roads (Drawer): the legs of a stage being drawn or extended, and those
+                   either side of a point dragged. Only the line they make is kept (the stage's route file): opening or
+                   building a stage never looks for a way along the roads again
     corridor.py    0.5 m DTM tiles around the route
     junctions.py   junctions along the route: the side roads that leave it, their first 40 m (OSM)
     canopy.py      canopy height tiles along the route (road under trees)

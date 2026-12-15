@@ -37,6 +37,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   on the road too; drag a point to move it, a faint one to bend the line. The build stands the game's metal barriers
   end to end along it, solid. In the stage file: `crowd_barrier` with a `line`, in `[rally] objects`. The one that
   follows the road stays, in Side props.
+- **The route's points can be dragged**: while a stage is drawn, and on one there already with the new P tool in
+  Route. Drag a point and only the stretch between the point before and the one after is made again, along the roads
+  (straight with F); grab the line between two points and drag, and a new point is put in there; right-click takes one
+  out. The rest of the line stays as it was, refined or not, and so does a detour beside the point moved: the line
+  does not take a shorter way that it did not take before, unless the point between is taken out. A stage not drawn since the app started gets a point every
+  500 m. While drawing, Ctrl+Z takes back the last change. L still reshapes the line itself.
 
 ### Changed
 
