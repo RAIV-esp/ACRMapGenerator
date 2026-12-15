@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Settings' header stays while the rest scrolls**, with the language and the theme at its right.
 - **The light colours are calmer**: a blue-grey instead of white and bright blue, and a softer orange on the buttons that
   wait for work. The dark colours stay; the checkboxes are in the app's blue in both.
 
