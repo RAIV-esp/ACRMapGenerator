@@ -24,6 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   with the calls shown and read, and the view goes along with it, turned and zoomed with the mouse as you like. Going
   between Map, 3D and Drive, it plays on from where it is. The 3D view of the other steps stays without it.
 
+- **Loose stones on gravel roads** in Greece's two looks (`greece`, `elatia`): patches of small stones on the road, many
+  along its sides and few in the middle, as many and of the sizes the game's own stages have. To drive over, nothing to
+  hit. A stage with such a gravel road gets them at its next Build.
+
 ### Changed
 
 - **The road's edge** is worn into the ground, as on the game's own stages, instead of a straight line between road, verge
