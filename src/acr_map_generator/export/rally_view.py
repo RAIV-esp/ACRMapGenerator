@@ -7,7 +7,7 @@ import json
 import numpy as np
 
 from ..core import manifest
-from ..core.rally import GROUPS, KINDS, MAX_SPECTATORS, MODELS, SETTINGS, RallyConfig
+from ..core.rally import GROUPS, HAND_KINDS, KINDS, MAX_SPECTATORS, MODELS, SETTINGS, RallyConfig
 from .rally_objects import generate
 
 NEAR_PUBLIC = 4.0  # m: a tape this near a spectator is the one in front of them
@@ -42,7 +42,8 @@ def replaced(stage, kinds) -> list[dict]:
     kinds = set(kinds)
     if not kinds or not kinds <= set(KINDS):
         raise ValueError(f"rally kinds to place: some of {', '.join(KINDS)}")
-    new, _ = generate(stage)
+    kinds -= set(HAND_KINDS)  # no rule would put them back
+    new, _ = generate(stage, course=bool(kinds & set(GROUPS["course"])))  # only when asked for
     cfg: RallyConfig = stage.config.rally
     if cfg.objects is None:
         return new

@@ -644,6 +644,7 @@ def lonlat(stage, objects: list[dict]) -> list[dict]:
             {"kind": o["kind"], "line": q}
             if o["kind"] in LINES
             else {"kind": o["kind"], "at": q[0], "heading": round(o["heading"], 1) % 360}
+            | {k: o[k] for k in ("model", "color") if o.get(k)}
         )
     return out
 
@@ -679,9 +680,9 @@ def stage_objects(stage, road, sec, ground, runs, origin, mesh=None) -> tuple[di
     return obj, meshes, notes
 
 
-def generate(stage, seed: int | None = None) -> tuple[list[dict], list[str]]:
-    """What the rules place for the stage now, as stage-file objects, and the notes: for the app (the terrain model's
-    ground, without the ditches the build shapes)."""
+def generate(stage, seed: int | None = None, course: bool = False) -> tuple[list[dict], list[str]]:
+    """What the rules place for the stage now (course: the course marking too), as stage-file objects, and the notes:
+    for the app (the terrain model's ground, without the ditches the build shapes)."""
     from ..core.raster import load_terrain
     from .stage_ir import _read_road, _section
 
@@ -690,7 +691,7 @@ def generate(stage, seed: int | None = None) -> tuple[list[dict], list[str]]:
     cfg = stage.config.rally if seed is None else stage.config.rally.model_copy(update={"seed": seed})
     dtm, roads = load_terrain(stage.area), side_roads_of(stage)
     track = Track(road.cl, (road.hl, road.hr), road.cf, dtm)
-    objs, notes = place(track, where_of(stage, road, sec, _runs(stage, road, dtm, roads), roads), cfg)
+    objs, notes = place(track, where_of(stage, road, sec, _runs(stage, road, dtm, roads), roads), cfg, course)
     return lonlat(stage, objs), notes
 
 

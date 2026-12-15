@@ -35,7 +35,7 @@
   "props.group.no_public": "No-public signs",
   "props.group.no_public.title": "Beside the tape of side roads and bends, and after crests",
   "props.group.course": "Course marking",
-  "props.group.course.title": "By hand: the map's Course marking tool. Junction arrows, distance boards, jump measures, corner cut poles; which way or number on each one's card",
+  "props.group.course.title": "Only when By rules is pressed: at each junction an orange arrow the way the stage goes, a yellow one 100 m before; boards at 150, 100 and 50 m before a sharp bend after a straight. Jump measures and corner cut poles by hand, with the map's tool: the rules leave them as they are",
   "props.group.barriers": "Barriers",
   "props.group.barriers.title": "Plastic barriers behind each side road's tape",
   "props.group.vehicles": "Ambulance and cars",
