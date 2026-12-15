@@ -609,6 +609,11 @@ const PERSON = (x) =>
   `<rect x="${x - 6.6}" y="32" width="2.3" height="12" rx="1.1"/><rect x="${x + 4.3}" y="32" width="2.3" height="12" rx="1.1"/>` +
   `<rect x="${x - 4}" y="43" width="3.5" height="15" rx="1.2"/><rect x="${x + 0.5}" y="43" width="3.5" height="15" rx="1.2"/></g>` +
   `<text class="pl" x="${x}" y="20" text-anchor="middle">1.75 m</text>`;
+// a picture's person: smaller beside what is drawn smaller to fit (a third entry: its scale, rally_kinds.js RP_CAR)
+const personBeside = (kind) => {
+  const k = ROADSIDE_PICTURE[kind][2];
+  return k ? `<g class="small" transform="translate(28 58) scale(${k}) translate(0 -58)">${PERSON(0)}</g>` : PERSON(40);
+};
 const posts = (x0, x1, step, top, w, cls) => {
   let d = "";
   for (let x = x0; x <= x1 + 0.1; x += step) d += `M${x - w / 2} ${top}h${w}v${62 - top}h${-w}z`;
@@ -646,7 +651,7 @@ for (const b of terrain.addButtons().filter((x) => !x.dataset.set)) {
   const kind = b.dataset.add;
   const card = el("span", { className: "tool-card" });
   b.addEventListener("mouseenter", () => {
-    card.innerHTML = `<b>${ROADSIDE[kind].name}</b><svg viewBox="0 0 160 90">${ROADSIDE_PICTURE[kind][1]}${PERSON(40)}</svg><span>${t("terrain.card.tool", { text: pictureText(kind) })}</span>`;
+    card.innerHTML = `<b>${ROADSIDE[kind].name}</b><svg viewBox="0 0 160 90">${ROADSIDE_PICTURE[kind][1]}${personBeside(kind)}</svg><span>${t("terrain.card.tool", { text: pictureText(kind) })}</span>`;
   });
   b.append(card);
 }
@@ -657,7 +662,7 @@ document.body.append(terrain.rowCard);
 terrain.showRowCard = function (kind, at) {
   const art = ROADSIDE_PICTURE[kind][1];
   const card = terrain.rowCard;
-  card.innerHTML = `<b>${ROADSIDE[kind].plural}</b><svg viewBox="0 0 160 90">${art}${PERSON(40)}</svg><span>${t("terrain.card.row", { text: pictureText(kind) })}</span>`;
+  card.innerHTML = `<b>${ROADSIDE[kind].plural}</b><svg viewBox="0 0 160 90">${art}${personBeside(kind)}</svg><span>${t("terrain.card.row", { text: pictureText(kind) })}</span>`;
   card.hidden = false;
   const r = at.getBoundingClientRect();
   card.style.left = `${r.right + 10}px`;
