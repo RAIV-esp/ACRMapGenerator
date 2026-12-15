@@ -17,6 +17,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Rally items by what they are for** (3 · Props): the map's one Rally items tool is now a tool each for control
+  signs, safety points, course marking, vehicles and spectators, beside Chicane and Rally lines, their names in the
+  language chosen. Each has a colour: under its button, and on the map. The map's Props tools are under two captions:
+  Side props, which follow the road (Road lines, the crowd barrier with them now), and Free props, put anywhere. There an item is a
+  dot of that colour far away, a round badge of that colour with its picture nearer (its nose where it looks), and
+  seen from above at its size once that is bigger than the badge.
 - **The map's legend has the same boxes in Terrain, Props, Pacenotes and Build**
   ([#280](https://github.com/icq4ever/ACRMapGenerator/issues/280)): side roads, trees and buildings, surfaces, road
   edges drawn, along the road (guardrails and the other props) and rally items, in that order, each shown where there

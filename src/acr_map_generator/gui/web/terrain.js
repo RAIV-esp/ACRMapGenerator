@@ -677,12 +677,14 @@ const stored = (key, fallback) => {
     return fallback;
   }
 };
-// the button shows (and places) this kind: its icon and caret, no text (set at load, before the language is in)
+// the button shows (and places) this kind: its icon, its category's colour under it (rally_kinds.js), and caret; no
+// text (set at load, before the language is in)
 terrain.setKind = function (set, kind) {
   const b = document.getElementById(`tool-set-${set.id}`);
   if (!b) return;
   b.dataset.add = kind;
-  b.innerHTML = `${toolIcon(kind)}<span class="caret">▾</span>`;
+  const cat = RALLY_CATEGORIES[rallyCategory(kind)];
+  b.innerHTML = `${toolIcon(kind)}${cat ? `<span class="strip" style="background:${cat.color}"></span>` : ""}<span class="caret">▾</span>`;
 };
 // the button's and its caret's titles in the language chosen (the language hook, the mouse over, a kind picked)
 terrain.setKindTitle = function (set) {

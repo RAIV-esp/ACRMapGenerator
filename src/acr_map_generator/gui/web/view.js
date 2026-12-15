@@ -60,21 +60,43 @@ function setMarks(on) {
   on ? layers.marks.addTo(map) : map.removeLayer(layers.marks);
   updateTools();
 }
-// Props' kinds, by way of placing (a line: two clicks along the road; a point: one) and by section (Along the road,
-// Rally day): a button each on the map, its picker listing the kinds (issue #125). Sets with no kinds yet show no button.
+// Props' kinds, by way of placing (a line: two clicks along the road; a point: one) and by what they are for: a button
+// each on the map, its picker listing the kinds (issue #125). Sets with no kinds yet show no button. The rally day's
+// are its categories (rally_kinds.js RALLY_CATEGORIES: cat), named in the language chosen (props.category.<cat>).
+// side: those that follow the road, two clicks along it (Side props), under their own caption on the map apart from
+// those put anywhere (Free props)
 const PROP_SETS = [
-  { id: "road-lines", name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence"] },
-  { id: "rally-lines", name: "Rally lines", how: "line", kinds: ["tape", "crowd_barrier"] },
-  { id: "road-objects", name: "Road objects", how: "point", kinds: [] },
-  { id: "chicane", name: "Chicane", how: "point", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
-  {
-    id: "rally-day",
-    name: "Rally items",
-    how: "point",
-    kinds: ["no_public", "plastic_barrier", "spectator", "ambulance", "intervention_car", "service_car", "radio_point", "radio_warning", "medical_point",
-      "medical_warning", "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"],
-  },
+  { id: "road-lines", side: true, name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "crowd_barrier"] },
+  { id: "road-objects", side: true, name: "Road objects", how: "point", kinds: [] },
+  { id: "rally-lines", cat: "lines", name: "Rally lines", how: "line" },
+  { id: "control", cat: "control", name: "Control signs", how: "point" },
+  { id: "safety", cat: "safety", name: "Safety points", how: "point" },
+  { id: "course", cat: "course", name: "Course marking", how: "point" },
+  { id: "chicane", cat: "chicane", name: "Chicane", how: "point" },
+  { id: "vehicles", cat: "vehicles", name: "Vehicles", how: "point" },
+  { id: "spectators", cat: "spectators", name: "Spectators", how: "point" },
 ];
+for (const set of PROP_SETS.filter((s) => s.cat)) {
+  const { cat, name } = set;
+  set.kinds = RALLY_CATEGORIES[cat].kinds;
+  Object.defineProperty(set, "name", { get: () => rallyText(`props.category.${cat}`, name), enumerable: true });
+}
+// the boards' pictures (ICONS draws them on their board; a badge on the map shows them alone: rally.js)
+const SIGN_ART = {
+  radio_point: '<path d="M11 4l-3 4h3l-2 4" />',
+  radio_warning: '<path d="M11 4l-3 4h3l-2 4" stroke-dasharray="2 1.5" />',
+  medical_point: '<path d="M10 5v6M7 8h6" />',
+  medical_warning: '<path d="M10 5v6M7 8h6" stroke-dasharray="2 1" />',
+  start: '<path d="M8 12V4l5 2-5 2" />',
+  time_control: '<circle cx="10" cy="8" r="3.5" /><path d="M10 6v2l1 1" />',
+  zone_end: '<path d="M6 11l6-6M9 11l5-5" />',
+  finish_warning: '<path d="M7 5h2v2H7zM11 5h2v2h-2zM9 8h2v2H9z" stroke-width="1" />',
+  finish: '<path d="M7 5h2v2H7zM11 5h2v2h-2zM9 8h2v2H9z" fill="currentColor" stroke-width="1" />',
+  stop_3: '<path d="M6 5h8M6 8h8M6 11h8" />',
+  stop_2: '<path d="M6 6.5h8M6 9.5h8" />',
+  stop_1: '<path d="M6 8h8" />',
+  stop: '<path d="M8 4.5h4l2 2v3l-2 2H8l-2-2v-3z" fill="currentColor" />',
+};
 // the map's tools in three groups: what shows (view), what is edited (one mode at a time), and tools. Icons with
 // their key in the corner; the title says what each does.
 const ICONS = {
@@ -110,23 +132,7 @@ const ICONS = {
   chevron_left: '<path d="M2 5h16v8H2zM5 13v4M15 13v4" /><path d="M8 6.5L6 9l2 2.5M13 6.5L11 9l2 2.5" />',
   chevron_right: '<path d="M2 5h16v8H2zM5 13v4M15 13v4" /><path d="M7 6.5L9 9l-2 2.5M12 6.5L14 9l-2 2.5" />',
   cone: '<path d="M10 3l4 13H6zM3 16.5h14M8 10h4" />',
-  ...Object.fromEntries(
-    Object.entries({
-      radio_point: '<path d="M11 4l-3 4h3l-2 4" />',
-      radio_warning: '<path d="M11 4l-3 4h3l-2 4" stroke-dasharray="2 1.5" />',
-      medical_point: '<path d="M10 5v6M7 8h6" />',
-      medical_warning: '<path d="M10 5v6M7 8h6" stroke-dasharray="2 1" />',
-      start: '<path d="M8 12V4l5 2-5 2" />',
-      time_control: '<circle cx="10" cy="8" r="3.5" /><path d="M10 6v2l1 1" />',
-      zone_end: '<path d="M6 11l6-6M9 11l5-5" />',
-      finish_warning: '<path d="M7 5h2v2H7zM11 5h2v2h-2zM9 8h2v2H9z" stroke-width="1" />',
-      finish: '<path d="M7 5h2v2H7zM11 5h2v2h-2zM9 8h2v2H9z" fill="currentColor" stroke-width="1" />',
-      stop_3: '<path d="M6 5h8M6 8h8M6 11h8" />',
-      stop_2: '<path d="M6 6.5h8M6 9.5h8" />',
-      stop_1: '<path d="M6 8h8" />',
-      stop: '<path d="M8 4.5h4l2 2v3l-2 2H8l-2-2v-3z" fill="currentColor" />',
-    }).map(([k, art]) => [k, `<path d="M3 2h14v12H3zM7 14v4M13 14v4" />${art}`])
-  ),
+  ...Object.fromEntries(Object.entries(SIGN_ART).map(([k, art]) => [k, `<path d="M3 2h14v12H3zM7 14v4M13 14v4" />${art}`])),
   profile: '<path d="M2 16l4-6 3 3 4-8 5 7" /><path d="M2 18h16" />',
 };
 const Tools = L.Control.extend({
@@ -173,12 +179,15 @@ const Tools = L.Control.extend({
     // Terrain: one of each kind put beside the road by hand (its picture shows on the mouse over; terrain.js)
     group("tools-roadside", "map.tools.roadside");
     for (const kind of ["ditch", "wall", "rockface"]) mk(`tool-add-${kind}`, kind, "", "", () => terrain.startAdd(kind)).dataset.add = kind;
-    // Props: a split button per set (PROP_SETS): the kind used last, ▾ the others (terrain.js)
-    group("tools-props", "map.tools.props");
-    for (const set of PROP_SETS.filter((s) => s.kinds.length)) {
-      const b = mk(`tool-set-${set.id}`, set.kinds[0], "", "", (e) => (e.target.closest(".caret") ? terrain.openPicker(set, b) : terrain.startAdd(b.dataset.add)));
-      b.dataset.set = set.id;
-      b.classList.add("split");
+    // Props: a split button per set (PROP_SETS): the kind used last, ▾ the others (terrain.js); those that follow the
+    // road under one caption, those put anywhere under another
+    for (const [id, caption, side] of [["tools-props-side", "map.tools.propsSide", true], ["tools-props", "map.tools.propsFree", false]]) {
+      group(id, caption);
+      for (const set of PROP_SETS.filter((s) => s.kinds.length && !!s.side === side)) {
+        const b = mk(`tool-set-${set.id}`, set.kinds[0], "", "", (e) => (e.target.closest(".caret") ? terrain.openPicker(set, b) : terrain.startAdd(b.dataset.add)));
+        b.dataset.set = set.id;
+        b.classList.add("split");
+      }
     }
     L.DomEvent.disableClickPropagation(d);
     return d;
@@ -227,8 +236,10 @@ function updateTools() {
   requestAnimationFrame(alignRightTools);
   const rg = document.getElementById("tools-roadside");
   if (rg) rg.style.display = state.stepNo === STEP.terrain ? "" : "none";
-  const pg = document.getElementById("tools-props");
-  if (pg) pg.style.display = state.stepNo === STEP.props ? "" : "none";
+  for (const id of ["tools-props-side", "tools-props"]) {
+    const pg = document.getElementById(id);
+    if (pg) pg.style.display = state.stepNo === STEP.props ? "" : "none";
+  }
   const pb = document.getElementById("tool-profile");
   if (pb) {
     pb.classList.toggle("off", document.body.classList.contains("no-profile"));
