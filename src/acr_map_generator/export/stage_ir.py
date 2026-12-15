@@ -508,10 +508,18 @@ def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, r
             )
         write_preview(out / "roadside.geojson", stage.area.crs, rs_plan, lines, cl, hw)
     if stage.config.scenery.enabled or stage.config.planting.trees:
+        from .mesh_ground import MeshGround
         from .scenery import build_objects as scenery_objects
         from .scenery import merge
 
-        sc_obj, sc_proto, sc_placed = scenery_objects(stage, ground, cl, hw, origin, sec.s0, sec.s1, rs_plan)
+        paved = np.array([SURFACES[v].category == "Tarmac" for v in stage.surface_at(road.s, cl[:, :2], road.s)])
+        codes = {**DEFAULT_SURFACES, **stage.config.export.stage_ir.surfaces}
+        codes = {codes[v.mesh_material] for v in SURFACES.values()}
+        sc_obj, sc_proto, sc_placed = scenery_objects(
+            stage, ground, cl, hw, origin, sec.s0, sec.s1, rs_plan, MeshGround(*mesh, origin),
+            lambda m: ~paved[np.clip(np.searchsorted(road.s, m, side="right") - 1, 0, len(paved) - 1)],
+            MeshGround(mesh[0], {k: v for k, v in mesh[1].items() if k in codes}, origin),
+        )  # fmt: skip
         if sc_placed is None or (stage.config.scenery.enabled and not sc_placed["found"]):
             print(
                 "  WARNING: [scenery] is on but nothing was found (build the scenery step: it needs a LiDAR point cloud)"
