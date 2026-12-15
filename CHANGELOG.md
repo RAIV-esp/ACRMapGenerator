@@ -34,7 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   language chosen. Each has a colour: under its button, and on the map. The map's Props tools are under two captions:
   Side props, which follow the road (Road lines, the crowd barrier with them now), and Free props, put anywhere. There an item is a
   dot of that colour far away, a round badge of that colour with its picture nearer (its nose where it looks), and
-  seen from above at its size once that is bigger than the badge.
+  seen from above at its size once that is bigger than the badge, the vehicles in their shape (bonnet, windscreen, the
+  ambulance's cross and lights).
 - **The map's legend has the same boxes in Terrain, Props, Pacenotes and Build**
   ([#280](https://github.com/icq4ever/ACRMapGenerator/issues/280)): side roads, trees and buildings, surfaces, road
   edges drawn, along the road (guardrails and the other props) and rally items, in that order, each shown where there

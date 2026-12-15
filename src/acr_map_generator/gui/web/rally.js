@@ -184,7 +184,7 @@ const rallyGlyph = (kind) =>
     : `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
 // far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
 // its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
-// colour
+// colour, a vehicle in its shape
 rally.icon = function (o, picked) {
   const d = RALLY[o.kind];
   const cat = RALLY_CATEGORIES[rallyCategory(o.kind)] || { color: d.color, ink: "#fff" };
@@ -200,11 +200,12 @@ rally.icon = function (o, picked) {
       iconSize: [20, 20],
       html: `<s style="transform:${turn}">${nose}</s><b style="background:${cat.color};color:${cat.ink}">${rallyGlyph(o.kind)}</b>`,
     });
+  const shape = d.top && `<svg viewBox="0 0 24 60" preserveAspectRatio="none" style="color:${d.color};stroke:${cat.color}">${RALLY_TOP[d.top]}</svg>`;
   const arrow = d.other ? `<u>${o.kind.endsWith("left") ? "◄" : "►"}</u>` : "";
   return L.divIcon({
-    className: `rally-mk rk-foot${RALLY_ROUND.includes(o.kind) ? " round" : ""}${sel}`,
+    className: `rally-mk rk-foot${shape ? " rk-top" : ""}${RALLY_ROUND.includes(o.kind) ? " round" : ""}${sel}`,
     iconSize: [20, 20],
-    html: `<b style="transform:translate(-50%,-50%) ${turn};width:${Math.max(w, 3).toFixed(1)}px;height:${Math.max(l, 3).toFixed(1)}px;background:${d.color};border-color:${cat.color}">${nose}</b>${arrow}`,
+    html: `<b style="transform:translate(-50%,-50%) ${turn};width:${Math.max(w, 3).toFixed(1)}px;height:${Math.max(l, 3).toFixed(1)}px;${shape ? "" : `background:${d.color};`}border-color:${cat.color}">${shape || ""}${nose}</b>${arrow}`,
   });
 };
 rally.draw = function () {

@@ -4,7 +4,7 @@
 "use strict";
 
 // kind -> name, plural, colour on the map, its size seen from above in metres (across, along where it looks);
-// other: the same thing pointing the other way. The names here are the English the page has before its language is in;
+// top: what it is drawn as from above (RALLY_TOP; a plain box without); other: the same thing pointing the other way. The names here are the English the page has before its language is in;
 // name and plural are read in the language chosen (locales/<lang>/props.json: props.kind.<kind>, .plural)
 const RALLY = {
   start: { name: "Start sign", plural: "Start signs", color: "#e53935" },
@@ -25,9 +25,9 @@ const RALLY = {
   no_public: { name: "No-public sign", plural: "No-public signs", color: "#ba68c8", size: [0.5, 0.1] },
   plastic_barrier: { name: "Plastic barrier", plural: "Plastic barriers", color: "#eceff1", size: [1.52, 0.54] },
   hay_bale: { name: "Hay bale", plural: "Hay bales", color: "#d4a94a", size: [1.5, 1.75] },
-  ambulance: { name: "Ambulance", plural: "Ambulances", color: "#ffffff", size: [2.5, 6] },
-  intervention_car: { name: "Intervention car", plural: "Intervention cars", color: "#ef5350", size: [2.4, 5.1] },
-  service_car: { name: "Security car", plural: "Security cars", color: "#90caf9", size: [2.2, 5.1] },
+  ambulance: { name: "Ambulance", plural: "Ambulances", color: "#ffffff", size: [2.5, 6], top: "ambulance" },
+  intervention_car: { name: "Intervention car", plural: "Intervention cars", color: "#ef5350", size: [2.4, 5.1], top: "suv" },
+  service_car: { name: "Security car", plural: "Security cars", color: "#90caf9", size: [2.2, 5.1], top: "sedan" },
   bale_left: { name: "Chicane bale ◄", plural: "Chicane bales ◄", color: "#e53935", size: [1.6, 1.6], other: "bale_right" },
   bale_right: { name: "Chicane bale ►", plural: "Chicane bales ►", color: "#e53935", size: [1.6, 1.6], other: "bale_left" },
   chevron_left: { name: "Chevron board ◄", plural: "Chevron boards ◄", color: "#e53935", size: [0.9, 0.1], other: "chevron_right" },
@@ -72,6 +72,16 @@ const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
 const RALLY_BY_HAND = ["chicane", "crowd_barriers"]; // the groups no rule places (core/rally.py BY_HAND)
 const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator"];
 const RALLY_CARS = ["ambulance", "intervention_car", "service_car"];
+// the vehicles from above, in a box of 24 x 60 stretched to their size, the nose up: bonnet, windscreen, roof, rear window
+const rallyTop = (body, glass, more = "") => `<path class="body" d="${body}"/><path class="glass" d="${glass}"/>${more}`;
+const RT_CAR = "M5 2Q12 0 19 2Q22 4 22 9V52Q22 57 19 58.5Q12 60 5 58.5Q2 57 2 52V9Q2 4 5 2Z";
+const RT_VAN = "M6 2Q12 .8 18 2Q22 4 22.5 10V57Q22.5 59 20.5 59H3.5Q1.5 59 1.5 57V10Q2 4 6 2Z";
+const RT_VAN_GLASS = "M3.5 12Q12 7 20.5 12L19 18.5Q12 16 5 18.5Z";
+const RALLY_TOP = {
+  sedan: rallyTop(RT_CAR, "M4 21Q12 16 20 21L18 28Q12 25.5 6 28ZM6 45Q12 47 18 45L19.5 51Q12 54 4.5 51Z"),
+  suv: rallyTop(RT_CAR, "M4 19Q12 14 20 19L18.5 26Q12 23.5 5.5 26ZM6 53.5Q12 55 18 53.5L19 57Q12 58.5 5 57Z", '<path class="line" d="M5 29V51M19 29V51"/>'),
+  ambulance: rallyTop(RT_VAN, RT_VAN_GLASS, '<path d="M4 21h7v3.5H4zM13 21h7v3.5h-7z" fill="#1e66ff"/><path d="M10 32h4v5h5v5h-5v5h-4v-5H5v-5h5z" fill="#d32f2f"/>'),
+};
 // the panel's rows: the server's groups (core/rally.py GROUPS) -> the icon's kind; the row's name and what Place by
 // rules does are props.group.<group> and props.group.<group>.title (drawn after the language is in)
 const RALLY_GROUPS = {
