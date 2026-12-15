@@ -162,6 +162,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The tools run on a CPU without AVX2 and BMI2 (fork extension, #328). The `oodle-data-shared.dll` CUE4Parse downloads does
+  not (0xC000001D). There `acr-ref` and `acr-additive` load retoc's `oo2core_9_win64.dll` instead, or an older
+  library beside either tool (`OodleFile.cs`). Nothing changes on other CPUs.
 - A damaged Oodle library is replaced (fork extension, #292). `acr-ref` and `acr-additive` only looked whether
   `oodle-data-shared.dll` was there, so one cut short or damaged was loaded at every run, and could crash the tool
   (0xC000001D). It is now checked by its SHA-256 before it is loaded (`OodleFile.cs`): another file is downloaded
