@@ -11,10 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Theme** (Settings): light, dark, or as the system has it, as until now unless you choose. It changes at once.
 - **About links to Ko-fi and GitHub Sponsors**, for those who want to support the tool.
 
 ### Changed
 
+- **Settings' header stays while the rest scrolls**, with the language and the theme at its right.
 - **The light colours are calmer**: a blue-grey instead of white and bright blue, and a softer orange on the buttons that
   wait for work. The dark colours stay; the checkboxes are in the app's blue in both.
 
