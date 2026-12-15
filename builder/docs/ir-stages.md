@@ -114,7 +114,8 @@ tarmac `tarmac_montecarlo`, `tarmac_alsace`, `tarmac_alsace_dark`, `tarmac_greec
 a section keeps
 Hafren's gravel road. A Stage IR whose `surface_segments` carry a `style` (ACRMapGenerator: the look chosen per surface
 stretch) has each stretch drawn in its own (`RoadLooks.cs`); `VisualStyle` and `VisualStyles` are then for the stretches
-without one. When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
+without one. Where most of the gravel is in one of Greece's looks, the wheels throw up Greece's light dust and leave its marks instead
+of Wales' (`WheelEffects.cs`: the look's `wheel_particles`, `skid_material` and `skid_gravel_row`), on the whole stage. When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
 gets those colour tiles (`--visuals-ground-bake`), as new Texture2D / MIC packages in the stage container.
 Fork extension: a spec with `NativeGround` (`gen-ir-spec.ps1 -NativeGround on`, or `"key=value;..."` with keys of
 `config/native-ground.toml`) draws the ground in the game's own tiling textures instead (`--visuals-native-ground`,

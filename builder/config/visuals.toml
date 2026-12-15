@@ -160,6 +160,8 @@ road_traj_across_m = 5.5
 road_traj_along_m = 100
 # a gravel look below, IR stages: road_uv1_share, the part of UV1 U the road itself takes, and road_ideal_line_per_m, UV3 as the
 # distance from the driven line (RoadUv): the layout of all the game's road meshes; without them UV1 0..1, UV3 a mirrored UV2
+# wheel_particles, skid_material, skid_gravel_row in a gravel look below, IR stages: what the wheels throw up and the marks they
+# leave where the stage's gravel is mostly of that look, as its own region's stages have them (WheelEffects.cs); without them Wales'
 road_color = [0, 128, 0, 10]    # RGBA vertex colour; Hafren's road vertices are R ~0, G 128, B 0, A mostly < 20
 road_follow_max_m = 15          # road-surface triangles further from the DR2 centreline (side roads) get world-planar UVs
 road_stretch_min_fraction = 0.95  # offline check: road triangles whose UV0 scale is within 1.5x of nominal
@@ -353,6 +355,9 @@ road_ideal_line_per_m = 0.6
 # SM_GreeceS4LoutrakiTrack0001_Road_0 and 1007_Road_0: UV0 4.5-4.9 m across x 8.4 m along, UV1 8.9-9.9 m x 16.8 m,
 # UV2/UV4 trajectory 5.5 m x 100 m); vertex colour as Hafren's (R 0, G 128, B 0, A low).
 road = "/Game/Environments/GreeceS4Loutraki/GravelMaterial/MI_LoutrakiGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
 road_edge_blend = true
 road_edge_blend_gain = 1.5
 road_edge_blend_mix = [2.7, 1, 1.5, 1.5]   # MI_LoutrakiGravel1RoadsideParent
@@ -369,6 +374,9 @@ road_uv1_along_m = 16.8
 # Elatia's light, dry gravel; its gravel road meshes (SM_GreeceS3ElatiaTrack01xx-03xx_Road_0, MI_ElatiaGravelRoadside*
 # beside): UV0 5.3 m across (0..1 over the road; its roadsides 2.0 m) x 4.04 m along, UV1 8.09 m, vertex colour (0, 128, 0, A mostly < 20, up to 150)
 road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
 road_edge_blend = true
 road_edge_blend_gain = 1.5
 road_edge_blend_mix = [2.5, 1, 1, 2]   # MI_ElatiaGravel1RoadsideParent
