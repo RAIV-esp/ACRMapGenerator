@@ -42,13 +42,20 @@ rally.makeGroup = function (at, heading, n, group, tape = {}) {
   if (tape) out.push({ ...tape, kind: "tape", line: [put(-end, 1), put(end, 1)], group });
   return out;
 };
-// where a group stands and looks, from its people: {at, heading, n}
+// where a group stands and looks: {at, heading, n}. It looks straight over its tape, or, without one, where its
+// people do on average (each of them a little to a side)
 rally.groupFrame = function (objects) {
   const people = objects.filter((o) => o.kind === "spectator");
   const rad = people.map((o) => (o.heading * Math.PI) / 180);
-  const a = Math.atan2(rad.reduce((s, h) => s + Math.sin(h), 0), rad.reduce((s, h) => s + Math.cos(h), 0));
+  let a = Math.atan2(rad.reduce((s, h) => s + Math.sin(h), 0), rad.reduce((s, h) => s + Math.cos(h), 0));
   const o0 = people[0].at;
   const [kx, ky] = groupScale(o0);
+  const tapes = objects.filter((o) => o.line); // one; a building may have cut it
+  if (tapes.length) {
+    const [p, q] = [tapes[0].line[0], tapes.at(-1).line.at(-1)];
+    const over = Math.atan2((q[0] - p[0]) * kx, (q[1] - p[1]) * ky) - Math.PI / 2;
+    a = Math.cos(over - a) < 0 ? over + Math.PI : over;
+  }
   const local = people.map((o) => {
     const [e, n] = [(o.at[0] - o0[0]) * kx, (o.at[1] - o0[1]) * ky];
     return [e * Math.cos(a) - n * Math.sin(a), e * Math.sin(a) + n * Math.cos(a)];

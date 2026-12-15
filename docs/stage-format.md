@@ -587,7 +587,8 @@ person's face); a `tape` has a `line` of two points or more, and the build puts 
 at most: the plastic pole on tarmac, the wooden stake in the ground); its `color`: "red" or "green" all over, red and
 white stripes without it. A `crowd_barrier` has a `line` too: the game's metal
 barriers stand end to end along it, about 2 m each, from point to point. `spectator`s and `tape`s with the same `group`
-number (1 or more) are one group on the app's map, moved, turned and removed together; the build takes no notice of it.
+number (1 or more) are one group on the app's map, moved, turned and removed together; the rules' groups have one
+each. The build takes no notice of it.
 
 | kinds | by the rules |
 |---|---|
