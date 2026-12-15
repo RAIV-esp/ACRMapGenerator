@@ -9,11 +9,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- IR stages (fork extension, not yet seen in game): the asphalt's edge worn into the ground as on the game's own stages
-  (`RoadEdges.cs`). A road look with `road_edge` in `config/visuals.toml` (Monte Carlo's and both Alsace asphalts) gets a
-  2 m strip along the road's edge, side roads' too, in the game's own `...SideInner` material: the ground is cut along the
-  strip's two sides, nothing is laid over it. No strip beside concrete ditches, where two looks are mixed, or beside a
-  look without the key (gravel, snow, Greece's asphalt). Without the key a build is byte for byte as before.
+- IR stages (fork extension, prototype): the road's edge worn into the grass as on the game's own stages (`RoadEdges.cs`),
+  in place of straight lines between road, verge and ditch. A 2 m strip along the edge, side roads' too, is cut out of the
+  road and the ground and drawn in the game's edge materials: asphalt into loose stones (`road_edge` in
+  `config/visuals.toml`, the game's own `...SideInner`), then the stones, or a gravel road's gravel, into the stage's grass
+  (`road_edge_ground`, a copy of that material with two textures changed: `Dr2Materials.EdgeMic`; only with the native
+  ground). Both lines wander along the road. For Monte Carlo's and both Alsace asphalts, and Greece's gravels. No strip
+  beside concrete ditches, where two looks are mixed, or beside a look without the keys; without them a build is byte for
+  byte as before.
 - The marshals at the start and at the stop zone (fork extension, prototype; seen in game on Perafort SS1): a spec with `Marshals`
   (`gen-ir-spec.ps1 -Marshals`; `stage-build --marshals-legacy`, `Marshals.cs`, `UnvEdit.cs`) gets Hafren South's own
   14, among them the one who calls the car to the line and the one who stops it after the finish, with their

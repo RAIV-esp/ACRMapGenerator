@@ -172,14 +172,22 @@ uv_wrap_trajectory_repeats = 4
 road_look_blend_m = 30
 road_look_patch_m = 2.5
 road_look_detail_m = 0.4
-# fork extension, IR stages: a road look with road_edge = "<material>" (below) gets the game's own worn edge
-# (RoadEdges.cs): a strip from road_edge_inset_m inside the road's edge, road_edge_width_m wide, in that material, whose
-# mask ends the asphalt on an uneven line at 0.2 of the width and lets its dust fade out by 0.4. The size and the repeat
-# along the road are the game's (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). Not over the linings of
-# road_edge_not_over (ground_look_<code>): a concrete ditch keeps its line, painted lines stay whole.
+# fork extension, IR stages: the road's edge worn into the grass, as on the game's own stages (RoadEdges.cs): a strip from
+# road_edge_inset_m inside the road's edge, road_edge_width_m wide. A road look below gives its materials:
+#   road_edge = "<material>"          the game's own edge material: its mask ends the asphalt on an uneven line, on the edge
+#   road_edge_ground = "<texture>"    the loose stones beside asphalt, or a gravel road's own gravel, worn into the stage's
+#                                     grass (native ground) on another such line, road_edge_rim_m out from the edge
+# The lines wander along the road: road_edge_wear_m the asphalt's, road_edge_wander_m the grass's, at most that much
+# either way, over about road_edge_wander_every_m. The width and the repeat along the road are the game's
+# (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). Not over the linings of road_edge_not_over
+# (ground_look_<code>): a concrete ditch keeps its line, painted lines stay whole.
 road_edge_inset_m = 0.4
 road_edge_width_m = 2.0
 road_edge_along_m = 3.84
+road_edge_rim_m = 0.4
+road_edge_wear_m = 0.08
+road_edge_wander_m = 0.15
+road_edge_wander_every_m = 2.5
 road_edge_not_over = ["concrete", "paint", "rock"]
 # fork extension, textured without DR2 textures (IR stages): roadside posts like French delineators instead of the physics
 # debug colour (needs the ground bake's MIC writer, else the [materials] posts colour stays), and with a ground bake,
@@ -248,6 +256,7 @@ service_park_tile_m = 4
 # vertex colours mostly (0, 0, 0, 0). Before: MI_SaverneAsphalt1Simple, UV0 2.3 x 3.9 m, UV1 7.9 m.
 road = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1"
 road_edge = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1SideInner"
+road_edge_ground = "/Game/Environments/MonteCarloShared/TrimTextures/T_Soil_Dirt_B"
 road_uv0_across_m = 2.35
 road_uv0_along_m = 3.84
 road_uv1_along_m = 7.8
@@ -260,6 +269,7 @@ road_color = [0, 0, 0, 0]
 # the same as [textured.tarmac]: grey, worn, cracks and tyre marks
 road = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1"
 road_edge = "/Game/Environments/MonteCarloS2Sisteron/AsphaltMaterial/MI_SisteronAsphalt1SideInner"
+road_edge_ground = "/Game/Environments/MonteCarloShared/TrimTextures/T_Soil_Dirt_B"
 road_uv0_across_m = 2.35
 road_uv0_along_m = 3.84
 road_uv1_along_m = 7.8
@@ -269,6 +279,7 @@ road_color = [0, 0, 0, 0]
 # the first IR stages' asphalt: light grey, smooth, macro variation only (M_AsphaltSimple), Munster's road layout
 road = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt1Simple"
 road_edge = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt1SideFirstChildInner"
+road_edge_ground = "/Game/Environments/AlsaceShared/TerrainTextures/T_AlsaceGravel3_C"
 road_uv0_across_m = 2.3
 road_uv0_along_m = 3.9
 road_uv1_along_m = 7.9
@@ -278,6 +289,7 @@ road_color = [0, 0, 0, 0]
 # darker, newer asphalt (T_AlsaceAsphalt2, mean texel 62, 61, 62) with cracks and tyre marks (M_AsphaltMaster_Adv)
 road = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt2"
 road_edge = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt2SideFirstChildInner"
+road_edge_ground = "/Game/Environments/AlsaceShared/TerrainTextures/T_AlsaceGravel3_C"
 road_uv0_across_m = 2.3
 road_uv0_along_m = 3.9
 road_uv1_along_m = 7.9
@@ -305,6 +317,8 @@ road_color = [0, 128, 0, 0]
 # SM_GreeceS4LoutrakiTrack0001_Road_0 and 1007_Road_0: UV0 4.5-4.9 m across x 8.4 m along, UV1 8.9-9.9 m x 16.8 m,
 # UV2/UV4 trajectory 5.5 m x 100 m); vertex colour as Hafren's (R 0, G 128, B 0, A low).
 road = "/Game/Environments/GreeceS4Loutraki/GravelMaterial/MI_LoutrakiGravel1"
+road_edge_ground = "/Game/Environments/GreeceShared/GravelTextures/T_GreeceGravel1_C"
+road_edge_rim_m = 0
 road_uv0_across_m = 4.7
 road_uv0_along_m = 8.4
 road_uv1_along_m = 16.8
@@ -316,6 +330,8 @@ road_uv1_along_m = 16.8
 # Elatia's light, dry gravel; its gravel road meshes (SM_GreeceS3ElatiaTrack01xx-03xx_Road_0, MI_ElatiaGravelRoadside*
 # beside): UV0 2.0 m across x 4.04 m along, UV1 8.09 m, vertex colour (0, 128, 0, A mostly < 20, up to 150)
 road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+road_edge_ground = "/Game/Environments/GreeceShared/GravelTextures/T_GreeceGravel1_C"
+road_edge_rim_m = 0
 road_uv0_across_m = 2.0
 road_uv0_along_m = 4.04
 road_uv1_along_m = 8.09
@@ -352,6 +368,12 @@ relief_mic_template = "/Game/Environments/AlsaceS2Munster/TileableMaterials/MI_D
 relief_mic_base_texture = "T_DampMoldyConcreteUgfldhalw_B"
 relief_mic_orm_texture = "T_DampMoldyConcreteUgfldhalw_L"
 relief_mic_normal_texture = "T_DampMoldyConcreteUgfldhalw_N"
+# fork extension (RoadEdges.cs): the game's edge material copied with two textures changed (Dr2Materials.EdgeMic). The trim
+# texture is the one worn into; the spare is a terrain layer the material carries but has switched off (EnableMaterial1)
+edge_mic_template = "/Game/Environments/AlsaceS4Saverne/AsphaltMaterial/MI_SaverneAsphalt2SideFirstChildInner"
+edge_mic_trim_texture = "/Game/Environments/AlsaceShared/TerrainTextures/T_AlsaceGravel3_C"
+edge_mic_spare = "Material1"
+edge_mic_spare_texture = "/Game/Environments/AlsaceShared/TerrainTextures/T_DryMudGroundVbigfc2lw_C"
 max_size = 2048                 # mips larger than this are dropped
 # DR2's terrain colour maps (nz_01_a_0x_d, section_b) are grey-centred tints over a 17-slice detail array blended per
 # vertex; M_Simple takes one texture, so the ground uses array slices as tiling textures

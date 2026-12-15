@@ -209,6 +209,44 @@ internal sealed class Dr2Materials
     /// The ground detail texture (a DDS name in the stage textures). The configured [dr2_textures] terrain/road are New
     /// Zealand's texture-array slices; elsewhere the stage's own diffuse texture array supplies the same slice number,
     /// and stages without one (terrain_road / terrain_wsm shaders) take the diffuse most used by their terrain materials.
+    /// fork extension (RoadEdges): a copy of the game's edge material (edge_mic_template) whose mask wears `first` into
+    /// `second`: second in place of its trim textures, first as the Base_Tex* parameters it has from its parent, in the
+    /// place of a terrain layer it carries but does not use (edge_mic_spare: the layer's parameters and textures).
+    public string EdgeMic(string name, (string colour, NativeGround.ReliefMaps maps) first, (string colour, NativeGround.ReliefMaps maps) second)
+    {
+        if (_mics.TryGetValue(name, out var known)) return known;
+        var tpl = _cfg.Str("dr2_textures", "edge_mic_template");
+        var pkg = new LegacyPackage(LegacyFile(tpl));
+        var path = $"{_root}/Mat/MI_{Clean(name)}";
+        string Obj(string p) => p[(p.LastIndexOf('/') + 1)..];
+        int Find(string n) => pkg.FindName(n) is var i and >= 0 ? i : throw new InvalidDataException($"{tpl}: name {n} not found");
+        // a name the package has already (a texture may be one of its unused layers) changes places, so none is there twice
+        void Put(int i, string to)
+        {
+            int j = pkg.FindName(to); string from = pkg.Names[i];
+            if (i == j) return;
+            pkg.RenameName(i, to);
+            if (j >= 0) pkg.RenameName(j, from);
+        }
+        void Rename(string from, string to) => Put(Find(from), to);
+        // the places are looked up before any is changed: the first texture may be the one the second takes the place of
+        List<(int, string)> Places(string key, (string colour, NativeGround.ReliefMaps maps) to)
+        {
+            var old = _cfg.Str("dr2_textures", key); var stem = old[..(old.LastIndexOf('_') + 1)];
+            return new[] { (old, to.colour), (stem + "L", to.maps.Orm), (stem + "N", to.maps.Normal) }
+                .SelectMany(x => new[] { (Find(x.Item1), x.Item2), (Find(Obj(x.Item1)), Obj(x.Item2)) }).ToList();
+        }
+        var spare = _cfg.Str("dr2_textures", "edge_mic_spare");
+        foreach (var part in new[] { "Color", "Normal", "Packed" }) Rename(spare + part, "Base_Tex" + part);
+        foreach (var (i, to) in Places("edge_mic_spare_texture", first).Concat(Places("edge_mic_trim_texture", second)).ToList()) Put(i, to);
+        Rename(pkg.ExportName(0), Obj(path));
+        Rename(pkg.PackageName, path);
+        pkg.SetPackageName(path);
+        pkg.SaveTo(Path.Combine(_outRoot, "acr", "Content", path["/Game/".Length..].Replace('/', Path.DirectorySeparatorChar) + ".uasset"));
+        Log.Add($"{path}: {first.colour} into {second.colour}");
+        return _mics[name] = path;
+    }
+
     public string TerrainTexture => _terrainTex ??= ResolveGround("terrain");
     public string RoadTexture => _roadTex ??= ResolveGround("road");
 

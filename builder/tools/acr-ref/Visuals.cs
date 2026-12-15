@@ -276,7 +276,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
             float k = (float)(4 / cfg.Num("textured", "terrain_uv_m"));
             for (int i = 0; i < terrain.Uv.Count; i++) terrain.Uv[i] *= k;
         }
-        var edgeStrips = edges?.Cut(ir, pl, [(opt.Style ?? "road", cfg, road), .. styledRoads.Select(x => (x.Style, x.Cfg, x.Section))], r) ?? [];   // fork extension
+        var edgeStrips = edges?.Cut(ir, pl, [(opt.Style ?? "road", cfg, road), .. styledRoads.Select(x => (x.Style, x.Cfg, x.Section))], EdgeMics(opt, dr2, openGame), r) ?? [];   // fork extension
         int terrainMat = Mat(ground, "terrain"), roadMat = Mat(ground, "road");
         var bakeSections = new List<(string name, ProcMesh.Section s, int mat)>();
         if (opt.NativeGround is not null)   // fork extension: the game's own tiling textures, no aerial imagery (Visuals.NativeGround.cs)
@@ -359,7 +359,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         }
         foreach (var x in edgeStrips)   // fork extension: the road's edge (RoadEdges)
         {
-            sections.Add(x.Section); mats.Add(MatPath(x.Material)); sectionNames.Add("road:edge_" + x.Style);
+            sections.Add(x.Section); mats.Add(MatPath(x.Material)); sectionNames.Add(x.Name);
         }
         // fork extension: the vista is made before the objects (added after them as before), so the room the visuals export
         // has left for the decor is known (ExportRoom: the cell's exports together under 2 GiB)
