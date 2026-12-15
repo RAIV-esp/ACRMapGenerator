@@ -12,16 +12,20 @@ code, pre, kbd, samp { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
 :root {
   color-scheme: light dark;
   scrollbar-color: #8888 transparent; /* inherited */
-  --bg: #f6f7f9;
-  --panel: #ffffff;
-  --text: #1d2228;
-  --muted: #69727d;
-  --line: #dfe3e8;
-  --accent: #1f6feb;
+  --bg: #e6ebf0;
+  --panel: #f9fbfc;
+  --text: #1e2a35;
+  --muted: #5b6977;
+  --line: #cbd5de;
+  --accent: #2b6a8f;
   --accent-text: #ffffff;
   --error: #c62828;
-  --warn: #a15c00;
-  --sel: #e8f0fe;
+  --warn: #8f5000;
+  --sel: #dae7ef;
+  --todo: #f0bd66; /* a button with work waiting (Fetch, Build) */
+  --todo-hover: #f5cb84;
+  --edited: #8f5000; /* a call changed by hand */
+  accent-color: var(--accent); /* checkboxes, sliders */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -35,6 +39,9 @@ code, pre, kbd, samp { font-family: "JetBrains Mono", ui-monospace, Consolas, mo
     --error: #ff6b6b;
     --warn: #f0b35a;
     --sel: #23324a;
+    --todo: #ffb300;
+    --todo-hover: #ffc233;
+    --edited: #ffd400;
   }
 }
 * { box-sizing: border-box; }
@@ -788,7 +795,7 @@ body.notes-drive #v3-mode-orbit, body.notes-drive #v3-mode-drive { display: none
 #notes-list li { display: flex; gap: 8px; padding: 2px 4px; cursor: pointer; border-radius: 3px; }
 #notes-list li:hover { background: var(--sel); }
 #notes-list li .n { width: 28px; flex: none; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-#notes-list li.edited span:last-child { color: #ffd400; }
+#notes-list li.edited span:last-child { color: var(--edited); }
 #notes-list li.current { background: rgba(127,196,255,.22); box-shadow: inset 3px 0 0 #7fc4ff; }
 #notes-list li.surface-row { color: var(--muted); font-style: italic; align-items: center; }
 #notes-based { margin: 2px 0 4px; font-size: 12px; }
@@ -796,8 +803,8 @@ body.notes-drive #v3-mode-orbit, body.notes-drive #v3-mode-drive { display: none
 /* a stage deleted, gone on Save */
 .node.stage.deleted .name { text-decoration: line-through; opacity: .55; }
 /* Fetch with something to fetch */
-button.todo { background: #ffb300; border-color: #ffb300; color: #1d1d1d; font-weight: 600; }
-button.todo:hover { background: #ffc233; border-color: #ffc233; }
+button.todo { background: var(--todo); border-color: var(--todo); color: #1d1d1d; font-weight: 600; }
+button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hover); }
 /* finding a place (Ctrl+F): over the map, top left, level with the view switch */
 .place-search { position: relative; width: 170px; transition: width .15s; }
 /* above the map's tools below it: each Leaflet control is its own stack at z-index 800, the later one on top, so the
