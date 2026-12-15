@@ -7,6 +7,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- IR stages (fork extension): where a road's surface changes, its two looks meet on one ragged, slightly oblique line across
+  it, as on the game's own stages, instead of mixing in round patches over 30 m (`RoadLooks.cs`; `road_look_wander_m` in
+  `config/visuals.toml` in place of `road_look_blend_m` and `road_look_patch_m`). The road's edge keeps its worn strip
+  up to the change.
+
 ### Added
 
 - IR stages (fork extension, prototype): the road's edge worn into the ground as on the game's own stages (`RoadEdges.cs`),
@@ -151,7 +158,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - A road look per stretch (fork extension, IR stages): a Stage IR whose `surface_segments` carry a `style` has each
   stretch's road drawn in it (`RoadLooks.cs`: each road triangle takes the stretch its centroid projects to on the
-  centre line), mixed in round patches where it changes as between kinds. `--visuals-road-styles` (`VisualStyles`)
+  centre line), meeting where it changes as between kinds. `--visuals-road-styles` (`VisualStyles`)
   is then for the stretches without one; an IR without styles is drawn by kind as before.
 - IR stages (fork extension): road triangles within `road_follow_max_m` of the centreline whose road-following UV0 is
   stretched past `[textured] road_planar_over_stretch` (1.5x; the mouths of side roads at junctions, the inside of
@@ -309,12 +316,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`gen-ir-spec.ps1 -VisualStyles "Gravel=gravel_elatia"`, `stage-build --visuals-road-styles`) puts the road's
   triangles of each listed kind (by their physical material: Tarmac, Gravel, Snow) in a section of their own with that
   style's road material, UVs and vertex colour (`RoadLooks.cs`); the rest keep `VisualStyle`'s. Without it the road
-  is one section as before. Where the surface changes the two looks are mixed in round patches over
-  `road_look_blend_m` (30 m, `[textured]` in `config/visuals.toml`; 0 for a straight cut): the new surface starts as
-  scattered circles about `road_look_patch_m` (2.5 m) apart that grow and merge into it, its last gaps round too. The
-  road triangles there are cut into pieces of `road_look_detail_m` (0.4 m), and a piece a patch's edge crosses is cut
-  along it (marching triangles over a metaball field), so the edges are smooth curves rather than a staircase. Only
-  what is drawn: the car drives on each triangle's own surface.
+  is one section as before. Where the surface
+  changes: see Changed above.
 - Ground drawn with a lining texture of its own by surface code (fork extension, IR stages with a ground bake;
   `GroundLooks.cs`): `ground_look_<code> = "<lining>"` in `[textured]` of `config/visuals.toml` puts the collision
   triangles of that code in a section of their own, "terrain:lining_<lining>", drawn with `ground_<lining>_texture`

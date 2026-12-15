@@ -167,13 +167,11 @@ road_planar_over_stretch = 1.5
 # In steps of this many repeats; the road's trajectory UVs (road_traj_along_m a repeat) in steps of their own
 uv_wrap_repeats = 16
 uv_wrap_trajectory_repeats = 4
-# fork extension, IR stages with a look per surface kind (RoadLooks.cs): where the surface changes, the two looks are
-# mixed over this length centred on the change (0: a straight cut) in round patches about road_look_patch_m apart that
-# grow and merge along it; the road triangles there are cut into pieces of about road_look_detail_m, and those a patch's
-# edge crosses are cut along it, so the patches are smooth circles whatever the triangles
-road_look_blend_m = 30
-road_look_patch_m = 2.5
-road_look_detail_m = 0.4
+# fork extension, IR stages with a look per surface kind (RoadLooks.cs): where the surface changes, the looks meet on one
+# line across the road, as on the game's own stages: a little oblique, wandering this much either way (0: along the
+# triangles); the triangles it crosses are cut into pieces of about road_look_detail_m and those along the line
+road_look_wander_m = 0.3
+road_look_detail_m = 0.15
 # fork extension, IR stages: the road's edge worn into the grass, as on the game's own stages (RoadEdges.cs): a strip from
 # road_edge_inset_m inside the road's edge, road_edge_width_m wide. A road look below gives its materials:
 #   road_edge = "<material>"          the game's own edge material: its mask ends the asphalt on an uneven line, on the edge

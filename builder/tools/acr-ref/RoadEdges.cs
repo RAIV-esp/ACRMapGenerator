@@ -29,7 +29,7 @@ namespace AcrRef;
 /// ground around them instead of as a band of their own (OpenGround): grass begins beside the stones.
 /// Both lines wander along the road besides the mask's own unevenness (road_edge_wear_m, road_edge_wander_m).
 /// The edge is where a road triangle (or a painted line's) meets ground, side roads' too. It gets no strip beside the linings of
-/// road_edge_not_over (a concrete ditch), where the road's look changes (RoadLooks' patches), nor beside a look without
+/// road_edge_not_over (a concrete ditch), on the triangles where the road's look changes (RoadLooks' line), nor beside a look without
 /// either key. Only how it is drawn: the car drives on each triangle's own surface code. Without the keys nothing changes.
 internal sealed class RoadEdges
 {
