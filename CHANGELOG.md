@@ -90,6 +90,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Install replaces a damaged Oodle library** ([#292](https://github.com/icq4ever/ACRMapGenerator/issues/292)): the
+  builder's tools download it once and never looked at it again, so a damaged one could stop every install with
+  `Fatal error. 0xC000001D`. It is now checked at each run and downloaded again when it is not right; a copy of your own
+  (offline) still works, with a warning. After that crash the log says what to do.
 - **The 3D view turns and zooms around what is under the cursor**
   ([#276](https://github.com/icq4ever/ACRMapGenerator/issues/276)): a left drag turned the view around the orbit centre
   (on opening, the middle of the whole stage, often far off screen or in the air), and the wheel zoomed toward it, so
