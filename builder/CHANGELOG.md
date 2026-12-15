@@ -9,14 +9,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- IR stages (fork extension, prototype): the road's edge worn into the grass as on the game's own stages (`RoadEdges.cs`),
-  in place of straight lines between road, verge and ditch. A 2 m strip along the edge, side roads' too, is cut out of the
-  road and the ground and drawn in the game's edge materials: asphalt into loose stones (`road_edge` in
-  `config/visuals.toml`, the game's own `...SideInner`), then the stones, or a gravel road's gravel, into the stage's grass
-  (`road_edge_ground`, a copy of that material with two textures changed: `Dr2Materials.EdgeMic`; only with the native
-  ground). Both lines wander along the road. For Monte Carlo's and both Alsace asphalts, and Greece's gravels. No strip
-  beside concrete ditches, where two looks are mixed, or beside a look without the keys; without them a build is byte for
-  byte as before.
+- IR stages (fork extension, prototype): the road's edge worn into the ground as on the game's own stages (`RoadEdges.cs`),
+  in place of straight lines between road, verge and ditch. A 1.1 m strip along the edge, 0.7 m of it beyond, side roads'
+  too, is cut out of the road and the ground and drawn in the game's edge materials: asphalt into loose stones
+  (`road_edge` in `config/visuals.toml`, the game's own `...SideInner`), then the stones, or a gravel road's gravel,
+  into the very ground texture beside it (`road_edge_ground`, a copy of that material with its textures, tints and
+  tiling changed: `Dr2Materials.EdgeMic`; only with the native ground). Beside such an edge the earth ditch, the gravel
+  strip and the verge's gravel are drawn as the ground around them (`road_edge_open_codes`), so no band of another
+  texture follows the road; their surface codes, and how they drive, stay. For Monte Carlo's and both Alsace asphalts, and
+  Greece's gravels. No strip beside concrete ditches, where two looks are mixed, or beside a look without the keys.
+- IR stages (fork extension, prototype): the native ground's slope classes (grass, dirt, rock) are parted along smooth lines
+  instead of the triangles' saw-teeth (`NativeGround.Borders.cs`; `smooth_borders`, `slope_smooth`, `min_patch_m2` in
+  `config/native-ground.toml`), small patches going to the class around them, and light passes over the borders between
+  surface codes without a crease.
 - The marshals at the start and at the stop zone (fork extension, prototype; seen in game on Perafort SS1): a spec with `Marshals`
   (`gen-ir-spec.ps1 -Marshals`; `stage-build --marshals-legacy`, `Marshals.cs`, `UnvEdit.cs`) gets Hafren South's own
   14, among them the one who calls the car to the line and the one who stops it after the finish, with their
