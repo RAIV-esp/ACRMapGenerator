@@ -534,7 +534,7 @@ reaching into the road corridor. `stage-check`'s road corridor checks skip what 
 
 #### objects.templates.*.on_surface (fork extension)
 
-A `decor` template with `"on_surface": true` (ACRMapGenerator's loose stones on a gravel road) may lie on the road: an
+A `decor` template with `"on_surface": true` (ACRMapGenerator's loose stones on a gravel road and along an asphalt one) may lie on the road: an
 instance that stands at most 15 cm high as placed, square to the surface, is drawn there, where other decor that reaches
 into the road corridor is left out, and `stage-check` expects it. A higher one, or a template with shapes, is treated as
 any other. The checks around it stay on (`OnSurface.cs`).

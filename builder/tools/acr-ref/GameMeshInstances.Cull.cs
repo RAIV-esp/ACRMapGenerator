@@ -9,7 +9,7 @@ namespace AcrRef;
 ///
 /// [objects] cover_cull_m = [start, end] (m), for the meshes whose package path starts with one of
 /// [objects] cover_cull_paths; cover_cull_m = [] or absent: none (the components as before, byte for byte).
-/// pebble_cull_m, pebble_cull_paths: the same for the loose stones on a gravel road, at their own distances.
+/// pebble_cull_m, pebble_cull_paths: the same for the loose stones on and beside the road, at their own distances.
 ///
 /// Not the flags the game's own grass components carry (CustomGrassRegistererComponent, GreeceS4Loutraki: no dynamic
 /// shadow, no distance field lighting, not in reflection, sky or scene captures, density and cull distance scaling): set

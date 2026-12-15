@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace AcrRef;
 
-/// fork extension (IR stages): templates with `on_surface: true` (ACRMapGenerator's loose stones on a gravel road): decor
-/// that lies on the road itself, low enough to drive over. Where other decor that reaches into the road corridor is left
+/// fork extension (IR stages): templates with `on_surface: true` (ACRMapGenerator's loose stones on a gravel road and along an
+/// asphalt one): decor that lies on the road itself, low enough to drive over. Where other decor that reaches into the road corridor is left
 /// out, theirs is kept, and stage-check expects it there, as long as it is decor (nothing to collide with) and stands at
 /// most MaxHeight as placed; higher, it is kept off the road as any decor. Unlike on_road (OnRoad.cs) the checks around
 /// it stay on: there are thousands of them, all along the road, and something solid among them is still an error.
