@@ -164,7 +164,7 @@
   "terrain.card.tool": "{{text}}. Click where it starts, on its side of the road, then where it ends.",
   "terrain.card.row": "{{text}}.",
   "terrain.set.title": "{{set}}: {{kind}} · ▾ the others",
-  "terrain.set.caret.title": "{{set}}: pick another",
+  "terrain.set.caret.card": "Click to pick one",
   "terrain.picker.line": "two clicks along the road: where it starts, on its side, then where it ends",
   "terrain.picker.points": "click the line's points, on the road too; the last one again (or Enter) finishes",
   "terrain.picker.point": "a click where it goes, on the road too",

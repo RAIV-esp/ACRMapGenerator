@@ -40,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **▾ on the map's props buttons shows its category** (3 · Props): with the mouse over it, the category's name and the
+  kinds in it, where it showed the picture of the kind on the button.
 - **Face the stage** is what the button on a rally item's card (3 · Props) says, in place of Face the cars; it turns
   the item as before.
 - **The map's tooltips stand clear of the mouse**: about 28 px beside it, where they covered the item pointed at, and a

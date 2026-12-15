@@ -204,6 +204,9 @@ body.resizing { cursor: col-resize; user-select: none; }
   border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.4);
   font: 12px/1.4 Inter, system-ui, sans-serif; }
 .roadside-card[hidden] { display: none; }
+.set-kinds { margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.set-kinds div { display: flex; align-items: center; gap: 8px; }
+.roadside-card .set-kinds svg { width: 18px; height: 18px; flex: none; margin: 0; background: none; border-radius: 0; }
 /* Props' split buttons: the kind used last, ▾ its set's picker */
 .map-tools a.split { width: 44px; justify-content: flex-start; padding-left: 5px; box-sizing: border-box; }
 .map-tools a.split .caret { position: absolute; right: 0; top: 0; bottom: 0; width: 15px; display: flex; align-items: center;

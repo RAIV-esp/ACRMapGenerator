@@ -668,6 +668,16 @@ terrain.showRowCard = function (kind, at) {
   const art = ROADSIDE_PICTURE[kind][1];
   const card = terrain.rowCard;
   card.innerHTML = `<b>${ROADSIDE[kind].plural}</b><svg viewBox="0 0 160 90">${art}${personBeside(kind)}</svg><span>${t("terrain.card.row", { text: pictureText(kind) })}</span>`;
+  terrain.placeRowCard(at);
+};
+// over a split button's ▾: what it opens, its category and the kinds in it
+terrain.showSetCard = function (set, at) {
+  const kinds = set.kinds.map((k) => `<div>${toolIcon(k)}<span>${ROADSIDE[k].name}</span></div>`).join("");
+  terrain.rowCard.innerHTML = `<b>${set.name}</b><div class="set-kinds">${kinds}</div><span class="muted">${t("terrain.set.caret.card")}</span>`;
+  terrain.placeRowCard(at);
+};
+terrain.placeRowCard = function (at) {
+  const card = terrain.rowCard;
   card.hidden = false;
   const r = at.getBoundingClientRect();
   card.style.left = `${r.right + 10}px`;
@@ -696,21 +706,24 @@ terrain.setKind = function (set, kind) {
   const cat = RALLY_CATEGORIES[rallyCategory(kind)];
   b.innerHTML = `${toolIcon(kind)}${cat ? `<span class="strip" style="background:${cat.color}"></span>` : ""}<span class="caret">▾</span>`;
 };
-// the button's and its caret's titles in the language chosen (the language hook, the mouse over, a kind picked)
+// the button's title in the language chosen (the language hook, the mouse over, a kind picked)
 terrain.setKindTitle = function (set) {
   const b = document.getElementById(`tool-set-${set.id}`);
   if (!b) return;
   b.title = t("terrain.set.title", { set: set.name, kind: ROADSIDE[b.dataset.add].name });
   const caret = b.querySelector(".caret");
-  if (caret) caret.title = t("terrain.set.caret.title", { set: set.name });
+  if (caret) caret.title = ""; // not the button's: its card says what it opens
 };
 for (const set of PROP_SETS.filter((s) => s.kinds.length)) {
   const last = stored(PROP_LAST + set.id, null);
   terrain.setKind(set, set.kinds.includes(last) ? last : set.kinds[0]);
   const b = document.getElementById(`tool-set-${set.id}`);
-  b.addEventListener("mouseenter", () => {
-    terrain.setKindTitle(set); // its title in the language chosen now
-    if (terrain.picker.hidden) terrain.showRowCard(b.dataset.add, b);
+  b.addEventListener("mouseenter", () => terrain.setKindTitle(set)); // in the language chosen now
+  // the kind it places, or over ▾ the category where it has several kinds; mouseover: from one to the other too
+  b.addEventListener("mouseover", (e) => {
+    if (!terrain.picker.hidden) return;
+    if (set.kinds.length > 1 && e.target.closest(".caret")) terrain.showSetCard(set, b);
+    else terrain.showRowCard(b.dataset.add, b);
   });
   b.addEventListener("mouseleave", () => (terrain.rowCard.hidden = true));
 }
