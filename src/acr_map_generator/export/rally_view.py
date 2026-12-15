@@ -15,7 +15,7 @@ NEAR_PUBLIC = 4.0  # m: a tape this near a spectator is the one in front of them
 
 def view(stage) -> dict:
     """The stage's rally day for the map: its settings, `placed` (the stage file lists the objects: edited) or not (the
-    build places them by the rules, as shown), the objects {kind, at: [lon, lat], heading} or {kind: "tape", line:
+    build places them by the rules, as shown), the objects {kind, at: [lon, lat], heading} or {kind (core.rally.LINES), line:
     [[lon, lat], ...]}, and the rules' notes (what had no room)."""
     cfg = stage.config.rally
     path = manifest.layer_path(stage.area, "centreline")

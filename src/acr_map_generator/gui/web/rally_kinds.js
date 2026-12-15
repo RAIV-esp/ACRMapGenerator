@@ -21,6 +21,7 @@ const RALLY = {
   medical_warning: { name: "Medical point warning", plural: "Medical point warnings", color: "#fdd835" },
   medical_point: { name: "Medical point", plural: "Medical points", color: "#42a5f5" },
   tape: { name: "Red and white tape", plural: "Tapes", color: "#e53935", casing: "#ffffff" },
+  crowd_barrier: { name: "Crowd barrier", plural: "Crowd barriers", color: "#e0e0e0", casing: "#424242" },
   no_public: { name: "No-public sign", plural: "No-public signs", color: "#ba68c8", size: [0.5, 0.1] },
   plastic_barrier: { name: "Plastic barrier", plural: "Plastic barriers", color: "#eceff1", size: [1.52, 0.54] },
   hay_bale: { name: "Hay bale", plural: "Hay bales", color: "#d4a94a", size: [1.5, 1.75] },
@@ -59,11 +60,14 @@ const RALLY_CATEGORIES = {
   chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator"] },
-  lines: { color: "#c62828", kinds: ["tape"] },
+  lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
 // a kind's category (its key), or null for the road's own (guardrails, walls...)
 const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_CATEGORIES[c].kinds.includes(kind)) || null;
+// drawn as a line, point by point (core/rally.py LINES); the others are put at a place
+const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
+const RALLY_BY_HAND = ["chicane", "crowd_barriers"]; // the groups no rule places (core/rally.py BY_HAND)
 const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator"];
 const RALLY_CARS = ["ambulance", "intervention_car", "service_car"];
 // the panel's rows: the server's groups (core/rally.py GROUPS) -> the icon's kind; the row's name and what Place by
@@ -72,6 +76,7 @@ const RALLY_GROUPS = {
   signs: "stop",
   points: "radio_point",
   tape: "tape",
+  crowd_barriers: "crowd_barrier",
   no_public: "no_public",
   barriers: "plastic_barrier",
   vehicles: "ambulance",
@@ -123,6 +128,13 @@ const RALLY_PICTURE = {
   tape: [
     "Red and white tape, 1 m high, on a pole every 4 m at most: stakes in soft ground, plastic poles on their foot on a road. The car breaks it and knocks its poles over",
     RP_GROUND + '<path d="M84 41v21M116 41v21M148 41v21" stroke="#8d6e3f" stroke-width="1.6"/><path d="M84 43q16 2.5 32 0t32 0" fill="none" stroke="#fff" stroke-width="3"/><path d="M84 43q16 2.5 32 0t32 0" fill="none" stroke="#d32f2f" stroke-width="3" stroke-dasharray="4 4"/>',
+  ],
+  crowd_barrier: [
+    "The service park's metal crowd barriers end to end, 1.1 m high, along the line you draw, on the road too. Solid",
+    RP_GROUND +
+      '<path class="bar" d="' +
+      [76, 118].map((x) => `M${x} 61v-19q0-2 2-2h36q2 0 2 2v19M${x} 59h40` + Array.from({ length: 13 }, (_, i) => `M${x + 3 + i * 3} 42v17`).join("") + `M${x - 3} 62h6M${x + 37} 62h6`).join("") +
+      '"/>',
   ],
   no_public: ["No spectators here", `${RP_GROUND}<path d="M100 40v22" stroke="#8d6e3f" stroke-width="2"/><g transform="translate(100 34)">${RP.no}</g>`],
   plastic_barrier: ["A white plastic barrier, 1.5 m wide: the car knocks it over", RP_GROUND + '<path d="M85 62l3-16h24l3 16z" fill="#f5f5f5" stroke="#555"/>'],

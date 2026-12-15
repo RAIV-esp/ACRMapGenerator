@@ -14,12 +14,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
   is in `gui/web/locales/<lang>/`, a file per part of the app ([i18next](https://www.i18next.com), vendored), so
   other languages can be added, a part at a time ([CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app)).
+- **Crowd barriers drawn anywhere** (3 · Props, Free props, Rally lines): click the line's points, as for the tape,
+  on the road too; drag a point to move it, a faint one to bend the line. The build stands the game's metal barriers
+  end to end along it, solid. In the stage file: `crowd_barrier` with a `line`, in `[rally] objects`. The one that
+  follows the road stays, in Side props.
 
 ### Changed
 
 - **A rally item's card on the map's right** (3 · Props): clicking one opens its card under + / −, the same place
   for each, no longer over the item and its turning handle; × or Esc closes it. Q and E turn the one picked 1° left
   and right, with Shift 10° (held, it keeps turning; one undo once the keys rest).
+- **The crowd barrier along the road is `crowd_barrier_line` in a stage file** (`[roadside] runs`), `crowd_barrier`
+  until now. The old name is still read, and saved as the new one; an older version of the app does not read a file
+  with the new name.
 - **Rally items by what they are for** (3 · Props): the map's one Rally items tool is now a tool each for control
   signs, safety points, course marking, vehicles and spectators, beside Chicane and Rally lines, their names in the
   language chosen. Each has a colour: under its button, and on the map. The map's Props tools are under two captions:

@@ -470,6 +470,16 @@ def test_rule_kinds_place_some_kinds_and_keep_the_others_as_placed():
     ]
 
 
+def test_the_crowd_barriers_old_name_is_read_as_the_new_one():
+    """Files up to 0.8.0 have crowd_barrier in [roadside] runs; it is saved under the new name."""
+    from acr_map_generator.core.stage import RoadsideRun, set_roadside_runs
+
+    run = {"kind": "crowd_barrier", "side": "left", "start": [2.0, 45.0], "end": [2.001, 45.0]}
+    assert RoadsideRun(**run).kind == "crowd_barrier_line"
+    text = set_roadside_runs("", [run])
+    assert 'kind = "crowd_barrier_line"' in text and '"crowd_barrier"' not in text
+
+
 def test_fences_and_a_crowd_barrier_are_built_as_placed():
     """Lines of the game's pieces (LINE_PROPS) come only from the placed runs: through the plan as they are, into
     the Stage IR as the game's mesh end to end, each piece standing on the ground beyond the verge."""
@@ -477,12 +487,12 @@ def test_fences_and_a_crowd_barrier_are_built_as_placed():
     cfg = RoadsideConfig(enabled=True)
     placed = [
         {"kind": "wire_fence", "side": "right", "from_m": 300.0, "to_m": 100.0},  # ends either way round
-        {"kind": "crowd_barrier", "side": "left", "from_m": 20.0, "to_m": 60.0},
+        {"kind": "crowd_barrier_line", "side": "left", "from_m": 20.0, "to_m": 60.0},
         {"kind": "wooden_fence", "side": "left", "from_m": 100.0, "to_m": 196.0},
     ]
     plan = rs.plan_roadside(Terrain(), cl, hw, cf, cfg, seed="t", runs=placed, rule_kinds={"ditch"})
     assert [r for r in plan.runs if r["kind"] in rs.LINE_PROPS] == [
-        {"kind": "crowd_barrier", "side": "left", "from_m": 20.0, "to_m": 60.0},
+        {"kind": "crowd_barrier_line", "side": "left", "from_m": 20.0, "to_m": 60.0},
         {"kind": "wooden_fence", "side": "left", "from_m": 100.0, "to_m": 196.0},
         {"kind": "wire_fence", "side": "right", "from_m": 100.0, "to_m": 300.0},
     ]
@@ -496,10 +506,10 @@ def test_fences_and_a_crowd_barrier_are_built_as_placed():
         x, y, z = i["transform"]["position"]
         d = HW + lp.offset
         assert z == pytest.approx(d, abs=0.05) and y == pytest.approx(Z0 - lp.offset - lp.sink, abs=0.05)
-    barrier = [i for i in obj["instances"] if i["template"] == "acrmg_line_crowd_barrier"]
+    barrier = [i for i in obj["instances"] if i["template"] == "acrmg_line_crowd_barrier_line"]
     assert (
         len(barrier) == 20
-        and obj["templates"]["acrmg_line_crowd_barrier"]["acr_render"]["transform"]["position"][0] == 1.05
+        and obj["templates"]["acrmg_line_crowd_barrier_line"]["acr_render"]["transform"]["position"][0] == 1.05
     )
     wood = [i for i in obj["instances"] if i["template"] == "acrmg_line_wooden_fence"]
     shape = obj["templates"]["acrmg_line_wooden_fence"]["bodies"][0]["shapes"][0]
@@ -805,7 +815,7 @@ def test_the_3d_view_gets_what_stands_beside_the_road():
     cl, hw, cf = road()
     placed = [
         {"kind": "wire_fence", "side": "right", "from_m": 100.0, "to_m": 120.0},
-        {"kind": "crowd_barrier", "side": "left", "from_m": 20.0, "to_m": 30.0},
+        {"kind": "crowd_barrier_line", "side": "left", "from_m": 20.0, "to_m": 30.0},
     ]
     plan = rs.plan_roadside(
         Terrain(), cl, hw, cf, RoadsideConfig(enabled=True), seed="t", runs=placed, rule_kinds=set()
@@ -814,11 +824,11 @@ def test_the_3d_view_gets_what_stands_beside_the_road():
     tree = {"template": "acrmg_tree_x", "transform": {"position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": None}}
     got = ir_roadside({"objects": {**obj, "instances": obj["instances"] + [tree]}})
     assert got["file"] == "render/objects.glb"
-    assert set(got["pieces"]) == {"acrmg_line_wire_fence", "acrmg_line_crowd_barrier"}
+    assert set(got["pieces"]) == {"acrmg_line_wire_fence", "acrmg_line_crowd_barrier_line"}
     assert len(got["pieces"]["acrmg_line_wire_fence"]) == 10 and all(
         len(p) == 10 for p in got["pieces"]["acrmg_line_wire_fence"]
     )
-    for k in ("wire_fence", "wooden_fence", "crowd_barrier"):
+    for k in ("wire_fence", "wooden_fence", "crowd_barrier_line"):
         (pos, _n, _t), mat = rs.line_prop_mesh(k, rs.LINE_PROPS[k].seg)
         assert mat != "guardrail_metal" and pos[:, 0].min() >= -0.1 and pos[:, 0].max() <= rs.LINE_PROPS[k].seg + 0.2
     assert meshes["acrmg_line_wire_fence"][3] == "fence_wire"

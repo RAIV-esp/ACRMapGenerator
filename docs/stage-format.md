@@ -415,7 +415,7 @@ Sampled every 2 m on both sides, 0.5 to 8 m beyond the edge:
 | rockface | a steep cut that is bare rock (found by `[scenery]`'s ground cover in the point cloud) or steeper than `rockface_min_slope_deg` | the game's own boulders (six `ForestBoulder` meshes) side by side along the cut's foot, their front 1.5 m beyond the edge, each turned at random and scaled 1.5-4 times (5 m across at most) to about the height a wall would have, a quarter of it in the ground; a box collider 85 % of each one's bounds (`PM_WallRock`) |
 | wire_fence | placed by hand only (Props, Road lines): no rule places it | the game's wire fence, hexagonal netting on dark green posts (`AlsaceProps/FenceModularA`, 2 m modules, 1.7 m high) end to end 1.8 m beyond the edge, beyond the verge, each module standing on the ground under its ends; a box collider over each |
 | wooden_fence | placed by hand only (Props, Road lines): no rule places it | the game's wooden fence, two rough log rails on posts (`LivignoProps/ItaLivModualarFencingD`, 1.2 m high), a piece every 3 m, 1.8 m beyond the edge, on the ground; a box collider over each, wood (`sLogWood`) |
-| crowd_barrier | placed by hand only (Props, Side props, Road lines): for the rally day | the service park's metal crowd barrier (`ServicePark/CrowdBarrier1`, 2.1 m, 1.1 m high) every 2 m, 1.5 m beyond the edge, on the ground; a box collider over each |
+| crowd_barrier_line | placed by hand only (Props, Side props, Road lines): for the rally day. `crowd_barrier` in a file up to 0.8.0: read as this, and saved as this | the service park's metal crowd barrier (`ServicePark/CrowdBarrier1`, 2.1 m, 1.1 m high) every 2 m, 1.5 m beyond the edge, on the ground; a box collider over each |
 
 By the rules, side-road mouths are left open and short runs are dropped. Placed runs keep the shapes: a ditch's
 depth (unless the run sets its own) and a wall's height still come from the terrain where they are. A lined ditch's
@@ -578,7 +578,8 @@ objects = [
 
 An object has `at` (lon, lat) and `heading` (degrees clockwise from north: where a sign is read from, a vehicle's nose, a
 person's face); a `tape` has a `line` of two points or more, and the build puts its poles (at each point and every 4 m
-at most: the plastic pole on tarmac, the wooden stake in the ground).
+at most: the plastic pole on tarmac, the wooden stake in the ground). A `crowd_barrier` has a `line` too: the game's metal
+barriers stand end to end along it, about 2 m each, from point to point.
 
 | kinds | by the rules |
 |---|---|
@@ -587,6 +588,7 @@ at most: the plastic pole on tarmac, the wooden stake in the ground).
 | tape, plastic_barrier, no_public | each side road closed 3 m from the stage's edge, barriers behind the tape, a sign at its ends; the outside of bends under 45 m of radius, where there is ground to stand on; the front of each group of spectators. A tape stops 0.3 m short of a building's wall (a piece under 2 m is left out), and no barrier or sign stands in one |
 | ambulance, intervention_car, service_car | an ambulance and the intervention car by the start's medical point, an ambulance at each other one: level ground 6 to 14 m from the edge, clear of buildings, at a side road when there is one. service_car: by hand |
 | spectator | 25 m from the edge at the road's level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend under 120 m of radius, within 100 m after a crest, in a side road, among trees, on ground steeper than 1 in 2, or in a building `[scenery]` draws or within 1 m of its walls |
+| crowd_barrier | by hand only: along the line drawn (Props, Free props, Rally lines), anywhere, on the road too. The one that follows the road is `crowd_barrier_line` in [`[roadside]`](#roadside-optional-off-unless-enabled-prototype) |
 | bale_left, bale_right, chevron_left, chevron_right, cone, hay_bale | by hand only: chicanes and bales, anywhere, on the road too. The bales' arrows point left or right as a driver sees them |
 
 The signs along the road stand beside it where the ground is level with it (within 0.15 m of its edge, no ditch), at
@@ -595,7 +597,7 @@ guardrail there is), and on the asphalt at its edge only where there is no room 
 placed by the rules or by hand, stands on the ground as built (the collision mesh: ditches, verges and road included),
 and what has a flat foot lies on its slope.
 
-As in the game's own stages, the bales and vehicles are solid; signs, cones, plastic barriers and the tape's poles are
+As in the game's own stages, the bales, crowd barriers and vehicles are solid; signs, cones, plastic barriers and the tape's poles are
 loose, so the car knocks them over, and the tape between the poles waves and breaks. The car goes through people. What
 the rules had no room for is in the app's panel and the build's log. They are a help to dress a stage for the game, not
 a safety plan.

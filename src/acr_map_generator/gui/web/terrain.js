@@ -32,18 +32,18 @@ const ROADSIDE = {
   // the game's pieces in a line, by hand only (export/roadside.py LINE_PROPS): no rule, no toggle
   wire_fence: { color: "#81c784", casing: "#1b5e20" },
   wooden_fence: { color: "#a1887f", casing: "#3e2723" },
-  crowd_barrier: { color: "#e0e0e0", casing: "#424242" },
+  crowd_barrier_line: { color: "#e0e0e0", casing: "#424242" },
   ...RALLY, // the rally day's (rally_kinds.js): not runs along the road, free on the map (rally.js)
 };
 // a kind's name and plural in the language chosen (locales terrain.kind.<kind>): asked for when drawn, never at load
-for (const kind of ["guardrail", "ditch", "wall", "parapet", "rockface", "wire_fence", "wooden_fence", "crowd_barrier"])
+for (const kind of ["guardrail", "ditch", "wall", "parapet", "rockface", "wire_fence", "wooden_fence", "crowd_barrier_line"])
   Object.defineProperties(ROADSIDE[kind], {
     name: { get: () => t(`terrain.kind.${kind}`), enumerable: true, configurable: true },
     plural: { get: () => t(`terrain.kind.${kind}.plural`), enumerable: true, configurable: true },
   });
 // the panel's rows: the ground's kinds (Terrain), then what stands beside the road (Props)
 const ROADSIDE_ORDER = ["ditch", "wall", "rockface", "guardrail", "parapet"];
-const PART_KINDS = { terrain: ["ditch", "wall", "rockface"], props: ["guardrail", "parapet", "wire_fence", "wooden_fence", "crowd_barrier"] };
+const PART_KINDS = { terrain: ["ditch", "wall", "rockface"], props: ["guardrail", "parapet", "wire_fence", "wooden_fence", "crowd_barrier_line"] };
 // the kinds the rules can place (Place by terrain); the others are placed by hand only
 const byRule = (kind) => ROADSIDE_ORDER.includes(kind);
 // a ditch's lining: its colour on the map (the ditch's blue casing kept)
@@ -635,7 +635,7 @@ const ROADSIDE_PICTURE = {
     'M0 0h74"/></svg>' + posts(86, 160, 40, 29, 1.6, "fp")],
   wooden_fence: [null,
     FLAT + ROAD + '<path class="wood" d="M86 41.5l74 -1.5v3l-74 1.5zM86 51.5l74 -1v3l-74 1z"/>' + posts(88, 160, 60, 38, 3, "wood")],
-  crowd_barrier: [null,
+  crowd_barrier_line: [null,
     FLAT + ROAD + '<path class="bar" d="' +
     [86, 128].map((x) => `M${x} 61v-19q0-2 2-2h36q2 0 2 2v19M${x} 59h40` +
       Array.from({ length: 13 }, (_, i) => `M${x + 3 + i * 3} 42v17`).join("") + `M${x - 3} 62h6M${x + 37} 62h6`).join("") + '"/>'],
@@ -727,7 +727,7 @@ terrain.openPicker = function (set, at) {
   const p = terrain.picker;
   if (!p.hidden) return terrain.closePicker();
   terrain.rowCard.hidden = true;
-  const how = t(set.how === "line" ? "terrain.picker.line" : "terrain.picker.point");
+  const how = t(`terrain.picker.${set.how}`);
   const item = (kind) => {
     const b = el("button", { className: "prop-item", title: pictureText(kind) });
     b.innerHTML = `${toolIcon(kind)}<span>${ROADSIDE[kind].name}</span>`;

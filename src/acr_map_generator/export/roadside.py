@@ -198,7 +198,7 @@ LINE_PROPS = {
         "/Game/Props/LivignoProps/ItaLivModualarFencingD/SM_ItaLivModualarFencingD1", 0.0, 3.0, VERGE + 0.3, 1.2, 0.3,
         0.0, "sLogWood", "PM_WallWoodTreeTrunks",
     ),
-    "crowd_barrier": LineProp(
+    "crowd_barrier_line": LineProp(
         "/Game/Props/ServicePark/CrowdBarrier1/SM_CrowdBarrier", 1.05, 2.0, VERGE, 1.1, 0.6, 0.0, "sArmco"
     ),
 }  # fmt: skip
@@ -763,7 +763,7 @@ def line_prop_mesh(kind: str, seg: float) -> tuple[tuple[np.ndarray, np.ndarray,
             for (p, q), (r0, r1) in zip(zip(pts, pts[1:]), ((0.07, 0.065), (0.065, 0.06), (0.06, 0.055))):
                 bars.append(_tube(p, q, r0, 9, r1))
         return _merge(*bars), "fence_wood"
-    if kind == "crowd_barrier":  # a tube frame with rounded top corners, uprights, two splayed feet, hooks
+    if kind == "crowd_barrier_line":  # a tube frame with rounded top corners, uprights, two splayed feet, hooks
         x0, x1, top, low, rc = 0.05, seg - 0.05, 1.05, 0.15, 0.12
         arc = np.linspace(0, np.pi / 2, 4)
         left = [(x0 + rc - rc * np.cos(t), top - rc + rc * np.sin(t), 0.0) for t in arc]
