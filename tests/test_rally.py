@@ -250,6 +250,30 @@ def test_objects_the_builder_reads():
     assert ro.build([], t, (0, 0)) == (None, {})
 
 
+def test_course_marking_as_the_game_has_it():
+    def one(kind, xy=(50.0, -12.0), **more):
+        return {"kind": kind, "xy": xy, "heading": 270.0, **more}
+
+    objs = [
+        *(one("junction_arrow", model=w) for w in ("left", "right", "straight")),
+        one("distance_sign", model="100", color="yellow"),
+        one("distance_sign", (60.0, 0.0), model="100"),  # on the road
+        one("jump_measure", model="60"),
+        one("corner_cut"),
+    ]
+    block, meshes = ro.build(objs, road(400.0), (0.0, 0.0))
+    tpl = block["templates"]
+    assert set(tpl) == set(meshes) and all(t["knock_over"] and t["decor"] for t in tpl.values())
+    mesh = {k.removeprefix(ro.PREFIX): t["acr_render"]["mesh"].split("SM_")[-1] for k, t in tpl.items()}
+    assert mesh["distance_sign_100_yellow"] == "DistanceSign100" and mesh["jump_measure_60_white"] == "JumpMeasure26"
+    assert mesh["distance_sign_100_white_foot"] == "DistanceSign100B"
+    assert sum(i["template"] == "acrmg_rally_arrow_pole" for i in block["instances"]) == 3
+    # the arrow's tip, at the mesh's -x, turned: seen from its front (+z) to the left (-x), the right, up
+    for way, tip in (("left", [-1, 0]), ("right", [1, 0]), ("straight", [0, 1])):
+        _, _, z, w = tpl[f"acrmg_rally_junction_arrow_{way}_orange"]["acr_render"]["transform"]["rotation"]
+        assert [-(1 - 2 * z * z), -2 * z * w] == pytest.approx(tip, abs=1e-6)
+
+
 def test_parked_vehicles_keep_their_model_and_color():
     at = {"at": [1.5, 41.0], "heading": 10.0}
     objs = [{"kind": "parked_car", **at, "model": "suv", "color": "yellow"}, {"kind": "recovery_tractor", **at}]
@@ -257,9 +281,10 @@ def test_parked_vehicles_keep_their_model_and_color():
     assert 'model = "suv", color = "yellow"' in text
     assert [(o.model, o.color) for o in rally.read(text).objects] == [("suv", "yellow"), (None, None)]
     # every model in every colour: its body painted, and solid
+    vehicles = {k: rally.MODELS[k] for k in GROUPS["parked"]}
     every = [
         {"kind": k, "model": m, "color": c, "xy": (20.0 + 8 * i, -12.0), "heading": 90.0}
-        for i, (k, m, c) in enumerate((k, m, c) for k, v in rally.MODELS.items() for m, cs in v.items() for c in cs)
+        for i, (k, m, c) in enumerate((k, m, c) for k, v in vehicles.items() for m, cs in v.items() for c in cs)
     ]
     block, meshes = ro.build(every, road(400.0), (0.0, 0.0))
     tpl = block["templates"]
@@ -267,7 +292,7 @@ def test_parked_vehicles_keep_their_model_and_color():
     for o in every:
         t = tpl[f"acrmg_rally_{o['kind']}_{o['model']}_{o['color']}"]
         assert "Main" in "".join(m or "" for m in t["acr_render"]["materials"]) and t["bodies"][0]["shapes"]
-    assert block["rally"] == {k: sum(o["kind"] == k for o in every) for k in rally.MODELS}
+    assert block["rally"] == {k: sum(o["kind"] == k for o in every) for k in vehicles}
     # without: the first model in its first colour
     block, _ = ro.build([{"kind": "parked_car", "xy": (50.0, -12.0), "heading": 0.0}], road(400.0), (0.0, 0.0))
     assert set(block["templates"]) == {"acrmg_rally_parked_car_hatchback_white"}
@@ -339,6 +364,8 @@ def test_the_car_knocks_over_what_the_game_has_loose():
         "chevron_right",
         "cone",
         "plastic_barrier",
+        "corner_cut",
+        *(k for k in ro.PIECES if k.startswith(("junction_arrow_", "distance_sign_", "jump_measure_"))),
     }
     assert not any(ro.PIECES[k].solid for k in loose) and all(p.loose for p in ro.POLES.values())
     tpl = ro.templates({"start", "hay_bale"}, (), "Spain")

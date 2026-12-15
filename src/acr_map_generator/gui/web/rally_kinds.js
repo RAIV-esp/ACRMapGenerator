@@ -23,6 +23,10 @@ const RALLY = {
   tape: { name: "Tape", plural: "Tapes", color: "#e53935", casing: "#ffffff" },
   crowd_barrier: { name: "Crowd barrier", plural: "Crowd barriers", color: "#e0e0e0", casing: "#424242" },
   no_public: { name: "No-public sign", plural: "No-public signs", color: "#ba68c8", size: [0.5, 0.1] },
+  junction_arrow: { name: "Junction arrow", plural: "Junction arrows", color: "#f4793a", size: [0.53, 0.1] },
+  distance_sign: { name: "Distance board", plural: "Distance boards", color: "#f2f2f2", size: [0.48, 0.1] },
+  jump_measure: { name: "Jump measure", plural: "Jump measures", color: "#f2f2f2", size: [0.35, 0.1] },
+  corner_cut: { name: "Corner cut pole", plural: "Corner cut poles", color: "#d32f2f", size: [0.28, 0.28] },
   plastic_barrier: { name: "Plastic barrier", plural: "Plastic barriers", color: "#eceff1", size: [1.52, 0.54] },
   hay_bale: { name: "Hay bale", plural: "Hay bales", color: "#d4a94a", size: [1.5, 1.75] },
   ambulance: { name: "Ambulance", plural: "Ambulances", color: "#ffffff", size: [2.5, 6], top: "ambulance" },
@@ -59,7 +63,7 @@ for (const [kind, d] of Object.entries(RALLY)) {
 const RALLY_CATEGORIES = {
   control: { color: "#e53935", kinds: ["start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"] },
   safety: { color: "#1e88e5", kinds: ["radio_warning", "radio_point", "medical_warning", "medical_point"] },
-  course: { color: "#8e24aa", kinds: ["no_public", "plastic_barrier"] },
+  course: { color: "#8e24aa", kinds: ["junction_arrow", "distance_sign", "jump_measure", "corner_cut", "no_public", "plastic_barrier"] },
   chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator"] },
@@ -72,8 +76,8 @@ const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_
 const TAPE_COLORS = { "": "#d50000", red: "#b71c1c", green: "#2e7d32" };
 // drawn as a line, point by point (core/rally.py LINES); the others are put at a place
 const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
-const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked"]; // the groups no rule places (core/rally.py BY_HAND)
-const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator"];
+const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked", "course"]; // the groups no rule places (core/rally.py BY_HAND)
+const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator", "corner_cut"];
 const RALLY_CARS = RALLY_CATEGORIES.vehicles.kinds;
 // the vehicles from above, in a box of 24 x 60 stretched to their size, the nose up: a car's body, its windows all
 // round (cabin) and the roof in them
@@ -97,7 +101,7 @@ const RALLY_TOP = {
     '<path class="body" d="M9 4Q9 2 12 2T15 4L16 26H8Z"/><path class="glass" d="M6 27Q12 25 18 27V50Q12 51 6 50Z"/><path class="roof" d="M7.5 30Q12 28.5 16.5 30V47Q12 48 7.5 47Z"/>',
 };
 // the models of the kinds that have several (core/rally.py MODELS: which, and in what colours, comes with the stage's
-// rally day): their size and shape, named props.model.<model>; and the colours' on the map (props.card.color.<color>)
+// rally day): the vehicles' size and shape, named props.model.<model> (a board's number: as it is); and the colours' on the map (props.card.color.<color>)
 const RALLY_MODELS = {
   hatchback: { size: [1.97, 4.4], top: "hatchback" },
   sedan: { size: [2.07, 4.75], top: "sedan" },
@@ -109,7 +113,9 @@ const RALLY_MODELS = {
   passenger: { size: [2.48, 6.08], top: "van" },
   tractor: { size: [2.72, 5.44], top: "tractor" },
 };
-const RALLY_PAINT = { white: "#f2f2f2", gray: "#757f81", black: "#26282a", blue: "#1f5f99", red: "#a82020", beige: "#b5a78f", brown: "#5d3b17", yellow: "#e8b82b", green: "#1b6b2a" };
+const RALLY_PAINT = { white: "#f2f2f2", gray: "#757f81", black: "#26282a", blue: "#1f5f99", red: "#a82020", beige: "#b5a78f", brown: "#5d3b17", yellow: "#e8b82b", green: "#1b6b2a", orange: "#f4793a" };
+// the junction arrow's ways (core/rally.py MODELS), as a badge shows them
+const RALLY_WAYS = { left: '<path d="M2 10L16 3v14z"/>', right: '<path d="M18 10L4 3v14z"/>', straight: '<path d="M10 2l7 14H3z"/>' };
 // the panel's rows: the server's groups (core/rally.py GROUPS) -> the icon's kind; the row's name and what Place by
 // rules does are props.group.<group> and props.group.<group>.title (drawn after the language is in)
 const RALLY_GROUPS = {
@@ -118,6 +124,7 @@ const RALLY_GROUPS = {
   tape: "tape",
   crowd_barriers: "crowd_barrier",
   no_public: "no_public",
+  course: "junction_arrow",
   barriers: "plastic_barrier",
   vehicles: "ambulance",
   parked: "parked_car",
@@ -198,6 +205,22 @@ const RALLY_PICTURE = {
       '"/>',
   ],
   no_public: ["No spectators here", `${RP_GROUND}<path d="M100 40v22" stroke="#8d6e3f" stroke-width="2"/><g transform="translate(100 34)">${RP.no}</g>`],
+  junction_arrow: [
+    "An orange or yellow arrow on a pole, 1.1 m high: the way the stage goes at a junction, left, right or straight on (on its card). The car knocks it over",
+    RP_GROUND + '<path d="M99 41h2v21h-2z" fill="#6d5f52"/><path d="M91 41.5L101.5 39v5z" fill="#f4793a" stroke="#90a4ae" stroke-width=".8"/>',
+  ],
+  distance_sign: [
+    "A board with 50, 100, 150 or 200 m to go, white or yellow (on its card; 50 is red): on a stake in the ground, on a rubber foot on a road. The car knocks it over",
+    RP_GROUND + '<path d="M99.2 55h1.6v7h-1.6z" fill="#8d6e3f"/><path d="M95 48h10v7.2H95z" fill="#fff" stroke="#222" stroke-width=".6"/><text x="100" y="53.4" text-anchor="middle" font-size="4.6" font-weight="700" fill="#222">100</text>',
+  ],
+  jump_measure: [
+    "A small board with the metres flown after a crest, 5 to 60 (on its card). The car knocks it over",
+    RP_GROUND + '<path d="M99.4 56h1.2v6h-1.2z" fill="#6d5f52"/><path d="M96.5 50h7v6.5h-7z" fill="#fff" stroke="#222" stroke-width=".6"/><text x="100" y="55" text-anchor="middle" font-size="4.6" font-weight="700" fill="#222">20</text>',
+  ],
+  corner_cut: [
+    "A red pole on its block, 1.9 m high, on the inside of a corner so that nobody cuts it. A prop: no penalty goes with it. The car knocks it over",
+    RP_GROUND + '<path d="M99.5 23.5h1v27h-1z" fill="#d32f2f"/><path d="M99.5 25.5h1v2h-1z" fill="#fff"/><path d="M97.2 50h5.6v12h-5.6z" fill="#b71c1c" stroke="#222" stroke-width=".6"/>',
+  ],
   plastic_barrier: ["A white plastic barrier, 1.5 m wide: the car knocks it over", RP_GROUND + '<path d="M85 62l3-16h24l3 16z" fill="#f5f5f5" stroke="#555"/>'],
   hay_bale: [
     "A round bale of hay, 1.5 m. Solid",

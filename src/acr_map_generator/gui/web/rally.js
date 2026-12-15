@@ -178,17 +178,26 @@ const metresPerPixel = () => (156543.034 * Math.cos((map.getCenter().lat * Math.
 const RALLY_FAR = 16; // below this zoom they are dots
 const RALLY_BADGE = 20; // px: a badge's size; one bigger than this on the map is drawn at its size instead
 // a kind's picture for its badge: a board's without the board (view.js SIGN_ART), the others' as on the tools
-const rallyGlyph = (kind) =>
+// the number one reads, or the way an arrow points, shows as such (rally_kinds.js RALLY_WAYS)
+const rallyGlyph = (kind, model) =>
+  RALLY_CARS.includes(kind) || !model
+    ? rallyPicture(kind)
+    : RALLY_WAYS[model]
+      ? `<svg viewBox="0 0 20 20" fill="currentColor">${RALLY_WAYS[model]}</svg>`
+      : `<svg viewBox="0 0 20 20"><text x="10" y="${model.length > 2 ? 14 : 15.5}" text-anchor="middle" font-size="${model.length > 2 ? 11.5 : 15}" font-weight="800" fill="currentColor">${model}</text></svg>`;
+const rallyPicture = (kind) =>
   SIGN_ART[kind]
     ? `<svg viewBox="2 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SIGN_ART[kind]}</svg>`
     : `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
+rally.last = {}; // kind -> {model, color} chosen last on a card
+rally.modelName = (model) => (/^\d/.test(model) ? model : t(`props.model.${model}`)); // a board's number is its name
 // an object's size, shape and colour from above: its model's and its paint's where its kind has several
 rally.looks = function (o) {
   const d = RALLY[o.kind];
   const models = rally.data && rally.data.models && rally.data.models[o.kind];
   if (!models) return d;
   const model = o.model || Object.keys(models)[0];
-  return { ...RALLY_MODELS[model], model, paint: o.color || models[model][0], color: RALLY_PAINT[o.color || models[model][0]] };
+  return { ...d, ...RALLY_MODELS[model], model, paint: o.color || models[model][0], color: RALLY_PAINT[o.color || models[model][0]] };
 };
 // far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
 // its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
@@ -197,7 +206,7 @@ rally.icon = function (o, picked) {
   const d = RALLY[o.kind];
   const cat = RALLY_CATEGORIES[rallyCategory(o.kind)] || { color: d.color, ink: "#fff" };
   const sel = picked ? " sel" : "";
-  const nose = o.kind === "cone" || o.kind === "hay_bale" ? "" : "<i></i>";
+  const nose = ["cone", "hay_bale", "corner_cut"].includes(o.kind) ? "" : "<i></i>";
   const turn = `rotate(${o.heading || 0}deg)`;
   if (map.getZoom() < RALLY_FAR) return L.divIcon({ className: `rally-mk rk-dot${sel}`, iconSize: [20, 20], html: `<b style="background:${cat.color}"></b>` });
   const px = 1 / metresPerPixel();
@@ -207,7 +216,7 @@ rally.icon = function (o, picked) {
     return L.divIcon({
       className: `rally-mk rk-badge${sel}`,
       iconSize: [20, 20],
-      html: `<s style="transform:${turn}">${nose}</s><b style="background:${cat.color};color:${cat.ink}">${rallyGlyph(o.kind)}</b>`,
+      html: `<s style="transform:${turn}">${nose}</s><b style="background:${cat.color};color:${cat.ink}">${rallyGlyph(o.kind, look.model)}</b>`,
     });
   const shape = look.top && `<svg viewBox="0 0 24 60" preserveAspectRatio="none" style="color:${look.color};stroke:${cat.color}">${RALLY_TOP[look.top]}</svg>`;
   const arrow = d.other ? `<u>${o.kind.endsWith("left") ? "◄" : "►"}</u>` : "";
@@ -236,7 +245,7 @@ rally.draw = function () {
 rally.drawPoint = function (o, i) {
   const d = RALLY[o.kind];
   const mk = L.marker([o.at[1], o.at[0]], { draggable: true, icon: rally.icon(o, rally.hl === i), zIndexOffset: rally.hl === i ? 800 : 0, keyboard: false })
-    .bindTooltip(`${d.name}<br><span class="muted">${t(d.other ? "props.map.pointArrows" : "props.map.point")}</span>`)
+    .bindTooltip(`${d.name}${o.model ? ` · ${rally.modelName(o.model)}` : ""}<br><span class="muted">${t(d.other ? "props.map.pointArrows" : "props.map.point")}</span>`)
     .addTo(rally.layer);
   mk.on("dragstart", () => rally.handle && rally.layer.removeLayer(rally.handle));
   mk.on("dragend", () => {
@@ -389,6 +398,7 @@ rally.card = function (i) {
   if (look.model) {
     const models = rally.data.models[o.kind];
     const change = (what, did) => {
+      rally.last[o.kind] = what;
       rally.change((a) => Object.assign(a[i], what), t(did, { name: d.name }));
       rally.card(i);
     };
@@ -401,10 +411,11 @@ rally.card = function (i) {
       colours.append(b);
     }
     rows.unshift(colours);
+    if (models[look.model].length < 2) rows.shift();
     if (names.length > 1) {
-      const kinds = el("div", { className: "rally-models" });
+      const kinds = el("div", { className: "rally-models", style: `grid-template-columns:repeat(${names.length % 3 ? Math.min(names.length, 4) : 3},1fr)` });
       for (const model of names) {
-        const b = el("button", { textContent: t(`props.model.${model}`), className: model === look.model ? "on" : "" });
+        const b = el("button", { textContent: rally.modelName(model), className: model === look.model ? "on" : "" });
         // another model keeps the colour where it has it
         b.onclick = () => change({ model, color: models[model].includes(look.paint) ? look.paint : models[model][0] }, "props.did.model");
         kinds.append(b);
@@ -488,8 +499,10 @@ rally.addClick = function (e) {
     const models = rally.data.models && rally.data.models[a.kind];
     if (models) {
       const any = (list) => list[Math.floor(Math.random() * list.length)];
-      o.model = a.model || any(Object.keys(models));
-      o.color = a.color || any(models[o.model]);
+      // a vehicle by chance; the others as the last one was made
+      const like = a.model ? a : RALLY_CARS.includes(a.kind) ? {} : rally.last[a.kind] || { model: Object.keys(models)[0] };
+      o.model = like.model || any(Object.keys(models));
+      o.color = like.color || (like.model ? models[o.model][0] : any(models[o.model]));
     }
     return rally.change((list) => list.push(o), t("props.did.added", { name: RALLY[a.kind].name }));
   }

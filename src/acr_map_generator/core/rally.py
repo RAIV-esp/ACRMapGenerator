@@ -22,6 +22,7 @@ Kind = Literal[
     "radio_warning", "radio_point", "medical_warning", "medical_point",
     "tape", "crowd_barrier",
     "no_public",
+    "junction_arrow", "distance_sign", "jump_measure", "corner_cut",
     "plastic_barrier", "hay_bale",
     "ambulance", "intervention_car", "service_car",
     "parked_car", "crew_van", "recovery_tractor",
@@ -34,14 +35,15 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "tape": ("tape",),
     "crowd_barriers": ("crowd_barrier",),
     "no_public": ("no_public",),
+    "course": ("junction_arrow", "distance_sign", "jump_measure", "corner_cut"),
     "barriers": ("plastic_barrier",),
     "vehicles": ("ambulance", "intervention_car", "service_car"),
     "parked": ("parked_car", "crew_van", "recovery_tractor"),
     "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
     "public": ("spectator",),
 }
-BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
-# the vehicles there are several of: kind -> model -> the colours the game has it painted in. Without a model or a
+BY_HAND = ("chicane", "crowd_barriers", "parked", "course")  # groups with no rule
+# the kinds there are several of: kind -> model (a board's number, an arrow's way) -> the colours the game has it in. Without a model or a
 # color: the first
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     "parked_car": {
@@ -54,6 +56,9 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "crew_van": {v: ("white", "gray", "black", "blue", "red") for v in ("cargo", "passenger")},
     "recovery_tractor": {"tractor": ("green", "red", "blue")},
+    "junction_arrow": {v: ("orange", "yellow") for v in ("left", "right", "straight")},  # as the drivers see it
+    "distance_sign": {v: ("white", "yellow") for v in ("50", "100", "150", "200")},
+    "jump_measure": {v: ("white",) for v in ("5", "10", "15", "20", "25", "30", "40", "50", "60")},
 }
 TAPE_COLORS = ("red", "green")  # a tape's, all over
 LINES = ("tape", "crowd_barrier")  # the kinds with a line, the others have a place
@@ -72,7 +77,7 @@ class RallyObject(BaseModel):
     at: tuple[float, float] | None = None
     heading: float = Field(default=0.0, ge=0.0, lt=360.0)
     line: list[tuple[float, float]] | None = None
-    color: str | None = None  # a tape all of this (None: red and white); a vehicle of MODELS painted so
+    color: str | None = None  # a tape all of this (None: red and white); one of MODELS painted so
     model: str | None = None  # of MODELS
 
     @model_validator(mode="after")
