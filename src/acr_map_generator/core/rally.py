@@ -1,8 +1,8 @@
 """A stage file's [rally]: what a rally day puts along the stage (the app's 3 · Props, Rally day).
 
 Control signs (start, flying finish, STOP and their warnings), radio and medical points, red and white tape, no-public
-signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons, cones and hay bales,
-anywhere on the map. export/rally.py places them by its rules (the ones of the FIA and RFEDA safety guides the game has the pieces
+signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons, cones, hay bales and lines
+of crowd barriers, anywhere on the map. export/rally.py places them by its rules (the ones of the FIA and RFEDA safety guides the game has the pieces
 for) and makes the Stage IR's objects of them.
 
 `objects`: where they go, as placed by the rules once and edited since (the app writes them on the first change made by
@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 Kind = Literal[
     "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop",
     "radio_warning", "radio_point", "medical_warning", "medical_point",
-    "tape",
+    "tape", "crowd_barrier",
     "no_public",
     "plastic_barrier", "hay_bale",
     "ambulance", "intervention_car", "service_car",
@@ -31,13 +31,15 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "signs": ("start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"),
     "points": ("radio_warning", "radio_point", "medical_warning", "medical_point"),
     "tape": ("tape",),
+    "crowd_barriers": ("crowd_barrier",),
     "no_public": ("no_public",),
     "barriers": ("plastic_barrier",),
     "vehicles": ("ambulance", "intervention_car", "service_car"),
     "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
     "public": ("spectator",),
 }
-BY_HAND = ("chicane",)  # groups with no rule
+BY_HAND = ("chicane", "crowd_barriers")  # groups with no rule
+LINES = ("tape", "crowd_barrier")  # the kinds with a line, the others have a place
 KINDS: tuple[str, ...] = get_args(Kind)
 MAX_OBJECTS = 5000  # in one stage file
 MAX_SPECTATORS = 1000
@@ -45,7 +47,7 @@ MAX_SPECTATORS = 1000
 
 class RallyObject(BaseModel):
     """One object: a point (`at`, lon lat) facing `heading` (degrees clockwise from north: the side a sign is read
-    from, a vehicle's nose, a person's face), or a tape along `line` (lon, lat points), its poles put where needed."""
+    from, a vehicle's nose, a person's face), or, of LINES, one along `line` (lon, lat points): a tape, its poles put where needed, or crowd barriers end to end."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -56,9 +58,9 @@ class RallyObject(BaseModel):
 
     @model_validator(mode="after")
     def _where(self) -> RallyObject:
-        if self.kind == "tape":
+        if self.kind in LINES:
             if self.at is not None or self.line is None or not 2 <= len(self.line) <= 500:
-                raise ValueError("a tape has a line of 2 to 500 points, and no at")
+                raise ValueError(f"{self.kind} has a line of 2 to 500 points, and no at")
         elif self.at is None or self.line is not None:
             raise ValueError(f"{self.kind} has an at (lon, lat), and no line")
         for lon, lat in self.line or [self.at]:
@@ -108,8 +110,8 @@ def _line(o: dict) -> str:
     def p(q) -> str:
         return f"[{q[0]:.7f}, {q[1]:.7f}]"
 
-    if o["kind"] == "tape":
-        return f'  {{ kind = "tape", line = [{", ".join(p(q) for q in o["line"])}] }},\n'
+    if o["kind"] in LINES:
+        return f'  {{ kind = "{o["kind"]}", line = [{", ".join(p(q) for q in o["line"])}] }},\n'
     return f'  {{ kind = "{o["kind"]}", at = {p(o["at"])}, heading = {round(o["heading"], 1) % 360:.1f} }},\n'
 
 

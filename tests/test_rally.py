@@ -69,6 +69,7 @@ def test_the_table_is_written_read_back_and_dropped():
     {"objects": [{"kind": "cone"}]},
     {"objects": [{"kind": "cone", "at": [1, 141]}]},
     {"objects": [{"kind": "tape", "line": [[1, 41]]}]},
+    {"objects": [{"kind": "crowd_barrier", "at": [1, 41]}]},
 ])  # fmt: skip
 def test_what_does_not_read_is_refused(bad):
     with pytest.raises(StageError):
@@ -241,6 +242,28 @@ def test_objects_the_builder_reads():
     feet = np.array([i["transform"]["position"] for i in poles])
     assert np.allclose(at + tape["ties"] - feet, [0, ro.TAPE_TOP - ro.TAPE_H / 2, 0], atol=2e-3)
     assert ro.build([], t, (0, 0)) == (None, {})
+
+
+def test_crowd_barriers_stand_end_to_end_along_their_line():
+    line = [[100.0, 0.0], [100.1, 0.0], [105.0, 0.0], [105.0, 4.0]]  # across the road too; a point too near is dropped
+    block, meshes = ro.build(
+        [{"kind": "crowd_barrier", "line": np.array(line)}], road(400.0), (0.0, 0.0),
+        stand=lambda xy: 50 + 0.1 * np.asarray(xy)[:, 0],
+    )  # fmt: skip
+    tpl = block["templates"]["acrmg_rally_crowd_barrier"]
+    assert set(block["templates"]) == set(meshes) and block["rally"] == {"crowd_barrier": 1}
+    assert tpl["on_road"] and "decor" not in tpl and any(b["shapes"] for b in tpl["bodies"])  # solid
+    assert tpl["acr_render"]["mesh"].endswith("SM_CrowdBarrier")
+    ends = []
+    for i in block["instances"]:
+        at, (x, y, z, w), scale = (i["transform"][k] for k in ("position", "rotation", "scale"))
+        along = np.array([1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)])
+        ends.append((np.array(at), np.array(at) + along * ro.BARRIER.seg * (scale or [1.0])[0]))
+    assert len(ends) == 4  # 5 m: two of 2.5 m; 4 m: two
+    assert np.allclose(ends[0][0], [100, 60, 0]) and np.allclose(ends[-1][1], [105, 60.5, -4], atol=0.01)
+    assert all(np.allclose(a[1], b[0], atol=0.01) for a, b in zip(ends, ends[1:]))  # each where the last one ends
+    short = [{"kind": "crowd_barrier", "line": np.array([[1.0, 0.0], [1.1, 0.0]])}]
+    assert ro.build(short, road(400.0), (0.0, 0.0)) == (None, {})
 
 
 def test_everything_stands_on_the_ground_as_built():

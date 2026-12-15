@@ -189,12 +189,10 @@ boxes.draw = function () {
   if ((away || n === STEP.terrain) && boxOn("rally")) {
     for (const it of boxes.rallyItems()) {
       const tip = `${RALLY[it.kind] ? RALLY[it.kind].name : it.kind}<br><span class="muted">${t("pacenotes.changedInProps")}</span>`;
-      if (it.kind === "tape") {
+      if (it.line) {
         const pts = it.line.map((p) => [p[1], p[0]]);
-        L.polyline(pts, { pane: "boxes", color: "#fff", weight: 4, interactive: false }).addTo(boxes.layer);
-        L.polyline(pts, { pane: "boxes", color: "#d50000", weight: 4, dashArray: "6 6", lineCap: "butt", bubblingMouseEvents: true })
-          .bindTooltip(tip, { sticky: true })
-          .addTo(boxes.layer);
+        const look = rally.lineLook(it.kind, pts, { pane: "boxes", interactive: true, bubblingMouseEvents: true });
+        for (const l of look) l.bindTooltip(tip, { sticky: true }).addTo(boxes.layer);
       } else if (RALLY[it.kind]) {
         L.marker([it.at[1], it.at[0]], { pane: "boxes", icon: rally.icon(it, false), keyboard: false, bubblingMouseEvents: true }).bindTooltip(tip).addTo(boxes.layer);
       }

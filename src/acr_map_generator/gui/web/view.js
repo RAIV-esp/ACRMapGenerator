@@ -60,7 +60,7 @@ function setMarks(on) {
   on ? layers.marks.addTo(map) : map.removeLayer(layers.marks);
   updateTools();
 }
-// Props' kinds, by way of placing (a line: two clicks along the road; a point: one) and by what they are for: a button
+// Props' kinds, by way of placing (a line: two clicks along the road; points: a line's, anywhere; a point: one) and by what they are for: a button
 // each on the map, its picker listing the kinds (issue #125). Sets with no kinds yet show no button. The rally day's
 // are its categories (rally_kinds.js RALLY_CATEGORIES: cat), named in the language chosen (props.category.<cat>).
 // side: those that follow the road, two clicks along it (Side props), under their own caption on the map apart from
@@ -68,7 +68,7 @@ function setMarks(on) {
 const PROP_SETS = [
   { id: "road-lines", side: true, name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "crowd_barrier_line"] },
   { id: "road-objects", side: true, name: "Road objects", how: "point", kinds: [] },
-  { id: "rally-lines", cat: "lines", name: "Rally lines", how: "line" },
+  { id: "rally-lines", cat: "lines", name: "Rally lines", how: "points" },
   { id: "control", cat: "control", name: "Control signs", how: "point" },
   { id: "safety", cat: "safety", name: "Safety points", how: "point" },
   { id: "course", cat: "course", name: "Course marking", how: "point" },
@@ -119,6 +119,7 @@ const ICONS = {
   wooden_fence: '<path d="M4 3v15M15 3v15" /><path d="M2 7l16-1M2 12.5l16-1" stroke-width="2.2" />',
   crowd_barrier_line: '<path d="M3 6h14v9H3z" /><path d="M6 6v9M9 6v9M12 6v9M15 6v9" stroke-width="1" /><path d="M2 18l2-3M18 18l-2-3" />',
   // the rally day's (rally_kinds.js)
+  crowd_barrier: '<path d="M3 6h14v9H3z" /><path d="M6 6v9M9 6v9M12 6v9M15 6v9" stroke-width="1" /><path d="M2 18l2-3M18 18l-2-3" />',
   tape: '<path d="M4 4v14M16 4v14" /><path d="M4 7c4 2.5 8 2.5 12 0" stroke-dasharray="3 2" stroke-width="2.4" />',
   no_public: '<circle cx="10" cy="8" r="6" /><path d="M6 12l8-8M10 14v4" />',
   plastic_barrier: '<path d="M5 6h10l2.5 10h-15zM4 11h12" />',

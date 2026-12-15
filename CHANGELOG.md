@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   stay in English, as the game's co-driver speaks them, and so does the log, which goes into issues as it is. The text
   is in `gui/web/locales/<lang>/`, a file per part of the app ([i18next](https://www.i18next.com), vendored), so
   other languages can be added, a part at a time ([CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app)).
+- **Crowd barriers drawn anywhere** (3 · Props, Free props, Rally lines): click the line's points, as for the tape,
+  on the road too; drag a point to move it, a faint one to bend the line. The build stands the game's metal barriers
+  end to end along it, solid. In the stage file: `crowd_barrier` with a `line`, in `[rally] objects`. The one that
+  follows the road stays, in Side props.
 
 ### Changed
 

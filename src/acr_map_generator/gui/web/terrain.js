@@ -727,7 +727,7 @@ terrain.openPicker = function (set, at) {
   const p = terrain.picker;
   if (!p.hidden) return terrain.closePicker();
   terrain.rowCard.hidden = true;
-  const how = t(set.how === "line" ? "terrain.picker.line" : "terrain.picker.point");
+  const how = t(`terrain.picker.${set.how}`);
   const item = (kind) => {
     const b = el("button", { className: "prop-item", title: pictureText(kind) });
     b.innerHTML = `${toolIcon(kind)}<span>${ROADSIDE[kind].name}</span>`;

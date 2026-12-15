@@ -2,7 +2,7 @@
 and the app's map.
 
 Each piece is one of the game's own meshes, drawn where it is by the builder (acr_render). As in the game's own stages,
-bales and vehicles are solid (a collider), and signs, cones, plastic barriers and the tape's poles are loose props the
+bales, crowd barriers and vehicles are solid (a collider), and signs, cones, plastic barriers and the tape's poles are loose props the
 car knocks over (`knock_over`, by the builder), with a tape between the poles that breaks (`acr_tape`). People are decor.
 `on_road` on a template lets it stand on the road (the builder otherwise leaves out what reaches into it): a chicane is
 placed there by hand. The tape is the game's own, stretched by the builder from pole to pole; a build that cannot place
@@ -21,9 +21,10 @@ from pathlib import Path
 
 import numpy as np
 
-from ..core.rally import GROUPS, RallyConfig
+from ..core.rally import GROUPS, LINES, RallyConfig
 from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
 from .rally import SideRoads, Track, Where, place
+from .roadside import LINE_PROPS, line_prop_mesh, piece_transform
 
 PROPS = "/Game/Props/RallyProps/"
 SIGNS = PROPS + "Signs/"
@@ -33,6 +34,7 @@ PREFIX = "acrmg_rally_"
 TAPE_TEXTURE = "render/rally_tape.dds"
 
 HAY, BODY = "PM_WallHayBale", "PM_WallBasic"
+BARRIER = LINE_PROPS["crowd_barrier_line"]
 
 
 @dataclass(frozen=True)
@@ -101,6 +103,11 @@ PIECES: dict[str, Piece] = {
     "chevron_left": _sign("SM_ChicaneSignLeftB", 0.45, 1.0, "rally_red", -0.25),
     "chevron_right": _sign("SM_ChicaneSignRightB", 0.45, 1.0, "rally_red", -0.25),
     "cone": Piece(PROPS + "TrafficConeA/SM_TrafficConeA2", (-0.12, 0.12, 0.0, 0.71, -0.12, 0.12), "rally_cone", tilt=True, loose=True),
+    # the one beside the road too (roadside.py): a piece runs along x from 0 to BARRIER.seg
+    "crowd_barrier": Piece(
+        BARRIER.mesh, (0.0, BARRIER.seg, 0.0, BARRIER.height, -BARRIER.thick / 2, BARRIER.thick / 2), "barrier_metal",
+        "x", solid=(BARRIER.shape_class, BARRIER.wall),
+    ),
 }  # fmt: skip
 BALE_FLIP = 1.13  # m up once upside down: what was 0.09 m in the ground is again
 
@@ -120,6 +127,7 @@ POLES = {
 STAKE_LIFT = 0.5  # m: the stake's mesh is centred on its middle
 TAPE_TOP, TAPE_H, TAPE_SAG = 0.97, 0.08, 0.05  # m: its upper edge at a pole, its height, how much it hangs between two
 POLE_GAP = 4.0  # m between two poles at most
+SHORT = 0.5  # m: no crowd barrier shorter than this
 TAPE_GAME = PROPS + "SafetyNetting/M_NarrowTapes_Inst1"  # the game's tape: red and white
 TAPE_TENSION = 0.65  # of the game's (0.5 to 0.8): how tight it is between two poles
 TAPE_REPEAT = 0.4  # m of tape per repeat of its texture: a red and a white stripe
@@ -174,6 +182,8 @@ def templates(kinds, people, livery: str) -> dict[str, dict]:
         g = game_mesh(p.mesh, p.lod)
         if k == "bale_right":
             g["transform"]["position"], g["transform"]["rotation"] = [0.0, BALE_FLIP, 0.0], [0.0, 0.0, 1.0, 0.0]
+        if k == "crowd_barrier":
+            g["transform"]["position"] = [BARRIER.shift, 0.0, 0.0]
         if k == "stake":
             g["transform"]["position"] = [0.0, STAKE_LIFT, 0.0]
         if k == "ambulance":
@@ -222,6 +232,21 @@ def _poles(line: np.ndarray) -> np.ndarray:
     return np.vstack(pts)
 
 
+def _joints(line: np.ndarray) -> np.ndarray:
+    """Where crowd barriers along a line meet (n, 2): at each of its points, and between two as many whole pieces as
+    come nearest to their length (each then drawn a little longer or shorter). Points closer than SHORT m to the last
+    are left out; fewer than two: no barrier."""
+    pts = [line[0]]
+    for b in line[1:]:
+        a = pts[-1]
+        length = np.hypot(*(b - a))
+        if length < SHORT:
+            continue
+        n = max(1, round(length / BARRIER.seg))
+        pts.extend(a + (b - a) * (np.arange(1, n + 1) / n)[:, None])
+    return np.array(pts)
+
+
 def _edge(poles: np.ndarray) -> np.ndarray:
     """The tape's upper edge (m, 3) between its poles (n, 3: E, N, height), hanging a little."""
     top = poles + [0, 0, TAPE_TOP]
@@ -259,7 +284,7 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
     ox, oy = origin
     rng = np.random.default_rng([seed, 0xC0A7])
     who = _WINTER if winter else _SUMMER + _AUTUMN
-    points = [(i, o) for i, o in enumerate(objects) if o["kind"] != "tape"]
+    points = [(i, o) for i, o in enumerate(objects) if o["kind"] not in LINES]
     instances: list[dict] = []
     used: set[str] = set()
     people: set[tuple[str, str]] = set()
@@ -314,6 +339,21 @@ def build(objects: list[dict], track: Track, origin, livery: str = "Spain", wint
         strips[key], meshes[key] = _tape(key, poles, [f"rally_tape_{i}_{k}" for k in range(len(poles))])
         add(f"tape_{i}", f"tape_{i}", *poles[0], [0.0, 0.0, 0.0, 1.0])
 
+    for i, o in enumerate(objects):
+        if o["kind"] != "crowd_barrier":
+            continue
+        at = _joints(np.asarray(o["line"], float)[:, :2])
+        feet = np.column_stack([at[:, 0] - ox, stand(at), oy - at[:, 1]])
+        for k, (a, b) in enumerate(zip(feet, feet[1:])):
+            used.add("crowd_barrier")
+            across = np.cross(b - a, [0.0, 1.0, 0.0])  # the same both ways: either side may face the road
+            instances.append({
+                "id": f"rally_crowd_barrier_{i}_{k}", "template": PREFIX + "crowd_barrier", "kind": "basic", "tag": None,
+                "transform": piece_transform(a, b, across, BARRIER.seg),
+            })  # fmt: skip
+
+    if not instances:  # a crowd barrier too short for one piece
+        return None, {}
     tpls = {**templates(used, people, livery), **strips}
     for key in tpls:
         if key not in meshes:
@@ -353,6 +393,9 @@ def _stand_in(key: str):
         return (*box(*PERSON), "rally_person")
     if kind == "ambulance_lights":
         return (*box(-0.2, 0.4, 2.7, 2.85, -0.7, 0.7), "rally_blue")
+    if kind == "crowd_barrier":
+        mesh, look = line_prop_mesh("crowd_barrier_line", BARRIER.seg)
+        return (*mesh, look)
     p = PIECES.get(kind) or POLES[kind]
     return (*box(*p.size), p.look)
 
@@ -438,7 +481,7 @@ def placed(stage, cfg: RallyConfig) -> list[dict]:
         n = len(o.line or [0])
         q = xy[i : i + n]
         i += n
-        out.append({"kind": "tape", "line": q} if o.line else {"kind": o.kind, "xy": tuple(q[0]), "heading": o.heading})
+        out.append({"kind": o.kind, "line": q} if o.line else {"kind": o.kind, "xy": tuple(q[0]), "heading": o.heading})
     return out
 
 
@@ -449,16 +492,16 @@ def lonlat(stage, objects: list[dict]) -> list[dict]:
     if not objects:
         return []
     t = Transformer.from_crs(stage.area.crs, "EPSG:4326", always_xy=True)
-    xy = np.vstack([np.atleast_2d(o["line"] if o["kind"] == "tape" else o["xy"]) for o in objects])
+    xy = np.vstack([np.atleast_2d(o["line"] if o["kind"] in LINES else o["xy"]) for o in objects])
     ll = np.round(np.column_stack(t.transform(xy[:, 0], xy[:, 1])), 7)
     out, i = [], 0
     for o in objects:
-        n = len(o["line"]) if o["kind"] == "tape" else 1
+        n = len(o["line"]) if o["kind"] in LINES else 1
         q = ll[i : i + n].tolist()
         i += n
         out.append(
-            {"kind": "tape", "line": q}
-            if o["kind"] == "tape"
+            {"kind": o["kind"], "line": q}
+            if o["kind"] in LINES
             else {"kind": o["kind"], "at": q[0], "heading": round(o["heading"], 1) % 360}
         )
     return out
@@ -476,7 +519,7 @@ def stage_objects(stage, road, sec, ground, runs, origin, mesh=None) -> tuple[di
         objs, notes = place(track, where_of(stage, road, sec, runs, roads), cfg)
     else:
         objs = placed(stage, cfg)
-        xy = np.array([o["line"][0] if o["kind"] == "tape" else o["xy"] for o in objs], float).reshape(-1, 2)
+        xy = np.array([o["line"][0] if o["kind"] in LINES else o["xy"] for o in objs], float).reshape(-1, 2)
         if len(objs):  # beside the part of the road that is built only
             m, _, edge = track.locate(xy)
             keep = (m >= sec.s0) & (m <= sec.s1) & (edge < 200)

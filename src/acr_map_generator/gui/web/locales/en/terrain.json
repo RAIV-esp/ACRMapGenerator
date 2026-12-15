@@ -166,6 +166,7 @@
   "terrain.set.title": "{{set}}: {{kind}} · ▾ the others",
   "terrain.set.caret.title": "{{set}}: pick another",
   "terrain.picker.line": "two clicks along the road: where it starts, on its side, then where it ends",
+  "terrain.picker.points": "click the line's points, on the road too; the last one again (or Enter) finishes",
   "terrain.picker.point": "a click where it goes, on the road too",
   "terrain.picker.none": "No kind by that name",
   "terrain.picker.search": "Search",
