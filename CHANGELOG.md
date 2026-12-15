@@ -113,6 +113,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The 3D view shows the new build**: a stage opened in 3D before a build kept showing the one before it, without the
+  rally items and trees just built, until another stage was opened or the app restarted. It also says when the stage was
+  changed since the build it shows: rally items, trees and roadside come into 3D with a build.
 - **Cancel stops a LiDAR download at once**: it was looked at between steps only, so a Fetch or a build went on until the
   step had all its point cloud, for minutes. What was downloaded is kept for the next time.
 - **Spectators take their tape along when removed** (3 · Props): Clear, or removing the last one behind it, left the

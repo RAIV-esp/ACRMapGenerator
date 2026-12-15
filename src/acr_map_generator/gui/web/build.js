@@ -403,11 +403,25 @@ function set3d(on) {
     $("legend").hidden = true;
     $("profile").hidden = true;
     if (window.viewer3d) window.viewer3d.show(state.stage ? state.stage.label : state.outlines.map((o) => o.label));
+    refreshStates(); // is it as the stage is now (note3d)
   } else if (window.viewer3d) window.viewer3d.hide();
   if (!on) map.invalidateSize();
   // back to Terrain's or Props' map: the elevation graph the 3D view hid, again (stageProfile drops it when the step
   // was being left; Build draws its own; Pacenotes has its timeline)
   if (!on && onTerrainStep()) stageProfile(state.stage);
+}
+
+// over the 3D view: it shows the last build, and the stage was changed since (edits not saved yet too). Pacenotes' calls
+// come live, so there a build that only lacks them is as it should be
+function note3d() {
+  const unsaved = (state.file && state.file.terrain_unsaved) || [];
+  const behind = (o) => {
+    const s = build.states[o.label];
+    if (!s || !s.file || s.state === "none") return false; // not known yet, or no build: the view says so itself
+    if (unsaved.includes(o.stage_id)) return true;
+    return state.stepNo === STEP.notes ? ir3dNeed(o.label) : buildNeed(o.label) !== "current";
+  };
+  $("v3-note").hidden = !(state.stage ? [state.stage] : state.outlines).some(behind);
 }
 
 function drawBuilt(v) {
@@ -800,6 +814,7 @@ async function pollBuild() {
     await refreshStates();
     refreshFetch();
     viewCache.clear(); // remade by the build
+    if (!j.fetch && window.viewer3d) window.viewer3d.stale(); // and the 3D view's stage
     if (state.stepNo === STEP.route) {
       fillAllLidar();
       loadFetchChecks();
@@ -809,6 +824,7 @@ async function pollBuild() {
     const then = build.whenDone; // e.g. Pacenotes' 3D, waiting for its Stage IR
     build.whenDone = null;
     if (then) then(j);
+    else if (!j.fetch && state.stepNo === STEP.notes && notes.drive) notes.show3d();
   }
 }
 
@@ -828,6 +844,7 @@ async function refreshStates() {
   }
   updateBuildButtons();
   drawStates();
+  note3d();
 }
 // each stage's build state in the tree, from build.states (Build only)
 function drawStates() {
