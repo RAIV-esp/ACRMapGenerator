@@ -3,7 +3,7 @@ provider that serves COPC.LAZ (IGN LiDAR HD in France; swisstopo, NRCan and othe
 
 A COPC file keeps its points in an octree of compressed chunks with an index, and the server answers HTTP Range
 requests, so only the chunks within a band of the line are read. Requests are spaced `gap` s apart (a provider's
-server limit: IGN takes one a second), neighbouring chunks are merged into one request, and every chunk is cached on
+server limit: IGN takes one a second), up to `workers` of them waiting for their answers at once, neighbouring chunks are merged into one request, and every chunk is cached on
 disk on its own (a line moved reads the chunks it read before from the disk, and asks only for the others).
 
 Points are read as LAS point formats 6 to 10: the first 30 bytes, which they share (x, y, z, intensity, returns,
@@ -16,6 +16,7 @@ import hashlib
 import struct
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -97,12 +98,28 @@ class Got:
 
 
 class Reader:
-    """COPC reading for one server: `gap` s at least between its requests, chunks within `merge_gap` bytes in one."""
+    """COPC reading for one server: `gap` s at least from one request to the next, whether or not the one before has
+    been answered (`workers` at most at once), chunks within `merge_gap` bytes in one."""
 
-    def __init__(self, gap: float = 0.0, merge_gap: int = MERGE_GAP) -> None:
-        self.gap, self.merge_gap = gap, merge_gap
+    def __init__(self, gap: float = 0.0, merge_gap: int = MERGE_GAP, workers: int = 1) -> None:
+        self.gap, self.merge_gap, self.workers = gap, merge_gap, workers
         self._lock = threading.Lock()
-        self._last = 0.0
+        self._next = 0.0  # no request before this (time.monotonic)
+
+    def _turn(self) -> None:
+        """Wait for this request's turn."""
+        while True:
+            with self._lock:
+                wait = self._next - time.monotonic()
+                if wait <= 0:
+                    self._next = time.monotonic() + self.gap
+                    return
+            time.sleep(wait)
+
+    def _pause(self, seconds: float) -> None:
+        """No request at all for a while: the server says they are too many."""
+        with self._lock:
+            self._next = max(self._next, time.monotonic() + seconds)
 
     def get(
         self, url: str, cache: Path, rng: tuple[int, int] | None = None, params: dict | None = None, store: bool = True
@@ -117,20 +134,20 @@ class Reader:
             headers["Range"] = f"bytes={rng[0]}-{rng[1] - 1}"
         r, err = None, None
         for attempt, read in enumerate(READS):
-            with self._lock:
-                wait = self.gap - (time.time() - self._last)
-                if wait > 0:
-                    time.sleep(wait)
-                try:
-                    r = requests.get(url, params=params, headers=headers, timeout=(10, read))
-                except (requests.Timeout, requests.ConnectionError) as e:
-                    r, err = None, e
-                self._last = time.time()
+            self._turn()
+            try:
+                r = requests.get(url, params=params, headers=headers, timeout=(10, read))
+            except (requests.Timeout, requests.ConnectionError) as e:
+                r, err = None, e
             if r is not None and r.status_code in (200, 206):
                 break
             if isinstance(err, requests.Timeout) and r is None:
                 continue  # no answer: asked again at once (still `gap` s after the last)
-            time.sleep(5 * (attempt + 1))  # 429, a dropped connection or a server hiccup: back off
+            back_off = 5 * (attempt + 1)
+            if r is not None and r.status_code == 429:
+                self._pause(back_off)  # the others too
+            else:
+                time.sleep(back_off)  # a dropped connection or a server hiccup
         else:
             status = r.status_code if r is not None else repr(err)
             raise RuntimeError(f"point cloud request failed ({status}): {url}")
@@ -159,12 +176,18 @@ class Reader:
         cached = len(data)
         todo = [c for c in need if c[0] not in data]
         merged = _merge(todo, self.merge_gap)
-        for a, b in merged:
-            blob = self.get(url, cache, (a, b), store=False)
-            for no, size, _count in todo:
-                if a <= no and no + size <= b:
-                    data[no] = blob[no - a : no - a + size]
-                    _put(_path(cache, url, (no, no + size)), data[no])
+        pool = ThreadPoolExecutor(max_workers=self.workers)
+        try:
+            jobs = {pool.submit(self.get, url, cache, (a, b), store=False): (a, b) for a, b in merged}
+            for job in as_completed(jobs):
+                a, b = jobs[job]
+                blob = job.result()
+                for no, size, _count in todo:
+                    if a <= no and no + size <= b:
+                        data[no] = blob[no - a : no - a + size]
+                        _put(_path(cache, url, (no, no + size)), data[no])
+        finally:
+            pool.shutdown(cancel_futures=True)  # one failed: the ones not asked yet are not
         return Got(data, len(merged), int(sum(b - a for a, b in merged)), cached)
 
     def read_near(self, url: str, pts: np.ndarray, band: float, cache: Path) -> tuple[Points, dict]:
