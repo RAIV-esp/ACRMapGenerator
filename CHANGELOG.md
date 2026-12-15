@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
   moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Calls
   changed by hand before this version stay as they were: Generate new makes a version with them.
+- **The gentle bends in the automatic calls** (4 · Pacenotes): 6s, flats and kinks, until now nearly all left out.
+  Checked against the calls of the game's own stages: 90 of 100 of their 6s are found, from 22. Which of them
+  is a 6 and which is flat is the co-driver's taste, in the game too. As with crests, calls changed by hand before stay
+  as they were.
 - **Versions of a stage's pacenotes** (4 · Pacenotes): a list above the calls. Generate new makes one with every call as
   the app finds it on the road, Copy this one starts from the calls in use; a click changes between them, on the map, in
   3D and while driving. Each is changed on its own and has its own name; all are saved, and Build uses the one in use.

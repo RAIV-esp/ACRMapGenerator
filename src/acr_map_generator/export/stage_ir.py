@@ -595,6 +595,7 @@ def export_stage_ir(
         edits=_pacenote_edits(stage, frame),
         z=st[:, 2] if stage.config.pacenotes.crests else None,
         grip=road_grip(stage.surface_runs(0.0, float(s[-1]), cl[:, :2], s), s),
+        gentle=stage.config.pacenotes.crests,
     )
     print(f"  pacenotes: {pacenote_summary(pacenotes)}")
     # Grade audit on the exported road: flag anything steeper than MAX_GRADE over 10 m

@@ -443,6 +443,30 @@ def test_versions_of_a_stages_calls(example_location):
         builds.change_pacenote_edits("x_t", five, {"others": [{"name": str(k)} for k in range(MAX_VERSIONS)]})
 
 
+def test_gentle_bends():
+    """6s, flats and kinks: only when asked for, so calls changed by hand before them stay as they were."""
+    road = [("straight", 300), ("arc", 180, 10), ("straight", 300), ("arc", 300, -8), ("straight", 300)]
+    road += [
+        ("arc", 130, 10),
+        ("straight", 12),
+        ("arc", 130, -10),
+        ("straight", 12),
+        ("arc", 130, 10),
+        ("straight", 300),
+    ]
+    plan, s = _road(road)
+    call = lambda **k: [  # noqa: E731
+        (t["severity"], t["direction"])
+        for t in make_pacenotes(plan, s, 0.0, s[-1], 0.0, **k)["tokens"]
+        if t["kind"] == "corner"
+    ]
+    assert call() == []
+    assert call(gentle=True) == [("6", "left"), ("flat", "right"), ("kinks_starting", "left")]
+    # a tight corner is graded as before
+    plan, s = _road(ROAD)
+    assert call(gentle=True) == call()
+
+
 def _hump(s, at, drop):
     """Heights with a crest at `at`: up to it and down after, `drop` of grade lost there, level far away."""
     up = drop / 2

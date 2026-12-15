@@ -297,7 +297,7 @@ class PacenoteEdit(_Strict):
 
 class PacenotesConfig(_Strict):
     edits: list[PacenoteEdit] = []
-    # crests and jumps among the automatic calls (export/pacenotes.py find_crests). Not set: yes when nothing is changed
+    # crests, jumps and the gentlest bends (6s, flats, kinks) among the automatic calls (export/pacenotes.py). Not set: yes when nothing is changed
     # by hand; calls edited before there were any stay as they were until they are generated again
     crests: bool | None = None
 
