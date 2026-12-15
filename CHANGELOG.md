@@ -64,9 +64,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   build; ticked after a Fetch, the Fetch button turns orange once saved (about a minute more for a 7 km stage, longer
   where the LiDAR is still to download). By rules waits for them, as it keeps spectators out of woods and buildings; the
   build warns of spectators that stand in a building all the same.
-- **The LiDAR point cloud downloads faster in France**: each request waited for the answer to the one before, about
-  5 s each and 15 s or more when IGN's server did not answer at all. Up to 6 now wait for their answers at once; they still
-  start at least 1.1 s apart, as the server allows one a second, and all stop for a while when it says they are too many.
 - **Rally items in their shape in the 3D view**, low-poly, where each was a box: the vehicles by model and colour, the
   ambulance in its country's livery, the signs with their pictures, the tape red and white, red or green, the
   spectators as simple as an i. A stage built before shows them too, without building it again.
@@ -119,8 +116,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the road. A group's place now has at most one tree within 10 m, and none between it and the road. Where a stage has
   few such places there are fewer spectators than asked for. Press By rules (3 · Props, Spectators) for a stage placed
   before.
-- **Cancel stops a LiDAR download at once**: it was looked at between steps only, so a Fetch or a build went on until the
-  step had all its point cloud, for minutes. What was downloaded is kept for the next time.
 - **The app's text no longer goes missing after a quick restart**: opened while the one before was still closing, the
   app could show names like `map.box.side` in place of its text, and the language could not be changed. It now waits
   for the other to end, and asks for its text again when it does not come.
