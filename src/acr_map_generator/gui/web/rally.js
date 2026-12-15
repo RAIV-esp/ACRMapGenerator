@@ -383,7 +383,9 @@ rally.unpick = function () {
   rally.hl = null;
   if (rally.here()) rally.draw();
 };
-map.on("click", () => !rally.adding && rally.closeCard()); // beside everything: nothing picked
+// beside everything: nothing picked. A card's button that wrote the card anew is out of the page by the time the map
+// hears its click, which is not one beside it
+map.on("click", (e) => !rally.adding && e.originalEvent.target.isConnected && rally.closeCard());
 map.on("zoomend", () => rally.here() && rally.draw());
 map.on("moveend", () => rally.here() && rally.drawn && !rally.drawn.contains(map.getBounds()) && rally.draw());
 
