@@ -501,6 +501,7 @@ STEPS: list[Step] = [
             "roadside": st.config.roadside.model_dump(),
             "road_lines": st.config.road_lines.model_dump(),
             "scenery": st.config.scenery.model_dump(),
+            **({"planting": st.config.planting.model_dump()} if st.config.planting.trees else {}),
             "rally": st.config.rally.model_dump(exclude=set(rally_mod.INSTALL_ONLY)),  # the marshals: the install's
             # the builder places the game's meshes by reference: the scenery's caps (export/scenery.caps)
             "game_mesh_by_reference": _by_reference(),
@@ -514,6 +515,7 @@ STEPS: list[Step] = [
                 "core/pacenote_words.py",
                 "process/surface.py",
                 "export/roadside.py",
+                "core/planting.py",
                 "core/rally.py",
                 "export/rally.py",
                 "export/rally_objects.py",

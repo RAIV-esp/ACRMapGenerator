@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 
 from ..core import paths
+from ..core.planting import planted
 from ..core.raster import Ground
 from ..core.stage import SCENERY_CLEARANCE_M, Stage
 from ..process.scenery import SHRUB_MIN_H, EdgeDistance, town_lookup
@@ -702,13 +703,16 @@ def place(
 ) -> dict:
     """Which trees and buildings go in, where and how big (plan, working CRS): {"trees": [{x, y, ground, mesh,
     scale, yaw}], "buildings": [{x, y, length, width, angle, top, ground, house, facade}], "left_out": {reason: n}}.
-    by_ref: the builder places them by reference (caps). town: process/scenery.town_lookup's answer, or None."""
+    by_ref: the builder places them by reference (caps). town: process/scenery.town_lookup's answer, or None. A tree
+    planted by hand ("planted": True) goes in as it is, wherever it stands along the stage."""
     cfg = stage.config.scenery
     need = max(cfg.clearance_m, SCENERY_CLEARANCE_M) + SAFETY
     kinds = palette(stage)
     style = palette_name(stage)
     out_t, out_b, left = [], [], {"too far": 0, "too close": 0, "outside the stage": 0}
-    if cfg.trees and trees:
+    if not cfg.trees:
+        trees = [t for t in trees if t.get("planted")]
+    if trees:
         xy = np.array([[t["x"], t["y"]] for t in trees])
         d, m = edge(xy, with_along=True)
         rows = []  # (tree, mesh, scale, yaw, far) in the trees' order
@@ -724,6 +728,9 @@ def place(
             mh, hx, hy = m.height, m.hx, m.hy
             scale = float(np.clip(t["height"] / mh, *SCALE_RANGE))
             yaw = float(rng.uniform(0, 2 * np.pi))
+            if t.get("planted"):
+                rows.append((t, name, scale, yaw, False))
+                continue
             if dd - max(hx, hy) * scale * np.sqrt(2) > cfg.max_distance_m:  # wholly beyond the limit
                 if by_ref and dd <= cfg.far_trees_m:  # a far tree: as found, no collider (build_objects)
                     rows.append((t, name, scale, yaw, True))
@@ -732,7 +739,7 @@ def place(
                 continue
             rows.append((t, name, scale, yaw, False))
         # the near ones cleared of the road all at once (fit_trees: one edge query per step for them all)
-        near = [i for i, r in enumerate(rows) if not r[4]]
+        near = [i for i, r in enumerate(rows) if not r[4] and not r[0].get("planted")]
         fits = {}
         if near:
             ext = np.array([(TREE_MESHES[rows[i][1]].hx, TREE_MESHES[rows[i][1]].hy) for i in near])
@@ -741,12 +748,13 @@ def place(
                                    np.full(len(near), need))  # fmt: skip
             fits = {i: (float(a), float(b)) if k else None for i, a, b, k in zip(near, s, yaw, ok)}
         for i, (t, name, scale, yaw, far) in enumerate(rows):
-            fit = (scale, yaw) if far else fits[i]
+            fit = (scale, yaw) if far or t.get("planted") else fits[i]
             if fit is None:
                 left["too close"] += 1
                 continue
             out_t.append({"x": t["x"], "y": t["y"], "ground": t["ground"], "mesh": name, "scale": round(fit[0], 4),
-                          "yaw": round(fit[1], 4), "kind": t["kind"], **({"far": True} if far else {})})  # fmt: skip
+                          "yaw": round(fit[1], 4), "kind": t["kind"], **({"far": True} if far else {}),
+                          **({"planted": True} if t.get("planted") else {})})  # fmt: skip
     if out_t:
         out_t = _cap_trees(out_t, edge, caps(by_ref), left)
     if cfg.buildings and blds:
@@ -776,7 +784,7 @@ def place(
                 out_b.append({**p, "top": b["ground"] + b["height"], "house": house,
                               "facade": facade if house is None else None})  # fmt: skip
     if out_t and out_b:  # no tree's crown within HOUSE_GAP of a building
-        near = _near_buildings(out_t, out_b, HOUSE_GAP)
+        near = _near_buildings(out_t, out_b, HOUSE_GAP) & np.array([not t.get("planted") for t in out_t])
         left["near a building"] = int(near.sum())
         out_t = [t for t, n in zip(out_t, near) if not n]
     return {"trees": out_t, "buildings": out_b, "left_out": left}
@@ -1085,15 +1093,22 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
     """The IR `objects` block of the trees and buildings (None when there are none), the render prototypes
     (template -> (positions, normals, triangles, material)) and what was placed (plan; for the preview). roadside:
     the roadside plan (export/roadside.py), whose ditches the ground cover keeps out of."""
-    trees, blds = load(stage)
-    cover_pts = load_cover(stage)
-    if not trees and not blds and not any(cover_pts.get(k) for k in ("grass", "shrub", "stone")):
+    on = stage.config.scenery.enabled  # off: the trees planted by hand only
+    trees, blds = load(stage) if on else ([], [])
+    cover_pts = load_cover(stage) if on else {}
+    found = bool(trees or blds or any(cover_pts.get(k) for k in ("grass", "shrub", "stone")))
+    by_hand = planted(stage)
+    if not found and not by_hand:
         return None, {}, None
+    if by_hand:  # on the ground as it is there; none beyond the terrain
+        g = ground.sample(np.array([t["x"] for t in by_hand]), np.array([t["y"] for t in by_hand]))
+        trees = trees + [{**t, "ground": float(z)} for t, z in zip(by_hand, g) if np.isfinite(z)]
     cfg = stage.config.scenery
     edge = EdgeDistance(cl, hw)
     along = (s0 - cfg.max_distance_m, s1 + cfg.max_distance_m)
     by_ref = by_reference()
-    placed = place(stage, trees, blds, edge, along, by_ref, town_lookup(stage))
+    placed = place(stage, trees, blds, edge, along, by_ref, town_lookup(stage) if blds else None)
+    placed["found"] = found
     cover = place_cover(stage, cover_pts, edge, along, by_ref, _ditch_keep_out(roadside), _road_areas(stage))
     placed["cover"] = {k: cover[k] for k in ("grass", "shrub", "stone")}
     placed["grass_zones"] = cover["zones"]

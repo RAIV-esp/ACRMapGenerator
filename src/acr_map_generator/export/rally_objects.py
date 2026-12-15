@@ -573,11 +573,11 @@ def side_roads_of(stage) -> list[tuple[np.ndarray, float]]:
 
 
 def _standing(stage) -> np.ndarray | None:
-    """E, N of the trees and buildings the stage draws ([scenery]), or None."""
-    if not stage.config.scenery.enabled:
-        return None
-    out = []
-    for name in ("trees", "buildings"):
+    """E, N of the trees and buildings the stage draws ([scenery], and those planted by hand), or None."""
+    from ..core.planting import planted
+
+    out = [(t["x"], t["y"]) for t in planted(stage)]
+    for name in ("trees", "buildings") if stage.config.scenery.enabled else ():
         f = stage.area.data_dir / "scenery" / f"{name}.json"
         if f.exists():
             rows = json.loads(f.read_text(encoding="utf-8"))[name]

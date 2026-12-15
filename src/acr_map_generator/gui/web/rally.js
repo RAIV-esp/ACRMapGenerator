@@ -265,7 +265,7 @@ rally.draw = function () {
   rally.marks = {};
   rally.handle = null;
   if (!rally.on() || !rally.here() || rally.label !== (state.stage || {}).label || !boxOn("rally")) {
-    rally.box.hidden = true; // its card goes with them
+    if (planting.hl === null && !planting.adding) rally.box.hidden = true; // its card goes with them
     return; // hidden: the legend's box
   }
   rally.layer.addTo(terrain.layer);
@@ -300,7 +300,7 @@ rally.drawPoint = function (o, i) {
     rally.change((a) => (a[i].at = [p.lng, p.lat]), t("props.did.moved", { name: d.name }));
   });
   mk.on("click", (e) => {
-    if (terrain.adding || (rally.adding && rally.adding.pts)) return;
+    if (terrain.adding || planting.adding || (rally.adding && rally.adding.pts)) return;
     rally.cancelAdd(true); // a click on one picks it with a tool on too: the one just put there, say
     L.DomEvent.stop(e);
     rally.pick(i);
@@ -357,7 +357,7 @@ rally.drawLine = function (o, i) {
     .addTo(rally.layer);
   rally.marks[i] = [...shows, pl];
   pl.on("click", (e) => {
-    if (rally.adding || terrain.adding) return;
+    if (rally.adding || terrain.adding || planting.adding) return;
     L.DomEvent.stop(e);
     rally.pick(i);
   });
@@ -408,6 +408,7 @@ new RallyCard().addTo(map);
 rally.closeCard = function () {
   rally.box.hidden = true;
   rally.unpick();
+  planting.unpick(); // a tree's card is in the same box
 };
 rally.pick = function (i) {
   rally.hl = i;
@@ -416,6 +417,7 @@ rally.pick = function (i) {
 };
 rally.card = function (i) {
   terrain.gap.close(); // one card at a time
+  planting.unpick();
   const o = rally.data.objects[i];
   if (o.group) return rally.groupCard(i);
   const d = RALLY[o.kind];
@@ -521,7 +523,7 @@ rally.unpick = function () {
 };
 // beside everything: nothing picked. A card's button that wrote the card anew is out of the page by the time the map
 // hears its click, which is not one beside it
-map.on("click", (e) => !rally.adding && e.originalEvent.target.isConnected && rally.closeCard());
+map.on("click", (e) => !rally.adding && !planting.adding && e.originalEvent.target.isConnected && rally.closeCard());
 map.on("zoomend", () => rally.here() && rally.draw());
 map.on("moveend", () => rally.here() && rally.drawn && !rally.drawn.contains(map.getBounds()) && rally.draw());
 

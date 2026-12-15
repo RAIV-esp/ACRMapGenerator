@@ -168,6 +168,7 @@
   "terrain.picker.line": "two clicks along the road: where it starts, on its side, then where it ends",
   "terrain.picker.points": "click the line's points, on the road too; the last one again (or Enter) finishes",
   "terrain.picker.point": "a click where it goes, on the road too",
+  "terrain.picker.plant": "a click plants one, the button held down and moved a row",
   "terrain.picker.none": "No kind by that name",
   "terrain.picker.search": "Search",
   "terrain.picker.recent": "Recent",

@@ -507,17 +507,17 @@ def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, r
                 f"  roadside objects: {objects['instances_total']} pieces ({', '.join(sorted(objects['templates']))})"
             )
         write_preview(out / "roadside.geojson", stage.area.crs, rs_plan, lines, cl, hw)
-    if stage.config.scenery.enabled:
+    if stage.config.scenery.enabled or stage.config.planting.trees:
         from .scenery import build_objects as scenery_objects
         from .scenery import merge
 
         sc_obj, sc_proto, sc_placed = scenery_objects(stage, ground, cl, hw, origin, sec.s0, sec.s1, rs_plan)
-        if sc_placed is None:
+        if sc_placed is None or (stage.config.scenery.enabled and not sc_placed["found"]):
             print(
                 "  WARNING: [scenery] is on but nothing was found (build the scenery step: it needs a LiDAR point cloud)"
             )
-        else:
-            print(f"  scenery: {len(sc_placed['trees'])} trees, {len(sc_placed['buildings'])} building pieces "
+        if sc_placed is not None:
+            print(f"  scenery: {len(sc_placed['trees'])} trees ({sum(bool(t.get('planted')) for t in sc_placed['trees'])} by hand), {len(sc_placed['buildings'])} building pieces "
                   f"(left out: {sc_placed['left_out']})")  # fmt: skip
             if any(t.get("far") for t in sc_placed["trees"]):
                 print(

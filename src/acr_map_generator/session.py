@@ -1250,6 +1250,22 @@ class Session:
         self._edit_stage_file(st.name, lambda text: set_text(text, {"objects": objects}))
         return self.rally_view(key) | {"notes": notes}
 
+    # --- trees planted by hand (GUI Props step): [planting] ---
+    def planting(self, key: str) -> dict:
+        """The stage's trees planted by hand: {"trees": [{at, kind, height}], "most": how many it may have}."""
+        from .core.planting import MAX_TREES
+
+        st = self._roadside_stage(key)
+        return {"trees": [t.model_dump() for t in st.config.planting.trees], "most": MAX_TREES}
+
+    def set_planting(self, key: str, trees: list[dict]) -> dict:
+        """The trees planted by hand, the whole list as on the map, into the stage's Terrain draft; as planting()."""
+        from .core.planting import clean, set_text
+
+        st = self._roadside_stage(key)
+        self._edit_stage_file(st.name, lambda text: set_text(text, clean(trees)))
+        return self.planting(key)
+
     # --- trees and buildings from the LiDAR (GUI Terrain step): [scenery], kept like the roadside choices ---
     def scenery(self, key: str) -> dict:
         """A stage's [scenery] choices (stage_mod.read_scenery, every key; or as chosen before it had a stage file),

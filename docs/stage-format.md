@@ -371,8 +371,8 @@ is on); its
 Advanced settings set `ditch_finish`, `ditch_concrete_hard`, `guardrail_bend_radius_m`, `guardrail_bend_drop_m`, `guardrail_sea`,
 `rockface_min_slope_deg` and `edge_strip_m` (Defaults takes them out of the file). A choice made before the stage has
 a stage file is written with it. The Terrain step's changes wait for Save in `<stage>.terrain.~draft.toml` beside the
-stage file (the build does not read it); Save puts its `[roadside]`, `[road_lines]`, `[scenery]` and `[native_ground]`
-into the stage file.
+stage file (the build does not read it); Save puts its `[roadside]`, `[road_lines]`, `[scenery]`, `[native_ground]`,
+`[planting]` and `[rally]` into the stage file.
 There, each kind's Place by terrain places that kind by the rules (keeping clear of the other kinds as placed: a ditch
 leaves a guardrail's shoulder alone, a parapet a guardrail's place) and writes where they go as `runs`, replacing that
 kind's runs and keeping the others'; on the map they are then moved (an end dragged along the road), added (the map's tools: Terrain's Roadside, Props' sets) or
@@ -625,6 +625,22 @@ As in the game's own stages, the bales, crowd barriers and vehicles are solid; s
 loose, so the car knocks them over, and the tape between the poles waves and breaks. The car goes through people. What
 the rules had no room for is in the app's panel and the build's log. They are a help to dress a stage for the game, not
 a safety plan.
+
+### `[planting]` (optional)
+
+Trees planted by hand on the app's map (3 · Props, Free props, Trees), beside those `[scenery]` finds. They are built as
+they are, with `[scenery]` off too (where no LiDAR point cloud is open), at any distance from the road and beside a
+building: a tree on the road stands on the road. The rally day's rules keep the spectators out from under them.
+
+```toml
+[planting]
+trees = [  # at: lon, lat; kind: conifer or broadleaf; height: 2 to 40 m
+  { at = [3.0894636, 44.8920796], kind = "conifer", height = 14.0 },
+]
+```
+
+At most 5000. Each is drawn with a tree of `[scenery]`'s `palette` (by the stage's country without one) of about that
+height, solid as the others.
 
 ### `[native_ground]` (optional, off unless enabled)
 
