@@ -668,6 +668,7 @@ terrain.showRowCard = function (kind, at) {
 // ▾ opens the set's picker: its kinds (the recent ones first), each with its picture on the mouse over ---
 const PROP_LAST = "acrmg.props.last.";
 const PROP_RECENT = "acrmg.props.recent.";
+const PROP_OPEN = "acrmg.props.open."; // a set's picker: the sections left open
 const PROP_SEARCH_FROM = 9; // a search field once a set has this many kinds
 const toolIcon = (kind) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
 const stored = (key, fallback) => {
@@ -677,12 +678,14 @@ const stored = (key, fallback) => {
     return fallback;
   }
 };
-// the button shows (and places) this kind: its icon and caret, no text (set at load, before the language is in)
+// the button shows (and places) this kind: its icon, its category's colour under it (rally_kinds.js), and caret; no
+// text (set at load, before the language is in)
 terrain.setKind = function (set, kind) {
   const b = document.getElementById(`tool-set-${set.id}`);
   if (!b) return;
   b.dataset.add = kind;
-  b.innerHTML = `${toolIcon(kind)}<span class="caret">▾</span>`;
+  const cat = RALLY_CATEGORIES[rallyCategory(kind)];
+  b.innerHTML = `${toolIcon(kind)}${cat ? `<span class="strip" style="background:${cat.color}"></span>` : ""}<span class="caret">▾</span>`;
 };
 // the button's and its caret's titles in the language chosen (the language hook, the mouse over, a kind picked)
 terrain.setKindTitle = function (set) {
@@ -735,9 +738,29 @@ terrain.openPicker = function (set, at) {
     return b;
   };
   const list = el("div", { className: "prop-list" });
+  // a set by categories (view.js PROP_SETS cats): a section each, folded but the ones left open (at first the one of
+  // the kind on the button); a search opens those with a match
+  const open = new Set(stored(PROP_OPEN + set.id, set.cats ? [rallyCategory(document.getElementById(`tool-set-${set.id}`).dataset.add)] : []));
+  const section = (c, kinds, q) => {
+    const cat = RALLY_CATEGORIES[c];
+    const d = el("details", { className: "prop-cat", open: !!q || open.has(c) });
+    d.append(
+      el("summary", {}, el("i", { style: `background:${cat.color}` }), el("span", { textContent: t(`props.category.${c}`) }), el("span", { className: "muted small", textContent: kinds.length })),
+      el("div", { className: "prop-list" }, ...kinds.map(item))
+    );
+    d.ontoggle = () => {
+      if (q) return;
+      d.open ? open.add(c) : open.delete(c);
+      localStorage.setItem(PROP_OPEN + set.id, JSON.stringify([...open]));
+    };
+    return d;
+  };
   const fill = (q = "") => {
-    const hit = set.kinds.filter((k) => ROADSIDE[k].name.toLowerCase().includes(q.toLowerCase()));
-    list.replaceChildren(...(hit.length ? hit.map(item) : [el("div", { className: "muted small", textContent: t("terrain.picker.none") })]));
+    const match = (k) => ROADSIDE[k].name.toLowerCase().includes(q.toLowerCase());
+    const shown = set.cats
+      ? set.cats.map((c) => [c, RALLY_CATEGORIES[c].kinds.filter(match)]).filter(([, ks]) => ks.length).map(([c, ks]) => section(c, ks, q))
+      : set.kinds.filter(match).map(item);
+    list.replaceChildren(...(shown.length ? shown : [el("div", { className: "muted small", textContent: t("terrain.picker.none") })]));
   };
   const parts = [el("div", { className: "prop-head" }, el("b", { textContent: set.name }), el("span", { className: "muted small", textContent: how }))];
   if (set.kinds.length >= PROP_SEARCH_FROM) {

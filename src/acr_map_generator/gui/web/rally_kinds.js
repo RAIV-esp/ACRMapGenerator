@@ -1,6 +1,6 @@
 // Props' rally day: its kinds (core/rally.py), their names, colours and size on the map, the panel's groups and the
 // pictures shown on the mouse over. rally.js has the tools; terrain.js's tables (ROADSIDE, ROADSIDE_PICTURE) take these
-// kinds too, for the map's split buttons and their pickers (view.js PROP_SETS). Loaded before both.
+// kinds too, for the map's split buttons and their pickers (view.js PROP_SETS). Loaded before all three.
 "use strict";
 
 // kind -> name, plural, colour on the map, its size seen from above in metres (across, along where it looks);
@@ -49,6 +49,21 @@ for (const [kind, d] of Object.entries(RALLY)) {
     plural: { get: () => rallyText(`props.kind.${kind}.plural`, plural), enumerable: true },
   });
 }
+// what each kind is for: the Rally items picker's sections (view.js PROP_SETS cats, names props.category.<cat>) and
+// the colour it has on the map (a badge's, a dot's, a footprint's edge: rally.icon) and under its set's button. What a
+// kind is for shows by its colour, which one it is by its picture (view.js ICONS); ink: the picture's colour on it
+const RALLY_CATEGORIES = {
+  control: { color: "#e53935", kinds: ["start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"] },
+  safety: { color: "#1e88e5", kinds: ["radio_warning", "radio_point", "medical_warning", "medical_point"] },
+  course: { color: "#8e24aa", kinds: ["no_public", "plastic_barrier"] },
+  chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"] },
+  vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car"] },
+  spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator"] },
+  lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
+};
+for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
+// a kind's category (its key), or null for the road's own (guardrails, walls...)
+const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_CATEGORIES[c].kinds.includes(kind)) || null;
 const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator"];
 const RALLY_CARS = ["ambulance", "intervention_car", "service_car"];
 // the panel's rows: the server's groups (core/rally.py GROUPS) -> the icon's kind; the row's name and what Place by

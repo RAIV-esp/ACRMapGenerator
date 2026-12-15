@@ -218,6 +218,13 @@ body.resizing { cursor: col-resize; user-select: none; }
 .prop-list { display: flex; flex-direction: column; gap: 2px; }
 .prop-item { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 6px; }
 .prop-item svg { width: 18px; height: 18px; flex: none; }
+.prop-cat summary { display: flex; align-items: center; gap: 6px; padding: 3px 2px; cursor: pointer; font-weight: 600; }
+.prop-cat summary::before { content: "▸"; width: 8px; color: var(--muted, #999); }
+.prop-cat[open] > summary::before { content: "▾"; }
+.prop-cat summary i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.prop-cat summary span:first-of-type { flex: 1; }
+.prop-cat .prop-list { padding-left: 8px; }
+.map-tools a.split .strip { position: absolute; left: 4px; right: 19px; bottom: 2px; height: 3px; border-radius: 2px; }
 .roadside-card svg { display: block; width: 100%; height: auto; margin: 6px 0; border-radius: 4px; background: #9ec5e8; }
 .roadside-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; }
 .roadside-acts { display: flex; gap: 4px; flex: none; }
@@ -844,12 +851,21 @@ button.todo:hover { background: #ffc233; border-color: #ffc233; }
 #scenery-far-row output { min-width: 4em; }
 #terrain-ground output { flex: none; width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
 #terrain-ground input[type="number"] { width: 7em; }
-/* Props' rally day (rally.js): seen from above, turned as they look; far away: dots */
+/* Props' rally day (rally.js): far away dots, nearer a badge with its picture, where bigger than that seen from above;
+   the colour is the category's (rally_kinds.js), the nose where it looks */
 .rally-mk { cursor: grab; }
 .rally-mk b { position: absolute; left: 50%; top: 50%; box-sizing: border-box; border: 1px solid #212121; border-radius: 1px;
   box-shadow: 0 0 2px rgba(255,255,255,.9); }
+.rally-mk.rk-dot b { width: 7px; height: 7px; transform: translate(-50%, -50%); border-radius: 50%; }
+.rally-mk.rk-badge b { width: 18px; height: 18px; transform: translate(-50%, -50%); border: 1.5px solid #fff; border-radius: 50%;
+  display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(0,0,0,.55), 0 1px 3px rgba(0,0,0,.4); }
+.rally-mk.rk-badge b svg { width: 13px; height: 13px; }
+.rally-mk.rk-badge s { position: absolute; inset: -4px; text-decoration: none; pointer-events: none; }
+.rally-mk.rk-badge s i { position: absolute; left: 50%; top: 0; margin-left: -4px; border: 4px solid transparent; border-top: 0;
+  border-bottom: 5px solid #212121; filter: drop-shadow(0 0 1px #fff); }
+.rally-mk.rk-foot b { border-width: 2px; }
 .rally-mk.round b { border-radius: 50%; }
-.rally-mk b i { position: absolute; left: 50%; bottom: 100%; margin: 0 0 1px -4px; border: 4px solid transparent; border-top: 0;
+.rally-mk.rk-foot b i { position: absolute; left: 50%; bottom: 100%; margin: 0 0 1px -4px; border: 4px solid transparent; border-top: 0;
   border-bottom: 5px solid #212121; filter: drop-shadow(0 0 1px #fff); }
 .rally-mk u { position: absolute; inset: 0; display: grid; place-items: center; text-decoration: none; font-size: 9px; color: #fff;
   text-shadow: 0 0 2px #000, 0 0 2px #000; }

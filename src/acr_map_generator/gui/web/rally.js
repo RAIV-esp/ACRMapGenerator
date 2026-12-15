@@ -176,21 +176,35 @@ $("rally-shuffle").onclick = () => rally.public({ seed: (rally.data.config.seed 
 // --- the map ---
 const metresPerPixel = () => (156543.034 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / 2 ** map.getZoom();
 const RALLY_FAR = 16; // below this zoom they are dots
-// as seen from above: at its size where that shows, at least a mark; its nose where it looks
+const RALLY_BADGE = 20; // px: a badge's size; one bigger than this on the map is drawn at its size instead
+// a kind's picture for its badge: a board's without the board (view.js SIGN_ART), the others' as on the tools
+const rallyGlyph = (kind) =>
+  SIGN_ART[kind]
+    ? `<svg viewBox="2 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SIGN_ART[kind]}</svg>`
+    : `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
+// far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
+// its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
+// colour
 rally.icon = function (o, picked) {
   const d = RALLY[o.kind];
-  const far = map.getZoom() < RALLY_FAR;
+  const cat = RALLY_CATEGORIES[rallyCategory(o.kind)] || { color: d.color, ink: "#fff" };
+  const sel = picked ? " sel" : "";
+  const nose = o.kind === "cone" || o.kind === "hay_bale" ? "" : "<i></i>";
+  const turn = `rotate(${o.heading || 0}deg)`;
+  if (map.getZoom() < RALLY_FAR) return L.divIcon({ className: `rally-mk rk-dot${sel}`, iconSize: [20, 20], html: `<b style="background:${cat.color}"></b>` });
   const px = 1 / metresPerPixel();
-  let [w, l] = d.size.map((m) => m * px);
-  const k = Math.max(1, (far ? 5 : o.kind === "spectator" ? 6 : 9) / Math.max(w, l));
-  w = Math.max(w * k, 3);
-  l = Math.max(l * k, 3);
-  const nose = far || o.kind === "cone" || o.kind === "hay_bale" ? "" : "<i></i>";
-  const arrow = !far && d.other ? `<u>${o.kind.endsWith("left") ? "◄" : "►"}</u>` : "";
+  const [w, l] = d.size.map((m) => m * px);
+  if (Math.max(w, l) < RALLY_BADGE)
+    return L.divIcon({
+      className: `rally-mk rk-badge${sel}`,
+      iconSize: [20, 20],
+      html: `<s style="transform:${turn}">${nose}</s><b style="background:${cat.color};color:${cat.ink}">${rallyGlyph(o.kind)}</b>`,
+    });
+  const arrow = d.other ? `<u>${o.kind.endsWith("left") ? "◄" : "►"}</u>` : "";
   return L.divIcon({
-    className: `rally-mk${RALLY_ROUND.includes(o.kind) ? " round" : ""}${picked ? " sel" : ""}`,
+    className: `rally-mk rk-foot${RALLY_ROUND.includes(o.kind) ? " round" : ""}${sel}`,
     iconSize: [20, 20],
-    html: `<b style="transform:translate(-50%,-50%) rotate(${o.heading || 0}deg);width:${w.toFixed(1)}px;height:${l.toFixed(1)}px;background:${d.color}">${nose}</b>${arrow}`,
+    html: `<b style="transform:translate(-50%,-50%) ${turn};width:${Math.max(w, 3).toFixed(1)}px;height:${Math.max(l, 3).toFixed(1)}px;background:${d.color};border-color:${cat.color}">${nose}</b>${arrow}`,
   });
 };
 rally.draw = function () {
