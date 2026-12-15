@@ -258,6 +258,10 @@ div.measure-label { position: absolute; left: 0; bottom: 10px; transform: transl
 .mid.edge { border-color: #3ddc84; }
 .mid { width: 10px; height: 10px; background: rgba(255,255,255,.7); border: 1.5px solid #d93025; border-radius: 50%; box-sizing: border-box; opacity: .75; cursor: copy; }
 .mid:hover { opacity: 1; }
+/* the start, finish and stop in Props: the badge held up over its place (boxes.js) */
+.leaflet-marker-icon.timing-pin { pointer-events: none; }
+.timing-pin .badge { pointer-events: auto; }
+.timing-pin i { display: block; width: 2px; margin: 0 auto; background: #111; outline: 1px solid #fff; }
 /* the route's points (P, and while drawing): the roads are followed from one to the next */
 .way { width: 14px; height: 14px; background: #fff; border: 3px solid #111; border-radius: 50%; box-sizing: border-box; cursor: move; }
 .way.start { border-color: #2e7d32; }

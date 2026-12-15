@@ -961,6 +961,7 @@ terrain.draw = function () {
   terrain.drawSideRoads(); // under the road's own lines
   terrain.legend();
   terrain.drawSurfaces();
+  boxes.drawTiming(terrain.layer);
   if (!v || !v.built) {
     if (o && o.trace) L.polyline(o.trace.map(ll), { color: stageColor(o), weight: 3, opacity: 0.9, interactive: false }).addTo(terrain.layer);
     return;
