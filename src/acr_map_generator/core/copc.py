@@ -13,10 +13,11 @@ classification), whatever comes after (RGB, NIR, waveform). Classes follow ASPRS
 from __future__ import annotations
 
 import hashlib
+import queue
 import struct
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -155,6 +156,39 @@ class Reader:
             _put(f, r.content)
         return r.content
 
+    def _each(self, url: str, cache: Path, ranges: list[tuple[int, int]]) -> Iterator[tuple[tuple[int, int], bytes]]:
+        """Each byte range and its bytes as they come, `workers` asked for at once; the first error is raised, and no
+        more are asked for. Daemon threads, not a ThreadPoolExecutor: Python waits for that one's at its end, so the
+        app closed while one waits for its answer would stay."""
+        todo: queue.SimpleQueue = queue.SimpleQueue()
+        done: queue.SimpleQueue = queue.SimpleQueue()
+        stop = threading.Event()
+        for rng in ranges:
+            todo.put(rng)
+
+        def work() -> None:
+            while not stop.is_set():
+                try:
+                    rng = todo.get_nowait()
+                except queue.Empty:
+                    return
+                try:
+                    done.put((rng, self.get(url, cache, rng, store=False), None))
+                except Exception as e:  # noqa: BLE001 - raised where the ranges are asked for
+                    stop.set()  # no more are asked for
+                    done.put((rng, b"", e))
+
+        for _ in range(min(self.workers, len(ranges))):
+            threading.Thread(target=work, name="acrmg-copc", daemon=True).start()
+        try:
+            for _ in ranges:
+                rng, blob, err = done.get()
+                if err is not None:
+                    raise err
+                yield rng, blob
+        finally:
+            stop.set()
+
     def chunks(self, url: str, cache: Path, need: list[tuple[int, int, int]]) -> Got:
         """The chunks' bytes: each from the disk when it was read before, the others in as few requests as they merge
         into, then kept on the disk one by one. A cache from before (one file per merged request) is read too, and
@@ -176,18 +210,11 @@ class Reader:
         cached = len(data)
         todo = [c for c in need if c[0] not in data]
         merged = _merge(todo, self.merge_gap)
-        pool = ThreadPoolExecutor(max_workers=self.workers)
-        try:
-            jobs = {pool.submit(self.get, url, cache, (a, b), store=False): (a, b) for a, b in merged}
-            for job in as_completed(jobs):
-                a, b = jobs[job]
-                blob = job.result()
-                for no, size, _count in todo:
-                    if a <= no and no + size <= b:
-                        data[no] = blob[no - a : no - a + size]
-                        _put(_path(cache, url, (no, no + size)), data[no])
-        finally:
-            pool.shutdown(cancel_futures=True)  # one failed: the ones not asked yet are not
+        for (a, b), blob in self._each(url, cache, [(a, b) for a, b in merged]):
+            for no, size, _count in todo:
+                if a <= no and no + size <= b:
+                    data[no] = blob[no - a : no - a + size]
+                    _put(_path(cache, url, (no, no + size)), data[no])
         return Got(data, len(merged), int(sum(b - a for a, b in merged)), cached)
 
     def read_near(self, url: str, pts: np.ndarray, band: float, cache: Path) -> tuple[Points, dict]:
