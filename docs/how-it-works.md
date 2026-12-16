@@ -114,6 +114,21 @@ The grid is 0.5 m whatever the provider. Where its own model is coarser (Wales a
 30 m: each terrain provider states it, `SourceInfo.res`) the corridor is that model interpolated, with no finer
 detail, and the step's log says so (`warning: ... is a 30 m model: the corridor at 0.5 m interpolates it`).
 
+## Land cover
+
+Where a country's topographic map is read (Estonia), every 1 m cell within 280 m of the route gets a class: field,
+meadow, forest, scrub, yard, wetland, or none (water, the road, other open land). The outlines are the map's
+(`process/landuse.py`), drawn onto the grid by `process/ground_classes.py`; hedges and rows of trees, which are lines
+there, are drawn 4 m wide.
+
+**A field's state is read from the aerial photo**, as the map only knows that it is a field: the median of its pixels, 5 m
+in from the outline, so one field has one class and a shadow on it does not count. Green, or ripe and harvested; never
+bare soil, which colour does not tell from ripe cereal. It is the state on the day of the photo, and a field the map has
+as one while two crops stand on it gets one class. On Vissi SS1 (Estonia) 51 fields meet the corridor: 14 ripe or
+harvested, 37 green, 5 of them not sure and one too small to tell. `index.json` keeps each field's colour and why.
+
+The Stage IR does not hold them yet.
+
 ## Terrain mesh
 
 Vertices:

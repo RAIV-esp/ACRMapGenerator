@@ -665,7 +665,9 @@ def fetch_view(stage_id: str, line: list[tuple[float, float]], answers: dict | N
 
     `imagery_fallback`: where the imagery came from Sentinel-2 because its national server failed ({"failed",
     "made", "title", "res"}). Fetching it again is something to do only once that server answers again: `answers`
-    (provider id -> True / False, what the app found); not known or False: the imagery is not counted to fetch."""
+    (provider id -> True / False, what the app found); not known or False: the imagery is not counted to fetch.
+    `landuse_failed`: the same for the land use, where its server did not answer ({"failed", "title"}): the stage goes
+    without it meanwhile."""
     from scipy.spatial import cKDTree
 
     from ..core import stage as stage_mod
@@ -673,6 +675,7 @@ def fetch_view(stage_id: str, line: list[tuple[float, float]], answers: dict | N
     never = [
         {"step": n, "state": "missing", "reason": "never fetched", "doc": pipeline.BY_NAME[n].doc}
         for n in pipeline.FETCH_STEPS
+        if n not in ("landuse", "ground_classes") or _landuse_served(line)
     ]
     whole = {
         "state": "none",
@@ -721,9 +724,40 @@ def fetch_view(stage_id: str, line: list[tuple[float, float]], answers: dict | N
         fb["answers"] = (answers or {}).get(fb["failed"])
         if not fb["answers"]:
             todo.remove("imagery")
+    down = _landuse_failed_view(st) if any(r.get("waiting") for r in steps) else None
+    if down:
+        down["answers"] = (answers or {}).get(down["failed"])
+        if not down["answers"]:
+            todo.remove("landuse")
     state = "update" if missing or todo else "current"
     out = {"state": state, "missing": missing, "todo": todo, "steps": steps, "have": have, "none": none}
-    return {**out, "imagery_fallback": fb} if fb else out
+    if fb:
+        out["imagery_fallback"] = fb
+    if down:
+        out["landuse_failed"] = down
+    return out
+
+
+def _landuse_served(line: list[tuple[float, float]]) -> bool:
+    """Whether a land use provider serves where the line starts: few countries have one, so a stage never fetched does
+    not list its steps elsewhere."""
+    from ..core import registry
+
+    return bool(line) and any(p.info.contains(*line[0][:2]) for p in registry.providers("landuse"))
+
+
+def _landuse_failed_view(st) -> dict | None:
+    from ..core import registry
+    from ..process.landuse import failed
+
+    down = failed(st.area)
+    if down is None:
+        return None
+    try:
+        info = registry.get("landuse", down["failed"]).info
+    except KeyError:
+        return None
+    return {"failed": info.id, "title": info.title}
 
 
 def _imagery_fallback_view(st) -> dict | None:

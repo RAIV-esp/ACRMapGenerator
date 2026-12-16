@@ -15,8 +15,8 @@ from ..session import Session
 
 PROJECT_FILES = ("ACR Map Generator projects (*.acrmg)",)
 ROUTE_FILES = ("Route files (*.kml;*.kmz;*.gpx;*.geojson)",)  # imported as a new project
-# national imagery servers that failed a stage's Fetch: provider id -> (when asked, whether it answered); asked again
-# after ANSWERS_S (Api.imagery_check)
+# national servers (imagery, land use) that failed a stage's Fetch: provider id -> (when asked, whether it answered);
+# asked again after ANSWERS_S (Api.imagery_check, Api.landuse_check)
 _answers: dict[str, tuple[float, bool]] = {}
 ANSWERS_S = 600.0
 OPENS = {".acrmg", ".kml", ".kmz", ".gpx", ".geojson"}  # a project, or a route file (the app started with one)
@@ -1008,13 +1008,25 @@ class Api:
         {"failed": provider id, "title", "answers": bool}; then fetch_states counts the imagery to fetch again."""
         from ..process.imagery import answers, fallback
 
+        return self._servers_answer(keys, fallback, answers)
+
+    @_safe
+    def landuse_check(self, keys: list) -> dict:
+        """The same for the stages whose land use server did not answer at the last Fetch (process/landuse.py)."""
+        from ..core import registry
+        from ..process.landuse import failed
+
+        return self._servers_answer(keys, failed, lambda pid, area: registry.get("landuse", pid).answers())
+
+    def _servers_answer(self, keys: list, failed, answers) -> dict:
+        """Per stage label whose area `failed` names a provider for: {"failed": its id, "answers": bool}."""
         out = {}
         for k in keys:
             st = self._session.stage(k)
             if not stage_exists(st.stage_id):
                 continue
             area = load_stage(st.stage_id).area
-            fb = fallback(area)
+            fb = failed(area)
             if fb is None:
                 continue
             pid = fb["failed"]

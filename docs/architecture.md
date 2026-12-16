@@ -39,6 +39,7 @@ src/acr_map_generator/
                    read's selection of them (<file>.<n>.sel)
     warp.py        grids from rasters in any CRS (write_grid), canopy as surface minus terrain (difference)
     manifest.py    <stage>/build/manifest.json: layers, licences, attribution, step fingerprints
+    land_cover.py  the classes of the ground beside the road (field, meadow, forest, ...): one list, the names are the interface
     raster.py      bilinear DTM sampling, LayeredRaster, load_terrain()
     borders.py     the borders of the countries and states providers serve (borders.geojson, from Natural Earth)
   sources/<kind>/<provider>.py   one module per data provider, self-registering
@@ -49,6 +50,7 @@ src/acr_map_generator/
     terrain/icgc_met.py          ICGC LiDAR terrain model of Catalonia (50 cm, 1 m, 5 m: one COG each)
     pointcloud/icgc_lidar.py     ICGC LiDAR Territorial 2021-2023 (25 pts/m², classified LAZ per 1 km sheet, downloaded whole)
     landcover/icgc_mcsc.py       ICGC Cobertes del Sòl 2024 (1 m land cover COG): the kind of tree ([scenery])
+    landuse/estonia_etak.py      Estonian Topographic Database (ETAK, WFS): outlines of fields, meadows, forest, yards, wetland
     terrain/copernicus_dem.py    Copernicus DEM GLO-30 (30 m, surface model), anywhere: the fallback
     roads/overpass.py            OSM roads via Overpass
     imagery/ign_bdortho.py       IGN BD ORTHO aerial imagery (20 cm) via Géoplateforme WMS-R
@@ -70,6 +72,8 @@ src/acr_map_generator/
     surface.py     road surface as an area: grown from the OSM lines over the point cloud (first cut)
     vista.py       25 m DTM ~5 km around the route
     imagery.py     aerial imagery tiles around the route (two tiers, no finer than the source; projected grid, cached JPEG)
+    landuse.py     the land use outlines along the route, kept by 4 km squares; a server that is down stops nothing
+    ground_classes.py  the ground's classes (1 m tiles) from those outlines, a field's by the aerial photo
     centreline.py  LiDAR road centreline, width, crossfall, bridges
   export/
     terrain_mesh.py  road-adaptive, tiled, crack-free terrain mesh
@@ -149,6 +153,10 @@ To add a provider:
      the app for its tiles, not the server: each is fetched once and kept (`gui/tile_cache.py`). Imagery
      served as web map tiles needs no module: a row in `sources/imagery/aerials.py` (see
      [data-sources.md](data-sources.md#aerial-imagery)).
+   - land use (`LandUseProvider`): `features(bbox, crs)`, the outlines as the source has them, and `classify(feature)`,
+     the class of one (`core/land_cover.py`; `FIELD` for arable land: the photo tells green from ripe). Not the kind
+     `landcover`: that is a raster of codes the scenery step tells a tree's kind by, and a provider added there would
+     make every scenery of its country out of date.
 2. Call `register(...)` at module level and import the module in `sources/<kind>/__init__.py`.
    Selection tries providers with an envelope (national) before those without (worldwide fallbacks: Copernicus
    DEM, Sentinel-2), each group in import order.
@@ -163,9 +171,9 @@ else the UTM zone. A new stage's country, when not given, comes from the provide
 (`registry.country_at`). A national provider's area is its envelope and, inside it, its border (`core/borders.py`,
 the country's or the state's): it serves a stage whose area is in the envelope and whose centre is in the border.
 A country with a provider needs its border: run `scripts/make_borders.py` (a test checks it).
-Canopy, point cloud, surface and imagery are optional steps: where no provider covers the stage they are skipped
+Canopy, point cloud, surface, imagery, land use and ground classes are optional steps: where no provider covers the stage they are skipped
 and the steps after them fall back (no canopy: side roads trimmed by sight; no point cloud: the centre line from
-the DTM alone; no imagery: no ground bake). Terrain and roads are required.
+the DTM alone; no imagery: no ground bake; no land use: no land cover). Terrain and roads are required.
 
 `manifest.record()` stores which provider produced each layer, with its licence and attribution. Downstream code finds layers through `manifest.layer_path()`,
 never through fixed file names.
@@ -226,6 +234,8 @@ breaking changes. The deprecated `acr-map-generator/stage` files are refused wit
 | surface | terrain, route, junctions, corridor, pointcloud | road surface as an area (0.5 m mask tiles): grown from the route and side roads over the ground intensity, where the ground is level with the road; a band along the line where there are few ground points |
 | vista | reach | 25 m DTM ~5 km around the route |
 | imagery | reach | aerial imagery around the route |
+| landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (Estonia: ETAK), by 4 km squares; a server that does not answer leaves a warning and the squares not there, asked for again next time |
+| ground_classes | reach, landuse, imagery | a class per 1 m cell within 280 m of the route (256 m tiles); a field's is told by the aerial photo. For the app's map: the Stage IR does not read it yet |
 | centreline | terrain, route, corridor, canopy, pointcloud | the line every 2 m with heights, width, crossfall, bridges from LiDAR; the LiDAR search as a suggestion |
 | scenery | centreline, pointcloud, junctions | trees and buildings within `[scenery] max_distance_m` of the road from a classified point cloud (only with `[scenery]` enabled and a point cloud provider): tree tops, heights, crowns and kinds (land cover), building footprints, grass, shrub and stone samples and bare-rock masks (`cover.json`, `rock_*.npz`); `build/scenery/` |
 | package | terrain, corridor, centreline | stage package |

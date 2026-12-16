@@ -252,6 +252,33 @@ def _imagery_params(st: Stage) -> dict:
     return out
 
 
+def _landuse(st: Stage):
+    from .process.landuse import fetch_landuse
+
+    return fetch_landuse(st)
+
+
+def _landuse_params(st: Stage) -> dict:
+    from .process import landuse as lu
+
+    out = {
+        "provider": _provider(st, "landuse"),
+        "params": registry.select("landuse", st.area).params,
+        "band": lu.BAND,
+        "tile": lu.TILE,
+        "square": lu.SQUARE,
+    }
+    if down := lu.failed(st.area):  # the squares its server did not give: once they come, ground_classes runs again
+        out["missing"] = down["missing"]
+    return out
+
+
+def _ground_classes(st: Stage):
+    from .process.ground_classes import build_ground_classes
+
+    return build_ground_classes(st)
+
+
 def _provider(st: Stage, kind: str) -> str | None:
     try:
         return registry.select(kind, st.area).info.id
@@ -451,6 +478,32 @@ STEPS: list[Step] = [
         optional=lambda st: _provider(st, "imagery") is not None,
     ),
     Step(
+        "landuse",
+        ("reach",),
+        _landuse_params,
+        _landuse,
+        _layer("landuse"),
+        source=("landuse", "landuse"),
+        doc="outlines of fields, meadows, forest, yards and wetland around the route (the country's topographic map)",
+        optional=lambda st: _provider(st, "landuse") is not None,
+    ),
+    Step(
+        "ground_classes",
+        ("reach", "landuse", "imagery"),
+        lambda st: {},
+        _ground_classes,
+        _layer("ground_classes"),
+        code=(
+            "process/ground_classes.py",
+            "process/landuse.py",
+            "process/imagery.py",
+            "core/land_cover.py",
+            "{landuse}",
+        ),
+        doc="what the ground beside the road is (field, meadow, forest, ...): the outlines, the fields by the photo",
+        optional=lambda st: _provider(st, "landuse") is not None,
+    ),
+    Step(
         "centreline",
         ("terrain", "route", "corridor", "canopy", "pointcloud", "imagery"),
         lambda st: {"edges_from_imagery": st.config.route.edges_from_imagery},
@@ -560,6 +613,8 @@ FETCH_STEPS = (
     "pointcloud",
     "vista",
     "imagery",
+    "landuse",
+    "ground_classes",
     "centreline",
     "scenery",
 )
@@ -625,6 +680,21 @@ def _imagery_fallback(st: Stage) -> dict | None:
     return fallback(st.area)
 
 
+# the landuse step's while its provider's server did not answer: run again, the squares not there are asked for again.
+# Nothing waits for them, so the app does not count it as something to fetch or build (status: "waiting")
+NOT_ANSWERED = "{failed} did not answer at the last Fetch"
+
+
+def _waiting(st: Stage, step: Step) -> str | None:
+    """Why a step is out of date only because its server did not answer (landuse), else None."""
+    if step.name != "landuse":
+        return None
+    from .process.landuse import failed
+
+    down = failed(st.area)
+    return NOT_ANSWERED.format(**down) if down else None
+
+
 def _state(st: Stage, step: Step, recorded: dict, fps: dict) -> tuple[str, str]:
     """('ok' | 'stale' | 'missing', reason)."""
     rec = recorded.get(step.name)
@@ -640,6 +710,8 @@ def _state(st: Stage, step: Step, recorded: dict, fps: dict) -> tuple[str, str]:
     if rec.get("fingerprint") != fps[step.name]:
         stale_deps = [d for d in step.deps if d in fps and fps[d] != (recorded.get(d) or {}).get("fingerprint")]
         return "stale", f"inputs changed: {', '.join(stale_deps)}" if stale_deps else "parameters or code changed"
+    if why := _waiting(st, step):
+        return "stale", why
     return "ok", ""
 
 
@@ -666,7 +738,8 @@ def _closure(targets: list[str] | None) -> list[str]:
 
 
 def status(stage: Stage | str) -> list[dict]:
-    """Per step: name, state (ok / stale / missing / n/a), reason, built_at, seconds."""
+    """Per step: name, state (ok / stale / missing / n/a), reason, built_at, seconds; "waiting": True where it is out of
+    date only because its server did not answer, and the stage goes without (landuse)."""
     st = _resolve(stage)
     recorded = manifest.load(st.area).get("steps", {})
     # fingerprints as they would be if every step were rebuilt in order from the recorded state
@@ -687,6 +760,7 @@ def status(stage: Stage | str) -> list[dict]:
                 "doc": step.doc,
                 "built_at": rec.get("built_at"),
                 "seconds": rec.get("seconds"),
+                **({"waiting": True} if reason and reason == _waiting(st, step) else {}),
             }
         )
     return rows

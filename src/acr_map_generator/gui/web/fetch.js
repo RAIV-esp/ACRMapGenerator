@@ -156,23 +156,28 @@ function showFetchChecks(o, v) {
   if (!v.built) return box.replaceChildren(el("div", { className: "muted", textContent: t("route.checks.none") }));
   const kids = checkItems(v, false);
   if (lineNow(v)) kids.unshift(el("div", { className: "muted", textContent: t("route.checks.oldLine") }));
-  const note = imageryNote(o.label);
-  if (note) kids.unshift(note);
+  kids.unshift(...[imageryNote(o.label), landuseNote(o.label)].filter(Boolean));
   box.replaceChildren(...kids);
 }
 // stages whose imagery came from Sentinel-2 because their country's server failed at Fetch: whether that server
 // answers now (asked in the background when the project opens and when a stage is selected; each server at most
-// every 10 minutes). Where it does, Fetch has the sharper imagery to get: the buttons turn orange.
-async function checkImagery(labels) {
+// every 10 minutes). Where it does, Fetch has the sharper imagery to get: the buttons turn orange. The same for a stage
+// whose land cover is missing because its server failed
+async function checkServers(labels) {
   if (!labels.length) return;
+  await checkServer(labels, "imagery_check", "imagery_fallback", "route.imagery");
+  await checkServer(labels, "landuse_check", "landuse_failed", "route.landuse");
+}
+// one of them: the question (api), what fetch_states says of it (field), its words (text)
+async function checkServer(labels, ask, field, text) {
   let r;
   try {
-    r = await api("imagery_check", labels);
+    r = await api(ask, labels);
   } catch (e) {
     return; // a check only: nothing said
   }
   const back = Object.entries(r).filter(([, v]) => v.answers);
-  const was = (label) => (state.fetch[label] && state.fetch[label].imagery_fallback) || {};
+  const was = (label) => (state.fetch[label] && state.fetch[label][field]) || {};
   if (!Object.keys(r).length || Object.entries(r).every(([k, v]) => was(k).answers === v.answers)) return;
   await refreshFetch();
   if (state.stepNo === STEP.route) loadFetchChecks();
@@ -180,7 +185,7 @@ async function checkImagery(labels) {
     const o = state.outlines.find((x) => x.label === back[0][0]);
     const f = was(back[0][0]);
     const what = f.title || back[0][1].failed;
-    setStatus(o ? t("route.imagery.backFor", { server: what, stage: shown(o) }) : t("route.imagery.back", { server: what }));
+    setStatus(o ? t(`${text}.backFor`, { server: what, stage: shown(o) }) : t(`${text}.back`, { server: what }));
   }
 }
 // the selected stage's note on its imagery when it came from Sentinel-2 instead of its country's
@@ -190,6 +195,14 @@ function imageryNote(label) {
   const was = t("route.imagery.fallback", { server: fb.title });
   if (fb.answers) return el("div", { className: "notice", textContent: `${was} ${t("route.imagery.answers", { res: Math.round(fb.res * 100) })}` });
   return el("div", { className: "muted", textContent: `${was} ${fb.answers === false ? t("route.imagery.stillDown") : t("route.imagery.asking")}` });
+}
+// and on its land cover when that server did not answer: the stage goes without (or without a part) meanwhile
+function landuseNote(label) {
+  const f = state.fetch[label] && state.fetch[label].landuse_failed;
+  if (!f) return null;
+  const was = t("route.landuse.failed", { server: f.title });
+  if (f.answers) return el("div", { className: "notice", textContent: `${was} ${t("route.landuse.answers")}` });
+  return el("div", { className: "muted", textContent: `${was} ${f.answers === false ? t("route.imagery.stillDown") : t("route.imagery.asking")}` });
 }
 // another language (Settings): the Fetch buttons, the stage's data steps and checks, the tree's marks and the map's
 // stretches with no data, in it (from what was read last: nothing is asked again)
