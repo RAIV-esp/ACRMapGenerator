@@ -52,8 +52,9 @@ tile_verge_m = 2
 codes_verge = ["DB0+"]
 
 # land_cover (NativeGround.Cover.cs): the default class's ground by the stage's land cover map (render/land_cover in the
-# IR, docs/stage-ir.md): a field, a meadow or a forest floor each in its own class below, parted along smooth lines. Codes
-# and slopes win over the map; a class of the map that is not here is drawn as the default. false: the map is not used.
+# IR, docs/stage-ir.md): a field, a meadow or a forest floor each in its own class below, parted along smooth lines. Slopes
+# win over the map, and codes with a class or look of their own (not the verge beside a road with a worn edge: visuals.toml,
+# road_edge_open_codes); a class of the map that is not here is drawn as the default. false: the map is not used.
 # Only the map draws the classes below, so without it they change nothing
 land_cover = false
 

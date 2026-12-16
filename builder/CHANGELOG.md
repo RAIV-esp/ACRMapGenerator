@@ -22,8 +22,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - IR stages (fork extension): the native ground can follow a land cover map (#360): fields, meadows, forest floor, scrub,
   yards and wetland each in their own game texture, where there was one grass for all. The map is in the IR
   (`render/land_cover`, docs/stage-ir.md), `land_cover` in `config/native-ground.toml` turns it on, and a class of the map without a texture there
-  is drawn as the default. The borders are cut smooth through the triangles (`NativeGround.Cover.cs`). Surface codes (the verge) and slopes
-  (dirt, rock) win over the map. Off by default; without it, or without a map, nothing changes. `stage-selftest` covers it.
+  is drawn as the default. The borders are cut smooth through the triangles (`NativeGround.Cover.cs`). Slopes (dirt, rock) and
+  surface codes with a look of their own win over the map; the verge beside a road with a worn edge takes the map's class.
+  Off by default; without it, or without a map, nothing changes. `stage-selftest` covers it.
 - `stage-check` no longer stops at a stage whose only objects are decor (no largest drawn object).
 - IR stages (fork extension): the road's UVs follow `road_line` of `stage.json` when it has one, a point every metre, instead of
   the gates 10 m apart (`RoadUv.cs`). In a hairpin the wheel lines turned in one or two sharp corners, up to 108 degrees;

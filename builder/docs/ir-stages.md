@@ -129,8 +129,10 @@ or the default (grass), each class's textures mixed in seeded patches, box-proje
 triangles and surface codes stay the IR's.
 With `land_cover` on (`-NativeGround "land_cover=1"`, off by default) and a map in the IR (`render/land_cover`,
 docs/stage-ir.md), what would be the default class takes the map's: fields, meadows, forest floor and so on, each in its
-own textures, parted along smooth lines cut through the triangles (`NativeGround.Cover.cs`). Codes and slopes win over the map.
-The worn edge of the road follows the class beside it. The build's report lists the map and its classes under `native_ground.land_cover`; without a
+own textures, parted along smooth lines cut through the triangles (`NativeGround.Cover.cs`). Slopes win over the map, and so do
+the codes with a class or look of their own. The verge and earth ditches are not among them beside a road with a worn edge (`road_edge_open_codes` in
+`config/visuals.toml`): there they are ground like the rest and take the map's class, so the producer leaves the map's cells along the road empty.
+The worn edge follows the class beside it. The build's report lists the map and its classes under `native_ground.land_cover`; without a
 map in the IR the build warns and draws the default. The textures, and turning it on or off, need only a new install; a new map, a new IR.
 Fork extension: an IR stage has no edge posts (the white posts every `[textured] posts_spacing_m` m on both gate
 edges, a check of the road's width from the first tests) unless its spec has `EdgePosts` true (`gen-ir-spec.ps1
