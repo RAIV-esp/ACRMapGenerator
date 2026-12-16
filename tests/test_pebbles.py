@@ -54,7 +54,7 @@ def _build(surfaces=("TarmacSmooth", "GravelFine"), styles=(None, None), menu="T
         return MeshGround(pos, {"a": tri}, ORIGIN)
 
     obj, meshes = pb.build_objects(
-        runs, menu, cl, hw, ORIGIN, ground(road[: len(runs)] + land), ground(gravel) if gravel else None,
+        runs, menu, cl, hw, ORIGIN, ground(road[: len(runs)] + land), ground(gravel + ([side_road] if side_road else [])) if gravel else None,
         ground(road), **kw,
     )  # fmt: skip
     if obj is None:
@@ -242,6 +242,24 @@ def test_gravels_stones_off_a_side_roads_mouth():
     assert north(q, x - 3, x + 3) > 5
     _, q, _, _ = _build(side_road=(x - 3, x + 3, HALF, 20.0))
     assert north(q, x - 2.9, x + 2.9) == 0 and north(q, x - 12, x - 3) + north(q, x + 3, x + 12) > 0
+
+
+def test_more_and_fewer_by_the_amount():
+    for kw in (ASPHALT, {"surfaces": ("GravelHard",) * 2}, {"surfaces": ("GravelFine",) * 2}):
+        n = {a: _build(**kw, amount=a)[0]["instances_total"] for a in (0.5, 1.0, 1.5, 2.0)}
+        for a in (0.5, 1.5, 2.0):
+            assert n[a] / n[1.0] == pytest.approx(a, rel=0.06)
+        assert _build(**kw, amount=0.0)[0] is None
+    obj = _build(amount=2.0, most=1000)[0]
+    assert obj["instances_total"] <= 1000 and obj["pebbles"]["share"] < 0.5  # of the amount asked for
+
+
+def test_gravel_wider_than_the_road_is_no_side_road():
+    for style in ("gravel_hard", "gravel_fine"):
+        kw = {"surfaces": ("GravelFine",) * 2, "styles": (style,) * 2}
+        rim = lambda q: ((q[:, 1] > HALF - pb.MOUTH) & (q[:, 0] > 5) & (q[:, 0] < LENGTH - 5)).sum()  # noqa: E731
+        full, wide = (rim(_build(**kw, side_road=r)[1]) for r in (None, (0, LENGTH, HALF, 8.0)))
+        assert wide > 0.95 * full > 0
 
 
 def test_thinned_evenly_past_the_most():

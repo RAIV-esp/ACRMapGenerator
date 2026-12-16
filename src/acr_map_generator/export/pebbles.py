@@ -20,6 +20,7 @@ reaches into the road, but a template so marked only when it stands higher than 
 
 from __future__ import annotations
 
+from itertools import product
 from typing import NamedTuple
 
 import numpy as np
@@ -66,6 +67,9 @@ BARE_M, BARE_RAMP = (
 )  # m: the pieces of road swept clean (Look.bare of them), fewer towards them over the ramp
 MAX_PEBBLES = 200_000  # patches at most, thinned evenly past that
 SIDE = 20.0  # m of road at a time
+MOUTH_MOST = (
+    40.0  # m along the road: longer than this, gravel beyond the edge is no mouth but a road wider than its gates
+)
 
 
 class Patch(NamedTuple):
@@ -165,7 +169,9 @@ STREWN = {
         bare=0.10,
     ),
 }
-STREWN_HALF = 2.05  # m: half the road those densities were measured on: on a wider one its sides and tracks are wider too
+STREWN_HALF = (
+    2.05  # m: half the road those densities were measured on: on a wider one its sides and tracks are wider too
+)
 STREWN_WIDE = (0.7, 1.4)  # ... within these
 STREWN_END = (0.0, 0.3)  # m beyond the edge: fewer from the first, none past the second (the grass: PATCH_END)
 CLUMP_M, CLUMP = 0.75, 5  # they lie in clumps about this far apart; the higher the power, the denser (_clumps)
@@ -250,9 +256,9 @@ def _runs(m: np.ndarray) -> np.ndarray:
     return np.interp(v, [RUN_FROM, RUN_FULL], [0.0, 1.0])
 
 
-def _grid(edge: EdgeDistance, a: float, b: float, pitch: float, reach: float, jitter: bool = False):
+def _grid(edge: EdgeDistance, a: float, b: float, pitch: float, reach: float, jitter: int | None = None):
     """The places of a square grid over the land along the road from a to b, up to reach m beyond its edge, a piece of
-    the road at a time: E, N (moved about in their own square with jitter), the grid's own (a number to draw by), the
+    the road at a time: E, N (moved about in their own square by jitter, a salt), the grid's own (a number to draw by), the
     distance beyond the edge, metres along and the side."""
     half = float(max(edge.hl.max(), edge.hr.max())) + reach
     cuts = np.linspace(a, b, max(1, int(np.ceil((b - a) / SIDE))) + 1)
@@ -263,8 +269,9 @@ def _grid(edge: EdgeDistance, a: float, b: float, pitch: float, reach: float, ji
         (i0, j0), (i1, j1) = np.floor((p.min(0) - half) / pitch), np.ceil((p.max(0) + half) / pitch)
         i, j = (v.ravel() for v in np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1), indexing="ij"))
         q = g = np.column_stack([i, j]) * pitch
-        if jitter:
-            q = g + (np.column_stack([_unit(g[:, 0], g[:, 1], 61), _unit(g[:, 0], g[:, 1], 67)]) - 0.5) * pitch
+        if jitter is not None:
+            by = [_unit(g[:, 0], g[:, 1], n + jitter) for n in (61, 67)]
+            q = g + (np.column_stack(by) - 0.5) * pitch
         d, m, side = edge(q, with_along=True, with_side=True)
         near = (d <= reach) & (m >= lo) & (m < hi) & (m > edge.t[0]) & (m < edge.t[-1])
         yield q[near], g[near], d[near], m[near], side[near]
@@ -277,16 +284,19 @@ def _kept(found: list[np.ndarray], columns: int, ok) -> np.ndarray:
     return at[ok(at[:, :2], *at[:, 2:5].T)] if len(at) else at
 
 
-def _singles(edge: EdgeDistance, stretches, per_m2, end: float, meshes: dict, share: float, ok) -> dict[str, np.ndarray]:
+def _singles(
+    edge: EdgeDistance, stretches, per_m2, end: float, meshes: dict, share: float, ok
+) -> dict[str, np.ndarray]:
     """Single stones along the stretches (from, to), by mesh, as _places gives them: per_m2(q, d, m, side) of them, up to end m
-    beyond the edge."""
+    beyond the edge. A share over 1: two in each place of the grid, as one is all that fits where they are densest."""
     part = np.cumsum([s for s, *_ in meshes.values()])
     out = []
-    for a, b in stretches:
-        for q, g, d, m, side in _grid(edge, a, b, CELL, end, jitter=True):
-            take = _unit(g[:, 0], g[:, 1], 71) < per_m2(q, d, m, side) * CELL**2 * share
+    layers = int(np.ceil(share))
+    for (a, b), salt in product(stretches, range(0, 1000 * layers, 1000)):
+        for q, g, d, m, side in _grid(edge, a, b, CELL, end, jitter=salt):
+            take = _unit(g[:, 0], g[:, 1], 71 + salt) < per_m2(q, d, m, side) * CELL**2 * share / layers
             q, g, d, m, side = (v[take] for v in (q, g, d, m, side))
-            which = np.searchsorted(part, _unit(g[:, 0], g[:, 1], 73) * part[-1], side="right")
+            which = np.searchsorted(part, _unit(g[:, 0], g[:, 1], 73 + salt) * part[-1], side="right")
             out.append(np.column_stack([q, d, m, side, which]))
     at = _kept(out, 6, ok)
     return {name: at[at[:, 5] == k, :4] for k, name in enumerate(meshes)}
@@ -376,15 +386,16 @@ def _places(edge: EdgeDistance, spans, style: str, name: str, patch: Patch, shar
 
 
 def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origin, ground, gravel, road, keep_out=None,
-                  walled=None, most: int = MAX_PEBBLES) -> tuple[dict | None, dict]:  # fmt: skip
+                  walled=None, most: int = MAX_PEBBLES, amount: float = 1.0) -> tuple[dict | None, dict]:  # fmt: skip
     """The IR `objects` block of the loose stones (None without any) and their render prototypes. runs: the road's
     stretches ({from_m, to_m, surface, style}) along cl (E, N, the road's height); hw: its half widths (left, right);
     ground, gravel, road: mesh_ground.MeshGround of the whole collision mesh, of its gravel and of all its road;
-    keep_out, walled: the ditches and walls beside it (scenery._ditch_keep_out, _walls)."""
+    keep_out, walled: the ditches and walls beside it (scenery._ditch_keep_out, _walls); amount: of the game's number of
+    them ([roadside] loose_stones_pct)."""
     drawn = drawn_styles(runs, menu_surface)
     styles = [st if st in (*LOOKS, *STREWN) and gravel is not None else None for st in drawn]
     rims = [(r["from_m"], r["to_m"], st) for r, st in zip(runs, drawn) if st in RIMS]
-    if not any(styles) and not rims:
+    if not amount or (not any(styles) and not rims):
         return None, {}
     spans = []
     for k, (r, st) in enumerate(zip(runs, styles)):
@@ -400,6 +411,21 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
     def on_gravel(m):
         return np.any([(m >= a) & (m < b) for a, b, *_ in spans], axis=0)
 
+    def wide(side: float) -> np.ndarray:
+        """Where gravel goes on beyond the edge for more than MOUTH_MOST, per place of edge.t: the road's own (an area of the
+        map's wider than the road driven), whose stones stay."""
+        out = np.zeros(len(edge.t), bool)
+        if gravel is None:
+            return out
+        left = np.column_stack([-edge.tan[:, 1], edge.tan[:, 0]])
+        left /= np.maximum(np.linalg.norm(left, axis=1, keepdims=True), 1e-9)
+        half = edge.hl if side > 0 else edge.hr
+        p = edge.p + side * left * (half + MOUTH)[:, None]
+        on = np.r_[False, ~np.isnan(gravel.height(p, deck(edge.t))), False]
+        for a, b in np.flatnonzero(np.diff(on.astype(int))).reshape(-1, 2):
+            out[a:b] = edge.t[b - 1] - edge.t[a] > MOUTH_MOST
+        return out
+
     def mouth(q, d, m, z):
         """Whether a side road opens beside the road there, of those places within MOUTH of the edge or beyond it."""
         n = np.searchsorted(edge.t, m).clip(0, len(edge.t) - 1)
@@ -411,8 +437,8 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
         return out
 
     def ok(q, d, m, side):
-        """On the road: on its gravel (past a change, on any of it). Beside it: not on another road nor across its mouth, in a
-        lined ditch or at a wall."""
+        """On the road: on its gravel (past a change, on any of it). Beside it: not on another road nor across its mouth
+        (widened: the road's own gravel goes on there), in a lined ditch or at a wall."""
         z = deck(m)
         on = d <= 0
         out = np.zeros(len(q), bool)
@@ -420,6 +446,8 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
             out[sel] = np.abs(mesh.height(q[sel], z[sel]) - z[sel]) < DROP
         out[~on] = True
         rim = d > -MOUTH
+        n = np.searchsorted(edge.t, m).clip(0, len(edge.t) - 1)
+        rim &= ~np.where(side > 0, widened[0][n], widened[1][n])
         out[rim] &= ~mouth(q[rim], d[rim], m[rim], z[rim])
         if keep_out is not None:
             out &= on | (d > keep_out(m, side)) | (keep_out(m, side) <= 0)
@@ -440,7 +468,8 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
             out &= (d <= 0) | ~np.asarray(walled(d, m, side), bool)
         return out
 
-    found, share = {}, 1.0
+    widened = wide(1.0), wide(-1.0)
+    found, share = {}, amount
     for _ in range(8):  # again, thinned, while there are too many
         for st in sorted({s[2] for s in spans} & set(LOOKS)):
             for name, patch in LOOKS[st].patches.items():
@@ -509,7 +538,11 @@ def build_objects(runs: list[dict], menu_surface: str, cl: np.ndarray, hw, origi
         },
         "templates": templates,
         "instances": instances,
-        "pebbles": {"patches": counts, "share": round(share, 3), "mod_bytes": len(instances) * BYTES_PER_INSTANCE},
+        "pebbles": {
+            "patches": counts,
+            "share": round(share / amount, 3),
+            "mod_bytes": len(instances) * BYTES_PER_INSTANCE,
+        },
     }, meshes
 
 
