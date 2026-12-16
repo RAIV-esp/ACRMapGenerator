@@ -1262,8 +1262,10 @@ for (const i of ADVANCED_INPUTS()) {
 $("terrain-advanced-defaults").onclick = () => {
   const change = {};
   for (const i of ADVANCED_INPUTS()) if (!i.closest(".adv-group").hidden) (change[i.dataset.table] ||= {})[i.dataset.key] = null; // this step's
-  const ground = terrain.part() === "terrain";
-  terrainSetLook({ advanced: change }).then(() => ground && nativeGround.defaults()); // one after the other: both write the draft
+  // one after the other, both write the draft; the stage of the click, another may be chosen by then
+  const o = state.stage,
+    ground = terrain.part() === "terrain" ? nativeGround.defaults() : null;
+  terrainSetLook({ advanced: change }).then(() => ground && nativeGround.set(ground, o));
 };
 $("terrain-generate").onclick = () => terrain.generate(terrain.kindsHere().filter(byRule));
 

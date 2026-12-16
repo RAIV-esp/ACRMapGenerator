@@ -58,7 +58,8 @@ def test_the_choices_wait_for_save_like_the_steps_others(stage_file):
     ng.set_settings("ss1", {"grass": None, "tile_scale": None, "seed": None})  # None: back to the default
     ng.set_settings("ss1", {"enabled": False})
     stage_mod.save_terrain("ss1")
-    assert stage_file.read_text(encoding="utf-8") == STAGE  # off with every default: the table goes
+    table = tomllib.loads(stage_file.read_text(encoding="utf-8"))["native_ground"]
+    assert table == {"enabled": False}  # off with every default: the table stays, the stage was set up once
 
 
 @pytest.mark.parametrize(
@@ -221,6 +222,21 @@ def test_the_first_time_on_takes_the_countrys_style(stage_file, monkeypatch):
     ng.set_settings("ss1", {"style": "alsace"})
     ng.set_settings("ss1", {"enabled": False})
     assert ng.set_settings("ss1", {"enabled": True})["style"] == "alsace"  # set up already: as it was
+    ng.set_settings("ss1", {"style": "wales"})  # every class's default
+    ng.set_settings("ss1", {"enabled": False})
+    assert ng.set_settings("ss1", {"enabled": True})["style"] == "wales"
+
+
+def test_a_stage_set_up_before_the_styles_keeps_its_look(stage_file, monkeypatch):
+    monkeypatch.setattr(ng, "_country", lambda stage_id: "ES")
+    stage_file.write_text(STAGE + "\n[native_ground]\nenabled = true\n", encoding="utf-8")
+    ng.set_settings("ss1", {"enabled": False})
+    assert ng.set_settings("ss1", {"enabled": True})["style"] == "wales"
+
+
+def test_off_without_a_table_writes_none(stage_file):
+    ng.set_settings("ss1", {"enabled": False})
+    assert "native_ground" not in tomllib.loads(stage_mod.terrain_text("ss1"))
 
 
 def test_the_styles_are_choices_and_the_defaults_have_one():

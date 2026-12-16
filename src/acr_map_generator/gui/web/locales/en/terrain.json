@@ -47,8 +47,8 @@
   "terrain.adv.verge": "Verge",
   "terrain.adv.strip.title": "Gravel and dirt along the road's edge on the verge, about this wide (Off: none)",
   "terrain.adv.strip": "Gravel strip",
-  "terrain.adv.foot": "Save (Ctrl+S) keeps them. These rules apply when Place by terrain places the kind again; what is on the map stays as it is.",
-  "terrain.adv.defaults.title": "Every advanced setting back to its default (taken out of the stage file)",
+  "terrain.adv.foot": "Save (Ctrl+S) keeps them. The rules for what is placed apply when Place by terrain places the kind again; what is on the map stays as it is.",
+  "terrain.adv.defaults.title": "Every advanced setting back to its default, Ground look's textures to its regional style's",
   "terrain.adv.defaults": "Defaults",
   "terrain.ditch.auto.title": "Sized by the terrain: deeper and wider where the cut beside it rises higher or the road is steeper",
   "terrain.ditch.auto": "Depth by the terrain",
@@ -308,6 +308,6 @@
   "terrain.ground.seed.title": "Which texture goes where: another number, other patches",
   "terrain.ground.shuffle": "Shuffle",
   "terrain.ground.shuffle.title": "Another seed: the patches elsewhere",
-  "terrain.ground.defaults.title": "The advanced settings back to their defaults, the textures to the regional style's",
+  "terrain.ground.defaults.title": "Only Ground look: its settings here back to their defaults, the textures to the regional style's",
   "terrain.ground.install": "Install (7) uses it: install the stage again to see it in the game."
 }

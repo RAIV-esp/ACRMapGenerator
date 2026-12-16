@@ -47,8 +47,8 @@
   "terrain.adv.verge": "길섶",
   "terrain.adv.strip.title": "도로 가장자리를 따라 길섶에 깔리는 자갈과 흙, 대략 이 폭(끔: 없음)",
   "terrain.adv.strip": "자갈 띠",
-  "terrain.adv.foot": "저장(Ctrl+S)하면 남습니다. 이 규칙은 지형으로 배치가 그 종류를 다시 놓을 때 적용되고, 지도에 있는 것은 그대로입니다.",
-  "terrain.adv.defaults.title": "모든 고급 설정을 기본값으로(스테이지 파일에서 뺍니다)",
+  "terrain.adv.foot": "저장(Ctrl+S)하면 남습니다. 배치 규칙은 지형으로 배치가 그 종류를 다시 놓을 때 적용되고, 지도에 있는 것은 그대로입니다.",
+  "terrain.adv.defaults.title": "모든 고급 설정을 기본값으로, 지면 모습의 텍스처는 지역 스타일의 것으로",
   "terrain.adv.defaults": "기본값",
   "terrain.ditch.auto.title": "지형에 맞춘 크기: 옆 절개면이 높거나 도로가 가파를수록 더 깊고 넓게",
   "terrain.ditch.auto": "지형에 맞춘 깊이",
@@ -304,6 +304,6 @@
   "terrain.ground.seed.title": "어느 텍스처가 어디에 갈지: 다른 숫자면 다른 패치",
   "terrain.ground.shuffle": "섞기",
   "terrain.ground.shuffle.title": "다른 시드: 패치를 다른 곳에",
-  "terrain.ground.defaults.title": "고급 설정을 기본값으로, 텍스처는 지역 스타일의 것으로",
+  "terrain.ground.defaults.title": "지면 모습만: 여기 있는 설정을 기본값으로, 텍스처는 지역 스타일의 것으로",
   "terrain.ground.install": "설치(7)가 씁니다: 게임에서 보려면 스테이지를 다시 설치하세요."
 }

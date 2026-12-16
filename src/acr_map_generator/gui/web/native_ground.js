@@ -35,8 +35,7 @@ nativeGround.load = async function (o) {
   nativeGround.draw();
 };
 
-nativeGround.set = async function (change) {
-  const o = state.stage;
+nativeGround.set = async function (change, o = state.stage) {
   if (!o) return;
   try {
     const d = await api("set_native_ground", o.label, change);
@@ -206,16 +205,17 @@ function ngAdvanced(d, c) {
   shuffle.onclick = () => nativeGround.set({ seed: Math.floor(Math.random() * 1000000) });
   rows.push(el("div", { className: "row tight" }, el("span", { className: "adv-label", textContent: t("terrain.ground.seed") }), seed, shuffle));
   const defaults = el("button", { type: "button", textContent: t("terrain.adv.defaults"), title: t("terrain.ground.defaults.title") });
-  defaults.onclick = () => nativeGround.defaults();
+  defaults.onclick = () => nativeGround.set(nativeGround.defaults());
   rows.push(el("div", { className: "row tight" }, defaults));
   return rows;
 }
 
-// the numbers back to their defaults, the textures to the style's (the country's when they are a mix of one's own)
-nativeGround.defaults = async function () {
+// the numbers back to their defaults, the textures to the style's (the country's when they are a mix of one's own): the
+// change for nativeGround.set, null while the ground is off
+nativeGround.defaults = function () {
   const d = nativeGround.data;
-  if (!d || !d.config.enabled) return;
-  await nativeGround.set({ ...Object.fromEntries(NG_NUMBERS.map((k) => [k, null])), style: d.style === "custom" ? d.style_here : d.style });
+  if (!d || !d.config.enabled) return null;
+  return { ...Object.fromEntries(NG_NUMBERS.map((k) => [k, null])), style: d.style === "custom" ? d.style_here : d.style };
 };
 
 nativeGround.draw = function () {

@@ -675,7 +675,8 @@ stay the same, so a change needs no new build, only installing the stage again (
 The app shows one choice, **Regional style**: Wales (the defaults), Alsace, Monte Carlo or Greece. It sets `grass`, `dirt`,
 `rock` and `verge` together, and is not in the file itself: textures that make none of the four show as "Your own". Turned
 on for the first time, a stage gets the style nearest to its country (France and central Europe Alsace, Italy and Monaco
-Monte Carlo, Greece, Spain, Portugal and Croatia Greece, any other Wales). The rest is in Advanced settings.
+Monte Carlo; Greece, Cyprus, Spain, Andorra, Portugal and Croatia Greece; any other Wales). Turned off, the table stays with
+`enabled = false`, so it comes back as it was. The rest is in Advanced settings.
 
 ```toml
 [native_ground]

@@ -126,11 +126,9 @@ def read(text: str) -> dict:
 
 
 def block(cfg: dict) -> str:
-    """The [native_ground] table's text: enabled and the keys that are not their default ("" when it is off with every
-    key its default: the table goes)."""
+    """The [native_ground] table's text: enabled and the keys that are not their default. It stays once it is there, off
+    with every default too: a stage without it was never set up, and gets its country's style when turned on."""
     keys = {k: v for k, v in cfg.items() if k == "enabled" or v != DEFAULTS[k]}
-    if keys == {"enabled": False}:
-        return ""
 
     def lit(v) -> str:
         return ("true" if v else "false") if isinstance(v, bool) else json.dumps(v) if isinstance(v, str) else repr(v)
@@ -157,7 +155,7 @@ def set_text(text: str, change: dict) -> str:
         cfg = NativeGroundConfig(**cur).model_dump()
     except ValueError as e:
         raise StageError(f"[native_ground]: {e}") from None
-    if not block(cfg) and "native_ground" not in tomllib.loads(text):
+    if cfg == DEFAULTS and "native_ground" not in tomllib.loads(text):
         return text
     return replace_blocks(text, {"native_ground": block(cfg)})
 
