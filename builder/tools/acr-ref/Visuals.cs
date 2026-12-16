@@ -1217,8 +1217,8 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
 
     static string BoxUv(ProcMesh.Section s, float repeatCm)
     {
-        var pos = s.Pos.ToList(); var nrm = s.Nrm.ToList(); var idx = s.Idx.ToList();
-        s.Pos.Clear(); s.Nrm.Clear(); s.Uv.Clear(); s.Idx.Clear(); s.Tan.Clear();
+        var pos = s.Pos.ToList(); var nrm = s.Nrm.ToList(); var idx = s.Idx.ToList(); var col = s.Colors.Count == pos.Count ? s.Colors.ToList() : null;   // fork extension: col, the mixed native ground's
+        s.Pos.Clear(); s.Nrm.Clear(); s.Uv.Clear(); s.Idx.Clear(); s.Tan.Clear(); s.Colors.Clear();
         NativeGround.RememberBox(s, repeatCm);   // fork extension: projected again where the service park's pad moves the ground (NativeGround.Reproject.cs)
         var map = new Dictionary<(uint v, int axis), uint>();
         var perAxis = new int[3];
@@ -1235,7 +1235,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
                 {
                     var p = pos[(int)v];
                     map[(v, axis)] = nv = (uint)s.Pos.Count;
-                    s.Pos.Add(p); s.Nrm.Add(nrm[(int)v]);
+                    s.Pos.Add(p); s.Nrm.Add(nrm[(int)v]); if (col is not null) s.Colors.Add(col[(int)v]);
                     s.Uv.Add(axis switch { 2 => new Vector2(p.X, p.Y), 0 => new Vector2(p.Y, p.Z), _ => new Vector2(p.X, p.Z) } / repeatCm);
                 }
                 s.Idx.Add(nv);
