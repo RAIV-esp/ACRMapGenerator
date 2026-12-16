@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
 ### Added
 
 - **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
@@ -20,10 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Versions of a stage's pacenotes** (4 · Pacenotes): a list above the calls. Generate new makes one with every call as
   the app finds it on the road, Copy this one starts from the calls in use; a click changes between them, on the map, in
   3D and while driving. Each is changed on its own and has its own name; all are saved, and Build uses the one in use.
+  An older app (0.9) that saves the pacenotes keeps only the one in use: the others are lost.
 - **Pacenotes' 3D view plays the stage** (4 · Pacenotes, 3D): the bar of Drive is there too, a car runs along the road
   with the calls shown and read, and the view goes along with it, turned and zoomed with the mouse as you like. Going
   between Map, 3D and Drive, it plays on from where it is. The 3D view of the other steps stays without it.
-
 - **Loose stones on gravel roads and along asphalt**, as many and of the sizes the game's own stages have. On gravel in
   Greece's two looks (`greece`, `elatia`): patches of small stones, many along the road's sides and few in the middle. Along
   asphalt in Alsace's two looks (`alsace`, `alsace_dark`): single stones where the asphalt ends, for long stretches on
