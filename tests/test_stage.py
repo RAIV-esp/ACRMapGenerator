@@ -300,6 +300,31 @@ def test_every_look_has_a_builder_style():
             assert style in textured and style.startswith(surface.lower()), (look, surface)
 
 
+def test_no_look_draws_a_straight_line_beside_gravel():
+    import tomllib
+    from pathlib import Path
+
+    def sat(x):
+        return min(max(x, 0.0), 1.0)
+
+    def ground(mix, u, height):  # the share of ground the strip's shader draws (builder: RoadEdges.cs)
+        r, g, b, a = mix
+        return sat(2 * sat(sat((height - 0.5) * b + 0.5) * a - 1 + 2 * sat((u - 0.5) * g + 0.5) * r) - 0.5)
+
+    text = (Path(__file__).parents[1] / "builder" / "config" / "visuals.toml").read_text(encoding="utf-8")
+    textured = tomllib.loads(text[: text.index("[checks]")])["textured"]
+    styles = {name: {**textured, **own} for name, own in textured.items() if isinstance(own, dict)}
+    blends = {name: style for name, style in styles.items() if style.get("road_edge_blend")}
+    assert {"gravel", "gravel_hard", "gravel_fine", "gravel_elatia"} <= set(blends)
+    for name, style in blends.items():
+        mix = style["road_edge_blend_mix"]
+        for height in (0, 0.25, 0.5, 0.75, 1):
+            assert ground(mix, 0, height) == 0 and ground(mix, 0.9, height) == 1, (name, height)
+        assert style["road_edge_ragged_m"] > 0, name
+    assert styles["ditch_gravel"]["road_edge_ragged_m"] > 0
+    assert ground([1, 1, 2, 3], 0, 0.75) > 0  # the game's own roadsides: grass at full on the inner line
+
+
 def test_roadside_runs_in_the_stage_file():
     from acr_map_generator.core.stage import read_look, set_look, set_roadside_runs
 

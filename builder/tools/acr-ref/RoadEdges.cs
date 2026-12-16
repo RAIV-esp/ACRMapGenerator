@@ -27,6 +27,8 @@ namespace AcrRef;
 ///   share = sat(2 t - 0.5), t = sat((h - 0.5) b + 0.5) a - 1 + 2 sat((U - 0.5) g + 0.5) r
 /// With a = 1 the height only holds the ground back: none of it under U 0.125, nothing else from 0.875 on, whatever the
 /// texture. The game's own 3 lets a high one (T_Uncut_Grass) cover the road from U 0 on: grass at full along the inner line.
+/// Its gravel is the road's, but not by itself the same look: how coarse it is goes by UV1 U there, and on the road, up to 4.4 m
+/// from the driven line, by UV2 U instead (RoadHeight_UseTrajectoryUV, off in the roadside). The strip's UV1 U is what the road goes by (AsRoad).
 /// The sections' own borders are ragged besides, so that no material, whatever it draws, shows a ruler's line: where a strip is cut
 /// out of a gravel road, a gravel ditch and the ground, its lines go up to road_edge_ragged_m either way by a noise of the
 /// place (RoadEdges.Ragged.cs). Asphalt's strip (road_edge) is the game's own material, whose mask is on its own lines: cut straight.
@@ -231,6 +233,23 @@ internal sealed partial class RoadEdges
     /// (cm, the road's side below 0; on a ragged strip as Field has it).
     readonly record struct Corner(int I, int J, float S, Vector3 P, Vector3 N, float D);
 
+    /// The share of ground a blend's shader draws, by its ExternalBlendingParams, U and the ground's height there (0 to 1).
+    static float Share(float[] mix, float u, float height)
+    {
+        static float Sat(float x) => Math.Clamp(x, 0, 1);
+        return Sat(2 * Sat(Sat((height - 0.5f) * mix[2] + 0.5f) * mix[3] - 1 + 2 * Sat((u - 0.5f) * mix[1] + 0.5f) * mix[0]) - 0.5f);
+    }
+
+    /// What would show a straight line beside a gravel road, whatever the ground's texture; null: nothing.
+    static string? Straight(float[] mix, float ragged)
+    {
+        if (mix.Length != 4) return "road_edge_blend_mix has not four values";
+        float[] heights = [0, 0.25f, 0.5f, 0.75f, 1];
+        if (heights.Max(h => Share(mix, 0, h)) is > 0 and var inner) return $"road_edge_blend_mix: up to {inner:0%} ground on the strip's inner line";
+        if (heights.Min(h => Share(mix, Full, h)) is < 1 and var outer) return $"road_edge_blend_mix: down to {outer:0%} ground on the strip's outer line";
+        return ragged > 0 ? null : "road_edge_ragged_m is 0: the strip is cut straight";
+    }
+
     /// The look's bands, inner first; none without its keys (or, for the outer one, without the native ground's grass).
     static List<Band> Bands(string style, Toml cfg, Mic mic, IEnumerable<Ground> grounds)
     {
@@ -243,6 +262,7 @@ internal sealed partial class RoadEdges
             var own = new Stones("", 0, null, cfg.Str("textured", "road"), cfg.Num("textured", "road_edge_blend_gain"),
                 cfg.Arr("textured", "road_edge_blend_mix").Select(Convert.ToSingle).ToArray());
             float from0 = -Cm(cfg, "road_edge_blend_inset_m");
+            if (Straight(own.Blend!, ragged) is { } problem) Console.WriteLine($"WARN visuals: road edges: {style}: a straight line beside the road: {problem}");
             if (grounds.Any(g => mic($"edge_{style}_{g.Name}", own, g) is not null))
                 bands.Add(new Band("road:verge_" + style, null, own, from0, from0 + Cm(cfg, "road_edge_blend_width_m"), 0, 0, ragged, detail));
             return bands;
@@ -295,7 +315,7 @@ internal sealed partial class RoadEdges
             Normals(d.S, d.Rim);
             RoadUv.Apply(ir, pl, roads[i].cfg, d.S);   // UV1..UV3 and the colour as the road's; it may copy vertices, never triangles
             for (int c = 0; c < d.S.Idx.Count; c++) d.S.Uv[(int)d.S.Idx[c]] = d.Uv[c];   // the strip's own UV0 back
-            if (band.Stones?.Road is not null) Bare(d.S);
+            if (band.Stones?.Road is not null) { AsRoad(d.S, (float)roads[i].cfg.Num("textured", "road_edge_blend_line")); Bare(d.S); }
             Compact(d.S);
             result.Add(new Strip(name, material, d.S));
             rep.Add(new JsonObject { ["name"] = name, ["material"] = material, ["from_m"] = band.Lo / 100, ["to_m"] = band.Hi / 100,
@@ -310,8 +330,20 @@ internal sealed partial class RoadEdges
         return result;
     }
 
-    /// A blend's ground without the frost the road's material lays on everything in the cold but the wheels' line (UV2 U 0.5): the ground
-    /// beside the strip, in its own material, has none, and the strip was a pale band along it. Outwards its UV2 goes to that line.
+    /// UV1 U as the road's shader has it: UV2's distance from the driven line times `line` (RoadHeight_TrajectoryUVMul), the road's own UV1
+    /// from 0.8 to 1 of UV2 on (RoadHeight_TrajectoryUVMaskStart, End). With its own UV1 the strip began with coarser, browner gravel.
+    static void AsRoad(ProcMesh.Section s, float line)
+    {
+        for (int i = 0; i < s.Uv1.Count; i++)
+        {
+            float off = 0.5f - s.Uv2[i].X, f = Math.Clamp((MathF.Abs(off) - 0.8f) / 0.2f, 0, 1), u = 0.5f + off * line;
+            s.Uv1[i] = new(u + (s.Uv1[i].X - u) * f * f * (3 - 2 * f), s.Uv1[i].Y);
+        }
+    }
+
+    /// A precaution for the cold, not seen in the game yet: where the game sets a frost, the road's shader lays it on everything but the
+    /// wheels' line (UV2 U 0.5), the strip's ground too, and the ground beside it, in its own material, has none. Outwards the
+    /// strip's UV2 goes to that line. Without frost it changes nothing to be seen.
     static void Bare(ProcMesh.Section s)
     {
         for (int i = 0; i < s.Uv2.Count; i++)
@@ -329,11 +361,17 @@ internal sealed partial class RoadEdges
         var (s, ground, near) = (p.S, p.Ground, p.Near);
         bool road = ground is null;
         var keep = new List<uint>(s.Idx.Count);
+        var middles = new (Vector3 at, (float dist, int seg) near)[s.Idx.Count / 3];
+        Parallel.For(0, middles.Length, i =>
+        {
+            var at = (s.Pos[(int)s.Idx[i * 3]] + s.Pos[(int)s.Idx[i * 3 + 1]] + s.Pos[(int)s.Idx[i * 3 + 2]]) / 3;
+            middles[i] = (at, Nearest(at));
+        });
         for (int t = 0; t + 2 < s.Idx.Count; t += 3)
         {
             int[] v = [(int)s.Idx[t], (int)s.Idx[t + 1], (int)s.Idx[t + 2]];
             void KeepAll() { if (pieces is not null) pieces.Add(p, t / 3, null, v); else foreach (int i in v) keep.Add((uint)i); }
-            var middle = (s.Pos[v[0]] + s.Pos[v[1]] + s.Pos[v[2]]) / 3; var (dist, seg) = Nearest(middle);
+            var (middle, (dist, seg)) = middles[t / 3];
             int style = seg < 0 ? -1 : _segs[seg].Style;
             if (style < 0) { KeepAll(); continue; }
             var of = bands[style]; float lo = of[0].Lo, hi = of[^1].Hi, width = hi - lo;

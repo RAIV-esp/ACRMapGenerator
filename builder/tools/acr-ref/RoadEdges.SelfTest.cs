@@ -11,6 +11,8 @@ internal sealed partial class RoadEdges
     /// or meets a vertex in its middle. Null, or what is wrong.
     internal static string? SelfTest(float width, float ragged = 30)
     {
+        if (Straight([1, 1, 1, 1], ragged) is { } bad && ragged > 0) return bad;
+        if (Straight([1, 1, 2, 3], 30) is null) return "the mix of the game's roadsides, which covers the inner line with grass, is not refused";
         float half = width / 2;
         float[] across = [-600, -half - 150, -half, 0, half, half + 150, 600];
         var road = new ProcMesh.Section(); ProcMesh.Section[] grass = [new(), new()];

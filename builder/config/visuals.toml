@@ -196,6 +196,8 @@ road_look_detail_m = 0.15
 #                                     own roadsides have 2 and 3, which lets a high grass cover the gravel at once: they
 #                                     have gravelly ground there. b: how much the height does: the larger, the more ragged
 #                                     the mix and the further apart two grasses of different height begin
+#   road_edge_blend_line              the road material's RoadHeight_TrajectoryUVMul: the strip's gravel is as coarse as the
+#                                     road's beside it only with the same value
 # Without road_edge (a gravel road, a gravel ditch) the strip's own two borders are ragged too, in the triangles: up to
 # road_edge_ragged_m either way, in teeth of 10 to 30 cm, larger bays and a slow wander, on triangles of road_edge_detail_m at
 # most, so that there is no straight line whatever the materials draw. 0: straight.
@@ -214,6 +216,7 @@ road_edge_blend_inset_m = 0.45
 road_edge_blend_width_m = 1.3
 road_edge_blend_gain = 0.75
 road_edge_blend_mix = [1, 1, 1, 1]
+road_edge_blend_line = 0.7   # Hafren's and Loutraki's
 road_edge_ragged_m = 0.3
 road_edge_detail_m = 0.25
 road_edge_wear_m = 0.08
@@ -404,6 +407,7 @@ skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
 skid_gravel_row = 4
 road_edge_blend = true
 road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8   # MI_ElatiaGravel1
 road_uv1_share = 0.5
 road_ideal_line_per_m = 0.6
 road_uv0_across_m = 5.3
