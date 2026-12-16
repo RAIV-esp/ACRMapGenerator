@@ -34,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Dust and tyre marks on light gravel** (looks `greece` and `elatia`) are those of the game's Greek stages, not Wales'
   dark mud (#345). A stage whose gravel is in both a Greek look and Wales' gets those of the longer part. Build the mod
   again (Update).
+- **Wheel lines in hairpins** run round the bend instead of turning in sharp corners. Build the stage again.
 - **The road's edge** is worn into the ground, as on the game's own stages, instead of a straight line between road, verge
   and ditch (#273): asphalt ends in loose stones, then the ground beside it; gravel thins out into it. The band of gravel
   along the verge is no longer drawn beside such an edge. Grass, earth and rock meet along smooth lines too. Build the mod

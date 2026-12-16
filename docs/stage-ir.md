@@ -35,6 +35,7 @@ per point, `timing` (type, gate, distance), optional `triggers`, and `collision`
 | Field | Source in ACRMG |
 |---|---|
 | frame | stage frame converted to x east, y up, z south (right-handed, metres, glTF convention), absolute elevation |
+| `road_line[]` | `[x, y, z, width]` every metre: the same line as a smooth curve (an ACRMG extension). The builder lays the road's picture along it, wheel lines and gravel: along the gates, 10 m apart, a hairpin would be a corner |
 | `centreline`, `gates[]` | LiDAR centreline every 10 m (plus exact timing points). `left`/`right` from the measured width and crossfall; `right` = cross(forward, +Y), checked on export |
 | `timing[]` | start (moved to a plain stretch, see below), the splits (`type` `time`: the stage's, or two at thirds when it gives none), finish |
 | `respawn` | gate based (`method: gates`; `median_gate_spacing_m`: the gates' median spacing, about 10 m) |

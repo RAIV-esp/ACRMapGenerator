@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 from pyproj import Transformer
+from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
 
 from ..core import credits, manifest
@@ -65,6 +66,7 @@ START_SEARCH = 1000.0  # m searched forward from the requested start
 PM = "/Game/Data/Gameplay/PhysicalMaterials/"
 # Mesh material -> IR surface code -> ACR physical material. Codes and materials as in acr-extrastages
 # config/surface-map.toml (the builder accepts only materials registered in DA_PhysMaterialsMappingCommon).
+ROAD_LINE_STEP = 1.0  # m
 DEFAULT_SURFACES = mesh_codes()  # terrain-mesh material -> IR surface code (core/surfaces.py)
 CODE_TO_PM = code_materials()  # IR surface code -> ACR physical material
 
@@ -584,6 +586,16 @@ def _objects(
     return objects
 
 
+def road_line(s: np.ndarray, st: np.ndarray, width: np.ndarray, s0: float, s1: float) -> list[list[float]]:
+    """The road's centre line from s0 to s1 every ROAD_LINE_STEP m, [x, y, z, width] (m, the IR's frame): a smooth curve through
+    the built one's vertices (st, at s). The builder lays the road's picture along it: along the gates, 10 m apart, a
+    hairpin would be a corner."""
+    at = np.linspace(s0, s1, max(2, round((s1 - s0) / ROAD_LINE_STEP) + 1))
+    new = np.r_[True, np.diff(s) > 1e-6]
+    xyz = CubicSpline(s[new], st[new])(at) if new.sum() > 2 else np.column_stack([np.interp(at, s, c) for c in st.T])
+    return np.column_stack([xyz[:, 0], xyz[:, 2], xyz[:, 1], np.interp(at, s, width)]).round(3).tolist()
+
+
 def _pebbles(stage: Stage, road: _Road, rs_plan, origin, mesh, runs, menu_surface: str) -> tuple[dict | None, dict]:
     """The loose stones on the road's gravel and along its asphalt (export/pebbles.py): (None, {}) where the builder
     copies the game's meshes into the stage's own instead of placing them by reference (too many triangles)."""
@@ -729,6 +741,8 @@ def export_stage_ir(
             "start_geo": {"lat": round(lat, 7), "lon": round(lon, 7)},
         },
         "centreline": g.crossing.round(3).tolist(),
+        # extension: the same line, smooth and close (the builder's road UVs: RoadUv.cs)
+        "road_line": road_line(s, st, road.hl + road.hr, s0, s1),
         "gates": _gate_list(g),
         "timing": _timing(sec, g),
         "pacenotes": pacenotes,
