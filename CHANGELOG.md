@@ -55,6 +55,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
+  parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
+  road now has its measured width. A stage gets it at its next Build.
 - **Call cards left on the screen**: the cards of Pacenotes stayed over the other steps when one was opened while the
   stage was playing, and over Build's 3D view.
 - **The playback bar in a small window** went past both sides of the 3D view: it now fits.
