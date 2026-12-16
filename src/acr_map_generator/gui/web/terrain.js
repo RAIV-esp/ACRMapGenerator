@@ -265,6 +265,7 @@ terrain.select = async function (o, keepView = false) {
   // the surfaces: Route's preview when it is this stage's, else read now (the first time matches it to OSM roads)
   terrain.preview = state.preview && state.preview.label === o.label ? state.preview : null;
   terrain.loadScenery(o); // its own calls: the rest does not wait for them
+  if (nativeGround.label === o.label) nativeGround.load(o); // built since: its land cover map may be there now
   boxes.load(o); // the rally items Terrain shows (the legend's counts)
   if (v && terrain.part() === "props") rally.load(o);
   terrain.render(!keepView);

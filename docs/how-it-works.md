@@ -127,7 +127,11 @@ bare soil, which colour does not tell from ripe cereal. It is the state on the d
 as one while two crops stand on it gets one class. On Vissi SS1 (Estonia) 51 fields meet the corridor: 14 ripe or
 harvested, 37 green, 5 of them not sure and one too small to tell. `index.json` keeps each field's colour and why.
 
-The app's map shows the classes (Land cover, in Route and Terrain). The Stage IR does not hold them yet.
+The app's map shows the classes (Land cover, in Route and Terrain). The build puts them in the Stage IR
+(`export/land_cover.py`) as one grid over the ground mesh, with two changes. Cells within 2 m of the drawn road have no
+class, so that a field does not start at the road's edge. Areas under 30 m², a few triangles, go to what is around
+them. On Vissi SS1 that is 2880 x 4256 cells, 115 KB. With `[native_ground] land_cover` the builder draws each class in
+its own game texture ([stage-format.md](stage-format.md#native_ground-optional-off-unless-enabled)).
 
 ## Terrain mesh
 

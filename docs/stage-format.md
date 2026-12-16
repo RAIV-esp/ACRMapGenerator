@@ -686,12 +686,26 @@ enabled = true
 # dirt = "soil"            # banks: soil (Greece, Monte Carlo), light (Monte Carlo), mud (Alsace)
 # rock = "warm"            # the steepest faces: warm (grey), lichen (grey-brown)
 # verge = "gravel"         # the strip beside the road: gravel (Wales), pebbles (Greece)
+# land_cover = true        # open ground by the land cover map: fields, meadows, forest, ... (below; default: false)
 # tile_scale = 1.0         # every texture drawn this much larger (0.25-4; the app: 0.5-2)
 # dirt_slope_deg = 35      # ground at least this steep is dirt,
 # rock_slope_deg = 55      # ... at least this steep rock (steeper than dirt)
 # patch_m = 20             # a class's textures (e.g. two grasses) mixed in patches about this wide (5-200)
 # seed = 1                 # which texture goes where
 ```
+
+**Land cover** (`land_cover`; the tick box "Fields, meadows and forest as on the map"): the open ground, all of it `grass`
+otherwise, takes the class of the land cover map ([data-sources.md](data-sources.md#land-cover)) there, each drawn in its own texture:
+green and ripe fields, bare soil, meadow, forest floor, scrub, yards and wetland (`LAND_COVER` in
+`native_terrain_texturing.py`). Banks, steep faces and the verge stay as they are. The textures go with the regional
+style, with Greece's own soil, meadow and needles and Monte Carlo's needles; for a mix of your own, with the style most of it is from.
+
+- The map is in the Stage IR (`render/land_cover/`, [stage-ir.md](stage-ir.md)) wherever a source serves the stage, whatever
+  this says, so turning it on or off needs only an install. A stage built before needs Fetch and Build once.
+- The app writes `land_cover = true` when it turns the game's textures on in a stage for the first time. A stage whose
+  table was there before stays without, until it is ticked.
+- Where no source serves the stage (all but Estonia today) the box is grey and the key changes nothing: the builder
+  warns that there is no map and draws the ground as without it.
 
 Install passes it to the builder (`gen-ir-spec.ps1 -NativeGround`, the builder's `config/native-ground.toml`,
 [ir-stages.md](../builder/docs/ir-stages.md)): each terrain triangle of the collision ground is drawn by its surface
