@@ -7,6 +7,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- IR stages (fork extension): a tree whose branches reach over the road was drawn as a bare orange post, its trunk's
+  collider (#327). It is now drawn as the tree it is; its trunk still has to stand beside the road. Counted in the
+  report's `trees_game_mesh_over_road`.
+
 ### Changed
 
 - IR stages (fork extension): the start's marshals stand upright and on the road's level. The one who starts the car was
