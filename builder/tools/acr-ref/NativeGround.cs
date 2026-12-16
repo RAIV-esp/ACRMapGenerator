@@ -73,7 +73,7 @@ internal static partial class NativeGround   // partial: NativeGround.Relief.cs,
         double scale = Num("tile_scale") ?? 1;
         if (scale <= 0) throw new ArgumentException($"{path}: tile_scale must be over 0");
         return _loaded[path] = new Config(path, def, scale, (int)(Num("seed") ?? 1), Math.Max(1, Num("patch_m") ?? 20), classes,
-                                          CoverOn(s.GetValueOrDefault("land_cover")));
+                                          CoverOn(path, s.GetValueOrDefault("land_cover")));
     }
 
     /// Adds the classes' surface codes to the ground looks (GroundLooks.Target sends a code's triangles to its lining's

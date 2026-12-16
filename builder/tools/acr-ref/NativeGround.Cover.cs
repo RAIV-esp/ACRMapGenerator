@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Numerics;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace AcrRef;
@@ -25,12 +26,22 @@ internal static partial class NativeGround
     {
         public static string ManifestIn(string irDir) => Path.Combine(irDir, "render", "land_cover", "manifest.json");
 
+        /// The map; anything wrong with its files is an InvalidDataException that names the manifest.
         public static Cover Load(string manifest, Func<Vector3, (double x, double z)> toIr)
         {
+            try { return Read(manifest, toIr); }
+            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { throw new InvalidDataException($"{manifest}: {e.Message}", e); }
+            catch (InvalidDataException e) when (!e.Message.StartsWith(manifest, StringComparison.Ordinal)) { throw new InvalidDataException($"{manifest}: the grid is not gzip: {e.Message}", e); }
+        }
+
+        static Cover Read(string manifest, Func<Vector3, (double x, double z)> toIr)
+        {
             var j = JsonNode.Parse(File.ReadAllText(manifest)) as JsonObject ?? throw new InvalidDataException($"{manifest}: not a JSON object");
-            T Get<T>(string key) => j[key] is { } v ? v.GetValue<T>() : throw new InvalidDataException($"{manifest}: no {key}");
+            T As<T>(JsonNode? v, string key) => v is null ? throw new InvalidDataException($"{manifest}: no {key}") : v is JsonValue x && x.TryGetValue(out T? t) ? t
+                : throw new InvalidDataException($"{manifest}: {key}: {v.ToJsonString()} is not {(typeof(T) == typeof(int) ? "a whole number" : typeof(T) == typeof(double) ? "a number" : "a text")}");
+            T Get<T>(string key) => As<T>(j[key], key);
             if (Get<string>("schema") is var schema && schema != "land_cover/1") throw new InvalidDataException($"{manifest}: schema {schema} (expected land_cover/1)");
-            var names = (j["classes"] as JsonArray ?? throw new InvalidDataException($"{manifest}: no classes")).Select(x => x!.GetValue<string>()).ToArray();
+            var names = (j["classes"] as JsonArray ?? throw new InvalidDataException($"{manifest}: no classes")).Select((x, i) => As<string>(x, $"classes[{i}]")).ToArray();
             int w = Get<int>("width"), h = Get<int>("height"); double cell = Get<double>("cell_m");
             if (w < 1 || h < 1 || !(cell > 0) || (long)w * h > Array.MaxLength) throw new InvalidDataException($"{manifest}: {w} x {h} cells of {cell} m");
             var cells = new byte[w * h];
@@ -45,8 +56,14 @@ internal static partial class NativeGround
         public string[] Unknown(Config cfg) => Names.Where(n => n.Length > 0 && !cfg.Classes.ContainsKey(n)).ToArray();
     }
 
-    /// Whether a value of land_cover asks for the map: true, a number but 0, or "on" / "true" (the spec's values).
-    static bool CoverOn(object? v) => v is true or "on" or "true" or double and not 0.0;
+    /// Whether a value of land_cover asks for the map: true, a number but 0, or "on" / "true" (the spec's values, in any
+    /// case); a text that is neither those nor "off" / "false" is refused.
+    static bool CoverOn(string path, object? v) => (v is string s ? s.ToLowerInvariant() : v) switch
+    {
+        null or false or 0.0 or "" or "0" or "off" or "false" => false,
+        true or double or "1" or "on" or "true" => true,
+        _ => throw new ArgumentException($"{path}: land_cover = {v} is neither on nor off"),
+    };
 
     /// The default class's triangles of w given the map's classes, cut along their borders (cls: a class per triangle).
     internal static void ApplyCover(Config cfg, Cover cover, ProcMesh.Section w, List<Class> cls)
@@ -87,26 +104,39 @@ internal static partial class NativeGround
         var parts = new List<(List<uint> part, Class c)>(cls.Count);
         void Fan(List<uint> part, Class c) { if (part.Count > 2) parts.Add((part, c)); }
         int Nearest(int v) { int b = 0; for (int j = 1; j < m; j++) if (far[v][j] < far[v][b]) b = j; return b; }
+        var todo = new Stack<(List<uint> part, int k)>();   // a piece, and the first class not yet cut off it
         for (int t = 0; t + 2 < w.Idx.Count; t += 3)
         {
             var part = new List<uint> { w.Idx[t], w.Idx[t + 1], w.Idx[t + 2] };
             if (cls[t / 3] != def) { Fan(part, cls[t / 3]); continue; }
             int n0 = Nearest(id[(int)part[0]]);
             if (n0 == Nearest(id[(int)part[1]]) && n0 == Nearest(id[(int)part[2]])) { Fan(part, list[n0]); continue; }
-            for (int k = 0; k < m && part.Count > 2; k++)
+            todo.Push((part, 0));
+            while (todo.TryPop(out var piece))
             {
-                var g = part.Select(v => Lead(id[(int)v], k)).ToArray();
-                if (g.All(x => x <= 0)) continue;
-                if (g.All(x => x >= 0)) { Fan(part, list[k]); break; }
-                List<uint> mine = new(5), rest = new(5);
-                for (int e = 0; e < part.Count; e++)
+                part = piece.part;
+                for (int k = piece.k; k < m && part.Count > 2; k++)
                 {
-                    int h = (e + 1) % part.Count;
-                    if (g[e] >= 0) mine.Add(part[e]);
-                    if (g[e] <= 0) rest.Add(part[e]);
-                    if (g[e] * g[h] < 0) { uint c = Between(part[e], part[h], k); mine.Add(c); rest.Add(c); }
+                    var g = part.Select(v => Lead(id[(int)v], k)).ToArray();
+                    if (g.All(x => x <= 0)) continue;
+                    if (g.All(x => x >= 0)) { Fan(part, list[k]); break; }
+                    // what an earlier cut left may have the class at two places: one cut would draw the ground between
+                    // them twice, so it is cut triangle by triangle (a triangle's border has only two ends)
+                    if (Enumerable.Range(0, part.Count).Count(e => g[e] == 0 || g[e] * g[(e + 1) % part.Count] < 0) > 2)
+                    {
+                        for (int e = 1; e + 1 < part.Count; e++) todo.Push(([part[0], part[e], part[e + 1]], k));
+                        break;
+                    }
+                    List<uint> mine = new(5), rest = new(5);
+                    for (int e = 0; e < part.Count; e++)
+                    {
+                        int h = (e + 1) % part.Count;
+                        if (g[e] >= 0) mine.Add(part[e]);
+                        if (g[e] <= 0) rest.Add(part[e]);
+                        if (g[e] * g[h] < 0) { uint c = Between(part[e], part[h], k); mine.Add(c); rest.Add(c); }
+                    }
+                    Fan(mine, list[k]); part = rest;
                 }
-                Fan(mine, list[k]); part = rest;
             }
         }
         // a side cut for the piece across it (a third class there, or the slope's classes) takes the same point here
