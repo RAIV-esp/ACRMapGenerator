@@ -32,6 +32,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   again (Update).
 - **Where asphalt changes to gravel**, the two meet on one ragged line across the road, as on the game's own stages,
   instead of mixing in round patches over 30 m.
+- **Plants right beside the road**, as on the game's own stages: a dense band of small plants in the first 2.5 m, small
+  at the road and larger further out, half as many or fewer beside gravel. They grow in earth ditches too, which were
+  bare, and every plant stands square to its slope. Grass density thins them as it does the rest. Build the stage again.
+- **Up to 400,000 grass clumps** (was 200,000). A stage with more is thinned evenly, rather than losing all the grass far
+  from the road.
 
 ### Fixed
 
