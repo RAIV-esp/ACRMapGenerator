@@ -235,7 +235,7 @@ breaking changes. The deprecated `acr-map-generator/stage` files are refused wit
 | surface | terrain, route, junctions, corridor, pointcloud | road surface as an area (0.5 m mask tiles): grown from the route and side roads over the ground intensity, where the ground is level with the road; a band along the line where there are few ground points |
 | vista | reach | 25 m DTM ~5 km around the route |
 | imagery | reach | aerial imagery around the route |
-| landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (Estonia: ETAK), by 4 km squares; a server that does not answer leaves a warning and the squares not there, asked for again next time |
+| landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (Estonia: ETAK), by 4 km squares; a server that fails leaves a warning and the squares not there, asked for again by the next Fetch (a build leaves them) |
 | ground_classes | reach, landuse, imagery | a class per 1 m cell within 280 m of the route (256 m tiles); a field's is told by the aerial photo. The app's map shows it, the Stage IR holds it (`render/land_cover`) |
 | centreline | terrain, route, corridor, canopy, pointcloud | the line every 2 m with heights, width, crossfall, bridges from LiDAR; the LiDAR search as a suggestion |
 | scenery | centreline, pointcloud, junctions | trees and buildings within `[scenery] max_distance_m` of the road from a classified point cloud (only with `[scenery]` enabled and a point cloud provider): tree tops, heights, crowns and kinds (land cover), building footprints, grass, shrub and stone samples and bare-rock masks (`cover.json`, `rock_*.npz`); `build/scenery/` |

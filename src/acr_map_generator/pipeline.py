@@ -681,19 +681,20 @@ def _imagery_fallback(st: Stage) -> dict | None:
     return fallback(st.area)
 
 
-# the landuse step's while its provider's server did not answer: run again, the squares not there are asked for again.
-# Nothing waits for them, so the app does not count it as something to fetch or build (status: "waiting")
-NOT_ANSWERED = "{failed} did not answer at the last Fetch"
+# the landuse step's while its provider's server failed: run again, the squares not there are asked for again. Nothing
+# waits for them, so the app does not count it as something to fetch or build (status: "waiting"), and a build runs the
+# step only where it is asked for by name (Fetch, --to landuse): each time, it could wait for the server
+SERVER_FAILED = "{failed} failed at the last Fetch"
 
 
 def _waiting(st: Stage, step: Step) -> str | None:
-    """Why a step is out of date only because its server did not answer (landuse), else None."""
+    """Why a step is out of date only because its server failed (landuse), else None."""
     if step.name != "landuse":
         return None
     from .process.landuse import failed
 
     down = failed(st.area)
-    return NOT_ANSWERED.format(**down) if down else None
+    return SERVER_FAILED.format(**down) if down else None
 
 
 def _state(st: Stage, step: Step, recorded: dict, fps: dict) -> tuple[str, str]:
@@ -740,7 +741,7 @@ def _closure(targets: list[str] | None) -> list[str]:
 
 def status(stage: Stage | str) -> list[dict]:
     """Per step: name, state (ok / stale / missing / n/a), reason, built_at, seconds; "waiting": True where it is out of
-    date only because its server did not answer, and the stage goes without (landuse)."""
+    date only because its server failed, and the stage goes without (landuse)."""
     st = _resolve(stage)
     recorded = manifest.load(st.area).get("steps", {})
     # fingerprints as they would be if every step were rebuilt in order from the recorded state
@@ -775,7 +776,8 @@ def build(
     on_event: Event | None = None,
 ) -> list[dict]:
     """Run the out-of-date steps needed for targets (default: all), or exactly the `only` steps (always rerun,
-    their inputs must exist). Stops at the first failure."""
+    their inputs must exist). Stops at the first failure. A step that only waits for its server (status: "waiting") runs
+    where targets name it."""
     st = _resolve(stage)
     emit = on_event or (lambda e: None)
     results = []
@@ -789,7 +791,8 @@ def build(
         recorded = m.get("steps", {})
         fp = _fingerprint(st, step, recorded)
         state, reason = _state(st, step, recorded, {**{k: v.get("fingerprint") for k, v in recorded.items()}, name: fp})
-        if state == "ok" and not force:
+        left = bool(reason) and reason == _waiting(st, step) and name not in (targets or [])
+        if (state == "ok" or left) and not force:
             emit({"step": name, "event": "skip"})
             results.append({"step": name, "status": "skipped"})
             continue

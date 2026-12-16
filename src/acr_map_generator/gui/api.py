@@ -16,7 +16,7 @@ from ..session import Session
 PROJECT_FILES = ("ACR Map Generator projects (*.acrmg)",)
 ROUTE_FILES = ("Route files (*.kml;*.kmz;*.gpx;*.geojson)",)  # imported as a new project
 # national servers (imagery, land use) that failed a stage's Fetch: provider id -> (when asked, whether it answered);
-# asked again after ANSWERS_S (Api.imagery_check, Api.landuse_check)
+# asked again after ANSWERS_S, and after a Fetch (Api._kept_answers)
 _answers: dict[str, tuple[float, bool]] = {}
 ANSWERS_S = 600.0
 OPENS = {".acrmg", ".kml", ".kmz", ".gpx", ".geojson"}  # a project, or a route file (the app started with one)
@@ -949,7 +949,7 @@ class Api:
         from ..builds import fetch_view
 
         out = {}
-        answers = {k: v for k, (_, v) in _answers.items()}
+        answers = self._kept_answers()
         for st in self._session.stages:
             line = [tuple(c) for c in self._session.outline(st.label)["trace"]]
             try:
@@ -1012,11 +1012,22 @@ class Api:
 
     @_safe
     def landuse_check(self, keys: list) -> dict:
-        """The same for the stages whose land use server did not answer at the last Fetch (process/landuse.py)."""
-        from ..core import registry
-        from ..process.landuse import failed
+        """The same for the stages whose land use server failed at the last Fetch (process/landuse.py)."""
+        from ..process.landuse import answers, failed
 
-        return self._servers_answer(keys, failed, lambda pid, area: registry.get("landuse", pid).answers())
+        def asked(area):  # not one that answers and fails all the same: its answer would say nothing
+            down = failed(area)
+            return None if down and down.get("again") else down
+
+        return self._servers_answer(keys, asked, answers)
+
+    def _kept_answers(self) -> dict[str, bool]:
+        """What the servers answered (_answers), as far as it still tells: at most ANSWERS_S ago, and since the last
+        Fetch ended (one that failed a moment after it answered is asked anew)."""
+        j = self._job
+        fetched = j.finished if j and j.snapshot().get("fetch") else None
+        since = max(time.time() - ANSWERS_S, fetched or 0.0)
+        return {k: ok for k, (at, ok) in list(_answers.items()) if at >= since}
 
     def _servers_answer(self, keys: list, failed, answers) -> dict:
         """Per stage label whose area `failed` names a provider for: {"failed": its id, "answers": bool}."""
@@ -1030,10 +1041,11 @@ class Api:
             if fb is None:
                 continue
             pid = fb["failed"]
-            at, ok = _answers.get(pid, (0.0, None))
-            if ok is None or time.monotonic() - at > ANSWERS_S:
+            ok = self._kept_answers().get(pid)
+            if ok is None:
+                at = time.time()
                 ok = answers(pid, area)
-                _answers[pid] = (time.monotonic(), ok)
+                _answers[pid] = (at, ok)
             out[k] = {"failed": pid, "answers": ok}
         return out
 

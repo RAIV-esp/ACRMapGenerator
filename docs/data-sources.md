@@ -142,7 +142,8 @@ What the ground beside the road is comes from a country's own topographic map, a
   less than half of a field, or fewer than 400 pixels, are on the photo, it is green.
 - **A server that is down** stops neither Fetch nor Build: the stage goes without, the log says so, and no credit is
   written for data that did not come. The app asks the server in the background, as for the imagery above, and offers
-  Fetch again only once it answers; a Build tries it too.
+  Fetch again only once every layer answers. Where they do and the Fetch fails all the same, it is offered again after a
+  day. A Build does not wait for the server; `build <stage> --to landuse` asks it.
 
 **Adding a country:** its licence must allow commercial use; a module in `sources/landuse/`
 ([architecture.md](architecture.md#data-kinds-and-providers)). Not taken: Estonia's field parcels with the declared crop

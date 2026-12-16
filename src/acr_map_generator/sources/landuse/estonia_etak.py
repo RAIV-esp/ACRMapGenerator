@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 
 import requests
 
@@ -72,21 +73,31 @@ class EstoniaEtak:
         raise NotImplementedError("fetched along the route only: process/landuse.py")
 
     def features(self, bbox: tuple[float, float, float, float], crs: str) -> list[dict]:
-        box = to_lest(bbox, crs)
-        with ThreadPoolExecutor(WORKERS) as pool:
-            jobs = [pool.submit(self._layer, layer, box) for layer in self.params["layers"]]
-            try:
-                out = [f for job in jobs for f in job.result()]
-            except BaseException:
-                for job in jobs:  # the server failed: the layers not asked for yet are left
-                    job.cancel()
-                raise
+        out = [f for got in self._each(self._layer, to_lest(bbox, crs)) for f in got]
         if crs != CRS:
             from rasterio.warp import transform_geom
 
             for f in out:
                 f["geometry"] = transform_geom(CRS, crs, f["geometry"])
         return out
+
+    def _each(self, ask, *args) -> list:
+        """ask(layer, *args) of every layer, WORKERS at once. The first that fails ends it, its layer noted: the layers not
+        asked for yet are left, as each could wait as long again."""
+        failed = Event()
+
+        def one(layer: str):
+            if failed.is_set():
+                return None
+            try:
+                return ask(layer, *args)
+            except Exception as e:
+                failed.set()
+                e.add_note(f"layer {layer}")
+                raise
+
+        with ThreadPoolExecutor(WORKERS) as pool:
+            return list(pool.map(one, self.params["layers"]))
 
     def _layer(self, layer: str, box: tuple[float, float, float, float]) -> list[dict]:
         out: list[dict] = []
@@ -134,21 +145,26 @@ class EstoniaEtak:
     def classify(self, feature: dict) -> str | None:
         return CLASSES.get(feature["layer"], {}).get(feature["type"])
 
-    def answers(self, timeout: float = 30.0) -> bool:
+    def answers(self, bbox: tuple[float, float, float, float], crs: str, timeout: float = 30.0) -> bool:
+        """Every layer is asked, for one object: a layer renamed, or failing alone, fails the whole Fetch."""
         try:
-            page = self._get(
-                {
-                    "REQUEST": "GetFeature",
-                    "TYPENAMES": "etak:e_302_ou_a",
-                    "OUTPUTFORMAT": "application/json",
-                    "PROPERTYNAME": "etak_id",
-                    "COUNT": 1,
-                },
-                timeout,
-            )
-        except (requests.RequestException, ValueError):
+            self._each(self._probe, to_lest(bbox, crs), timeout)
+        except (requests.RequestException, ValueError, KeyError):
             return False
-        return bool(page.get("features"))
+        return True
+
+    def _probe(self, layer: str, box: tuple[float, float, float, float], timeout: float) -> None:
+        self._get(
+            {
+                "REQUEST": "GetFeature",
+                "TYPENAMES": f"etak:{layer}",
+                "OUTPUTFORMAT": "application/json",
+                "SRSNAME": CRS,
+                "BBOX": ",".join(f"{v:.1f}" for v in box) + f",{CRS}",
+                "COUNT": 1,
+            },
+            timeout,
+        )["features"]  # none there is an answer too
 
 
 register(EstoniaEtak())

@@ -1,6 +1,8 @@
 """ETAK, the Estonian Topographic Database (sources/landuse/estonia_etak.py): the WFS's pages, its sorts of land, a server
 that fails. No network."""
 
+import time
+
 import pytest
 import requests
 
@@ -10,6 +12,9 @@ from acr_map_generator.sources.landuse import estonia_etak as etak
 
 def _box(x0, y0, x1, y1):
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
+
+
+HERE = ((656_000, 6_448_000, 660_000, 6_452_000), "EPSG:3301")
 
 
 class _Reply:
@@ -85,11 +90,41 @@ def test_etak_down_or_answering_in_xml(monkeypatch):
     monkeypatch.setattr(requests, "get", bad(None, 200))  # an error told with 200
     with pytest.raises(ValueError):
         p.features((0, 0, 1, 1), "EPSG:3301")
-    assert not p.answers()
+    assert not p.answers(*HERE)
     monkeypatch.setattr(requests, "get", bad(None, 503))
     n.clear()
-    assert not p.answers() and len(n) == 2  # asked once more where it says it failed
+    assert not p.answers(*HERE)
+    assert len(n) >= 2 and len(n) % 2 == 0  # each layer asked is asked once more where it says it failed
     with pytest.raises(requests.HTTPError):
         p.features((0, 0, 1, 1), "EPSG:3301")
     monkeypatch.setattr(requests, "get", bad({"features": [_object(1)]}, 200))
-    assert p.answers()
+    assert p.answers(*HERE)
+
+
+def test_one_layer_that_fails_is_a_server_that_does_not_answer(monkeypatch):
+    """A layer renamed or gone: the others answer, but no Fetch would get through."""
+    p = registry.get("landuse", "ee_etak")
+    asked = []
+
+    def get(url, params, **k):
+        asked.append(params["TYPENAMES"])
+        return _Reply(None if params["TYPENAMES"] == "etak:e_307_turbavali_a" else {"features": [], "numberMatched": 0})
+
+    monkeypatch.setattr(requests, "get", get)
+    assert not p.answers(*HERE) and len(asked) == len(etak.CLASSES)
+    with pytest.raises(ValueError) as e:
+        p.features(*HERE)
+    assert e.value.__notes__ == ["layer e_307_turbavali_a"]
+
+
+def test_a_server_that_hangs_is_waited_for_once(monkeypatch):
+    asked = []
+
+    def get(url, params, **k):
+        asked.append(params["TYPENAMES"])
+        time.sleep(0.2)
+        raise requests.ReadTimeout
+
+    monkeypatch.setattr(requests, "get", get)
+    assert not registry.get("landuse", "ee_etak").answers(*HERE)
+    assert len(asked) == etak.WORKERS  # at once; the other layers are left

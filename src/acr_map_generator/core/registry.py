@@ -203,8 +203,9 @@ class LandUseProvider(Provider, Protocol):
         photo), or None for a sort of land the provider does not know."""
         ...
 
-    def answers(self, timeout: float = 30.0) -> bool:
-        """Whether the server answers now: one small request (a slow server's first answer can take a while)."""
+    def answers(self, bbox: tuple[float, float, float, float], crs: str, timeout: float = 30.0) -> bool:
+        """Whether the server gives now what `features` needs of it there, asked small: every layer, one object each (a
+        slow server's first answer can take a while)."""
         ...
 
 

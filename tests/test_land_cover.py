@@ -4,6 +4,7 @@ from them and the aerial photo (process/ground_classes.py), and a server that do
 import ast
 import json
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -40,14 +41,16 @@ class Fake:
         self.params = {"layers": ["a"]}
         self.land = land
         self.up = True
+        self.broken = False  # answers the small question, and fails what a Fetch asks for
         self.asked = []
+        self.probed = 0
 
     def covers(self, area):
         return True
 
     def features(self, bbox, crs):
         self.asked.append(bbox)
-        if not self.up:
+        if not self.up or self.broken:
             raise requests.ConnectTimeout("no answer")
         return [
             {"id": k, "layer": "a", "type": c, "geometry": g}
@@ -58,7 +61,8 @@ class Fake:
     def classify(self, f):
         return None if f["type"] == "new" else f["type"]
 
-    def answers(self, timeout=30.0):
+    def answers(self, bbox, crs, timeout=30.0):
+        self.probed += 1
         return self.up
 
 
@@ -213,7 +217,7 @@ def test_squares_are_kept_and_asked_for_once(stage, use):
 def _run(st):
     """The two steps as a Fetch runs them."""
     names = {"landuse", "ground_classes"}
-    return [r for r in pipeline.build(st, targets=["ground_classes"]) if r["step"] in names]
+    return [r for r in pipeline.build(st, targets=["landuse", "ground_classes"]) if r["step"] in names]
 
 
 @pytest.fixture
@@ -238,7 +242,7 @@ def test_a_dead_server_stops_nothing_and_is_not_credited(alone, use, capsys):
     p = use({"f": ("meadow", {"type": "Polygon", "coordinates": [_box(900, 900, 1000, 1000)]})})
     p.up = False
     assert [r["status"] for r in _run(alone)] == ["built", "built"]
-    assert "WARNING: fake did not answer" in capsys.readouterr().out
+    assert "WARNING: fake failed (ConnectTimeout)" in capsys.readouterr().out
     assert len(p.asked) == 1  # not asked for the other squares: each could wait as long
     assert manifest.attributions(alone.area) == []
     assert "Fake map" not in credits.stage_credits(alone)
@@ -246,11 +250,16 @@ def test_a_dead_server_stops_nothing_and_is_not_credited(alone, use, capsys):
     assert v["exists"] and v["failed"] and v["tiles"] == [] and v["classes"] == []
 
     row = next(r for r in pipeline.status(alone) if r["step"] == "landuse")
-    assert (row["state"], row["waiting"]) == ("stale", True) and "did not answer" in row["reason"]
+    assert (row["state"], row["waiting"]) == ("stale", True) and "fake failed" in row["reason"]
     assert next(r for r in pipeline.status(alone) if r["step"] == "ground_classes")["state"] == "ok"
 
     # still down: one small question, nothing fetched, nothing made again
     assert [r["status"] for r in _run(alone)] == ["built", "skipped"] and len(p.asked) == 1
+
+    # a build does not ask it at all: it would wait each time
+    n = p.probed
+    assert {r["step"]: r["status"] for r in pipeline.build(alone, targets=["ground_classes"])}["landuse"] == "skipped"
+    assert {r["status"] for r in pipeline.build(alone)} == {"skipped"} and p.probed == n
 
     # it answers: the squares come, and the classes are made from them
     p.up = True
@@ -260,6 +269,48 @@ def test_a_dead_server_stops_nothing_and_is_not_credited(alone, use, capsys):
     assert "used for fields, meadows and forest on the ground" in credits.stage_credits(alone)
     assert "waiting" not in next(r for r in pipeline.status(alone) if r["step"] == "landuse")
     assert [r["status"] for r in _run(alone)] == ["skipped", "skipped"]
+
+
+def test_a_server_that_answers_and_fails_is_not_offered_each_time(alone, use, monkeypatch):
+    p = use({})
+    p.broken = True
+    _run(alone)
+    assert "again" not in landuse.failed(alone.area)  # offered once it answers
+    _run(alone)  # it answered, and failed all the same
+    assert len(p.asked) == 2 and landuse.failed(alone.area)["again"]
+    monkeypatch.setattr(landuse, "AGAIN", landuse.timedelta(0))  # a day later
+    assert "again" not in landuse.failed(alone.area)
+    p.up = False
+    _run(alone)  # down: its coming back is news again
+    monkeypatch.setattr(landuse, "AGAIN", landuse.timedelta(days=1))
+    assert "again" not in landuse.failed(alone.area)
+    p.up, p.broken = True, False
+    _run(alone)
+    assert landuse.failed(alone.area) is None
+
+
+def test_a_servers_answer_is_forgotten_when_a_fetch_ends(stage, use, monkeypatch):
+    import time
+    from types import SimpleNamespace
+
+    from acr_map_generator.gui import api as api_mod
+
+    p = use({})
+    p.broken = True
+    landuse.fetch_landuse(stage)
+    monkeypatch.setattr(api_mod, "_answers", {})
+    api = api_mod.Api(None)
+    api._session = SimpleNamespace(stage=lambda k: SimpleNamespace(stage_id="x_t"))
+    said = {"a": {"failed": "fake", "answers": True}}
+    assert api.landuse_check(["a"]) == api.landuse_check(["a"]) == said and p.probed == 1  # kept
+    api._job = SimpleNamespace(finished=time.time() + 0.001, snapshot=lambda: {"fetch": False})
+    assert api._kept_answers() == {"fake": True}  # a build says nothing of the server
+    api._job.snapshot = lambda: {"fetch": True}
+    assert api._kept_answers() == {}
+    time.sleep(0.05)
+    assert api.landuse_check(["a"]) == said and p.probed == 2
+    landuse.fetch_landuse(stage)  # failed though it answered: not asked, and not said to answer
+    assert p.probed == 3 and api.landuse_check(["a"]) == {} and p.probed == 3
 
 
 def test_what_came_before_the_server_failed_is_used(alone, use):
@@ -304,6 +355,10 @@ def test_the_app_does_not_ask_for_a_fetch_while_the_server_is_down(example_locat
     assert builds.fetch_view("x_t", line, {"ee_etak": False})["state"] == "current"
     v = builds.fetch_view("x_t", line, {"ee_etak": True})
     assert v["state"] == "update" and v["todo"] == ["landuse"]
+    m["layers"]["landuse"] |= {"again": True, "fetched_at": datetime.now(UTC).isoformat()}
+    manifest.save(st.area, m)
+    v = builds.fetch_view("x_t", line, {"ee_etak": True})  # it answers, and failed all the same
+    assert v["state"] == "current" and v["todo"] == [] and v["landuse_failed"]["again"]
 
 
 def test_no_step_where_no_map_serves(example_location):

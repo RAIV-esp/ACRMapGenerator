@@ -160,9 +160,9 @@ function showFetchChecks(o, v) {
   box.replaceChildren(...kids);
 }
 // stages whose imagery came from Sentinel-2 because their country's server failed at Fetch: whether that server
-// answers now (asked in the background when the project opens and when a stage is selected; each server at most
-// every 10 minutes). Where it does, Fetch has the sharper imagery to get: the buttons turn orange. The same for a stage
-// whose land cover is missing because its server failed
+// answers now (asked in the background when the project opens, when a stage is selected and when a Fetch ends; each
+// server at most every 10 minutes, and after a Fetch). Where it does, Fetch has the sharper imagery to get: the buttons
+// turn orange. The same for a stage whose land cover is missing because its server failed
 async function checkServers(labels) {
   if (!labels.length) return;
   await checkServer(labels, "imagery_check", "imagery_fallback", "route.imagery");
@@ -196,11 +196,12 @@ function imageryNote(label) {
   if (fb.answers) return el("div", { className: "notice", textContent: `${was} ${t("route.imagery.answers", { res: Math.round(fb.res * 100) })}` });
   return el("div", { className: "muted", textContent: `${was} ${fb.answers === false ? t("route.imagery.stillDown") : t("route.imagery.asking")}` });
 }
-// and on its land cover when that server did not answer: the stage goes without (or without a part) meanwhile
+// and on its land cover when that server failed: the stage goes without (or without a part) meanwhile
 function landuseNote(label) {
   const f = state.fetch[label] && state.fetch[label].landuse_failed;
   if (!f) return null;
   const was = t("route.landuse.failed", { server: f.title });
+  if (f.again) return el("div", { className: "muted", textContent: `${was} ${t("route.landuse.again")}` });
   if (f.answers) return el("div", { className: "notice", textContent: `${was} ${t("route.landuse.answers")}` });
   return el("div", { className: "muted", textContent: `${was} ${f.answers === false ? t("route.imagery.stillDown") : t("route.imagery.asking")}` });
 }

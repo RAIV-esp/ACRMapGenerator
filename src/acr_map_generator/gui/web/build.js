@@ -814,7 +814,11 @@ async function pollBuild() {
     setStatus(`${t(ended, { state: j.state, seconds: j.seconds })}${errs.length ? `: ${errs.map(([k, v]) => `${k}: ${v}`).join("; ")}` : ""}`);
     $("build-errors").replaceChildren(...errs.map(([k, v]) => el("div", { textContent: `${k}: ${v}` })));
     await refreshStates();
-    refreshFetch();
+    refreshFetch().then(() => {
+      // the notes on the servers that failed, read just now; then whether those answer now (a Fetch forgets what they said)
+      if (state.stepNo === STEP.route && fetchChecks.v && fetchChecks.o === state.stage) showFetchChecks(fetchChecks.o, fetchChecks.v);
+      if (j.fetch) checkServers(state.outlines.filter((x) => j.stages.includes(x.stage_id)).map((x) => x.label));
+    });
     viewCache.clear(); // remade by the build
     if (!j.fetch && window.viewer3d) window.viewer3d.stale(); // and the 3D view's stage
     if (state.stepNo === STEP.route) {

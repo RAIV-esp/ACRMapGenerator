@@ -726,8 +726,8 @@ def fetch_view(stage_id: str, line: list[tuple[float, float]], answers: dict | N
     `imagery_fallback`: where the imagery came from Sentinel-2 because its national server failed ({"failed",
     "made", "title", "res"}). Fetching it again is something to do only once that server answers again: `answers`
     (provider id -> True / False, what the app found); not known or False: the imagery is not counted to fetch.
-    `landuse_failed`: the same for the land use, where its server did not answer ({"failed", "title"}): the stage goes
-    without it meanwhile."""
+    `landuse_failed`: the same for the land use, where its server failed ({"failed", "title"}): the stage goes without it
+    meanwhile. With "again" (process/landuse.failed) it is not counted to fetch, whatever the server answers."""
     from scipy.spatial import cKDTree
 
     from ..core import stage as stage_mod
@@ -787,7 +787,7 @@ def fetch_view(stage_id: str, line: list[tuple[float, float]], answers: dict | N
     down = _landuse_failed_view(st) if any(r.get("waiting") for r in steps) else None
     if down:
         down["answers"] = (answers or {}).get(down["failed"])
-        if not down["answers"]:
+        if not down["answers"] or down.get("again"):
             todo.remove("landuse")
     state = "update" if missing or todo else "current"
     out = {"state": state, "missing": missing, "todo": todo, "steps": steps, "have": have, "none": none}
@@ -817,7 +817,7 @@ def _landuse_failed_view(st) -> dict | None:
         info = registry.get("landuse", down["failed"]).info
     except KeyError:
         return None
-    return {"failed": info.id, "title": info.title}
+    return {"failed": info.id, "title": info.title, **({"again": True} if down.get("again") else {})}
 
 
 def _imagery_fallback_view(st) -> dict | None:
