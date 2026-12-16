@@ -18,6 +18,16 @@ internal static partial class StageSelfTest
         check(problem is null, "ground under what the car knocks over: on the road its prop stands on, over or under a bridge" + (problem is null ? "" : $": {problem}"));
     }
 
+    /// Another region's dust and tyre marks put into the host's level (WheelEffects.cs); without the level (a root of the four
+    /// packages above only) nothing to do.
+    static void WheelEffectsTest(string root, string usmap, Action<bool, string> check)
+    {
+        var level = Path.Combine(root, Scenery.Persistent + ".umap");
+        if (!File.Exists(level)) return;
+        var problem = WheelEffects.SelfTest(level, usmap);
+        check(problem is null, "wheel effects: Greece's set put into the host's level reads back, every other export as it was" + (problem is null ? "" : $": {problem}"));
+    }
+
     /// GameMeshInstances: appending exports to the host cell. One export (a copy of the SplinesActor's
     /// Root, under a new name, with a new import) is appended and made a dependency of the actor; the saved package
     /// reloads with every original export's entry fields and data unchanged, the new export and both dependency lists

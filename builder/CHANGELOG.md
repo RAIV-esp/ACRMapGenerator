@@ -17,6 +17,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `stage-check` no longer stops at a stage whose only objects are decor (no largest drawn object).
+- IR stages (fork extension): the dust, the dirt thrown up and the tyre marks of the region the road's gravel is from
+  (`WheelEffects.cs`; `wheel_particles`, `skid_material`, `skid_gravel_row` in `config/visuals.toml`). The host's level is
+  Hafren South, so Greece's light gravel threw up Wales' dark mud (#345). With `gravel_fine` or `gravel_elatia` the level's
+  two actors are set as in Elatia and Loutraki; one set per stage, that of the longer part of its gravel. `stage-check`
+  reads them back and `stage-selftest` covers it. Hafren's gravel, asphalt-only and DR2 stages are not changed.
 - IR stages (fork extension): decor that lies on the road. A template with `on_surface: true` (ACRMapGenerator's loose
   stones on gravel and along asphalt) is kept on the road where other decor is left out, if it has no collider and stands at most 15 cm
   high as placed (`OnSurface.cs`); the road checks around it stay on, unlike `on_road`'s. `pebble_cull_m`,
