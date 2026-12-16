@@ -55,6 +55,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Crowd barriers and fences hung in the air** where the ground beside the road is shaped, up to 14 cm at the start:
+  they stood on the land as it was before. They now stand on the ground as it is built, crowd barriers with both feet on
+  it. Build the stage again.
 - **Call cards left on the screen**: the cards of Pacenotes stayed over the other steps when one was opened while the
   stage was playing, and over Build's 3D view.
 - **The playback bar in a small window** went past both sides of the 3D view: it now fits.
