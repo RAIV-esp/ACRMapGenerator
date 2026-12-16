@@ -1,6 +1,6 @@
 // Terrain: Ground look ([native_ground] in the stage file; native_terrain_texturing.py). The ground drawn in the game's
 // own tiling textures instead of the aerial imagery: grass by default, dirt on banks, rock on the steepest faces, gravel
-// on the verge. One choice in view, the regional style: the four textures together. In Advanced settings: each texture, their
+// on the verge. One choice in view: the aerial imagery, or a regional style, the four textures together. In Advanced settings: each texture, their
 // size, the slopes, how big the patches mixing a class's textures are and the seed that places them, with a preview of
 // what the slopes and the patches do (the bar, and the drawing behind ⓘ). Each change goes into the stage's Terrain draft
 // (the stage file on Save); Install (7) uses it (the
@@ -227,28 +227,22 @@ nativeGround.draw = function () {
     return;
   }
   const c = d.config;
-  const on = el("input", { type: "checkbox", checked: !!c.enabled, disabled: !d.file });
-  on.onchange = () => nativeGround.set({ enabled: on.checked });
-  const head = el(
-    "div",
-    {
-      className: "row tight",
-      title: t("terrain.ground.on.title"),
-    },
-    el("label", {}, on, ` ${t("terrain.ground.on")}`)
-  );
-  const rows = [head];
+  // one list: the aerial photo (off), or the game's textures in a regional style (on)
+  const styleName = (s) => t(`terrain.ground.style.${s}`);
+  const look = el("select", { title: t("terrain.ground.style.title"), disabled: !d.file });
+  const styles = el("optgroup", { label: t("terrain.ground.styles") });
+  for (const s of d.styles) styles.append(el("option", { value: s, textContent: s === d.style_here ? t("terrain.ground.style.here", { style: styleName(s) }) : styleName(s) }));
+  if (d.style === "custom") styles.append(el("option", { value: "custom", textContent: styleName("custom") }));
+  look.append(el("option", { value: "aerial", textContent: t("terrain.ground.aerial") }), styles);
+  look.value = c.enabled ? d.style : "aerial";
+  look.onchange = () => {
+    const v = look.value;
+    // one's own textures are in the stage file still: only turned on
+    nativeGround.set(v === "aerial" ? { enabled: false } : v === "custom" ? { enabled: true } : { enabled: true, style: v });
+  };
+  const rows = [el("label", { className: "field", title: t("terrain.ground.style.title") }, t("terrain.ground.style"), look)];
   if (!d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.noFile") }));
-  if (c.enabled) {
-    const styleName = (s) => t(`terrain.ground.style.${s}`);
-    const style = el("select", { title: t("terrain.ground.style.title") });
-    for (const s of d.styles) style.append(el("option", { value: s, textContent: s === d.style_here ? t("terrain.ground.style.here", { style: styleName(s) }) : styleName(s) }));
-    if (d.style === "custom") style.append(el("option", { value: "custom", textContent: styleName("custom") }));
-    style.value = d.style;
-    style.onchange = () => style.value !== "custom" && nativeGround.set({ style: style.value });
-    rows.push(el("label", { className: "field", title: t("terrain.ground.style.title") }, t("terrain.ground.style"), style));
-    $("ground-advanced-rows").replaceChildren(...ngAdvanced(d, c));
-    rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.install") }));
-  }
+  if (c.enabled) $("ground-advanced-rows").replaceChildren(...ngAdvanced(d, c));
+  if (d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.install") }));
   box.replaceChildren(...rows);
 };

@@ -31,8 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **Ground look: one choice, the regional style** (2 · Terrain, #340): Wales, Alsace, Monte Carlo or Greece sets the grass, banks,
-  steep faces and verge together. Turned on for the first time, a stage starts with the one for its country. The single
+- **Ground look: one list** (2 · Terrain, #340): the aerial photo, or the game's own textures in a regional style. Wales, Alsace,
+  Monte Carlo or Greece sets the grass, banks, steep faces and verge together; the one for the stage's country is marked. The single
   textures, their size, the slopes, patches and seed are in Advanced settings, now right below it. Stages already set up keep their look.
 - **No ditch at the start**: from where the car starts to just past the start line a roadside (Terrain) leaves the ground beside the road level,
   so the marshals there no longer lean. A ditch placed there by hand is left out too. Build the stage again. The marshal
