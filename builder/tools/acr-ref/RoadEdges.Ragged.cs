@@ -18,27 +18,35 @@ internal sealed partial class RoadEdges
         /// Its triangles as they were, and which of them each is a part of now (Refine).
         public readonly uint[] Whole = [.. s.Idx];
         public readonly List<int> Of = [.. Enumerable.Range(0, s.Idx.Count / 3)];
+        /// What those parts were cut into, by the triangle as it was: a ring of vertices, and which strip takes it (null: the section keeps it).
+        public readonly List<((int style, int band, int look)? to, int[] ring)>?[] Rings = new List<((int, int, int)?, int[])>?[s.Idx.Count / 3];
     }
 
     void CutAll(IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, IReadOnlyList<(ProcMesh.Section s, int look)> grounds,
                 List<List<Band>> bands, Dictionary<(int, int, int), Drawn> drawn, Func<int, int, int> lookOf)
     {
         var parts = roads.Select(r => new Part(r.s, null)).Concat(grounds.Select(g => new Part(g.s, g.look))).ToList();
-        foreach (var p in parts) foreach (var v in p.S.Pos) Measure(p, v, bands);
+        foreach (var p in parts) Measure(p, bands);
         Pieces? pieces = bands.Any(b => b.Any(x => x.Ragged > 0)) ? new() : null;
         if (pieces is not null) Refine(parts, bands);
         foreach (var p in parts) CutSection(p, roads, bands, drawn, lookOf, pieces);
         if (pieces is not null) Join(parts, roads, bands, drawn, pieces);
     }
 
-    /// The next vertex's nearest edge and Field.
-    void Measure(Part p, Vector3 v, List<List<Band>> bands)
+    /// The nearest edge and Field of the section's vertices that have none yet.
+    void Measure(Part p, List<List<Band>> bands)
     {
-        var near = Nearest(v);
-        float d = Field(v, near, p.Ground is null, bands);
-        if (near.seg >= 0 && _segs[near.seg].Style is >= 0 and var style && bands[style][0] is { Ragged: > 0 } b)
-            d = MathF.Abs(d - b.Lo) < RaggedSnap ? b.Lo : MathF.Abs(d - b.Hi) < RaggedSnap ? b.Hi : d;
-        p.Near.Add(near); p.D.Add(d);
+        int from = p.D.Count;
+        var found = new ((float dist, int seg) near, float d)[p.S.Pos.Count - from];
+        Parallel.For(0, found.Length, i =>
+        {
+            var v = p.S.Pos[from + i]; var near = Nearest(v);
+            float d = Field(v, near, p.Ground is null, bands);
+            if (near.seg >= 0 && _segs[near.seg].Style is >= 0 and var style && bands[style][0] is { Ragged: > 0 } b)
+                d = MathF.Abs(d - b.Lo) < RaggedSnap ? b.Lo : MathF.Abs(d - b.Hi) < RaggedSnap ? b.Hi : d;
+            found[i] = (near, d);
+        });
+        foreach (var (near, d) in found) { p.Near.Add(near); p.D.Add(d); }
     }
 
     /// A point's signed distance from its edge (cm, the road's side below 0), less what a ragged strip's lines are off there:
@@ -102,6 +110,12 @@ internal sealed partial class RoadEdges
         for (int pass = 0; any && pass < 10; pass++)
         {
             any = false;
+            // a triangle none of whose sides is crossed is never halved
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var (p, idx) = (parts[i], parts[i].S.Idx);
+                todo[i].RemoveAll(t => !Crossed(p, (int)idx[t], (int)idx[t + 1]) && !Crossed(p, (int)idx[t + 1], (int)idx[t + 2]) && !Crossed(p, (int)idx[t + 2], (int)idx[t]));
+            }
             for (bool more = true; more;)
             {
                 more = false;
@@ -127,7 +141,6 @@ internal sealed partial class RoadEdges
                     m = s.Pos.Count;
                     var at = (s.Pos[a] + s.Pos[b]) / 2;
                     Insert(s, a, b, 0.5f, at, Unit(s.Nrm[a] + s.Nrm[b]));
-                    Measure(p, at, bands);
                     shared[Side(s.Pos[a], at)] = shared[Side(at, s.Pos[b])] = 2;
                     return middle[key] = m;
                 }
@@ -152,24 +165,22 @@ internal sealed partial class RoadEdges
                     if (Vector3.DistanceSquared(s.Pos[a], s.Pos[bc]) < Vector3.DistanceSquared(s.Pos[ab], s.Pos[c])) { Add(a, ab, bc); Add(a, bc, c); }
                     else { Add(a, ab, c); Add(ab, bc, c); }
                 }
+                Measure(p, bands);
                 any |= next.Count > 0;
                 todo[i] = next;
             }
         }
     }
 
-    /// What the small triangles were cut into, by the triangle each is of: a ring of vertices of the section, and which strip
-    /// takes it (null: the section keeps it). On: where the lines cross a side, from its end that is Before the other.
+    /// What the small triangles were cut into (Part.Rings). On: where the lines cross a side, from its end that is Before the other.
     sealed class Pieces
     {
-        public readonly Dictionary<(Part, int), List<((int style, int band, int look)? to, int[] ring)>> Of = new();
         public readonly Dictionary<(Vector3, Vector3), SortedDictionary<float, (Vector3 p, float d)>> On = new();
 
         public void Add(Part p, int triangle, (int, int, int)? to, int[] ring)
         {
             if (ring.Length < 3) return;
-            var key = (p, p.Of[triangle]);
-            (Of.TryGetValue(key, out var l) ? l : Of[key] = new()).Add((to, ring));
+            (p.Rings[p.Of[triangle]] ??= new(1)).Add((to, ring));
         }
 
         public void Add(Part p, int triangle, (int, int, int)? to, List<Corner> ring)
@@ -196,6 +207,7 @@ internal sealed partial class RoadEdges
     void Join(List<Part> parts, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, List<List<Band>> bands,
               Dictionary<(int, int, int), Drawn> drawn, Pieces pieces)
     {
+        bool Cut(Part p, int a, int b) => pieces.On.ContainsKey(Before(p.S.Pos[a], p.S.Pos[b]) ? (p.S.Pos[a], p.S.Pos[b]) : (p.S.Pos[b], p.S.Pos[a]));
         var needed = new HashSet<Vector3>();
         var all = new List<(Part p, int t, Dictionary<(int, int), (int, int, int)?> sides)>();
         foreach (var p in parts)
@@ -203,7 +215,9 @@ internal sealed partial class RoadEdges
             for (int t = 0; t * 3 < p.Whole.Length; t++)
             {
                 var sides = new Dictionary<(int, int), (int, int, int)?>();
-                foreach (var (to, ring) in pieces.Of[(p, t)])
+                var own = p.Rings[t]!;
+                if (own is [(null, { Length: 3 } r)] && !Cut(p, r[0], r[1]) && !Cut(p, r[1], r[2]) && !Cut(p, r[2], r[0])) { all.Add((p, t, sides)); continue; }   // no line near it
+                foreach (var (to, ring) in own)
                     for (int k = 0; k < ring.Length; k++)
                     {
                         int from = ring[k], end = ring[(k + 1) % ring.Length];
@@ -232,10 +246,24 @@ internal sealed partial class RoadEdges
                 all.Add((p, t, sides));
             }
         }
+        // each triangle by itself, then drawn in their order
+        var cuts = new (int seg, List<((int, int, int)? to, List<(int, int, int)> triangles)> areas)[all.Count];
+        Parallel.For(0, all.Count, i => cuts[i] = Areas(all[i].p, all[i].t, all[i].sides));
         var keep = parts.ToDictionary(p => p, _ => new List<uint>());
-        foreach (var (p, t, sides) in all)
+        foreach (var ((p, _, _), (seg, areas)) in all.Zip(cuts))
+        {
+            foreach (var (area, triangles) in areas)
+                foreach (var (a, b, c) in triangles)
+                    if (area is not { } to) keep[p].AddRange([(uint)a, (uint)b, (uint)c]);
+                    else Draw(drawn[to], roads[to.Item1].cfg, bands[to.Item1], to.Item2, seg, [Of(a), Of(b), Of(c)]);
+            Corner Of(int v) => new(v, v, 0, p.S.Pos[v], Unit(p.S.Nrm[v]), p.D[v]);
+        }
+        foreach (var (p, idx) in keep) { p.S.Idx.Clear(); p.S.Idx.AddRange(idx); Compact(p.S); }
+
+        (int, List<((int, int, int)?, List<(int, int, int)>)>) Areas(Part p, int t, Dictionary<(int, int), (int, int, int)?> sides)
         {
             int[] own = [(int)p.Whole[t * 3], (int)p.Whole[t * 3 + 1], (int)p.Whole[t * 3 + 2]];
+            if (sides.Count == 0) return (-1, [(null, [(own[0], own[1], own[2])])]);
             var pos = p.S.Pos;
             // the corners that can go: the triangle's sides' that no line needs, and a line's that is within 1.5 cm of its neighbours'
             var gone = new HashSet<int>(); var beside = new Dictionary<int, List<int>>(); var rim = new HashSet<int>();
@@ -243,7 +271,7 @@ internal sealed partial class RoadEdges
                 if (sides.ContainsKey((y, x))) (beside.TryGetValue(x, out var l) ? l : beside[x] = new()).Add(y);
                 else { rim.Add(x); rim.Add(y); }
             foreach (int v in rim) if (!own.Contains(v) && !needed.Contains(pos[v])) gone.Add(v);
-            if (beside.Count == 0 && rim.All(v => own.Contains(v) || gone.Contains(v)) && sides.Values.First() is null) { keep[p].AddRange(own.Select(v => (uint)v)); continue; }
+            if (beside.Count == 0 && rim.All(v => own.Contains(v) || gone.Contains(v)) && sides.Values.First() is null) return (-1, [(null, [(own[0], own[1], own[2])])]);
             var plain = gone.ToHashSet();
             var passed = new Dictionary<(int, int), List<int>>();
             foreach (int v in beside.Keys.Order().ToList())
@@ -263,16 +291,9 @@ internal sealed partial class RoadEdges
             var cut = areas.Select(a => RingCut.Triangles(a, gone, Flat2)).ToList();
             if (cut.Any(c => !c.good)) cut = areas.Select(a => RingCut.Triangles(a, plain, Flat2)).ToList();   // a line that crossed another without a corner
             if (cut.Any(c => !c.good))   // a few in a stage, where a line touches itself: the small pieces as they are
-                cut = areas.Select(a => (pieces.Of[(p, t)].Where(x => x.to == a.Key).SelectMany(x => Enumerable.Range(1, x.ring.Length - 2).Select(k => (x.ring[0], x.ring[k], x.ring[k + 1]))).ToList(), true)).ToList();
-            foreach (var (area, (triangles, _)) in areas.Zip(cut))
-                foreach (var (a, b, c) in triangles)
-                {
-                    if (area.Key is not { } to) { keep[p].AddRange([(uint)a, (uint)b, (uint)c]); continue; }
-                    Draw(drawn[to], roads[to.Item1].cfg, bands[to.Item1], to.Item2, seg, [Of(a), Of(b), Of(c)]);
-                }
-            Corner Of(int v) => new(v, v, 0, pos[v], Unit(p.S.Nrm[v]), p.D[v]);
+                cut = areas.Select(a => (p.Rings[t]!.Where(x => x.to == a.Key).SelectMany(x => Enumerable.Range(1, x.ring.Length - 2).Select(k => (x.ring[0], x.ring[k], x.ring[k + 1]))).ToList(), true)).ToList();
+            return (seg, areas.Zip(cut, (a, c) => (a.Key, c.triangles)).ToList());
         }
-        foreach (var (p, idx) in keep) { p.S.Idx.Clear(); p.S.Idx.AddRange(idx); Compact(p.S); }
 
         static (int, int) Pair(int x, int y) => (Math.Min(x, y), Math.Max(x, y));
         static float Off(Vector3 p, Vector3 a, Vector3 b)

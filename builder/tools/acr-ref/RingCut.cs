@@ -6,7 +6,7 @@ namespace AcrRef;
 /// own corners only. Holes and several parts are allowed. Each time the ear with the best shape goes first.
 internal static class RingCut
 {
-    /// sides: from corner to corner; gone: corners to leave out; at: a corner's place in the plane. good: none turned over.
+    /// sides: from corner to corner; gone: corners to leave out; at: a corner's place in the plane. good: none turned over, no area lost.
     public static (List<(int, int, int)> triangles, bool good) Triangles(IEnumerable<(int from, int to)> sides, HashSet<int> gone, Func<int, Vector2> at)
     {
         var outs = new Dictionary<int, List<int>>();
@@ -30,6 +30,7 @@ internal static class RingCut
             if (ring.Count >= 3) rings.Add(ring);
         }
         var found = new List<(int, int, int)>();
+        float want = rings.Sum(r => Area(r, P));
         var parts = rings.Where(r => Area(r, P) > 0).ToList();
         foreach (var hole in rings.Where(r => Area(r, P) <= 0))
         {
@@ -44,7 +45,10 @@ internal static class RingCut
             part.InsertRange(way.i + 1, [.. hole.Skip(way.j), .. hole.Take(way.j + 1), part[way.i]]);
         }
         foreach (var r in parts) Ears(r, P, found);
-        return (found, found.All(t => Det(P(t.Item1), P(t.Item2), P(t.Item3)) > 0));
+        // a hole left out, or a part drawn over itself: the triangles have not the rings' area
+        float got = 0; bool turned = false;
+        foreach (var t in found) { float d = Det(P(t.Item1), P(t.Item2), P(t.Item3)); got += d; turned |= d <= 0; }
+        return (found, !turned && MathF.Abs(got - want) <= 1 + 1e-3f * want);
     }
 
     /// The angle from the way back to the way on, clockwise: the smallest is the sharpest turn to the left.
