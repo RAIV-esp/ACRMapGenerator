@@ -473,6 +473,25 @@ edge_road_mic_texture = "/Game/Environments/WalesShared/TerrainTextures/T_Gravel
 edge_road_mic_spare = "Material9Size"   # not read by the template's shader: makes room for "Fuzzy - CoreDarkness"
 edge_road_mic_ground = ["Fuzzy - EdgeBrightness", "Fuzzy - CoreDarkness", "Material1Specular", "GlobalSpecularNear", "GlobalSpecularFar", "Material1WetnessPorosity", "WetSimple_WetnessAffectsRoughness"]
 edge_road_mic_ground_values = [0, 0, 0.5, 0.5, 0.5, 0.75, 1]
+# fork extension (NativeGround.Blend.cs, ground_blend in native-ground.toml): the game's service park ground (M_ServiceParkTerrain
+# without virtual textures), copied with other textures and numbers (Dr2Materials.GroundMic). Over a base it lays four
+# textures one after another, each by a channel of the vertex colour (R, G, B, A: 0 none, 255 all of it, whatever the noise)
+ground_mic_template = "/Game/Environments/WalesShared/WalesServicePark/MI_WalesTerrainServicePark"
+ground_mic_textures = ["/Game/Environments/WalesShared/TerrainTextures/T_GravelOnSoil_00_BC", "/Game/Environments/WalesShared/TerrainTextures/T_LowGrass_00_BC", "/Game/Environments/WalesShared/TerrainTextures/T_TallGrass_00_BC", "/Game/Environments/WalesShared/GravelTextures/Construction_Gravel_pjwui20_4K_BaseColor"]
+ground_mic_normals = ["T_GravelOnSoil_00_N", "T_LowGrass_00_N", "T_TallGrass_00_N", "Construction_Gravel_pjwui20_4K_Normal"]
+ground_mic_packed = ["T_GravelOnSoil_00_L", "T_LowGrass_00_L", "T_TallGrass_00_L", "Construction_Gravel_pjwui20_4K_L"]
+# parameters of the shader the template does not set, each in the place of one that does nothing here: not read, or only for the
+# base, which the first texture covers
+ground_mic_spare = ["SnowLayer_TrajectoryHeightIntensityMapping", "SnowLayer_TrajectoryNormalIntensityMapping", "NearTile_TextureBombing", "FarTile_TextureBombing", "BlendingNoiseTiling2", "Color_Desaturation", "Color_Luminosity", "Hue Intensity", "Hue shift", "Flow Mask Intensity", "Slope Mask Intensity"]
+ground_mic_spare_to = ["Material1Tint", "Material4Tint", "Material2NormalIntensity", "Material4NormalIntensity", "Material4Size", "Material3Specular", "Material4Specular", "Material3WetnessPorosity", "Material4WetnessPorosity", "GrassLighting_DesaturationDry", "GrassLighting_ColorDarkening"]
+# the second layer's grass lighting off (the tints have it); how far a texture's height counts where two mix (0: least); the
+# noise that breaks their border up (one repeat every 0.01 / tiling m: 3.3); the base's slope and flow colours off
+ground_mic_set = ["GrassLighting_DesaturationDry", "GrassLighting_ColorDarkening", "Material1BlendContrast", "Material2BlendContrast", "Material3BlendContrast", "Material4BlendContrast", "BlendingNoiseContrast", "BlendingNoiseTiling1", "Material2SpecularMask", "Material1WetnessPorosity", "Material3WetnessPorosity", "Material4WetnessPorosity"]
+ground_mic_set_values = [0, 1, 0, 0.5, 0.5, 0.5, 3, 0.003, 0, 0.5, 0.5, 0.5]
+ground_mic_gain = [2, 2, 2, 1]          # what the shader multiplies each layer's colour by (BaseColorIntensity; not the fourth's)
+ground_mic_specular = [1, 5, 1, 1]      # and each layer's specular parameter per specular (the second's is its grass sheen of 0.1, twice)
+ground_mic_edge_spare = "Material9Tint"   # in edge_road_mic_template, as edge_road_mic_spare: makes room for "Material1Tint"
+ground_mic_mix = [0.3, 0.95]            # the vertex value where a texture starts to show and where it is all there, over heights and noise
 max_size = 2048                 # mips larger than this are dropped
 # DR2's terrain colour maps (nz_01_a_0x_d, section_b) are grey-centred tints over a 17-slice detail array blended per
 # vertex; M_Simple takes one texture, so the ground uses array slices as tiling textures
