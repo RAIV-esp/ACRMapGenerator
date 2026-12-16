@@ -55,6 +55,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Call cards left on the screen**: the cards of Pacenotes stayed over the other steps when one was opened while the
   stage was playing, and over Build's 3D view.
 - **The playback bar in a small window** went past both sides of the 3D view: it now fits.
+- **Route's lists line up**: the distances and surface tags of Surfaces and Timing have the size of those of Checks, in one
+  column with them, and in Checks the distance stands closer to its marker.
 
 ## [0.9.2] - 2026-12-16
 
