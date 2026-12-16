@@ -170,6 +170,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         var roadTriCodes = new List<string>();   // fork extension: each road triangle's surface code (RoadLooks)
         var linings = GroundLooks.For(cfg, opt);   // fork extension: codes drawn with a texture of their own (GroundLooks)
         NativeGround.AddCodeLooks(linings, opt, roadCodes);   // fork extension: the native ground's classes by code (NativeGround)
+        RoadEdges.OpenGround(linings, cfg, opt);   // fork extension: beside a worn edge the verge and earth ditches are ground like the rest
         var glb = new Glb(Path.Combine(ir.Dir, "collision.glb"));
         foreach (var prim in glb.Primitives())
         {
@@ -264,6 +265,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         string ground = "materials";
         var dr2Rep = new JsonObject();
         // fork extension, IR stages: the road's stretches of another surface kind in that kind's look (--visuals-road-styles)
+        var edges = RoadEdges.Find(ir, cfg, opt, road, terrain, linings);   // fork extension: the road's edge worn into the ground (RoadEdges)
         var styledRoads = RoadLooks.Split(ir, pl, cfg, opt, ref road, roadTriCodes);
         if (opt.Textured)
         {
@@ -275,10 +277,15 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
             float k = (float)(4 / cfg.Num("textured", "terrain_uv_m"));
             for (int i = 0; i < terrain.Uv.Count; i++) terrain.Uv[i] *= k;
         }
+        // fork extension: the native ground's parts, and the road's edge cut out of them (RoadEdges), worn into each in its own texture
+        if (edges is not null && opt.NativeGround is not null) NativeGround.Weld([terrain, .. GroundLooks.Used(linings).Select(l => l.Section)]);
+        var nativeParts = opt.NativeGround is not null ? NativeParts(opt, terrain, linings) : null;
+        var edgeStrips = edges?.Cut(ir, pl, [(opt.Style ?? "road", cfg, road), .. styledRoads.Select(x => (x.Style, x.Cfg, x.Section))],
+                                    EdgeGrounds(opt, terrain, linings, nativeParts), EdgeMics(opt, dr2, openGame), r) ?? [];
         int terrainMat = Mat(ground, "terrain"), roadMat = Mat(ground, "road");
         var bakeSections = new List<(string name, ProcMesh.Section s, int mat)>();
         if (opt.NativeGround is not null)   // fork extension: the game's own tiling textures, no aerial imagery (Visuals.NativeGround.cs)
-            (terrain, terrainMat) = NativeGroundSections(opt, cfg, terrain, linings, dr2, MatPath, bakeSections, r, openGame);
+            (terrain, terrainMat) = NativeGroundSections(opt, cfg, nativeParts!, linings, dr2, MatPath, bakeSections, r, openGame);
         else if (opt.GroundBake is { } manifest)
         {
             // section 1 = the first tile, further tiles after the gates; triangles over no tile keep the grass slice below
@@ -355,9 +362,13 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         {
             sections.Add(x.Section); mats.Add(MatPath(x.Cfg.Str("textured", "road"))); sectionNames.Add("road:" + x.Style);
         }
+        foreach (var x in edgeStrips)   // fork extension: the road's edge (RoadEdges)
+        {
+            sections.Add(x.Section); mats.Add(MatPath(x.Material)); sectionNames.Add(x.Name);
+        }
         // fork extension: the vista is made before the objects (added after them as before), so the room the visuals export
         // has left for the decor is known (ExportRoom: the cell's exports together under 2 GiB)
-        (ProcMesh.Section, JsonObject)? vistaBuilt = opt.Vista ? BuildVista(ir, pl, cfg, [terrain, road, .. bakeSections.Select(b => b.s), .. styledRoads.Select(x => x.Section)], colourMapUv: opt.Dr2On("vista")) : null;   // fork extension: the road looks' sections too
+        (ProcMesh.Section, JsonObject)? vistaBuilt = opt.Vista ? BuildVista(ir, pl, cfg, [terrain, road, .. bakeSections.Select(b => b.s), .. styledRoads.Select(x => x.Section), .. edgeStrips.Select(x => x.Section)], colourMapUv: opt.Dr2On("vista")) : null;   // fork extension: the road looks' sections too
         UvWrap.Apply(ir.FromProducer, cfg, sections, sectionNames);   // fork extension: tiling UVs near zero (UvWrap.cs); before the objects, whose room counts the vertices copied
         if (objects is not null && cfg.Num("objects", "enabled") != 0)
         {

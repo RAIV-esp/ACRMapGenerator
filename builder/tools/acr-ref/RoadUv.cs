@@ -9,6 +9,10 @@ namespace AcrRef;
 ///   UV1: U 0..1 from one road edge to the other (DR2 gate width), V = along / road_uv1_along_m
 ///   UV2 / UV3: the trajectory coordinate, U = 0.5 -/+ across / road_traj_across_m, V = along / road_traj_along_m
 ///     (Hafren carries the mirrored one in UV4; a ProceduralMeshComponent has UV0..UV3 only)
+/// fork extension, IR stages, a look with road_uv1_share / road_ideal_line_per_m: UV1 and UV3 as every one of the game's road
+/// meshes has them (Elatia, Loutraki, Hafren, Munster, Saverne): the road takes UV1 U 0.25..0.75, the rest is the roadsides',
+/// and UV3 is the distance from the driven line, U to the left of it and V to the right, 0 on it and about 0.6 a metre (the
+/// materials' wheel lines and their gravel, finer in the middle than at the sides, go by these). The line is the centreline here.
 /// "along" is metres along the DR2 centreline, "across" the signed plan offset from it. Each vertex is projected onto
 /// the centreline segments near its first triangle, so the two legs of a hairpin do not mix.
 internal static class RoadUv
@@ -18,6 +22,9 @@ internal static class RoadUv
         double a0 = cfg.Num("textured", "road_uv0_across_m") * 100, l0 = cfg.Num("textured", "road_uv0_along_m") * 100;
         double l1 = cfg.Num("textured", "road_uv1_along_m") * 100;
         double ta = cfg.Num("textured", "road_traj_across_m") * 100, tl = cfg.Num("textured", "road_traj_along_m") * 100;
+        double Opt(string key) => ir.FromProducer && cfg["textured"].TryGetValue(key, out var o) ? Convert.ToDouble(o) : 0;
+        double share = Opt("road_uv1_share") is > 0 and var sh ? sh : 1, ideal = Opt("road_ideal_line_per_m") / 100;
+        road.Uv3IsDistance = ideal > 0;
 
         var cl = ir.Centre.Select(pl.ToUe).Select(q => new Vector2((float)q.X, (float)q.Y)).ToArray();
         var s = new double[cl.Length];
@@ -68,9 +75,10 @@ internal static class RoadUv
                 far = Math.Max(far, dist);
                 off[v] = dist;
                 road.Uv[v] = new Vector2((float)(across / a0), (float)(along / l0));
-                road.Uv1[v] = new Vector2((float)Math.Clamp(0.5 + across / w, 0, 1), (float)(along / l1));
+                road.Uv1[v] = new Vector2((float)Math.Clamp(0.5 + share * across / w, 0, 1), (float)(along / l1));
                 road.Uv2[v] = new Vector2((float)(0.5 - across / ta), (float)(along / tl));
-                road.Uv3[v] = new Vector2((float)(0.5 + across / ta), (float)(along / tl));
+                road.Uv3[v] = ideal > 0 ? new Vector2((float)(-across * ideal), (float)(across * ideal))
+                                        : new Vector2((float)(0.5 + across / ta), (float)(along / tl));
             }
         }
         // other DR2 roads (junctions, driveways) carry the same surface codes; a triangle with a vertex further than
@@ -91,7 +99,7 @@ internal static class RoadUv
                 road.Uv.Add(new Vector2((float)(q.X / a0), (float)(q.Y / l0)));
                 road.Uv1.Add(new Vector2(0.5f, (float)(q.Y / l1)));
                 road.Uv2.Add(new Vector2(0.5f, (float)(q.Y / tl)));
-                road.Uv3.Add(new Vector2(0.5f, (float)(q.Y / tl)));
+                road.Uv3.Add(ideal > 0 ? road.Uv3[v] : new Vector2(0.5f, (float)(q.Y / tl)));
             }
         }
         int stretched = RoadUvStretch.Planar(ir, cfg, road, a0, l0, l1, tl);   // fork extension: stretched triangles world-planar (RoadUvStretch)
