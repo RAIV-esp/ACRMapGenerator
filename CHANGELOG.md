@@ -55,6 +55,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
+  be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
+  with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
 - **Call cards left on the screen**: the cards of Pacenotes stayed over the other steps when one was opened while the
   stage was playing, and over Build's 3D view.
 - **The playback bar in a small window** went past both sides of the 3D view: it now fits.
