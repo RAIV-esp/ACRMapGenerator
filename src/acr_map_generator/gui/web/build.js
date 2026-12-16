@@ -687,7 +687,8 @@ function redrawProfile() {
   if (state.stepNo === STEP.build && build.view && build.view.built) drawProfile(build.view);
   else if (state.stepNo === STEP.route || onTerrainStep()) drawProfile(pr.v, pr.layer); // Terrain and Props
 }
-new ResizeObserver(redrawProfile).observe($("map-wrap"));
+// the profile itself: the stage file beside it makes it narrower, the box around them stays as wide
+new ResizeObserver(redrawProfile).observe($("profile"));
 
 // --- running a build ---
 // what the build button does for a stage: "build" (nothing built yet), "update" (built, something changed since),
