@@ -85,6 +85,28 @@ inst.refresh = async function () {
   updateInstallButtons();
 };
 
+// The game opened or closed while the page is shown: its line and the buttons follow. Only that is asked (the rest of
+// install_states takes longer), and not while a job runs: some of them start the game themselves
+const GAME_POLL_MS = 2000;
+async function pollGame() {
+  const shownNow = () => inst.states && state.stepNo === STEP.install && !document.hidden && !anyJob();
+  if (inst.asking || !shownNow()) return;
+  inst.asking = true;
+  try {
+    const running = await window.pywebview.api.game_running();
+    const q = inst.states.requirements.find((x) => x.key === "closed");
+    if (!q || !shownNow() || q.ok === !running) return;
+    q.ok = !running;
+    q.detail = running ? "Assetto Corsa Rally is running" : ""; // install/needs.py
+    renderInstallReqs(inst.states.requirements);
+    updateInstallButtons();
+  } catch (_) {
+    // asked again in a moment
+  } finally {
+    inst.asking = false;
+  }
+}
+
 function installReady() {
   return inst.states && inst.states.requirements.every((q) => q.ok);
 }
@@ -453,6 +475,7 @@ function startsOk(list) {
 }
 
 window.addEventListener("pywebviewready", () => {
+  setInterval(pollGame, GAME_POLL_MS);
   $("install-all").onclick = () => {
     const todo = state.outlines.filter((o) => {
       const s = installRow(o);

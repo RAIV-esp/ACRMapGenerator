@@ -1197,6 +1197,12 @@ class Api:
     def _log(self):
         return self._session.log.append if self._session else print
 
+    def game_running(self) -> bool:
+        """Whether the game is open: the page asks again and again while 7 · Install is shown."""
+        from .. import install
+
+        return install.game_running()
+
     def install_status(self) -> dict | None:
         return self._install.snapshot() if self._install else None
 
