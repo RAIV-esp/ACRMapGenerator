@@ -127,7 +127,7 @@ bare soil, which colour does not tell from ripe cereal. It is the state on the d
 as one while two crops stand on it gets one class. On Vissi SS1 (Estonia) 51 fields meet the corridor: 14 ripe or
 harvested, 37 green, 5 of them not sure and one too small to tell. `index.json` keeps each field's colour and why.
 
-The Stage IR does not hold them yet.
+The app's map shows the classes (Land cover, in Route and Terrain). The Stage IR does not hold them yet.
 
 ## Terrain mesh
 

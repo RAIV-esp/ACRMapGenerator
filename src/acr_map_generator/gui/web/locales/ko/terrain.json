@@ -84,6 +84,8 @@
   "terrain.view.terrain": "지형",
   "terrain.view.canopy.title": "경로를 따라 식생: LiDAR 수관 높이(지면 위의 나무와 관목), 높이별 초록색. 배치할 나무를 찾는 곳",
   "terrain.view.canopy": "수관",
+  "terrain.view.cover.title": "그 나라 지형도에서 가져온 도로 옆 땅의 종류: 밭(푸른지 익었는지는 항공사진으로), 초지, 숲, 덤불, 마당, 습지",
+  "terrain.view.cover": "토지 피복",
   "terrain.view.ir.title": "마지막 빌드가 만든 Stage IR을 지도 위에: 도로 가장자리, 게이트, 계측. 바뀐 것을 보려면 다시 빌드(6)",
   "terrain.view.ir": "Stage IR",
   "terrain.view.surface.title": "포인트 클라우드에서 찾은 도로 노면: 노면 구간과 맞춰 보기",

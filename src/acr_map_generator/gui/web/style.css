@@ -709,6 +709,7 @@ body.notes-drive #v3-mode-orbit, body.notes-drive #v3-mode-drive { display: none
   border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 #view-switch[hidden], #route-views[hidden], #terrain-views[hidden] { display: none; }
 #view-switch button, #route-views button, #terrain-views button { border: none; border-radius: 0; background: var(--panel); padding: 6px 14px; white-space: nowrap; }
+@media (max-width: 1000px) { :is(#view-switch, #route-views, #terrain-views) button { padding: 6px 8px; } } /* the smallest window: all of them still fit */
 #view-switch button + button, #route-views button + button, #terrain-views button + button { border-left: 1px solid var(--line); }
 #view-switch button.on, #route-views button.on, #terrain-views button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
 /* Build: which line the build uses, and pins */

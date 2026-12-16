@@ -1388,6 +1388,13 @@ class Api:
         return self._tiles(key, builds.canopy_view)
 
     @_safe
+    def land_cover_view(self, key: str) -> dict:
+        """What the ground beside the road is (field, meadow, forest, ...), as map overlays (served locally)."""
+        from .. import builds
+
+        return self._tiles(key, builds.land_cover_view)
+
+    @_safe
     def pointcloud_view(self, key: str) -> dict:
         """The point cloud's ground intensity along the route, as map overlays (served locally)."""
         from .. import builds

@@ -162,6 +162,11 @@ def test_one_class_per_field_by_the_photos_median(stage, use):
     assert meta["area_m2"]["straw"] == 170 * 100 - 20 * 20
     assert meta["classes"] == list(land_cover.CLASSES)
 
+    v = builds.land_cover_view("x_t")
+    assert v["exists"] and len(v["tiles"]) == len(meta["tiles"]) and not v["failed"]
+    assert [c["class"] for c in v["classes"]][0] == "crop" and "" not in [c["class"] for c in v["classes"]]
+    assert all(Path(t["path"]).is_file() for t in v["tiles"])
+
 
 def test_soil_is_never_told_by_colour():
     for rgb in ((140, 100, 80), (210, 180, 160), (90, 80, 70), (60, 60, 60), (200, 200, 200)):
@@ -237,6 +242,9 @@ def test_a_dead_server_stops_nothing_and_is_not_credited(alone, use, capsys):
     assert len(p.asked) == 1  # not asked for the other squares: each could wait as long
     assert manifest.attributions(alone.area) == []
     assert "Fake map" not in credits.stage_credits(alone)
+    v = builds.land_cover_view("x_t")
+    assert v["exists"] and v["failed"] and v["tiles"] == [] and v["classes"] == []
+
     row = next(r for r in pipeline.status(alone) if r["step"] == "landuse")
     assert (row["state"], row["waiting"]) == ("stale", True) and "did not answer" in row["reason"]
     assert next(r for r in pipeline.status(alone) if r["step"] == "ground_classes")["state"] == "ok"
@@ -319,6 +327,17 @@ def test_the_pages_list_of_fetch_steps_is_the_pipelines():
     js = (PKG / "gui" / "web" / "build.js").read_text(encoding="utf-8")
     listed = json.loads(re.search(r"const FETCH_STEPS = (\[[^\]]*\]);", js)[1])
     assert listed == list(pipeline.FETCH_STEPS)
+
+
+def test_every_class_has_its_colour_and_its_words():
+    from acr_map_generator.builds.map_views import COVER_COLOURS
+
+    names = [n for n in land_cover.CLASSES if n]
+    assert land_cover.CLASSES[0] == "" and sorted(COVER_COLOURS) == sorted(names) == sorted(gc.ORDER)
+    for code in ("en", "ko"):
+        f = PKG / "gui" / "web" / "locales" / code / "map.json"
+        words = json.loads(f.read_text(encoding="utf-8"))
+        assert all(words.get(f"map.cover.{n}") for n in names), code
 
 
 def test_no_module_needs_shapely():

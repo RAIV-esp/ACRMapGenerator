@@ -29,6 +29,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   asphalt in Alsace's two looks (`alsace`, `alsace_dark`): single stones where the asphalt ends, for long stretches on
   both sides. To drive over, nothing to hit. A stage with such a road gets them at its next Build.
 
+- **Land cover on the map, in Estonia** (1 · Route and 2 · Terrain, #360): what the ground beside the road is, in colours
+  with a legend: fields, meadows, forest, scrub, yards and wetland, from the country's topographic map (ETAK). A field
+  is green or ripe by its colour on the aerial photo. It is only shown for now; the game's ground does not use it yet.
+  Stages in Estonia ask for Fetch once. Where the map's server does not answer, Fetch goes on without it, and offers it
+  again once the server is back.
+
 ### Changed
 
 - **Ground look: one list** (2 · Terrain, #340): the aerial photo, or the game's own textures in a regional style. Wales, Alsace,
