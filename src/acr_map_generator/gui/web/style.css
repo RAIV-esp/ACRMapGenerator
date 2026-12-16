@@ -723,7 +723,11 @@ body.notes-drive #v3-mode-orbit, body.notes-drive #v3-mode-drive { display: none
 .actions.tight { margin-top: 4px; align-items: center; }
 #build-checks button.on { background: #ff2fb4; border-color: #ff2fb4; color: #fff; }
 #build-checks .notice { color: var(--warn); font-size: 12px; margin: 4px 0; }
-.checks-list li { font-size: 12px; align-items: baseline; }
+.checks-list li, #surface-list li, #marks li { font-size: 12px; }
+/* Route's lists: the distances of Checks, Surfaces and Timing in one column, close to the marker of Checks */
+:is(.checks-list, #surface-list, #marks) .km { width: 34px; }
+.checks-list .where::before { content: "⌖"; width: 12px; flex: none; margin-right: -4px; }
+:is(#surface-list, #marks) li:has(.km) { padding-left: 12px; }
 .checks-list .tag { flex: none; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--line); }
 .check-off .tag { background: #ff2fb4; color: #fff; }
 .check-low .tag { background: #f57c00; color: #fff; }
