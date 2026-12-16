@@ -12,6 +12,7 @@ internal static partial class StageSelfTest   // fork extension: partial (StageS
         int failures = 0;
         void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {what}"); if (!ok) failures++; }
         UvWrapTest(Check);   // fork extension (StageSelfTest.Look.cs)
+        LandCoverTest(Check);   // fork extension (StageSelfTest.Look.cs)
         SectionBytesTest(Check);   // fork extension (StageSelfTest.Fork.cs)
         Visuals.VistaCoverTest(Check);   // fork extension (Visuals.VistaCover.cs)
         KnockGroundTest(Check);   // fork extension
