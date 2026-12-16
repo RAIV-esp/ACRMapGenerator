@@ -55,6 +55,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
+  parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
+  road now has its measured width. A stage gets it at its next Build.
 - **Orange posts in place of trees** ([#327](https://github.com/icq4ever/ACRMapGenerator/issues/327)): a tree planted by hand
   close to the road, its branches over it, was drawn as a bare orange post. It is now the tree. Build the mod again
   (Update).
