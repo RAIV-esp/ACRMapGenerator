@@ -715,6 +715,8 @@ The lined ditches, rock found by the scenery, the gravel edge strip and the pain
 a road whose edge the builder wears into the ground (`road_edge_ground` or `road_edge_blend` in its `config/visuals.toml`), an earth ditch
 and the edge strip are drawn as the ground around them, and a gravel ditch's gravel narrows to a tip on the road's edge where it begins and ends
 (`ditch_end_m` there).
+The textures run into each other over some metres and in patches, as bright as on the game's own stages; rock and the verge
+keep a line. That is the builder's (`ground_blend` in its `config/native-ground.toml`), with or without a land cover map.
 
 ### `[terrain]`, `[[links]]`, `[export]`, `[install]`
 
