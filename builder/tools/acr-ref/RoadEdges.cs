@@ -32,6 +32,8 @@ namespace AcrRef;
 /// road_edge_mask_m is the mask's size across: the larger, the wider the two textures are mixed.
 /// Where a stage's road has such an edge, the codes of road_edge_open_codes (the verge, an earth ditch) are drawn as the
 /// ground around them instead of as a band of their own (OpenGround): grass begins beside the stones.
+/// A gravel ditch's outer edge is worn into the bank the same way (FindDitches), after the road's: the lining in the road's
+/// place, its gravel into the ground's texture in the game's edge material, by the keys of [textured.ditch_<lining>].
 /// The lines wander along the road besides the mask's own unevenness (road_edge_wear_m, road_edge_wander_m, road_edge_blend_wander_m).
 /// The edge is where a road triangle (or a painted line's) meets ground, side roads' too. It gets no strip beside the linings of
 /// road_edge_not_over (a concrete ditch), on the triangles where the road's look changes (RoadLooks' line), nor beside a look without
@@ -70,15 +72,40 @@ internal sealed partial class RoadEdges
         if (!cfg.Sections().Any(s => s.StartsWith("textured") && (cfg[s].ContainsKey("road_edge") || cfg[s].ContainsKey("road_edge_ground") || Blends(cfg[s])))) return null;
         var not = Names(cfg, "road_edge_not_over");
         var looks = linings.Values.Distinct().ToList();
-        var e = new RoadEdges();
-        e._not = not;
+        // a painted line's triangles are road
+        return Between(looks.Where(l => l.Name == "paint").Select(l => l.Section).Prepend(road),
+                       looks.Where(l => !not.Contains(l.Name)).Select(l => l.Section).Prepend(terrain), not);
+    }
 
-        // the edges one road triangle has and no other, in its direction; a painted line's triangles are road
+    /// The linings with a section [textured.ditch_<lining>], each with its config and its edges with the ground; none without
+    /// the native ground, or beside a road whose own edge is not worn.
+    public static List<(GroundLooks.Lining lining, Toml cfg, RoadEdges edges)> FindDitches(StageBuild.Ir ir, Toml cfg, Visuals.Options opt,
+        ProcMesh.Section terrain, Dictionary<string, GroundLooks.Lining> linings)
+    {
+        if (!ir.FromProducer || !opt.Textured || opt.Dr2 || opt.Ground != "collision" || opt.NativeGround is null) return [];
+        if (Key(cfg, "road_edge") is null && Key(cfg, "road_edge_ground") is null && !Blends(cfg["textured"])) return [];
+        var not = Names(cfg, "road_edge_not_over");
+        var found = new List<(GroundLooks.Lining, Toml, RoadEdges)>();
+        foreach (var l in linings.Values.Distinct().Where(l => l.Section.Idx.Count > 0).OrderBy(l => l.Name))
+        {
+            var own = Toml.Load(opt.ConfigPath);
+            if (!own.Overlay("textured", "textured.ditch_" + l.Name)) continue;
+            HashSet<string> beside = [.. not, .. linings.Values.Select(x => x.Name)];   // the ground itself only, not another lining
+            found.Add((l, own, Between([l.Section], [terrain], beside)));
+        }
+        return found;
+    }
+
+    /// The edges the triangles of `inner` have on their outside, and which of them `outer` meets.
+    static RoadEdges Between(IEnumerable<ProcMesh.Section> inner, IEnumerable<ProcMesh.Section> outer, HashSet<string> not)
+    {
+        var e = new RoadEdges { _not = not };
+        // the edges one inner triangle has and no other, in its direction
         var open = new Dictionary<(Vector3, Vector3), bool>();
-        foreach (var s in looks.Where(l => l.Name == "paint").Select(l => l.Section).Prepend(road))
+        foreach (var s in inner)
             foreach (var (a, b) in Edges(s)) { if (!open.Remove((b, a))) open[(a, b)] = false; }
         // the ground's triangles run the same way round, so along a shared edge the other way
-        foreach (var s in looks.Where(l => !not.Contains(l.Name)).Select(l => l.Section).Prepend(terrain))
+        foreach (var s in outer)
             foreach (var (a, b) in Edges(s)) if (open.ContainsKey((b, a))) open[(b, a)] = true;
         foreach (var ((a, b), ground) in open) e._segs.Add(new Seg { A = a, B = b, Ground = ground });
         e.Chain();
@@ -237,7 +264,7 @@ internal sealed partial class RoadEdges
 
     /// The strips cut out of the roads (every look's section with its config) and the ground's sections, in place.
     public List<Strip> Cut(StageBuild.Ir ir, StageBuild.Placement pl, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads,
-                           IReadOnlyList<Ground> grounds, Mic mic, JsonObject report)
+                           IReadOnlyList<Ground> grounds, Mic mic, JsonObject report, string what = "road edges")
     {
         var bands = roads.Select(r => Bands(r.style, r.cfg, mic, grounds.Where(g => !_not.Contains(g.Name)))).ToList();
         // the ground at each edge, for the road's side of it
@@ -283,8 +310,8 @@ internal sealed partial class RoadEdges
         double Length(Func<Seg, bool> of) => Math.Round(_segs.Where(of).Sum(x => Vector2.Distance(XY(x.A), XY(x.B))) / 100.0);
         var lengths = new JsonObject(Enumerable.Range(0, roads.Count).Select(i => KeyValuePair.Create(roads[i].style, (JsonNode?)Length(x => x.Style == i))));
         double none = Length(x => x.Style < 0);
-        report["road_edges"] = new JsonObject { ["strips"] = rep, ["edge_m"] = lengths, ["edge_without_strip_m"] = none };
-        Console.WriteLine($"visuals: road edges: {string.Join(", ", lengths.Select(x => $"{x.Key} {x.Value} m"))}, {none:0} m without a strip; " +
+        report[what.Replace(' ', '_')] = new JsonObject { ["strips"] = rep, ["edge_m"] = lengths, ["edge_without_strip_m"] = none };
+        Console.WriteLine($"visuals: {what}: {string.Join(", ", lengths.Select(x => $"{x.Key} {x.Value} m"))}, {none:0} m without a strip; " +
                           string.Join(", ", rep.Select(x => $"{x!["name"]} {x["triangles"]} triangles")));
         return result;
     }

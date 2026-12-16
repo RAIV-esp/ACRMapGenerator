@@ -341,6 +341,20 @@ road_uv0_along_m = 3.84
 road_uv1_along_m = 7.7
 road_color = [0, 128, 0, 0]
 
+[textured.ditch_gravel]
+# fork extension, IR stages with the native ground: not a road look but the outer edge of a gravel ditch (the lining of that
+# name, ground_look_DitchGravel), worn into the bank beside it as a road's edge is (RoadEdges.FindDitches). The keys are the
+# road edge's: the ditch's gravel (ground_gravel_texture) ends on an uneven line, on the edge. Narrow, as banks are steep
+# and the material draws from above; 0.3 m of the ditch is what the road's own strip leaves of one 1.6 m wide. Without this section the line is straight.
+road_edge_ground = "/Game/Environments/WalesShared/TerrainTextures/T_GravelOnSoil_00_BC"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]   # as bright as M_Simple draws it in the ditch (edge_mic_ground_tint)
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_color = [0, 0, 0, 0]
+
 [textured.gravel]
 # fork extension, IR stages: a gravel stage on the automatic look (--visuals-style gravel), Hafren's road as [textured] has it
 road_edge_blend = true

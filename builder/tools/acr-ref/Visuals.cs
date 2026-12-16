@@ -266,6 +266,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         var dr2Rep = new JsonObject();
         // fork extension, IR stages: the road's stretches of another surface kind in that kind's look (--visuals-road-styles)
         var edges = RoadEdges.Find(ir, cfg, opt, road, terrain, linings);   // fork extension: the road's edge worn into the ground (RoadEdges)
+        var ditches = RoadEdges.FindDitches(ir, cfg, opt, terrain, linings);   // fork extension: a gravel ditch's outer edge too
         var styledRoads = RoadLooks.Split(ir, pl, cfg, opt, ref road, roadTriCodes);
         if (opt.Textured)
         {
@@ -282,6 +283,8 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         var nativeParts = opt.NativeGround is not null ? NativeParts(opt, terrain, linings) : null;
         var edgeStrips = edges?.Cut(ir, pl, [(opt.Style ?? "road", cfg, road), .. styledRoads.Select(x => (x.Style, x.Cfg, x.Section))],
                                     EdgeGrounds(opt, terrain, linings, nativeParts), EdgeMics(opt, dr2, openGame), r) ?? [];
+        foreach (var (lining, own, at) in ditches)   // after the road's, which ends in the ditch: what is left of it
+            edgeStrips.AddRange(at.Cut(ir, pl, [("ditch_" + lining.Name, own, lining.Section)], EdgeGrounds(opt, terrain, linings, nativeParts), EdgeMics(opt, dr2, openGame), r, "ditch edges"));
         int terrainMat = Mat(ground, "terrain"), roadMat = Mat(ground, "road");
         var bakeSections = new List<(string name, ProcMesh.Section s, int mat)>();
         if (opt.NativeGround is not null)   // fork extension: the game's own tiling textures, no aerial imagery (Visuals.NativeGround.cs)

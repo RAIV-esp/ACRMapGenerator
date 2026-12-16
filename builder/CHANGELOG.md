@@ -25,6 +25,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (64 % of the edge of Vissi SS1). The strip is now all road on that line, as on the game's own stages, the ground begins
   on an uneven line up to 0.6 m further out, and the wheels' zone ends within the strip (`road_edge_blend_wander_m`,
   `road_edge_blend_loose` in `config/visuals.toml`). `stage-selftest` covers it. Asphalt's edge is not changed.
+- IR stages (fork extension): a gravel ditch's outer edge is worn into the bank beside it, as the road's edge is, instead of
+  a straight line (`RoadEdges.cs`; `[textured.ditch_gravel]` in `config/visuals.toml`; native ground only). A strip of 0.9 m,
+  0.3 m of it in the ditch, in a copy of the game's edge material. A concrete ditch keeps its line.
 
 ### Added
 

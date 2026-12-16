@@ -41,10 +41,8 @@ internal sealed partial class RoadEdges
         }
         float before = Area(road) + Area(grass);
 
-        var e = new RoadEdges();
-        var ends = Edges(road).ToHashSet();
-        foreach (var (a, b) in Edges(grass)) if (ends.Contains((b, a))) e._segs.Add(new Seg { A = b, B = a, Ground = true, Style = 0, Look = 0 });
-        e.Chain(); e.Index();
+        var e = Between([road], [grass], []);
+        foreach (var s in e._segs) (s.Style, s.Look) = (s.Ground ? 0 : -1, 0);   // the strip's two ends: no grass there
         var file = Path.GetTempFileName();
         Toml cfg;
         try
