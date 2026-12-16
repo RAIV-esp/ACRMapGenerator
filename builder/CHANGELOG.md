@@ -16,6 +16,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `stage-check` no longer stops at a stage whose only objects are decor (no largest drawn object).
+- IR stages (fork extension): decor that lies on the road. A template with `on_surface: true` (ACRMapGenerator's loose
+  stones on gravel and along asphalt) is kept on the road where other decor is left out, if it has no collider and stands at most 15 cm
+  high as placed (`OnSurface.cs`); the road checks around it stay on, unlike `on_road`'s. `pebble_cull_m`,
+  `pebble_cull_paths` in `config/visuals.toml` fade those stones out from 80 to 100 m, as the game does.
 - IR stages (fork extension, prototype): the road's edge worn into the ground as on the game's own stages (`RoadEdges.cs`),
   in place of straight lines between road, verge and ditch. A 1.1 m strip along the edge, 0.7 m of it beyond, side roads'
   too, is cut out of the road and the ground and drawn in the game's edge materials: asphalt into loose stones

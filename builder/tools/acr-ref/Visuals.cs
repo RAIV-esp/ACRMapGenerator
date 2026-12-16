@@ -710,7 +710,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
             if (visualsReport["objects"] is { } or)
             {
                 double maxExt = cfg.Num("objects", "max_object_extent_m"), largest = or["largest_extent_m"]!.GetValue<double>();
-                C(largest <= maxExt, $"visuals: largest drawn object {largest:0.0} m in plan (limit {maxExt:0} m): {or["largest"]![0]}");
+                C(largest <= maxExt, $"visuals: largest drawn object {largest:0.0} m in plan (limit {maxExt:0} m): {(or["largest"] is JsonArray { Count: > 0 } top ? top[0] : "none, only decor")}");
                 int ob = or["over_bounds"]!.GetValue<int>();
                 C(ob == 0, $"visuals: {ob} objects drawn wider than {cfg.Num("objects", "max_extent_over_bounds")} x their DR2 render bounds + 1 m");
                 if (or["shapes_vs_colliders"] is { } sv)

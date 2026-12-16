@@ -491,10 +491,13 @@ def _vista(area, out: Path, frame: Frame, st: np.ndarray, tree: cKDTree, c3: np.
     ]
 
 
-def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, rs_plan, origin, mesh) -> dict | None:
+def _objects(
+    stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, rs_plan, origin, mesh, runs, menu_surface: str
+) -> dict | None:
     """The IR's objects: the roadside's (guardrails, parapets, walls, rockfaces) and the scenery's (trees, buildings,
-    ground cover found in the point cloud), the rally day's, which stands on the collision mesh (mesh: its positions and
-    primitives); their prototypes written once to render/objects.glb."""
+    ground cover found in the point cloud), the loose stones of its gravel (runs: the road's stretches; menu_surface:
+    the stage's kind), the rally day's, which stands on the collision mesh (mesh: its positions and primitives); their
+    prototypes written once to render/objects.glb."""
     cl, hw = road.cl, (road.hl, road.hr)
     objects, proto, glb = None, None, None
     if rs_plan is not None:
@@ -544,6 +547,19 @@ def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, r
                 print(
                     f"  facades: {sc_obj['scenery']['facades']} building pieces, atlas render/facades.dds ({kb:.0f} KB)"
                 )
+    pe_obj, pe_mesh = _pebbles(stage, road, rs_plan, origin, mesh, runs, menu_surface)
+    if pe_obj is not None:
+        from .scenery import merge
+
+        pe = pe_obj["pebbles"]
+        print(f"  loose stones: {', '.join(f'{n:,} on {st}' for st, n in pe['patches'].items())}"
+              + (f" (thinned to {pe['share']:.0%})" if pe["share"] < 1 else ""))  # fmt: skip
+        objects = merge(objects, pe_obj)
+        glb = {**(glb or {}), **pe_mesh}
+        est = (objects.get("scenery") or {}).get("mod_bytes")
+        if est:  # with the rest of what lies on the ground (the app's size estimate)
+            for k in ("ground_cover", "total"):
+                est[k] += pe["mod_bytes"]
     along = any(r.kind == "tape_line" for r in stage.config.roadside.runs or ())  # tape along the road
     if stage.config.rally.enabled or along:  # the rally day: signs, tape, spectators
         from .mesh_ground import MeshGround
@@ -566,6 +582,28 @@ def _objects(stage: Stage, out: Path, road: _Road, sec: _Section, dtm, ground, r
         (out / "render").mkdir(exist_ok=True)
         write_glb_meshes(out / "render" / "objects.glb", glb)
     return objects
+
+
+def _pebbles(stage: Stage, road: _Road, rs_plan, origin, mesh, runs, menu_surface: str) -> tuple[dict | None, dict]:
+    """The loose stones on the road's gravel and along its asphalt (export/pebbles.py): (None, {}) where the builder
+    copies the game's meshes into the stage's own instead of placing them by reference (too many triangles)."""
+    from .mesh_ground import MeshGround
+    from .pebbles import build_objects, gravel_codes
+    from .scenery import _ditch_keep_out, _walls, by_reference
+
+    if not by_reference():
+        return None, {}
+    codes = {**DEFAULT_SURFACES, **stage.config.export.stage_ir.surfaces}
+
+    def part(want: set[str]):
+        prims = {k: v for k, v in mesh[1].items() if k in want}
+        return MeshGround(mesh[0], prims, origin) if prims else None
+
+    runs = [{**r, "style": look_style(r["surface"], r.get("look"))} for r in runs]
+    return build_objects(
+        runs, menu_surface, road.cl, (road.hl, road.hr), origin, MeshGround(*mesh, origin), part(gravel_codes(codes)),
+        part({codes[v.mesh_material] for v in SURFACES.values()}), _ditch_keep_out(rs_plan), _walls(rs_plan),
+    )  # fmt: skip
 
 
 def export_stage_ir(
@@ -638,7 +676,9 @@ def export_stage_ir(
     out.mkdir(parents=True)
     write_glb(out / "collision.glb", pos, None, None, prims, mesh_name="collision")
     render = _vista(area, out, frame, st, tree, g.c3)
-    objects = _objects(stage, out, road, sec, dtm, ground, rs_plan, (ox, oy), (pos, prims))
+    objects = _objects(
+        stage, out, road, sec, dtm, ground, rs_plan, (ox, oy), (pos, prims), runs, menu_surface["category"]
+    )
     # Ground colour from aerial imagery (optional: needs the imagery layer)
     ge, gn = frame.to_proj(g.c3[:, 0], g.c3[:, 1])
     ground_bake = write_ground_bake(area, out, ox, oy, np.column_stack([ge, gn]))

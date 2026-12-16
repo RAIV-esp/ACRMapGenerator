@@ -532,6 +532,13 @@ where the IR has it even on the road: its shapes are not dropped from BakedData 
 reaching into the road corridor. `stage-check`'s road corridor checks skip what is within 4 m of one of its instances
 (`OnRoad.cs`).
 
+#### objects.templates.*.on_surface (fork extension)
+
+A `decor` template with `"on_surface": true` (ACRMapGenerator's loose stones on a gravel road and along an asphalt one) may lie on the road: an
+instance that stands at most 15 cm high as placed, square to the surface, is drawn there, where other decor that reaches
+into the road corridor is left out, and `stage-check` expects it. A higher one, or a template with shapes, is treated as
+any other. The checks around it stay on (`OnSurface.cs`).
+
 #### objects.templates.*.knock_over (fork extension)
 
 A template with `"knock_over": true` (ACRMapGenerator's rally signs, cones and barriers) is placed as the game's stages place their

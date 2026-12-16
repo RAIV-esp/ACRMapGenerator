@@ -77,6 +77,10 @@ game_mesh_by_reference = true
 # with them the grass went from the stage in the game.
 cover_cull_m = [100, 150]
 cover_cull_paths = ["/Game/Foliage/GroundCover/"]
+# fork extension (IR stages): the same for the loose stones on gravel roads and along asphalt (the generator's export/pebbles.py), at the
+# distances the game fades its own out (Loutraki, Elatia, Munster: every component of them).
+pebble_cull_m = [80, 100]
+pebble_cull_paths = ["/Game/Props/Rocks/SM_PebblesMerge_", "/Game/Props/Rocks/SM_Stones_and_Pebbles_Pack_"]
 tree_shape_classes = ["sSolidTreeLeafy", "sSolidPalmShortTree"]
 # v1.4: nothing non-solid is drawn (v1.3 drew ~8,800 bush/fern/flax/grass clumps as 9-17 m octahedra). The only
 # non-solid geometry left is the optional tree crowns (stage-build --visuals-vegetation crowns / build.ps1 -Vegetation).
