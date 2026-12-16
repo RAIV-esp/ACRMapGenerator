@@ -423,7 +423,8 @@ every render mesh: `road_overlap_tolerance_m`, from car height up to `overhang_h
 shapes. Tree templates (a shape with a `[objects] tree_shape_classes` class or a `PM_WallWoodTreeTrunks` wall), e.g.
 ACRMapGenerator's `acrmg_tree_<mesh>` with one `cylinder` trunk (`sSolidTreeLeafy`, `PM_WallWoodTreeTrunks`), are drawn
 with their game mesh the same way, and as trunk shapes otherwise (the glb proxy of a tree is never drawn, as for DR2
-trees). Instance transforms may scale non-uniformly (ACRMapGenerator's `acrmg_building`, a unit box with a
+trees). Placed by reference, a tree whose branches reach over the road is drawn with them
+(`trees_game_mesh_over_road`): only its trunk has to stand beside it. Instance transforms may scale non-uniformly (ACRMapGenerator's `acrmg_building`, a unit box with a
 `PM_WallConcrete` box collider). The report's `objects` block lists each game mesh (`game_meshes`), its sections
 (`game_mesh_sections`) and the trees drawn with it or not (`trees_game_mesh`, `trees_game_mesh_on_road`,
 `trees_game_mesh_too_heavy`; `render_mesh_road_fallback` per template).
