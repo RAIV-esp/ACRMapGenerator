@@ -83,6 +83,10 @@ terrain.here = (kind) => terrain.kindsHere().includes(kind);
 terrain.showPart = function () {
   const part = terrain.part();
   for (const e of document.querySelectorAll("#terrain-box [data-part]")) e.hidden = e.dataset.part !== part;
+  // the advanced settings: in Terrain right under Ground look, whose details they hold; in Props after its sections
+  const adv = $("terrain-advanced");
+  if (part === "terrain") $("roadside-head").before(adv);
+  else $("rally-box").after(adv);
   $("roadside-head").textContent = t(part === "props" ? "terrain.roadside.head.props" : "terrain.roadside.head");
   $("terrain-generate").title = t(part === "props" ? "terrain.generate.title.props" : "terrain.generate.title");
 };
@@ -1258,7 +1262,10 @@ for (const i of ADVANCED_INPUTS()) {
 $("terrain-advanced-defaults").onclick = () => {
   const change = {};
   for (const i of ADVANCED_INPUTS()) if (!i.closest(".adv-group").hidden) (change[i.dataset.table] ||= {})[i.dataset.key] = null; // this step's
-  terrainSetLook({ advanced: change });
+  // one after the other, both write the draft; the stage of the click, another may be chosen by then
+  const o = state.stage,
+    ground = terrain.part() === "terrain" ? nativeGround.defaults() : null;
+  terrainSetLook({ advanced: change }).then(() => ground && nativeGround.set(ground, o));
 };
 $("terrain-generate").onclick = () => terrain.generate(terrain.kindsHere().filter(byRule));
 

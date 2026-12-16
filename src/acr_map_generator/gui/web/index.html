@@ -179,6 +179,10 @@
         </div>
         <details id="terrain-advanced">
           <summary data-i18n="terrain.advanced">Advanced settings</summary>
+          <div class="adv-group" data-part="terrain"><div id="ground-advanced" hidden>
+            <div class="adv-head" data-i18n="terrain.ground">Ground look</div>
+            <div id="ground-advanced-rows"></div>
+          </div></div>
           <div class="adv-group" data-part="terrain">
             <div class="adv-head" data-i18n="terrain.adv.ditches">Ditches</div>
             <div class="row tight" data-i18n-title="terrain.adv.ditchFinish.title" title="What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel, or dug in the earth (bare soil, driving as the ground beside it)">
@@ -230,8 +234,8 @@
             </div>
           </div>
           <div class="row tight adv-foot">
-            <span class="muted small" data-i18n="terrain.adv.foot">Save (Ctrl+S) keeps them. These rules apply when Place by terrain places the kind again; what is on the map stays as it is.</span>
-            <button id="terrain-advanced-defaults" data-i18n="terrain.adv.defaults" data-i18n-title="terrain.adv.defaults.title" title="Every advanced setting back to its default (taken out of the stage file)">Defaults</button>
+            <span class="muted small" data-i18n="terrain.adv.foot">Save (Ctrl+S) keeps them. The rules for what is placed apply when Place by terrain places the kind again; what is on the map stays as it is.</span>
+            <button id="terrain-advanced-defaults" data-i18n="terrain.adv.defaults" data-i18n-title="terrain.adv.defaults.title" title="Every advanced setting back to its default, Ground look's textures to its regional style's">Defaults</button>
           </div>
         </details>
         <div data-part="terrain"><div id="terrain-ditch" hidden>
