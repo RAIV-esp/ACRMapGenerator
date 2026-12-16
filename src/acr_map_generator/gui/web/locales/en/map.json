@@ -132,7 +132,7 @@
   "map.cover.meadow": "meadow",
   "map.cover.forest": "forest",
   "map.cover.forest_conifer": "conifer forest",
-  "map.cover.scrub": "scrub, hedges",
+  "map.cover.scrub": "scrub",
   "map.cover.yard": "yards",
   "map.cover.wetland": "wetland",
   "map.cover.rest": "no colour: road, water, other open land",

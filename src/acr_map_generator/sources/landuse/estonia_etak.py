@@ -2,7 +2,8 @@
 
 The Land and Spatial Development Board's WFS (GeoServer, no account, no key), one layer per sort of land, in EPSG:3301.
 Where a layer has an area, `tyyp_tekst` says which sort it is (CLASSES). The areas leave no gaps and do not overlap.
-Layers that give no class are not asked for: water, roads, buildings.
+Layers that give no class are not asked for: water, roads, buildings, and the lines (rows of trees, hedges), too narrow
+for the ground's triangles in the game.
 
 Usually 1 to 3 s a layer, at times up to 26 s, an empty one too: TIMEOUT_S is long. An answer holds 5000 objects at
 most, the next ones come with STARTINDEX.
@@ -44,7 +45,6 @@ CLASSES: dict[str, dict[str, str]] = {
     "e_303_haritav_maa_a": {"Põld": FIELD, "Aianduslik maa": "meadow"},  # arable; orchards and gardens
     "e_304_lage_a": {"Rohumaa": "meadow", "Muu lage": "", "Liivane ala": "", "Klibune ala": ""},
     "e_305_puittaimestik_a": {"Mets": "forest", "Põõsastik": "scrub"},
-    "e_305_puittaimestik_j": {"Puittaimede rida": "scrub"},  # rows of trees and hedges: lines
     "e_306_margala_a": {"Madalsoo": "wetland", "Soovik": "wetland", "Raba": "wetland", "Õõtsik": "wetland"},
     "e_306_margala_ka": {"Roostik": "wetland"},  # reeds
     "e_307_turbavali_a": {"Turbaväli": "soil", "Mahajäetud turbaväli": "wetland"},  # peat cut now, and no longer

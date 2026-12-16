@@ -128,11 +128,11 @@ What the ground beside the road is comes from a country's own topographic map, a
 | Põld (arable) | field: green or straw, by the aerial photo |
 | Rohumaa (grassland), Haljasala (green area), Aianduslik maa (orchards, gardens), sports grounds, airfields | meadow |
 | Mets | forest |
-| Põõsastik, Puittaimede rida (rows of trees, hedges: lines, drawn 4 m wide) | scrub |
+| Põõsastik | scrub |
 | Eraõu, Tootmisõu (yards), cemeteries, harbours, landfills | yard |
 | Madalsoo, Soovik, Raba, Õõtsik, Roostik, abandoned peat fields | wetland |
 | Turbaväli (peat being cut) | soil |
-| Muu lage (other open land), sand, stones, quarries, waste land; water, roads, buildings | none |
+| Muu lage (other open land), sand, stones, quarries, waste land; water, roads, buildings; Puittaimede rida (rows of trees, hedges: lines) | none |
 
 - **The service is slow at times**: 1 to 3 s a layer as a rule, up to 26 s now and then, so a request waits 90 s. An
   answer holds 5000 objects at most; the next come with `STARTINDEX`.

@@ -30,7 +30,6 @@ from .landuse import BAND, TILE, load_features, tiles_near
 CELL = 1.0  # m
 # later ones lie over earlier ones, where the source's outlines overlap
 ORDER = ("meadow", "soil", "straw", "crop", "forest", "forest_conifer", "scrub", "wetland", "yard")
-HEDGE_M = 2.0  # m either side of a line (a hedge, a row of trees)
 # the field's colour: red / green of the medians. Under GREEN green for sure; up to DRY green too, but not sure (mown,
 # olive green); over it ripe, harvested or dry
 GREEN = 0.985
@@ -123,25 +122,18 @@ def field_class(colour: dict | None) -> tuple[str, str]:
 
 
 def _tile(shapes: list[dict], ix: int, iy: int) -> np.ndarray:
-    """The classes of one tile. Drawn with a margin as wide as a hedge, so a hedge beside it reaches in."""
-    pad = round(HEDGE_M / CELL) + 1
-    n = round(TILE / CELL) + 2 * pad
-    box = (ix * TILE - pad * CELL, iy * TILE - pad * CELL, (ix + 1) * TILE + pad * CELL, (iy + 1) * TILE + pad * CELL)
+    """The classes of one tile, of the areas: a line (a hedge) is too narrow for the ground's triangles in the game, and
+    would be left of it here and there only."""
+    n = round(TILE / CELL)
+    box = (ix * TILE, iy * TILE, (ix + 1) * TILE, (iy + 1) * TILE)
     grid = {"out_shape": (n, n), "transform": from_origin(box[0], box[3], CELL, CELL), "dtype": "uint8"}
     out = np.zeros((n, n), np.uint8)
-    r = round(HEDGE_M / CELL)
-    yy, xx = np.ogrid[-r : r + 1, -r : r + 1]
-    round_ = xx * xx + yy * yy <= r * r
     for name in ORDER:
-        code = CLASSES.index(name)
-        here = [s for s in shapes if s["class"] == name and _meets(s["bounds"], box)]
-        areas = [s["geometry"] for s in here if "Polygon" in s["geometry"]["type"]]
-        lines = [s["geometry"] for s in here if "Line" in s["geometry"]["type"]]
+        here = [s["geometry"] for s in shapes if s["class"] == name and _meets(s["bounds"], box)]
+        areas = [g for g in here if "Polygon" in g["type"]]
         if areas:
-            out[rasterize(areas, **grid) > 0] = code
-        if lines:
-            out[ndi.binary_dilation(rasterize(lines, all_touched=True, **grid) > 0, round_)] = code
-    return out[pad:-pad, pad:-pad]
+            out[rasterize(areas, **grid) > 0] = CLASSES.index(name)
+    return out
 
 
 def build_ground_classes(stage: Stage) -> Path:

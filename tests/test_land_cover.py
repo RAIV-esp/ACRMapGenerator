@@ -151,7 +151,7 @@ def test_one_class_per_field_by_the_photos_median(stage, use):
     index = gc.build_ground_classes(stage)
     assert _at(stage, 950, 950) == "crop"
     assert _at(stage, 930, 1100) == _at(stage, 1085, 1020) == "straw"  # the whole field, the shadow too
-    assert _at(stage, 1250 + 20, 950) == "crop" and _at(stage, 1251, 950) == "scrub"  # the hedge over the field
+    assert _at(stage, 1250 + 20, 950) == "crop" and _at(stage, 1251, 950) == "crop"  # a line is not drawn
     assert _at(stage, 1404, 950) == "crop"  # ripe by its colour, but too little of it inside to tell
     assert _at(stage, 1050, 1060) == "forest" and _at(stage, 1525, 925) == "forest"  # the hole, the second part
     assert _at(stage, 1125, 925) == "" and _at(stage, 1175, 925) == ""  # water; a sort of land not known

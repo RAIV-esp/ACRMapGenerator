@@ -194,8 +194,8 @@ class LandUseProvider(Provider, Protocol):
 
     def features(self, bbox: tuple[float, float, float, float], crs: str) -> list[dict]:
         """What lies in or reaches into bbox, as the source has it: {"id" (its own, the same from one bbox to the next),
-        "layer", "type" (the source's word for the sort of land), "geometry" (GeoJSON in `crs`: areas, or lines for
-        hedges)}. Raises requests' exceptions, or a ValueError, where the server does not answer as it should."""
+        "layer", "type" (the source's word for the sort of land), "geometry" (GeoJSON in `crs`: areas; a line is not
+        drawn)}. Raises requests' exceptions, or a ValueError, where the server does not answer as it should."""
         ...
 
     def classify(self, feature: dict) -> str | None:

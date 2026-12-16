@@ -119,7 +119,7 @@ detail, and the step's log says so (`warning: ... is a 30 m model: the corridor 
 Where a country's topographic map is read (Estonia), every 1 m cell within 280 m of the route gets a class: field,
 meadow, forest, scrub, yard, wetland, or none (water, the road, other open land). The outlines are the map's
 (`process/landuse.py`), drawn onto the grid by `process/ground_classes.py`; hedges and rows of trees, which are lines
-there, are drawn 4 m wide.
+there, are left out: too narrow for the ground's triangles in the game, they would show here and there only.
 
 **A field's state is read from the aerial photo**, as the map only knows that it is a field: the median of its pixels, 5 m
 in from the outline, so one field has one class and a shadow on it does not count. Green, or ripe and harvested; never
