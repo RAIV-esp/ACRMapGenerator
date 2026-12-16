@@ -81,6 +81,7 @@ src/acr_map_generator/
     stage_ir.py      Stage IR (stage.json, collision.glb), sections, start rule
     vista.py         distant scenery mesh
     ground_bake.py   ground colour tiles for the IR (render/ground_bake, schema ground_bake/1); dds.py BC1 writer
+    land_cover.py    the land cover map for the IR (render/land_cover, schema land_cover/1) from the ground_classes tiles
     ir_objects.py    what the IR's objects are made of, roadside and scenery alike: quaternions, templates and their
                      colliders, the game's meshes (acr_render), boxes for the previews
     rally.py         the rally day by its rules ([rally]): signs, tape, barriers, ambulance, spectators; rally_objects.py
@@ -235,11 +236,11 @@ breaking changes. The deprecated `acr-map-generator/stage` files are refused wit
 | vista | reach | 25 m DTM ~5 km around the route |
 | imagery | reach | aerial imagery around the route |
 | landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (Estonia: ETAK), by 4 km squares; a server that does not answer leaves a warning and the squares not there, asked for again next time |
-| ground_classes | reach, landuse, imagery | a class per 1 m cell within 280 m of the route (256 m tiles); a field's is told by the aerial photo. For the app's map: the Stage IR does not read it yet |
+| ground_classes | reach, landuse, imagery | a class per 1 m cell within 280 m of the route (256 m tiles); a field's is told by the aerial photo. The app's map shows it, the Stage IR holds it (`render/land_cover`) |
 | centreline | terrain, route, corridor, canopy, pointcloud | the line every 2 m with heights, width, crossfall, bridges from LiDAR; the LiDAR search as a suggestion |
 | scenery | centreline, pointcloud, junctions | trees and buildings within `[scenery] max_distance_m` of the road from a classified point cloud (only with `[scenery]` enabled and a point cloud provider): tree tops, heights, crowns and kinds (land cover), building footprints, grass, shrub and stone samples and bare-rock masks (`cover.json`, `rock_*.npz`); `build/scenery/` |
 | package | terrain, corridor, centreline | stage package |
-| stage_ir | terrain, corridor, vista, imagery, centreline, surface, junctions, scenery | Stage IR, one folder per variant (the ground bake's encoded tiles kept in `build/ground_bake/`, encoded again only when their image or the encoder changes) |
+| stage_ir | terrain, corridor, vista, imagery, ground_classes, centreline, surface, junctions, scenery | Stage IR, one folder per variant (the ground bake's encoded tiles kept in `build/ground_bake/`, encoded again only when their image or the encoder changes) |
 
 Each step's **fingerprint** hashes its parameters (stage-file sections and module constants), the fingerprints
 of its dependencies, and, for processing steps, the source of the modules that compute it. A step is skipped

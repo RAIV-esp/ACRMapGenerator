@@ -545,7 +545,7 @@ STEPS: list[Step] = [
     ),
     Step(
         "stage_ir",
-        ("terrain", "corridor", "vista", "imagery", "centreline", "surface", "junctions", "scenery"),
+        ("terrain", "corridor", "vista", "imagery", "ground_classes", "centreline", "surface", "junctions", "scenery"),
         lambda st: {
             **_stage_params(st),
             "links": [x.model_dump() for x in st.config.links],
@@ -587,6 +587,7 @@ STEPS: list[Step] = [
                 "export/gltf.py",
                 "export/vista.py",
                 "export/ground_bake.py",
+                "export/land_cover.py",
                 "export/menu_images.py",
                 "core/image.py",
                 "export/dds.py",
