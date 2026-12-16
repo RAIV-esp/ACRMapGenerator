@@ -17,21 +17,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `config/visuals.toml` in place of `road_look_blend_m` and `road_look_patch_m`). The road's edge keeps its worn strip
   up to the change.
 
-### Fixed
-
-- IR stages (fork extension): no ruler-straight line any more between a gravel road and the grass, at any width (`RoadEdges.cs`,
-  `RoadEdges.Ragged.cs`). The material of the strip along the edge mixes by the height of the ground's own texture, and with the
-  game's numbers a high one (Monte Carlo's uncut grass) covered the gravel from the strip's inner line on: pale grass at full
-  beside the road, in stretches of some metres where that texture lies. `road_edge_blend_mix` is now [1, 1, 1, 1] for every
-  look: all road on the inner line, all ground on the outer one, whatever the texture. The two lines themselves are ragged in the
-  mesh, up to 0.3 m either way with teeth of 10 to 30 cm (`road_edge_ragged_m`, `road_edge_detail_m`), so nothing the
-  material does can show a straight one; the triangles on either side meet corner to corner, where the strip's cuts
-  left open sides before. In the cold the strip's ground no longer takes the road's frost, which the ground beside it
-  has not. The strip is 1.3 m wide (was 1.7). `stage-selftest` refuses a straight border. Asphalt's edge is not changed.
-- IR stages (fork extension): a gravel ditch's outer edge is worn into the bank beside it, as the road's edge is, instead of
-  a straight line (`RoadEdges.cs`; `[textured.ditch_gravel]` in `config/visuals.toml`; native ground only). A strip of 0.9 m,
-  0.3 m of it in the ditch, in a copy of the game's edge material, its two lines ragged too. A concrete ditch keeps its line.
-
 ### Added
 
 - `stage-check` no longer stops at a stage whose only objects are decor (no largest drawn object).
@@ -56,7 +41,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Dr2Materials.EdgeMic`; only with the native ground). A gravel road's own gravel thins out into that ground instead
   (`road_edge_blend`, from 0.45 m inside the edge to 0.85 m beyond: the game's gravel roadside copied as a child of the
   stage's road material, so its gravel has the road's textures and tints:
-  `Dr2Materials.EdgeRoadMic`; native ground only). Beside such an edge the earth ditch, the gravel
+  `Dr2Materials.EdgeRoadMic`; native ground only). It is all road on its inner line and all ground on its
+  outer one whatever the ground's texture (`road_edge_blend_mix`; with the values of the game's roadsides a high grass
+  stood at full along the inner line), its gravel as coarse as the road's beside it (`road_edge_blend_line`), and both
+  lines are ragged in the mesh, up to 0.3 m either way with teeth of 10 to 30 cm (`road_edge_ragged_m`, `road_edge_detail_m`,
+  `RoadEdges.Ragged.cs`). That makes a gravel stage some 9 % more triangles and its build about 15 s longer for 7.5 km. The
+  build warns of values that would draw a straight line, and `stage-selftest` refuses one. A gravel ditch's outer edge is worn into
+  the bank the same way (`[textured.ditch_gravel]`): 0.9 m, 0.3 m of it in the ditch, in a copy of the game's edge material. Beside such an edge the earth ditch, the gravel
   strip and the verge's gravel are drawn as the ground around them (`road_edge_open_codes`), so no band of another
   texture follows the road; their surface codes, and how they drive, stay. For Monte Carlo's and both Alsace asphalts, and
   Greece's and Hafren's gravels. No strip beside concrete ditches, where two looks are mixed, or beside a look without the keys.
