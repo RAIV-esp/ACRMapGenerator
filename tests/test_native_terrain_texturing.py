@@ -152,6 +152,14 @@ def test_the_builder_gets_the_land_covers_textures_only_with_it():
     assert not ng.spec_matches({"NativeGround": ng.spec_entry(off)}, on)
 
 
+def test_the_ground_is_mixed_unless_switched_off(stage_file):
+    on = ng.builder_value({"enabled": True})
+    assert ng.DEFAULTS["mixed"] is True and "ground_blend" not in on  # the builder's own default
+    assert ng.set_settings("ss1", {"enabled": True, "mixed": False})["config"]["mixed"] is False
+    assert "ground_blend=0" in ng.builder_value({"enabled": True, "mixed": False}).split(";")
+    assert ng.set_settings("ss1", {"mixed": None})["config"]["mixed"] is True
+
+
 def test_the_land_cover_follows_the_region():
     greece = ng.STYLES["greece"]
     on = {**ng.DEFAULTS, **greece, "enabled": True, "land_cover": True}

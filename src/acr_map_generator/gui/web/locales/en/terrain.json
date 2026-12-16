@@ -310,6 +310,8 @@
   "terrain.ground.explain.patches": "Patch size: a class's textures (e.g. two grasses) are mixed in patches about this wide; the seed moves them. 200 m of ground:",
   "terrain.ground.patch": "Patch size",
   "terrain.ground.patch.title": "A class's textures (e.g. two grasses) are mixed in patches about this wide",
+  "terrain.ground.mixed": "Textures run into each other",
+  "terrain.ground.mixed.title": "Grass, fields, forest floor and banks run into each other over some metres. Off: a hard line where one ends and the next begins, and lighter for the graphics card: try it if the game runs slower beside the road. Only the look",
   "terrain.ground.seed": "Seed",
   "terrain.ground.seed.title": "Which texture goes where: another number, other patches",
   "terrain.ground.shuffle": "Shuffle",

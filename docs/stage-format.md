@@ -692,6 +692,7 @@ enabled = true
 # rock_slope_deg = 55      # ... at least this steep rock (steeper than dirt)
 # patch_m = 20             # a class's textures (e.g. two grasses) mixed in patches about this wide (5-200)
 # seed = 1                 # which texture goes where
+# mixed = true             # the textures run into each other; false: hard lines, cheaper to draw
 ```
 
 **Land cover** (`land_cover`; the tick box "Fields, meadows and forest as on the map"): the open ground, all of it `grass`
@@ -716,7 +717,10 @@ a road whose edge the builder wears into the ground (`road_edge_ground` or `road
 and the edge strip are drawn as the ground around them, and a gravel ditch's gravel narrows to a tip on the road's edge where it begins and ends
 (`ditch_end_m` there).
 The textures run into each other over some metres and in patches, as bright as on the game's own stages; rock and the verge
-keep a line. That is the builder's (`ground_blend` in its `config/native-ground.toml`), with or without a land cover map.
+keep a line. Banks steeper than 60 degrees, where `rock_slope_deg` is later than that, are drawn as rock is, also with a line. That is the
+builder's (`ground_blend` in its `config/native-ground.toml`), with or without a land cover map. `mixed = false` ("Textures run into
+each other" in Advanced settings) switches it off: the mixed ground costs the graphics card more. The preview in Advanced
+settings draws the patches with hard edges either way.
 
 ### `[terrain]`, `[[links]]`, `[export]`, `[install]`
 

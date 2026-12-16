@@ -306,6 +306,8 @@
   "terrain.ground.explain.patches": "패치 크기: 한 종류의 텍스처들(예: 풀 두 가지)이 대략 이 폭의 패치로 섞이고, 시드가 그 위치를 바꿉니다. 지면 200 m:",
   "terrain.ground.patch": "패치 크기",
   "terrain.ground.patch.title": "한 종류의 텍스처들(예: 풀 두 가지)이 대략 이 폭의 패치로 섞입니다",
+  "terrain.ground.mixed": "텍스처를 서로 섞기",
+  "terrain.ground.mixed.title": "풀, 밭, 숲 바닥, 둑이 몇 미터에 걸쳐 서로 섞입니다. 끄면 경계가 선으로 딱 끊기는 대신 그래픽 카드 부담이 줄어듭니다. 게임이 느려졌다면 꺼 보세요. 모습만 바뀝니다",
   "terrain.ground.seed": "시드",
   "terrain.ground.seed.title": "어느 텍스처가 어디에 갈지: 다른 숫자면 다른 패치",
   "terrain.ground.shuffle": "섞기",

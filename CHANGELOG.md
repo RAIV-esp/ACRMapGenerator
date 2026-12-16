@@ -44,7 +44,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **The game's ground without hard lines** (Install, for a stage in the game's own textures): fields, meadows, forest floor and
   banks run into each other over some metres instead of ending at a line, with patches of grass in them, and are as bright as on
-  the game's own stages, not pale and shiny. Rock and the verge still end at a line. Driving is the same. Install again to get it.
+  the game's own stages: the grass about a third darker than before, not pale and shiny. Rock and the verge still end at a line.
+  Driving is the same. Install again to get it. It is heavier on the graphics card: if the game runs slower, untick "Textures run into
+  each other" in Advanced settings (`mixed = false` in the stage file) and install again.
 - **Ground look: one list** (2 · Terrain, #340): the aerial photo, or the game's own textures in a regional style. Wales, Alsace,
   Monte Carlo or Greece sets the grass, banks, steep faces and verge together; the one for the stage's country is marked. The single
   textures, their size, the slopes, patches and seed are in Advanced settings, now right below it. Stages already set up keep their look.
