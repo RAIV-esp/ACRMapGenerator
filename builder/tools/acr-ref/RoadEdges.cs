@@ -24,14 +24,19 @@ namespace AcrRef;
 /// (Dr2Materials.EdgeRoadMic, the same "road:verge_<style>_<ground>"). That one blends by UV0 U and the gravels' height, all
 /// road at U 0. The blend is the material's own and asks for the game's layout: U 0 to 1 over road_edge_mask_m (2 m on every
 /// gravel stage, whatever the road's own repeat across), V the road's (road_uv0_along_m), and its region's road_edge_blend_mix.
+/// U is 0 all along the strip's inner line, as on every seam of the game's: where the wheels run (UV3, the distance from the
+/// driven line, under about 1.4: 2.4 m) the gravel is low, and the ground covers it from U 0.03 on. A road under 5.6 m is worn
+/// so right up to the strip, and one that began at U 0.06 drew the inner line as a ruler would. From there U starts on an
+/// uneven line, up to twice road_edge_blend_wander_m out, and the wheels' zone ends within the strip: by the road's edge UV3 is at
+/// least road_edge_blend_loose, so the mix is as wide and uneven beside a narrow road as beside a wide one.
 /// road_edge_mask_m is the mask's size across: the larger, the wider the two textures are mixed.
 /// Where a stage's road has such an edge, the codes of road_edge_open_codes (the verge, an earth ditch) are drawn as the
 /// ground around them instead of as a band of their own (OpenGround): grass begins beside the stones.
-/// Both lines wander along the road besides the mask's own unevenness (road_edge_wear_m, road_edge_wander_m).
+/// The lines wander along the road besides the mask's own unevenness (road_edge_wear_m, road_edge_wander_m, road_edge_blend_wander_m).
 /// The edge is where a road triangle (or a painted line's) meets ground, side roads' too. It gets no strip beside the linings of
 /// road_edge_not_over (a concrete ditch), on the triangles where the road's look changes (RoadLooks' line), nor beside a look without
 /// either key. Only how it is drawn: the car drives on each triangle's own surface code. Without the keys nothing changes.
-internal sealed class RoadEdges
+internal sealed partial class RoadEdges
 {
     /// How far (cm) from an edge a vertex's distance is looked for; further is all the same to the strip.
     const float Reach = 600;
@@ -172,7 +177,18 @@ internal sealed class RoadEdges
     /// A band of the strip: from Lo to Hi out from the edge (cm, inside the road below 0), the mask's line (U Line) at At,
     /// wandering up to Wander either way.
     /// Material null: one for each ground (Stones into it).
-    sealed record Band(string Name, string? Material, Stones? Stones, float Lo, float Hi, float At, float Wander, float Line = Line);
+    sealed record Band(string Name, string? Material, Stones? Stones, float Lo, float Hi, float At, float Wander, float Line = Line)
+    {
+        public bool Blend => Stones?.Road is not null;
+        /// The lines (cm) it is cut along, Lo and Hi too: a blend also where its U and UV3 start to rise, as both are per vertex.
+        public readonly float[] Cuts = Stones?.Road is null ? [Lo, Hi] : [Lo, Lo / 2, 0, -Lo / 2, Hi];
+
+        /// The mask's U at a distance from the edge, the line at `at`; a blend's is all ground (Full) by Hi however late it starts.
+        public float U(float d, float at, float mask) => Math.Clamp(Line + (d - at) / (Blend ? MathF.Min(mask, (Hi - at) / Full) : mask), 0, 1);
+    }
+
+    /// A blend's U where it is all ground, for any of the gravels.
+    const float Full = 0.85f;
 
     /// The mask's U where its first texture ends.
     const float Line = 0.2f;
@@ -186,6 +202,7 @@ internal sealed class RoadEdges
         public readonly ProcMesh.Section S = new();
         public readonly List<Vector2> Uv = new();    // per corner
         public readonly Dictionary<(Vector3, Vector2), uint> Map = new();
+        public readonly List<float> D = new();       // per corner, its signed distance from the edge (cm)
         public readonly List<bool> Rim = new();      // on the strip's outer lines, per vertex
     }
 
@@ -203,9 +220,9 @@ internal sealed class RoadEdges
         {
             var own = new Stones("", 0, null, cfg.Str("textured", "road"), cfg.Num("textured", "road_edge_blend_gain"),
                 cfg.Arr("textured", "road_edge_blend_mix").Select(Convert.ToSingle).ToArray());
-            float from0 = -Cm(cfg, "road_edge_blend_inset_m"), wander = Cm(cfg, "road_edge_wander_m");
+            float from0 = -Cm(cfg, "road_edge_blend_inset_m"), wander = Cm(cfg, "road_edge_blend_wander_m");
             if (grounds.Any(g => mic($"edge_{style}_{g.Name}", own, g) is not null))
-                bands.Add(new Band("road:verge_" + style, null, own, from0, from0 + Cm(cfg, "road_edge_blend_width_m"), from0 - wander, wander, 0));
+                bands.Add(new Band("road:verge_" + style, null, own, from0, from0 + Cm(cfg, "road_edge_blend_width_m"), from0 + wander, wander, 0));
             return bands;
         }
         string? edge = Key(cfg, "road_edge"), ground = Key(cfg, "road_edge_ground");
@@ -257,7 +274,7 @@ internal sealed class RoadEdges
             string material = band.Material ?? mic($"edge_{roads[i].style}_{grounds[look].Name}", band.Stones!, grounds[look])!;
             Normals(d.S, d.Rim);
             RoadUv.Apply(ir, pl, roads[i].cfg, d.S);   // UV1..UV3 and the colour as the road's; it may copy vertices, never triangles
-            for (int c = 0; c < d.S.Idx.Count; c++) d.S.Uv[(int)d.S.Idx[c]] = d.Uv[c];
+            Place(d, band, band.Blend && d.S.Uv3IsDistance ? (float)roads[i].cfg.Num("textured", "road_edge_blend_loose") : 0);
             Compact(d.S);
             result.Add(new Strip(name, material, d.S));
             rep.Add(new JsonObject { ["name"] = name, ["material"] = material, ["from_m"] = band.Lo / 100, ["to_m"] = band.Hi / 100,
@@ -272,13 +289,34 @@ internal sealed class RoadEdges
         return result;
     }
 
+    /// The strip's own UV0 back after the road's UVs; with `loose`, UV3 as the road's on the inner line and at least that from the edge on.
+    static void Place(Drawn d, Band band, float loose)
+    {
+        var driven = d.S.Uv3.ToArray();
+        for (int c = 0; c < d.S.Idx.Count; c++)
+        {
+            int v = (int)d.S.Idx[c];
+            d.S.Uv[v] = d.Uv[c];
+            if (loose > 0) d.S.Uv3[v] = Loose(driven[v], loose, Math.Clamp((d.D[c] - band.Lo) / -band.Lo, 0, 1));
+        }
+    }
+
+    /// UV3 (the distance from the driven line, U to its left and V to its right) raised by `part` of what it is short of `loose`.
+    static Vector2 Loose(Vector2 uv3, float loose, float part)
+    {
+        float far = MathF.Max(MathF.Abs(uv3.X), MathF.Abs(uv3.Y));
+        if (far >= loose) return uv3;
+        far += (loose - far) * part;
+        return uv3.X > uv3.Y ? new(far, -far) : new(-far, far);
+    }
+
     /// ground: which of the grounds the section is; null: a road.
     void CutSection(ProcMesh.Section s, int? ground, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, List<List<Band>> bands,
                     Dictionary<(int, int, int), Drawn> drawn, Func<int, int, int> lookOf)
     {
         bool road = ground is null;
         var near = s.Pos.Select(Nearest).ToList();
-        if (road) SplitHumps(s, near, seg => _segs[seg].Style is >= 0 and var i && bands[i][0].Stones?.Road is not null);
+        if (road) SplitHumps(s, near, seg => _segs[seg].Style is >= 0 and var i && bands[i][0].Blend);
         var keep = new List<uint>(s.Idx.Count);
         var added = new Dictionary<(int, int, float), uint>();
         for (int t = 0; t + 2 < s.Idx.Count; t += 3)
@@ -294,13 +332,13 @@ internal sealed class RoadEdges
             float Signed(float d)
             {
                 if (road) d = -d;
-                foreach (var b in of) { if (MathF.Abs(d - b.Lo) < Snap) return b.Lo; if (MathF.Abs(d - b.Hi) < Snap) return b.Hi; }
+                foreach (var b in of) foreach (float cut in b.Cuts) if (MathF.Abs(d - cut) < Snap) return cut;
                 return d;
             }
             var tri = v.Select(i => new Corner(i, i, 0, s.Pos[i], Unit(s.Nrm[i]), Signed(near[i].dist))).ToArray();
             float min = tri.Min(c => c.D), max = tri.Max(c => c.D);
             if (max <= lo || min >= hi) { KeepAll(); continue; }
-            if (of[0].Stones?.Road is not null && lookOf(style, ground ?? _segs[seg].Look) < 0) { KeepAll(); continue; }
+            if (of[0].Blend && lookOf(style, ground ?? _segs[seg].Look) < 0) { KeepAll(); continue; }
             // every corner on the edge, its middle not: a triangle across the road, not beside its edge
             if (road && min > lo && dist > -lo) { KeepAll(); continue; }
             foreach (var (from, to) in new[] { (float.MinValue, lo), (hi, float.MaxValue) })   // what is left on either side
@@ -313,26 +351,30 @@ internal sealed class RoadEdges
             for (int n = 0; n < of.Count; n++)
             {
                 var b = of[n];
-                float every = b.Stones?.Road is not null ? Cm(roads[style].cfg, "road_uv0_along_m") : repeat;   // a blend's gravels repeat as the road's
-                var part = Slice(tri, b.Lo, b.Hi);
-                if (part.Count < 3) continue;
+                float every = b.Blend ? Cm(roads[style].cfg, "road_uv0_along_m") : repeat;   // a blend's gravels repeat as the road's
+                if (max <= b.Lo || min >= b.Hi) continue;
                 int look = b.Stones is null ? 0 : lookOf(style, ground ?? _segs[seg].Look);
                 if (!drawn.TryGetValue((style, n, look), out var to)) drawn[(style, n, look)] = to = new Drawn();
-                var ring = part.Select(c =>
+                for (int cut = 0; cut + 1 < b.Cuts.Length; cut++)
                 {
-                    float along = Along(c.P, seg), at = b.At + b.Wander * Wander(along / wave, _segs[seg].Chain * 2 + n);
-                    return (c, uv: new Vector2(Math.Clamp(b.Line + (c.D - at) / mask, 0, 1), along / every));
-                }).ToList();
-                for (int k = 1; k + 1 < ring.Count; k++)
-                    foreach (var (c, uv) in new[] { ring[0], ring[k], ring[k + 1] })
+                    // all three corners on one line (a tip with the edge around it): between two cuts, so whole in the one before it
+                    var part = min < max ? Slice(tri, b.Cuts[cut], b.Cuts[cut + 1]) : b.Cuts[cut] < min && min <= b.Cuts[cut + 1] ? [.. tri] : [];
+                    var ring = part.Select(c =>
                     {
-                        if (!to.Map.TryGetValue((c.P, uv), out uint i))
+                        float along = Along(c.P, seg), at = b.At + b.Wander * Wander(along / wave, _segs[seg].Chain * 2 + n);
+                        return (c, uv: new Vector2(b.U(c.D, at, mask), along / every));
+                    }).ToList();
+                    for (int k = 1; k + 1 < ring.Count; k++)
+                        foreach (var (c, uv) in new[] { ring[0], ring[k], ring[k + 1] })
                         {
-                            to.Map[(c.P, uv)] = i = (uint)to.S.Pos.Count;
-                            to.S.Pos.Add(c.P); to.S.Nrm.Add(c.N); to.S.Uv.Add(uv); to.Rim.Add(c.D == lo || c.D == hi);
+                            if (!to.Map.TryGetValue((c.P, uv), out uint i))
+                            {
+                                to.Map[(c.P, uv)] = i = (uint)to.S.Pos.Count;
+                                to.S.Pos.Add(c.P); to.S.Nrm.Add(c.N); to.S.Uv.Add(uv); to.Rim.Add(c.D == lo || c.D == hi);
+                            }
+                            to.S.Idx.Add(i); to.Uv.Add(uv); to.D.Add(c.D);
                         }
-                        to.S.Idx.Add(i); to.Uv.Add(uv);
-                    }
+                }
             }
         }
         s.Idx.Clear(); s.Idx.AddRange(keep);

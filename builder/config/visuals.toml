@@ -190,6 +190,11 @@ road_look_detail_m = 0.15
 #                                     road_edge_blend_width_m wide, mixed as the same road's sides in the game
 #                                     (road_edge_blend_mix: their ExternalBlendingParams); road_edge_blend_gain: how bright the ground is in it
 #                                     (M_Simple's 1.5 over the road material's BaseColorIntensity: 2 in Hafren's, 1 in Greece's)
+#                                     On its inner line it is all road; the ground begins to show on an uneven line up to
+#                                     twice road_edge_blend_wander_m further out. Where the wheels run the ground covers the gravel at
+#                                     once, so on a narrow road that zone ends within the strip: from the road's edge on
+#                                     its UV3 (road_ideal_line_per_m) is at least road_edge_blend_loose. The gravels' own masks end
+#                                     the zone at 1.25 to 1.43 (RoadHeight_TrajectoryUVMaskEnd / RoadHeight_TrajectoryUVMul)
 # The lines wander along the road: road_edge_wear_m the asphalt's, road_edge_wander_m the grass's, at most that much
 # either way, over about road_edge_wander_every_m. The repeat along the road and the mask's size (road_edge_along_m,
 # road_edge_mask_m; along a blend the road's own repeat) are the game's (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). The strip ends 0.7 m out:
@@ -205,6 +210,8 @@ road_edge_blend_inset_m = 0.4
 road_edge_blend_width_m = 1.7
 road_edge_blend_gain = 0.75
 road_edge_blend_mix = [1, 1, 2, 3]   # Hafren's roadsides
+road_edge_blend_wander_m = 0.3
+road_edge_blend_loose = 1.5
 road_edge_wear_m = 0.08
 road_edge_wander_m = 0.1
 road_edge_wander_every_m = 2.5

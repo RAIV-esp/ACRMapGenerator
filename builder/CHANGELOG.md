@@ -17,6 +17,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `config/visuals.toml` in place of `road_look_blend_m` and `road_look_patch_m`). The road's edge keeps its worn strip
   up to the change.
 
+### Fixed
+
+- IR stages (fork extension): no ruler-straight line any more between a narrow gravel road and the grass (`RoadEdges.cs`).
+  The road's material lets the ground cover its gravel at once where the wheels run, up to 2.4 m from the middle, and the strip along
+  the edge began with a little ground in it: on a road under about 5.6 m the grass stood there at full from the strip's inner line on
+  (64 % of the edge of Vissi SS1). The strip is now all road on that line, as on the game's own stages, the ground begins
+  on an uneven line up to 0.6 m further out, and the wheels' zone ends within the strip (`road_edge_blend_wander_m`,
+  `road_edge_blend_loose` in `config/visuals.toml`). `stage-selftest` covers it. Asphalt's edge is not changed.
+
 ### Added
 
 - `stage-check` no longer stops at a stage whose only objects are decor (no largest drawn object).

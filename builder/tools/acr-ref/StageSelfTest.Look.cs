@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace AcrRef;
 
-/// fork extension: stage-selftest's checks of how the sections are drawn (UvWrap.cs), called from Run.
+/// fork extension: stage-selftest's checks of how the sections are drawn (UvWrap.cs, RoadEdges.cs), called from Run.
 internal static partial class StageSelfTest
 {
     /// UvWrap on a 120 m strip of 1 m quads 3 km from the origin at 4 m a repeat, with the road's other UV channels: every
@@ -39,5 +39,12 @@ internal static partial class StageSelfTest
         int coarse = UvWrap.Coarse(s).coarse, again = UvWrap.Wrap(s, 16, 4);
         check(same && full && copied == s.Pos.Count - n0 && copied > 0 && copied < n0 / 10 && coarse0 == s.Idx.Count / 3 && coarse == 0 && again == 0,
               $"UvWrap: {s.Idx.Count / 3} triangles 3 km out shifted by whole repeats ({copied} of {n0} vertices copied), {coarse0} -> {coarse} coarse as 16-bit floats, a second pass copies {again}");
+    }
+
+    /// The strip a narrow gravel road is worn into the grass with (RoadEdges.SelfTest.cs).
+    static void RoadEdgesTest(Action<bool, string> check)
+    {
+        var problem = RoadEdges.SelfTest();
+        check(problem is null, "road edges: a 3 m gravel road's strip is all road on its inner line, its ground starts on an uneven line outside the wheels' zone, nothing lost" + (problem is null ? "" : $": {problem}"));
     }
 }
