@@ -19,8 +19,8 @@ namespace AcrRef;
 ///   with its feet on this stage's collision, beside the road at most BesideM from its edge: the ground is level that far
 ///   at the start (ACRMapGenerator digs no ditch there when it makes the roadside); where it is not, within LevelM of
 ///   the road, the marshal stands nearer, on the road's rim at last. The one who starts the car walks WalkM into the road in front of
-///   it and back, by his animation, at the height he is placed at: he stands on the road, and where Hafren's road is wider
-///   than this one nearer its middle, never on the lower ground beside it (he sank in to his ankles). At the stop the group stands on the road (#233): the one who stops the
+///   it and back, by his animation, at the height he is placed at: he always stands WalkM from the centre line, so that he stops
+///   in the middle of the road, at the road's height and not that of lower ground beside it (he sank in to his ankles). At the stop the group stands on the road (#233): the one who stops the
 ///   car at the middle of it, as the start's stands at its line, and the rest spread across the road, their place on
 ///   each side in Hafren compressed into it (Hafren's stop is an open place 30 to 45 m wide); one that would stand
 ///   within GapM of another stands further along the road instead. The marshal's animation
@@ -43,9 +43,9 @@ internal static class Marshals
 
     const double CarM = 1.9;          // nearest a marshal stands to the centre line
     const double BesideM = 0.9;       // a marshal beside the road: at most this far from its edge
-    const double OnEdgeM = 0.3;       // the one who starts the car, and one with no level ground beside the road: this far inside its edge
+    const double OnEdgeM = 0.3;       // a marshal of the start with no level ground beside the road: this far inside its edge
     const double WalkM = 3;           // how far he walks into the road (DA_StopMarshal_StSq_3mt_Left_Config, his class's own)
-    const double SinkM = 0.03;        // his feet at most this far below the road, at either end of the walk
+    const double SinkM = 0.03;        // his feet at most this far below or above the road where he stops
     const double InsideM = 0.5;       // a marshal on the road: this far inside its edge at most
     const double GapM = 0.8;          // nearest two marshals of the stop stand to each other
     const double StepM = 1.2;         // ground further than this above or below the road: the marshal stands nearer to the road
@@ -175,8 +175,8 @@ internal static class Marshals
         if (sides is null)   // the start's: as Hafren had it, on the road or beside it
         {
             want = Math.Max(CarM * 100, off <= hostHalf ? Math.Min(off, half + BesideM * 100) : half + Math.Min(off - hostHalf, BesideM * 100));
-            if (IsStopper(pkg.ExportClass(actor))) want = Math.Max(CarM * 100, Math.Min(off, half - OnEdgeM * 100));
             nearest = Math.Min(want, Math.Max(half - OnEdgeM * 100, CarM * 100));
+            if (IsStopper(pkg.ExportClass(actor))) want = nearest = WalkM * 100;   // always: his walk ends in the middle of the road
             step = LevelM * 100;
         }
         else if (IsStopper(pkg.ExportClass(actor)))
@@ -207,11 +207,11 @@ internal static class Marshals
         // on the ground, whatever their height over Hafren's: there all stand on it but the one who starts the car, whose
         // place is on top of a START sign 0.7 m high (he floated here)
         double z = road.Ground(at) ?? roadZ;
-        // the one who starts the car keeps this height on his walk into the road: between the heights at its two ends
+        // the one who starts the car keeps this height on his walk into the road: that of the road where he stops
         if (sides is null && IsStopper(pkg.ExportClass(actor)))
         {
-            double end = road.Ground(road.Line.At(s, side * (lat - WalkM * 100), 0, out _)) ?? z;
-            z = Math.Max((z + end) / 2, Math.Max(z, end) - SinkM * 100);
+            double end = road.Ground(road.Line.At(s, side * (lat - WalkM * 100), 0, out _)) ?? roadZ;
+            z = Math.Clamp(z, end - SinkM * 100, end + SinkM * 100);
         }
         var newLoc = at with { Z = z };
 

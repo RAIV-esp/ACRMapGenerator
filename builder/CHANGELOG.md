@@ -11,7 +11,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - IR stages (fork extension): the start's marshals stand upright and on the road's level. The one who starts the car was
   beside a narrow road, on ground up to 13 cm lower, and so stood in the road to his ankles once he walked onto it; he
-  now stands on the road, at its height. The others are at most 0.9 m from the edge, nearer where the ground is not level with the road, and lean 2 degrees at most (was 6).
+  now always stands at the road's height, 3 m from its centre, and so stops in the middle of it. The others are at most 0.9 m from the edge, nearer where the ground is not level with the road, and lean 2 degrees at most (was 6).
 - IR stages (fork extension): where a road's surface changes, its two looks meet on one ragged, slightly oblique line across
   it, as on the game's own stages, instead of mixing in round patches over 30 m (`RoadLooks.cs`; `road_look_wander_m` in
   `config/visuals.toml` in place of `road_look_blend_m` and `road_look_patch_m`). The road's edge keeps its worn strip

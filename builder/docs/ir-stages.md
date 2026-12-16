@@ -102,8 +102,8 @@ Each marshal keeps its distance along the road to the marker it belongs to (car 
 side, and its distance to the road's edge (or to the centre line when it stands on the road), feet on the collision mesh,
 upright (2 degrees of tilt at most). Beside the road it is at most 0.9 m from the edge, where ACRMapGenerator keeps the
 ground level at the start when the stage has its `[roadside]`; where the ground is more than 0.15 m off the road's height
-it stands nearer, on the road's rim at last (1.9 m from the centre at least). The one who starts the car stands on the road, 0.3 m inside its edge where Hafren's place would
-be off it (1.9 m from the centre at least), at the road's height: he walks 3 m into the road and back at the height he is placed at.
+it stands nearer, on the road's rim at last (1.9 m from the centre at least). The one who starts the car walks 3 m into the road and back, at the height he is placed
+at: he always stands 3 m from the centre line, whatever is there, at the road's height, and so stops in the middle of the road.
 At the stop the group stands on the road (#233): the one who stops the car at the middle of it, as the start's stands at
 its line, and the rest spread across it, their place on each side in Hafren compressed into the road (Hafren's stop is
 an open place 30 to 45 m wide); one that would stand within 0.8 m of another stands further along the road instead. At the stop, where the ground is more than 1.2 m off the road's height a marshal stands nearer to the
