@@ -201,3 +201,32 @@ def test_the_sliders_take_the_whole_range_the_stage_file_does():
     # the model's own bounds (its Fields): a value set by hand in the stage file is never clamped by the slider
     ranges = ng.settings("no_such_stage")["ranges"]
     assert ranges == {"dirt_slope_deg": [10.0, 89.0], "rock_slope_deg": [10.0, 89.0], "patch_m": [5.0, 200.0]}
+
+
+def test_a_regional_style_sets_the_four_textures(stage_file):
+    got = ng.set_settings("ss1", {"enabled": True, "style": "alsace", "seed": 4})
+    assert got["style"] == "alsace" and {c: got["config"][c] for c in ng.CLASSES} == ng.STYLES["alsace"]
+    assert got["config"]["seed"] == 4
+    assert ng.set_settings("ss1", {"grass": "mossy"})["style"] == "custom"
+    got = ng.set_settings("ss1", {"style": "wales"})  # every class its default
+    assert got["style"] == "wales" and got["config"]["seed"] == 4
+    with pytest.raises(ValueError):
+        ng.set_settings("ss1", {"style": "custom"})
+
+
+def test_the_first_time_on_takes_the_countrys_style(stage_file, monkeypatch):
+    monkeypatch.setattr(ng, "_country", lambda stage_id: "ES")
+    assert ng.settings("ss1")["style_here"] == "greece"
+    assert ng.set_settings("ss1", {"enabled": True})["style"] == "greece"
+    ng.set_settings("ss1", {"style": "alsace"})
+    ng.set_settings("ss1", {"enabled": False})
+    assert ng.set_settings("ss1", {"enabled": True})["style"] == "alsace"  # set up already: as it was
+
+
+def test_the_styles_are_choices_and_the_defaults_have_one():
+    for by in ng.STYLES.values():
+        assert set(by) == set(ng.CLASSES)
+        ng.NativeGroundConfig(**by)
+    assert len({tuple(by.items()) for by in ng.STYLES.values()}) == len(ng.STYLES)
+    assert ng.style_of(ng.DEFAULTS) == "wales" == ng.style_for(None) == ng.style_for("US")
+    assert set(ng.COUNTRY_STYLE.values()) <= set(ng.STYLES)

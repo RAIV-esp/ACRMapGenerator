@@ -672,6 +672,11 @@ The ground in the game drawn with the game's own tiling textures instead of the 
 2 · Terrain, Ground look; `native_terrain_texturing.py`). Only the look: heights, triangles and what the car drives on
 stay the same, so a change needs no new build, only installing the stage again (7 · Install says it is out of date).
 
+The app shows one choice, **Regional style**: Wales (the defaults), Alsace, Monte Carlo or Greece. It sets `grass`, `dirt`,
+`rock` and `verge` together, and is not in the file itself: textures that make none of the four show as "Your own". Turned
+on for the first time, a stage gets the style nearest to its country (France and central Europe Alsace, Italy and Monaco
+Monte Carlo, Greece, Spain, Portugal and Croatia Greece, any other Wales). The rest is in Advanced settings.
+
 ```toml
 [native_ground]
 enabled = true
