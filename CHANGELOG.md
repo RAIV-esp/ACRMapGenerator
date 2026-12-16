@@ -30,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and ditch (#273): asphalt ends in loose stones, then the ground beside it; gravel thins out into it. The band of gravel
   along the verge is no longer drawn beside such an edge. Grass, earth and rock meet along smooth lines too. Build the mod
   again (Update).
+- **Where asphalt changes to gravel**, the two meet on one ragged line across the road, as on the game's own stages,
+  instead of mixing in round patches over 30 m.
 
 ### Fixed
 
