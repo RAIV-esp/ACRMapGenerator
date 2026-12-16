@@ -55,6 +55,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
+  install. After the build the list of stages is read again.
 - **Call cards left on the screen**: the cards of Pacenotes stayed over the other steps when one was opened while the
   stage was playing, and over Build's 3D view.
 - **The playback bar in a small window** went past both sides of the 3D view: it now fits.

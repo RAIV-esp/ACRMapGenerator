@@ -722,8 +722,13 @@ function jobStage() {
   const o = state.outlines.find((x) => x.stage_id === id);
   return `${(o && codeOf(o)) || id}${j.stages.length > 1 ? ` (${j.stages.indexOf(id) + 1}/${j.stages.length})` : ""}`;
 }
+// a build or a fetch, or an install, is running: one at a time, as they write and read the same files (Api._busy_with)
+function anyJob() {
+  return !!(build.job && build.job.running) || !!(inst.job && inst.job.running);
+}
 function updateBuildButtons() {
   const running = !!(build.job && build.job.running);
+  const busy = anyJob();
   const force = $("build-force").checked;
   // the selected stage
   const o = state.stage;
@@ -732,20 +737,21 @@ function updateBuildButtons() {
   const verb = force ? "rebuild" : need; // build, update, current (shown as up to date), rebuild
   $("build-stage").textContent = t(`build.button.stage.${verb}`, { code });
   $("build-stage").title = o ? (force ? t("build.button.stage.rebuild.title") : needTitle(o.label)) : t("build.button.stage.pick");
-  $("build-stage").disabled = running || !o || (need === "current" && !force);
+  $("build-stage").disabled = busy || !o || (need === "current" && !force);
   // every stage of the file
   const needs = state.outlines.map((x) => buildNeed(x.label));
   const all = needs.includes("build") ? "build" : needs.includes("update") ? "update" : "current";
   const allVerb = force ? "rebuild" : all;
   $("build-all").textContent = t(`build.button.all.${allVerb}`);
   $("build-all").title = t(`build.button.all.${allVerb}.title`);
-  $("build-all").disabled = running || !state.outlines.length || (all === "current" && !force);
+  $("build-all").disabled = busy || !state.outlines.length || (all === "current" && !force);
   if (running && !build.job.fetch) {
     // the button of the job says what runs, whichever stage is selected meanwhile
     const at = state.outlines.find((x) => x.stage_id === (build.job.stage || build.job.stages[0]));
     const doing = (at && build.verbs[at.label]) || "build";
     $(build.job.stages.length > 1 ? "build-all" : "build-stage").textContent = t(`build.button.running.${doing}`, { code: jobStage() });
   }
+  $("build-wait").hidden = !busy || running;
   $("build-cancel").hidden = !running;
   $("build-cancel").disabled = !!(build.job && build.job.cancelling);
 }
@@ -772,6 +778,7 @@ async function startBuild(labels, targets = null, force = $("build-force").check
   setBusy(+1);
   $("build-errors").replaceChildren();
   updateBuildButtons();
+  updateInstallButtons();
   pollBuild();
   build.timer = setInterval(pollBuild, 700);
 }
@@ -804,6 +811,7 @@ async function pollBuild() {
   if (state.stepNo === STEP.route) renderFetchSteps();
   updateBuildButtons();
   updateFetchButtons();
+  updateInstallButtons();
   if (!j.running) {
     clearInterval(build.timer);
     build.timer = null;
@@ -821,6 +829,7 @@ async function pollBuild() {
       loadFetchChecks();
     }
     if (onTerrainStep() && state.stage) terrain.select(state.stage, true); // the line measured again, the trees found
+    if (state.stepNo === STEP.install) inst.refresh(); // built: what to install changed
     if (state.stepNo === STEP.build && state.stage) await loadBuilt(state.stage, !build.view || !build.view.built);
     const then = build.whenDone; // e.g. Pacenotes' 3D, waiting for its Stage IR
     build.whenDone = null;
