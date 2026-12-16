@@ -99,10 +99,14 @@ With a spec `Marshals` (fork extension, prototype, `Marshals.cs`), Hafren's 14 m
 zone. They are in two World Partition cells that only load near their place in Hafren, so stage-build saves a copy of each
 (`<Id>/MarshalsStart`, `<Id>/MarshalsStop`), without its gantries, spectators and sounds, and streams it in always loaded.
 Each marshal keeps its distance along the road to the marker it belongs to (car start, start trigger, stop trigger), its
-side, and its distance to the road's edge (or to the centre line when it stands on the road), feet on the collision mesh.
+side, and its distance to the road's edge (or to the centre line when it stands on the road), feet on the collision mesh,
+upright (2 degrees of tilt at most). Beside the road it is at most 0.9 m from the edge, where ACRMapGenerator keeps the
+ground level at the start when the stage has its `[roadside]`; where the ground is more than 0.15 m off the road's height
+it stands nearer, on the road's rim at last (1.9 m from the centre at least). The one who starts the car walks 3 m into the road and back, at the height he is placed
+at: he always stands 3 m from the centre line, whatever is there, at the road's height, and so stops in the middle of the road.
 At the stop the group stands on the road (#233): the one who stops the car at the middle of it, as the start's stands at
 its line, and the rest spread across it, their place on each side in Hafren compressed into the road (Hafren's stop is
-an open place 30 to 45 m wide); one that would stand within 0.8 m of another stands further along the road instead. Where the ground is more than 1.2 m off the road's height a marshal stands nearer to the
+an open place 30 to 45 m wide); one that would stand within 0.8 m of another stands further along the road instead. At the stop, where the ground is more than 1.2 m off the road's height a marshal stands nearer to the
 road. The triggers of their animations keep their distance
 too. Not checked: the IR's objects (a wall or a tree can be where one stands).
 The road is drawn with the material of the spec's `VisualStyle` when it names one (`--visuals-style`,

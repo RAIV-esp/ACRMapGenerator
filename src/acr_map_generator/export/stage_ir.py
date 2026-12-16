@@ -337,11 +337,19 @@ def _triggers(road: _Road, sec: _Section, g: _Gates, st: np.ndarray) -> list[dic
     ]
 
 
-def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at, surface: np.ndarray):
+def start_line(stage: Stage) -> float | None:
+    """The start line of the whole stage as a build places it, m along the centre line; None while it cannot be placed."""
+    try:
+        return _section(stage, _read_road(stage), None, None).start
+    except ValueError:
+        return None
+
+
+def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at, surface: np.ndarray, start: float):
     """The procedural roadside ([roadside]: ditches shape the verge in the mesh; guardrails, parapets, walls and
     rockfaces become objects), or None; and the ground beside the road as the mesh draws it: smooth along the road
     (banks.BankGround), the ditches' lips held down (terrain_mesh.HeldGround). The mesh, the roadside objects and the
-    scenery all stand on it. surface: the road's per centreline vertex."""
+    scenery all stand on it. surface: the road's per centreline vertex; start: the start line (no ditch round it)."""
     cl, s = road.cl, road.s
     rs_plan = None
     if stage.config.roadside.built:  # turned on, or runs placed (built whatever kind is ticked)
@@ -366,6 +374,7 @@ def _roadside_and_ground(stage: Stage, road: _Road, dtm, rock_at, surface: np.nd
             runs=placed,
             rock_at=rock_at,
             tarmac=np.array([SURFACES[x].category == "Tarmac" for x in surface]),
+            start_m=start,
         )
         print(f"  roadside (m): {rs_plan.summary() or 'nothing placed'}")
     ground = BankGround(dtm, cl, (road.hl, road.hr))
@@ -666,7 +675,7 @@ def export_stage_ir(
     dtm = load_terrain(area)
     rock_at = rock_at_of(stage)  # bare rock the scenery step found (None: none): drawn as rock, rockfaces on it
     surface = stage.surface_at(s, cl[:, :2], s)  # per centreline vertex (mixed stages)
-    rs_plan, ground = _roadside_and_ground(stage, road, dtm, rock_at, surface)
+    rs_plan, ground = _roadside_and_ground(stage, road, dtm, rock_at, surface, start)
     runs = stage.surface_runs(s0, s1, cl[:, :2], s)
     timed = [
         {**r, "from_m": max(r["from_m"], start), "to_m": min(r["to_m"], finish)}

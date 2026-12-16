@@ -700,22 +700,24 @@ def generate(stage, seed: int | None = None, course: bool = False) -> tuple[list
     cfg = stage.config.rally if seed is None else stage.config.rally.model_copy(update={"seed": seed})
     dtm, roads = load_terrain(stage.area), side_roads_of(stage)
     track = Track(road.cl, (road.hl, road.hr), road.cf, dtm)
-    objs, notes = place(track, where_of(stage, road, sec, _runs(stage, road, dtm, roads), roads), cfg, course)
+    objs, notes = place(
+        track, where_of(stage, road, sec, _runs(stage, road, dtm, roads, sec.start), roads), cfg, course
+    )
     return lonlat(stage, objs), notes
 
 
-def _runs(stage, road, dtm, roads) -> list[dict]:
+def _runs(stage, road, dtm, roads, start: float) -> list[dict]:
     """The roadside's runs as the build has them: the placed ones, else the rules'."""
-    from .roadside import plan_roadside, runs_in_metres
+    from .roadside import dug_runs, plan_roadside, runs_in_metres
 
     rs = stage.config.roadside
     if not rs.built:
         return []
     if rs.runs is not None:
-        return runs_in_metres(stage, road.cl, road.s)[0]
+        return dug_runs(runs_in_metres(stage, road.cl, road.s)[0], start)
     from ..process.scenery import rock_at
 
     return plan_roadside(
         dtm, road.cl, (road.hl, road.hr), road.cf, rs, road.props.get("structures", []), [r for r, _ in roads],
-        stage.name, rock_at=rock_at(stage),
+        stage.name, rock_at=rock_at(stage), start_m=start,
     ).runs  # fmt: skip

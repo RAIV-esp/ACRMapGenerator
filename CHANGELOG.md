@@ -31,6 +31,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **No ditch at the start**: from where the car starts to just past the start line a roadside (Terrain) leaves the ground beside the road level,
+  so the marshals there no longer lean. A ditch placed there by hand is left out too. Build the stage again. The marshal
+  who starts the car no longer stands in the road to the ankles (Update).
 - **Dust and tyre marks on light gravel** (looks `greece` and `elatia`) are those of the game's Greek stages, not Wales'
   dark mud (#345). A stage whose gravel is in both a Greek look and Wales' gets those of the longer part. Build the mod
   again (Update).
