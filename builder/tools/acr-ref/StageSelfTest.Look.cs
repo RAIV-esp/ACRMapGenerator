@@ -41,10 +41,15 @@ internal static partial class StageSelfTest
               $"UvWrap: {s.Idx.Count / 3} triangles 3 km out shifted by whole repeats ({copied} of {n0} vertices copied), {coarse0} -> {coarse} coarse as 16-bit floats, a second pass copies {again}");
     }
 
-    /// The strip a narrow gravel road is worn into the grass with (RoadEdges.SelfTest.cs).
+    /// The strip a gravel road is worn into the grass with (RoadEdges.SelfTest.cs), and that the test sees a straight one.
     static void RoadEdgesTest(Action<bool, string> check)
     {
-        var problem = RoadEdges.SelfTest();
-        check(problem is null, "road edges: a 3 m gravel road's strip is all road on its inner line, its ground starts on an uneven line outside the wheels' zone, nothing lost" + (problem is null ? "" : $": {problem}"));
+        foreach (float width in new[] { 220f, 300, 700 })
+        {
+            var problem = RoadEdges.SelfTest(width);
+            check(problem is null, $"road edges: both borders of a {width / 100:0.0} m gravel road's strip are ragged, all road on the inner one and all ground on the outer, nothing lost or open" + (problem is null ? "" : $": {problem}"));
+        }
+        var straight = RoadEdges.SelfTest(300, ragged: 0);
+        check(straight is not null && straight.StartsWith("a straight"), $"road edges: cut straight, the same strip is refused: {straight ?? "no problem seen"}");
     }
 }

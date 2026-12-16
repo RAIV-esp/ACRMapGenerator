@@ -187,17 +187,21 @@ road_look_detail_m = 0.15
 #                                     tinted road_edge_ground_tint (the material draws twice as bright as the texture)
 #   road_edge_blend = true            instead of the two, for gravel: the road's own material thins out into the ground beside it
 #                                     (native ground only), from road_edge_blend_inset_m inside the edge,
-#                                     road_edge_blend_width_m wide, mixed as the same road's sides in the game
-#                                     (road_edge_blend_mix: their ExternalBlendingParams); road_edge_blend_gain: how bright the ground is in it
-#                                     (M_Simple's 1.5 over the road material's BaseColorIntensity: 2 in Hafren's, 1 in Greece's)
-#                                     On its inner line it is all road; the ground begins to show on an uneven line up to
-#                                     twice road_edge_blend_wander_m further out. Where the wheels run the ground covers the gravel at
-#                                     once, so on a narrow road that zone ends within the strip: from the road's edge on
-#                                     its UV3 (road_ideal_line_per_m) is at least road_edge_blend_loose. The gravels' own masks end
-#                                     the zone at 1.25 to 1.43 (RoadHeight_TrajectoryUVMaskEnd / RoadHeight_TrajectoryUVMul)
+#                                     road_edge_blend_width_m wide, in a copy of the game's roadside (road_edge_blend_gain: how bright the ground is in it,
+#                                     M_Simple's 1.5 over the road material's BaseColorIntensity: 2 in Hafren's, 1 in Greece's)
+#   road_edge_blend_mix               that material's ExternalBlendingParams [r, g, b, a], the same for every look and ground.
+#                                     The share of ground goes by how far out it is and by the height (_L, blue) of the
+#                                     ground's own texture (the formula: RoadEdges.cs). a must be 1: the height then only holds the ground
+#                                     back, so the strip is all road on its inner line whatever the texture. The game's
+#                                     own roadsides have 2 and 3, which lets a high grass cover the gravel at once: they
+#                                     have gravelly ground there. b: how much the height does: the larger, the more ragged
+#                                     the mix and the further apart two grasses of different height begin
+# Without road_edge (a gravel road, a gravel ditch) the strip's own two borders are ragged too, in the triangles: up to
+# road_edge_ragged_m either way, in teeth of 10 to 30 cm, larger bays and a slow wander, on triangles of road_edge_detail_m at
+# most, so that there is no straight line whatever the materials draw. 0: straight.
 # The lines wander along the road: road_edge_wear_m the asphalt's, road_edge_wander_m the grass's, at most that much
 # either way, over about road_edge_wander_every_m. The repeat along the road and the mask's size (road_edge_along_m,
-# road_edge_mask_m; along a blend the road's own repeat) are the game's (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). The strip ends 0.7 m out:
+# road_edge_mask_m) are the game's (SM_MonteCarloS2SisteronTrack0001_Road_0: 2 m, UV0 V 3.84 m). The strip ends 0.7 m out:
 # the mask is all ground there, and on a bank the material, drawn from above, would smear. Not over the linings of
 # road_edge_not_over (ground_look_<code>): a concrete ditch keeps its line, painted lines stay whole. road_edge_open_codes:
 # the generator's verge, gravel strip and unlined ditches, drawn as the ground around them where the stage's road has such an edge.
@@ -206,12 +210,12 @@ road_edge_width_m = 1.1
 road_edge_mask_m = 2.0
 road_edge_along_m = 3.84
 road_edge_rim_m = 0.2
-road_edge_blend_inset_m = 0.4
-road_edge_blend_width_m = 1.7
+road_edge_blend_inset_m = 0.45
+road_edge_blend_width_m = 1.3
 road_edge_blend_gain = 0.75
-road_edge_blend_mix = [1, 1, 2, 3]   # Hafren's roadsides
-road_edge_blend_wander_m = 0.3
-road_edge_blend_loose = 1.5
+road_edge_blend_mix = [1, 1, 1, 1]
+road_edge_ragged_m = 0.3
+road_edge_detail_m = 0.25
 road_edge_wear_m = 0.08
 road_edge_wander_m = 0.1
 road_edge_wander_every_m = 2.5
@@ -353,6 +357,7 @@ road_edge_inset_m = 0.3
 road_edge_width_m = 0.9
 road_edge_rim_m = 0
 road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
 road_color = [0, 0, 0, 0]
 
 [textured.gravel]
@@ -381,7 +386,6 @@ skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
 skid_gravel_row = 4
 road_edge_blend = true
 road_edge_blend_gain = 1.5
-road_edge_blend_mix = [2.7, 1, 1.5, 1.5]   # MI_LoutrakiGravel1RoadsideParent
 road_uv1_share = 0.5
 road_ideal_line_per_m = 0.6
 road_uv0_across_m = 4.7
@@ -400,7 +404,6 @@ skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
 skid_gravel_row = 4
 road_edge_blend = true
 road_edge_blend_gain = 1.5
-road_edge_blend_mix = [2.5, 1, 1, 2]   # MI_ElatiaGravel1RoadsideParent
 road_uv1_share = 0.5
 road_ideal_line_per_m = 0.6
 road_uv0_across_m = 5.3
