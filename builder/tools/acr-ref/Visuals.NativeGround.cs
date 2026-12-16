@@ -112,7 +112,7 @@ internal static partial class Visuals
     /// The native ground's sections (from the build report) in the built cell: each there, no aerial imagery tiles
     /// anywhere, and every triangle's UVs at least 1/sqrt 3 of its true area at the section's repeat (box projection:
     /// none stretched, also on steep faces).
-    static int CheckNativeGround(LegacyPackage cell, TextWriter w, JsonNode? visualsReport)
+    static int CheckNativeGround(LegacyPackage cell, TextWriter w, JsonNode? visualsReport, string? root = null)
     {
         if (visualsReport?["native_ground"] is not JsonObject ng) return 0;
         int failures = 0;
@@ -128,14 +128,15 @@ internal static partial class Visuals
         var listed = (ng["sections"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         int missing = 0, nTri = 0, stretched = 0; double minRatio = double.MaxValue;
         var relief = new ReliefTally();   // Visuals.NativeGroundRelief.cs
-        var seen = new List<(JsonObject, ProcMesh.Section)>();
+        var seen = new List<(JsonObject, ProcMesh.Section, string)>();
+        string Mic(int i) => BitConverter.ToInt32(c.Data, c.Slots[7].at + 4 + 4 * i) is var m and < 0 ? cell.ImportName(-cell.ImportOuter(-m - 1) - 1) : "";
         foreach (var s in listed)
         {
             string name = s["name"]!.GetValue<string>();
             int idx = name == first ? 1 : names.IndexOf(name);
             if (idx < 1 || idx >= secs.Count) { missing++; continue; }
             var tr = secs[idx];
-            relief.Add(s, tr); seen.Add((s, tr));
+            relief.Add(s, tr); seen.Add((s, tr, Mic(idx)));
             double rep = s["tile_m"]!.GetValue<double>() * 100;
             for (int t = 0; t + 2 < tr.Idx.Count; t += 3)
             {
@@ -154,7 +155,7 @@ internal static partial class Visuals
         C(stretched == 0 && nTri > 0, $"visuals: native ground box UVs: UV / true area at least {(nTri > 0 ? minRatio : 0):0.000} on all {nTri} triangles " +
                                       $"(1/sqrt 3 = 0.577; {stretched} stretched)");
         relief.Check(C);
-        CheckMixed(seen, C);   // Visuals.NativeGroundBlend.cs
+        CheckMixed(ng["mixed"], seen, root, C);   // Visuals.NativeGroundBlend.cs
         return failures;
     }
 }

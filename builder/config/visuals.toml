@@ -485,13 +485,17 @@ ground_mic_packed = ["T_GravelOnSoil_00_L", "T_LowGrass_00_L", "T_TallGrass_00_L
 ground_mic_spare = ["SnowLayer_TrajectoryHeightIntensityMapping", "SnowLayer_TrajectoryNormalIntensityMapping", "NearTile_TextureBombing", "FarTile_TextureBombing", "BlendingNoiseTiling2", "Color_Desaturation", "Color_Luminosity", "Hue Intensity", "Hue shift", "Flow Mask Intensity", "Slope Mask Intensity"]
 ground_mic_spare_to = ["Material1Tint", "Material4Tint", "Material2NormalIntensity", "Material4NormalIntensity", "Material4Size", "Material3Specular", "Material4Specular", "Material3WetnessPorosity", "Material4WetnessPorosity", "GrassLighting_DesaturationDry", "GrassLighting_ColorDarkening"]
 # the second layer's grass lighting off (the tints have it); how far a texture's height counts where two mix (0: least); the
-# noise that breaks their border up (one repeat every 0.01 / tiling m: 3.3); the base's slope and flow colours off
+# noise that breaks their border up (one repeat every 0.01 / tiling m: 3.3; its contrast the game's 1: at 3, or with the
+# heights at 0.5, a mix is not soft but blots with sharp edges); the base's slope and flow colours off
 ground_mic_set = ["GrassLighting_DesaturationDry", "GrassLighting_ColorDarkening", "Material1BlendContrast", "Material2BlendContrast", "Material3BlendContrast", "Material4BlendContrast", "BlendingNoiseContrast", "BlendingNoiseTiling1", "Material2SpecularMask", "Material1WetnessPorosity", "Material3WetnessPorosity", "Material4WetnessPorosity"]
-ground_mic_set_values = [0, 1, 0, 0.5, 0.5, 0.5, 3, 0.003, 0, 0.5, 0.5, 0.5]
+ground_mic_set_values = [0, 1, 0, 0, 0, 0, 1, 0.003, 0, 0.5, 0.5, 0.5]
 ground_mic_gain = [2, 2, 2, 1]          # what the shader multiplies each layer's colour by (BaseColorIntensity; not the fourth's)
 ground_mic_specular = [1, 5, 1, 1]      # and each layer's specular parameter per specular (the second's is its grass sheen of 0.1, twice)
 ground_mic_edge_spare = "Material9Tint"   # in edge_road_mic_template, as edge_road_mic_spare: makes room for "Material1Tint"
-ground_mic_mix = [0.3, 0.95]            # the vertex value where a texture starts to show and where it is all there, over heights and noise
+# the vertex value for none of a texture, for the least and the most of a mix, and for all of it. Measured by running the shader with the
+# values above: on average 0 % of it is seen at 0.42, 17 at 0.5, 56 at 0.6, 93 at 0.7, 99 at 0.75, whichever the texture and the channel.
+# Another noise or height contrast needs other numbers.
+ground_mic_mix = [0.35, 0.44, 0.74, 0.85]
 max_size = 2048                 # mips larger than this are dropped
 # DR2's terrain colour maps (nz_01_a_0x_d, section_b) are grey-centred tints over a 17-slice detail array blended per
 # vertex; M_Simple takes one texture, so the ground uses array slices as tiling textures

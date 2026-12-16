@@ -40,15 +40,37 @@ internal static partial class NativeGround
                          Math.Max(1, t.Num(of, "blend_patch_m")), looks);
     }
 
+    /// How much of the patches of the ground a texture takes, by how near the two are in colour: 1 the same, 0 from twice as
+    /// bright on in red or green, where a patch would be a blot (dark grass in a pale straw field).
+    internal static float Near(Look a, Look b)
+    {
+        if (a.Mean is null || b.Mean is null) return 1;
+        static float Seen(Look l, int c)
+        {
+            float grey = 0.2126f * l.Mean![0] + 0.7152f * l.Mean[1] + 0.0722f * l.Mean[2];
+            return MathF.Max(1e-4f, l.Tint[c] * (grey + (l.Mean[c] - grey) * l.Saturation));
+        }
+        float apart = MathF.Max(MathF.Abs(MathF.Log2(Seen(a, 0) / Seen(b, 0))), MathF.Abs(MathF.Log2(Seen(a, 1) / Seen(b, 1))));
+        return Math.Clamp(1 - apart, 0, 1);
+    }
+
+    const string Steep = "_steep";
+
     /// The classes with those that mix marked (Mixed: their first two textures), each in its first texture at the game's repeat.
+    /// Not the steepest class; the one below it up to `steepest` only: where that one starts later, the faces between are a
+    /// class of their own (its name + "_steep"), drawn as rock is.
     static void MarkMixed(Dictionary<string, Class> classes, Blend blend, double steepest)
     {
         var slopes = classes.Values.Where(c => c.SlopeDeg is not null).Select(c => c.SlopeDeg!.Value).ToList();
         foreach (var c in classes.Values.ToList())
         {
             if (c.Material is not null || c.Codes.Length > 0) continue;
-            // a slope class is laid from above only as far as a steeper one takes over
-            if (c.SlopeDeg is { } deg && !slopes.Any(s => s > deg && s <= steepest)) continue;
+            // laid from above, so never the steepest class, and the others only up to `steepest`
+            if (c.SlopeDeg is { } deg)
+            {
+                if (deg >= steepest || !slopes.Any(s => s > deg)) continue;
+                if (!slopes.Any(s => s > deg && s <= steepest)) classes.TryAdd(c.Name + Steep, c with { Name = c.Name + Steep, Textures = c.Textures[..1], SlopeDeg = steepest });
+            }
             classes[c.Name] = c with { Textures = c.Textures[..1], Mixed = c.Textures.Take(2).ToArray(), TileM = blend.Of(c.Textures[0], c.TileM).TileM };
         }
     }
@@ -84,6 +106,7 @@ internal static partial class NativeGround
         var steep = cfg.BySlope.Reverse().Where(c => c.Mixed is not null).ToList();
         var deg = Slopes(nrm, idx);
 
+        var near = flat.Concat(steep).Select(c => Near(blend.Of(c.Mixed![0], c.TileM), blend.Of(ground, def.TileM))).ToArray();
         // each texture's share of each vertex, but the ground's own
         var names = flat.Concat(steep).SelectMany(c => c.Mixed!).Where(t => t != ground).Distinct().ToList(); int m = names.Count;
         var share = new float[n][];
@@ -115,7 +138,7 @@ internal static partial class NativeGround
                 // the patches only inside a class: two on one border would be four textures in one place
                 float inside = Math.Clamp((cls[k] - 0.7f) / 0.3f, 0, 1);
                 float b = c.Mixed!.Length > 1 ? cls[k] * inside * (float)second : 0, a = cls[k] - b;
-                if (c.Mixed[0] != ground) a *= 1 - inside * (float)thin;
+                if (c.Mixed[0] != ground) a *= 1 - inside * near[k] * (float)thin;
                 if (names.IndexOf(c.Mixed[0]) is var ia and >= 0) mine[ia] += a;
                 if (b > 0 && names.IndexOf(c.Mixed[1]) is var ib and >= 0) mine[ib] += b;
             }
@@ -167,7 +190,7 @@ internal static partial class NativeGround
         return [.. sets.Select((x, i) => new Mix([Name(x.g), Name(x.b), Name(x.a)], sections[i]))];
     }
 
-    /// A share of 0..1 as the channel's value before the material's own range (Visuals maps it: ground_mic_mix), BGRA with R full.
+    /// A share of 0..1 as the channel's value before the material's own range (Visuals.Range maps it: ground_mic_mix), BGRA with R full.
     static uint Colour(float g, float b, float a)
     {
         static uint Byte(float x) => (uint)MathF.Round(Math.Clamp(x, 0, 1) * 255);

@@ -150,10 +150,13 @@ repeat of three of them.
   stage, and its share is 0 where a section has another one in that channel, so no border between sections shows. Where
   two textures of one channel would meet, the default ground is left between them as a margin.
 - The shares fall over `blend_border_m` at the map's borders and over `blend_slope_deg` at the banks. A class's second texture
-  comes in patches of about `patch_m`, the default ground in patches of about `blend_patch_m` through the other classes.
+  comes in patches of about `patch_m`, the default ground in patches of about `blend_patch_m` through the other classes, the less the
+  further their colours are apart (none in straw, twice as bright as the grass: they were dark blots).
+- `ground_mic_mix` in `config/visuals.toml` turns the shares into vertex values. The shader mixes between 0.42 and 0.75 only, so the numbers
+  belong to the noise and height contrast beside them (`ground_mic_set_values`). Of 9 m at a border about 6 are seen mixed.
 - `[ground_look.<texture>]` has the repeat, tint, saturation, specular and normal strength the game's own stages draw each
   texture with. The worn edge of the road is given the same (`GradeEdge`).
-- Not mixed, and drawn as before: the steepest class (the material lays its textures from above and would stretch them),
+- Not mixed, and drawn as before: the steepest class and banks over `blend_steepest_deg` (the material lays its textures from above and would stretch them),
   classes with codes or a game material, linings.
 - No triangle is moved, added or left out, and no surface code changes. `ground_blend = false` gives the ground as it was before.
 - It costs: the material has about 2.4 times the instructions of the plain one (1388 and 583) and three times the texture reads.

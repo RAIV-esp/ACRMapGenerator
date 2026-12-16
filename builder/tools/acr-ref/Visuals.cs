@@ -529,7 +529,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
                             string? packageRootOverride = null)
     {
         int f0 = CheckBody(cell, ir, pl, cfg, opt, w, visualsReport, probe);
-        f0 += CheckNativeGround(cell, w, visualsReport);   // fork extension: only with a native ground in the report
+        f0 += CheckNativeGround(cell, w, visualsReport, legacyRoot);   // fork extension: only with a native ground in the report
         if (opt.Dr2 && legacyRoot is not null) f0 += CheckDr2(cell, cfg, opt, w, legacyRoot, visualsReport, packageRootOverride);
         return f0;
     }

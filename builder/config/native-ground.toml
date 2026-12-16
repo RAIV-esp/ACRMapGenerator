@@ -37,13 +37,15 @@ min_patch_m2 = 6
 # and repeat the game draws it with ([ground_look.*] below, over tile_<name>_m). false: as before, a texture each, parted by hard lines
 # (not seen in the game yet: what to set if the ground comes out black or as a checker, or costs too many frames).
 # The material lays its textures from straight above, so the steepest class (rock) keeps its own box-projected
-# section; a slope class is mixed in where the next steeper one starts at blend_steepest_deg or below. A class with codes_<name> or
+# section, and a slope class is mixed in up to blend_steepest_deg only: where the next steeper one starts later, its own faces
+# from there on are drawn as rock is. A class with codes_<name> or
 # material_<name> is never mixed. Of a class's textures the first two are used, in patches about patch_m wide.
-#   blend_border_m     two classes of the map mix over this width (m), half of it plainly mixed: from the driver's seat 1 m of
-#                      ground 20 m ahead is about 3 pixels high, so a metre or two still looks like a line
+#   blend_border_m     two classes of the map mix over this width (m), about two thirds of it plainly mixed (ground_mic_mix in visuals.toml):
+#                      from the driver's seat 1 m of ground 20 m ahead is about 3 pixels high, so a metre or two still looks like a line
 #   blend_slope_deg    banks mix into the ground over this many degrees of slope
 #   blend_patches      in patches about blend_patch_m wide up to this share of the grass shows through the other classes: a
-#                      field of one texture is one flat colour from 20 m on
+#                      field of one texture is one flat colour from 20 m on. Less of it the further a texture is from the grass in
+#                      colour (its [ground_look.*] tint and mean), none from twice as bright on: there it is a blot, as in straw
 ground_blend = true
 blend_border_m = 9
 blend_slope_deg = 8
@@ -129,10 +131,10 @@ specular = 0.1
 normal = 1
 mean = [0.109, 0.109, 0.027]
 
-[ground_look.T_Uncut_Grass_B]   # MI_MonteCarloS1BolleneTerrainFirstChild; less grey than its 0.72 and [0.87, 0.87, 0.91], as it lies in patches in the one above
-tile_m = 1.5
+[ground_look.T_Uncut_Grass_B]   # MI_MonteCarloS1BolleneTerrainFirstChild; less grey than its 0.72 and [0.87, 0.87, 0.91] and as bright as the one above, in which it lies in patches; its 1.5 m has no structure left from 10 m on
+tile_m = 3
 saturation = 0.9
-tint = [0.8, 0.83, 0.8]
+tint = [0.96, 1, 0.96]
 specular = 0.1
 normal = 2
 mean = [0.111, 0.107, 0.029]

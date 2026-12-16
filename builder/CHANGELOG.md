@@ -18,11 +18,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - IR stages (fork extension): the native ground's classes are mixed into each other instead of parted by lines
   (`ground_blend` in `config/native-ground.toml`, on; `NativeGround.Blend.cs`, `DropIn.GroundMic.cs`). Fields, meadows, forest
   floor and banks are drawn in copies of the game's service park ground, up to four textures in one by the vertex
-  colour, over 9 m at a border of the land cover map and 8 degrees of slope at a bank, with patches inside each, and in the
+  colour, over 9 m at a border of the land cover map and 8 degrees of slope at a bank, with patches inside each where the colours are near, and in the
   repeat, tint, saturation and shine the game's stages draw each texture with (`[ground_look.*]`) instead of the same 1.5 times too bright
   for all. The road's worn edge follows. Same triangles, no more sections than before; the material costs more to
   draw. Rock, the verge and linings stay as they were, and `ground_blend = false` gives the ground of before.
-  `stage-selftest` and `stage-check` cover it.
+  `stage-selftest` (its materials with `--visuals <config/visuals.toml>`) and `stage-check`, which reads each material back, cover it.
 - IR stages (fork extension): the start's marshals stand upright and on the road's level. The one who starts the car was
   beside a narrow road, on ground up to 13 cm lower, and so stood in the road to his ankles once he walked onto it; he
   now always stands at the road's height, 3 m from its centre, and so stops in the middle of it. The others are at most 0.9 m from the edge, nearer where the ground is not level with the road, and lean 2 degrees at most (was 6).

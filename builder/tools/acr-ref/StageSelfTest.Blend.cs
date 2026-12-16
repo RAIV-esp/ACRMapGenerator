@@ -15,6 +15,35 @@ internal static partial class StageSelfTest
         finally { Directory.Delete(dir, true); }
     }
 
+    /// The mixed ground's material and the road edge's in its colours, written from the game's templates and read back: each
+    /// texture with its maps, repeat and colour in its channel, another order noticed. Without the config or a template: not run.
+    static void GroundMicTest(string legacy, string? visuals, Action<bool, string> check)
+    {
+        if (visuals is null) return;
+        var cfg = Toml.Load(visuals); string At(string key) => Path.Combine(legacy, "acr", "Content", cfg.Str("dr2_textures", key)["/Game/".Length..] + ".uasset");
+        if (new[] { "ground_mic_template", "edge_mic_template", "edge_road_mic_template" }.FirstOrDefault(k => !File.Exists(At(k))) is { } none) { Console.WriteLine($"note: no {At(none)}: the mixed ground's materials not tested"); return; }
+        var dir = Directory.CreateTempSubdirectory("acr-ref-ground-mic-").FullName;
+        try
+        {
+            var dr2 = new Dr2Materials(cfg, dir, legacy, dir, "/Game/AcrMgTest");
+            Dr2Materials.GroundLayer Layer(int i) => new($"/Game/Test/T_{i}_BC", new($"/Game/Test/T_{i}_L", $"/Game/Test/T_{i}_N"), 1 + i, new(1 + i, 0.5f + i / 10f, [0.6f + i / 10f, 1, 0.9f], 0.1f, 1 + i, [0.2f, 0.1f, 0.05f]));
+            Dr2Materials.GroundLayer[] four = [Layer(0), Layer(1), Layer(2), Layer(3)];
+            string FileOf(string p) => Path.Combine(dir, "acr", "Content", p["/Game/".Length..] + ".uasset");
+            var file = FileOf(dr2.GroundMic("ground", four)); var wrong = Dr2Materials.GroundMicProblems(file, four); int swapped = Dr2Materials.GroundMicProblems(file, [four[0], four[3], four[2], four[1]]).Count;
+            check(wrong.Count == 0 && swapped >= 4, $"ground blend: the material has each channel's texture, maps, repeat and colour {string.Join("; ", wrong)}; G and A the other way round gives {swapped} problems");
+
+            Dr2Materials.EdgeLayer stones = new("/Game/Test/T_9_BC", new("/Game/Test/T_9_L", "/Game/Test/T_9_N"), 2), ground = new(four[1].Colour, four[1].Maps!, 2);
+            var look = four[1].Look;
+            var edge = dr2.EdgeMic("edge", stones, ground); dr2.GradeEdge(edge, false, 0.75, look);
+            var road = dr2.EdgeRoadMic("edge_road", "/Game/Test/MI_Road", [0, 0, 0, 0], 0.75, ground); dr2.GradeEdge(road, true, 0.75, look);
+            float grey = 0.2126f * 0.2f + 0.7152f * 0.1f + 0.0722f * 0.05f; var tint = new[] { 0.2f, 0.1f, 0.05f }.Select((x, c) => 0.5f * look.Tint[c] * (grey + (x - grey) * look.Saturation) / x).ToArray();
+            check(Dr2Materials.Reads(FileOf(edge), "Base_Tint_Exterior", tint) && Dr2Materials.Reads(FileOf(edge), "TrimExtNormalStrength", look.Normal)
+                  && Dr2Materials.Reads(FileOf(road), "Material1Tint", look.Tint) && Dr2Materials.Reads(FileOf(road), "Material1AlbedoControls", 0.5f, look.Saturation) && Dr2Materials.Reads(FileOf(road), "Material1Size", 2),
+                  "ground blend: both road edge materials draw the ground in the colour of the mixed ground beside them");
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     static void GroundBlendTest(Action<bool, string> check, string dir)
     {
         const int n = 120;
@@ -33,6 +62,17 @@ internal static partial class StageSelfTest
         string mixing = string.Join(" ", cfg.Classes.Values.Where(c => c.Mixed is not null).Select(c => c.Name).Order(StringComparer.Ordinal));
         check(mixing == "a b c d dirt e grass" && cfg.Classes["grass"].Variants == 1 && cfg.Classes["a"].TileM == 1.5 && off.Blend is null && off.Classes.Values.All(c => c.Mixed is null) && off.Classes["grass"].Variants == 2,
               $"ground blend: {mixing} mix, not the steepest class nor one with codes; none without the key");
+
+        // rock from later than the material may go: the banks mix up to there, their steeper faces on their own
+        var late = Conf("late.toml", "slope_rock_deg = 75");
+        string[] by = [.. new[] { 20, 40, 65, 80 }.Select(d => NativeGround.BySlope(late, new Vector3(MathF.Sin(d * MathF.PI / 180), 0, MathF.Cos(d * MathF.PI / 180)))).Select(c => c.Name + (c.Mixed is null ? "" : "*"))];
+        check(by.SequenceEqual(["grass*", "dirt*", "dirt_steep", "rock"]) && !cfg.Classes.ContainsKey("dirt_steep"), $"ground blend: with rock from 75 degrees, 20, 40, 65 and 80 are {string.Join(", ", by)} (*: mixed)");
+        float[] mix = [0.35f, 0.44f, 0.74f, 0.85f]; uint[] ranged = [.. new uint[] { 0x00FF0000, 0xFFFFFFFF, 0x80FF0180 }.Select(c => Visuals.Range(c, mix))];
+        check(ranged.SequenceEqual([0x59FF5959u, 0xD9FFD9D9u, 0x97FF7097u]), $"ground blend: shares of 0, 255 and 128 / 1 / 128 as vertex values {string.Join(", ", ranged.Select(x => x.ToString("X8")))}");
+        // patches of the grass in a texture of its colour, none in one twice as bright
+        NativeGround.Look Of(float r, float g) => new(3, 1, [1, 1, 1], 0.1f, 1, [r, g, 0.03f]);
+        float[] near = [NativeGround.Near(Of(0.1f, 0.1f), Of(0.1f, 0.1f)), NativeGround.Near(Of(0.14f, 0.1f), Of(0.1f, 0.1f)), NativeGround.Near(Of(0.25f, 0.2f), Of(0.1f, 0.1f))];
+        check(near[0] == 1 && near[1] is > 0.4f and < 0.6f && near[2] == 0, $"ground blend: patches of the ground by its nearness in colour {string.Join(", ", near.Select(x => x.ToString("0.00")))}");
 
         var rnd = new Random(3);
         var sites = Enumerable.Range(0, 30).Select(i => (x: rnd.NextDouble() * n, z: rnd.NextDouble() * n, c: i % names.Length)).ToArray();
