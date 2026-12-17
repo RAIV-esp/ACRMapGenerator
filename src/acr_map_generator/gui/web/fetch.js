@@ -223,14 +223,15 @@ function fetchNeed(label) {
 function updateFetchButtons() {
   if (!$("fetch-stage")) return;
   const running = !!(build.job && build.job.running);
+  const busy = anyJob();
   const o = state.stage;
   const code = o ? codeOf(o) || t("route.fetch.theStage") : "";
   const need = o ? fetchNeed(o.label) : null;
   $("fetch-stage").textContent = !o ? t("route.fetch") : need === "current" ? t("route.fetch.done", { stage: code }) : t("route.fetch.stage", { stage: code });
-  $("fetch-stage").disabled = running || !o || need === "current";
+  $("fetch-stage").disabled = busy || !o || need === "current";
   const any = state.outlines.some((x) => fetchNeed(x.label) !== "current");
   $("fetch-all").textContent = any ? t("route.fetch.all") : t("route.fetch.allDone");
-  $("fetch-all").disabled = running || !state.outlines.length || !any;
+  $("fetch-all").disabled = busy || !state.outlines.length || !any;
   if (running && build.job.fetch) $(build.job.stages.length > 1 ? "fetch-all" : "fetch-stage").textContent = t("route.fetch.running", { stage: jobStage() });
   // something to fetch: the buttons stand out (orange, as the tree's ◐ and the map's red dashes say)
   $("fetch-stage").classList.toggle("todo", !$("fetch-stage").disabled);

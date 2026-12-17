@@ -72,6 +72,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The game closed** (7 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
+  Until now the step had to be left and opened again.
+- **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
+  install. After the build the list of stages is read again.
 - **Crowd barriers and fences hung in the air** where the ground beside the road is shaped, up to 14 cm at the start:
   they stood on the land as it was before. They now stand on the ground as it is built, crowd barriers with both feet on
   it. Build the stage again.
