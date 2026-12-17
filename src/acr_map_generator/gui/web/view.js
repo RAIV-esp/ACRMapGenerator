@@ -658,6 +658,12 @@ function badgeSpec(m, n) {
   const text = abbrev(m.surface);
   return { cls: "surface", text, bg: null, size: [Math.max(22, 10 + 8 * text.length), 18] };
 }
+// a surface as the lists show it: a road's with what it drives like, the game's stages that have it ("GravelHard · firm
+// gravel, as in Wales"); the others by name
+function surfaceLabel(name) {
+  const like = t(`map.surface.like.${name}`, { defaultValue: "" });
+  return like ? `${name} · ${like}` : name;
+}
 // the looks a stretch of this surface can take (core/surfaces.py looks_for), [] for a surface that is not a road's
 function looksOf(surface) {
   const s = state.info && state.info.surfaces.find((x) => x.name === surface);

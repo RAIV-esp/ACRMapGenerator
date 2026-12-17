@@ -187,7 +187,7 @@ function markMenu(at, title, pick, { current = null, look = null, onDelete = nul
   // the surface is the physics; the look (below) only how the stretch is drawn
   row2.append(el("span", { className: "muted", textContent: t("route.menu.drives"), title: t("route.menu.drives.title") }));
   for (const s of QUICK_SURFACES) {
-    const b = el("button", { className: "badge surface", textContent: abbrev(s), title: s });
+    const b = el("button", { className: "badge surface", textContent: abbrev(s), title: surfaceLabel(s) });
     if (current === s) b.classList.add("current");
     b.onclick = () => choose(s);
     row2.append(b);
@@ -197,7 +197,7 @@ function markMenu(at, title, pick, { current = null, look = null, onDelete = nul
   const rest = state.info.surfaces.filter((s) => !QUICK_SURFACES.includes(s.name));
   const isRoad = (s) => s.looks && s.looks.length;
   for (const [label, list] of [[t("route.menu.road"), rest.filter(isRoad)], [t("route.menu.other"), rest.filter((s) => !isRoad(s))]]) {
-    if (list.length) more.append(el("optgroup", { label }, ...list.map((s) => el("option", { value: s.name, textContent: s.name, selected: current === s.name }))));
+    if (list.length) more.append(el("optgroup", { label }, ...list.map((s) => el("option", { value: s.name, textContent: surfaceLabel(s.name), selected: current === s.name }))));
   }
   more.onchange = () => more.value && choose(more.value);
   row2.append(more);
