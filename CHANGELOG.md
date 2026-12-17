@@ -29,15 +29,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   asphalt in Alsace's two looks (`alsace`, `alsace_dark`): single stones where the asphalt ends, for long stretches on
   both sides. To drive over, nothing to hit. A stage with such a road gets them at its next Build.
 
-- **Fields, meadows and forest in the game's ground, in Estonia** (2 · Terrain, Ground look, #360): with the game's own
+- **Fields, meadows and forest in the game's ground, in France and Estonia** (2 · Terrain, Ground look, #360): with the game's own
   textures, each field, meadow, forest floor, yard and bog has a texture of its own, where one grass covered all. A tick
   box turns it on and off, "Fields, meadows and forest as on the map". It is on for a stage whose ground is set to the
   game's textures for the first time; in a stage set up before, tick it. Build once, then install again. In a country
   without such a map the box is struck through, with the reason in its tooltip. Every stage asks for Build once after the update; without a map it comes out as
   before.
-- **Land cover on the map, in Estonia** (1 · Route and 2 · Terrain, #360): what the ground beside the road is, in colours
-  with a legend: fields, meadows, forest, scrub, yards and wetland, from the country's topographic map (ETAK). A field
-  is green or ripe by its colour on the aerial photo. Stages in Estonia ask for Fetch once. Where the map's server does
+- **Land cover on the map, in France and Estonia** (1 · Route and 2 · Terrain, #360): what the ground beside the road is, in colours
+  with a legend: fields, meadows, forest, scrub, yards and wetland, from the country's own maps: ETAK in Estonia,
+  IGN's BD TOPO with the farmers' declared parcels in France (Corsica included). A field is green or ripe by its colour on
+  the aerial photo, a vineyard grassy or bare between its rows. Stages in both countries ask for Fetch once. Where the map's server does
   not answer, Fetch goes on without it, and offers it again once the server is back.
 
 ### Changed

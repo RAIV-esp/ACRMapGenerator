@@ -116,14 +116,15 @@ detail, and the step's log says so (`warning: ... is a 30 m model: the corridor 
 
 ## Land cover
 
-Where a country's topographic map is read (Estonia), every 1 m cell within 280 m of the route gets a class: field,
+Where a country's maps are read (France, Estonia), every 1 m cell within 280 m of the route gets a class: field,
 meadow, forest, scrub, yard, wetland, or none (water, the road, other open land). The outlines are the map's
-(`process/landuse.py`), drawn onto the grid by `process/ground_classes.py`; hedges and rows of trees, which are lines
-there, are left out: too narrow for the ground's triangles in the game, they would show here and there only.
+(`process/landuse.py`), drawn onto the grid by `process/ground_classes.py`; hedges and rows of trees
+are left out: too narrow for the ground's triangles in the game, they would show here and there only. In France
+several maps lie over each other, woods over the farm parcels ([data-sources.md](data-sources.md#france)).
 
 **A field's state is read from the aerial photo**, as the map only knows that it is a field: the median of its pixels, 5 m
 in from the outline, so one field has one class and a shadow on it does not count. Green, or ripe and harvested; never
-bare soil, which colour does not tell from ripe cereal. It is the state on the day of the photo, and a field the map has
+bare soil, which colour does not tell from ripe cereal. A vineyard is told the same way: grass between the rows, or bare earth. It is the state on the day of the photo, and a field the map has
 as one while two crops stand on it gets one class. On Vissi SS1 (Estonia) 51 fields meet the corridor: 14 ripe or
 harvested, 37 green, 5 of them not sure and one too small to tell. `index.json` keeps each field's colour and why.
 
