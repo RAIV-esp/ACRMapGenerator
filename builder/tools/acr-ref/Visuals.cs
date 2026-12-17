@@ -265,8 +265,9 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         string ground = "materials";
         var dr2Rep = new JsonObject();
         // fork extension, IR stages: the road's stretches of another surface kind in that kind's look (--visuals-road-styles)
-        var edges = RoadEdges.Find(ir, cfg, opt, road, terrain, linings);   // fork extension: the road's edge worn into the ground (RoadEdges)
-        var ditches = RoadEdges.FindDitches(ir, cfg, opt, terrain, linings);   // fork extension: a gravel ditch's outer edge too
+        var ends = RoadEdges.RunOut(ir, cfg, opt, road, terrain, linings, r);   // fork extension: a gravel ditch's gravel runs out at its ends, the rest of it is terrain
+        var edges = RoadEdges.Find(ir, cfg, opt, road, terrain, linings, ends);   // fork extension: the road's edge worn into the ground (RoadEdges)
+        var ditches = RoadEdges.FindDitches(ir, cfg, opt, terrain, linings, ends);   // fork extension: a gravel ditch's outer edge too
         var styledRoads = RoadLooks.Split(ir, pl, cfg, opt, ref road, roadTriCodes);
         if (opt.Textured)
         {

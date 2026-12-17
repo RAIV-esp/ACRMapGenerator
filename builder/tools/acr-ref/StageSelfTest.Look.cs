@@ -51,5 +51,9 @@ internal static partial class StageSelfTest
         }
         var straight = RoadEdges.SelfTest(300, ragged: 0);
         check(straight is not null && straight.StartsWith("a straight"), $"road edges: cut straight, the same strip is refused: {straight ?? "no problem seen"}");
+        var ends = RoadEdges.EndsSelfTest(5.5f);
+        check(ends is null, "road edges: a gravel ditch's gravel runs out at its ends, but not at a side road, its strip round the tip, nothing lost, doubled or open" + (ends is null ? "" : $": {ends}"));
+        var square = RoadEdges.EndsSelfTest(0);
+        check(square is not null && square.StartsWith("cut off square"), $"road edges: left as the generator made it, the same ditch is refused: {square ?? "no problem seen"}");
     }
 }

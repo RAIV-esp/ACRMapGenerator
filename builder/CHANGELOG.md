@@ -47,7 +47,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lines are ragged in the mesh, up to 0.3 m either way with teeth of 10 to 30 cm (`road_edge_ragged_m`, `road_edge_detail_m`,
   `RoadEdges.Ragged.cs`). That makes a gravel stage some 9 % more triangles and its build about 15 s longer for 7.5 km. The
   build warns of values that would draw a straight line, and `stage-selftest` refuses one. A gravel ditch's outer edge is worn into
-  the bank the same way (`[textured.ditch_gravel]`): 0.9 m, 0.3 m of it in the ditch, in a copy of the game's edge material. Beside such an edge the earth ditch, the gravel
+  the bank the same way (`[textured.ditch_gravel]`): 0.9 m, 0.3 m of it in the ditch, in a copy of the game's edge material. Where it
+  begins and ends its gravel narrows over 5.5 m to a ragged tip on the road's edge, the strip round it too, instead of stopping square
+  across; on a short one over at most 0.4 of its length at either end (`RoadEdges.Ends.cs`; `ditch_end_m`, `ditch_end_share`,
+  `ditch_end_ragged_m`). An end at a side road or at another lining stays, as do concrete ditches'. Only how it is drawn. Beside such an edge the earth ditch, the gravel
   strip and the verge's gravel are drawn as the ground around them (`road_edge_open_codes`), so no band of another
   texture follows the road; their surface codes, and how they drive, stay. For Monte Carlo's and both Alsace asphalts, and
   Greece's and Hafren's gravels. No strip beside concrete ditches, where two looks are mixed, or beside a look without the keys.

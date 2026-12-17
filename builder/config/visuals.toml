@@ -361,6 +361,12 @@ road_edge_width_m = 0.9
 road_edge_rim_m = 0
 road_edge_wander_m = 0.15
 road_edge_ragged_m = 0.15
+# where the ditch begins and ends (RoadEdges.Ends.cs) its gravel narrows over ditch_end_m to a tip on the road's edge, about as its depth
+# fades, on a line uneven by up to ditch_end_ragged_m; on a short ditch over at most ditch_end_share of its length at either end.
+# What is beyond that line is drawn as the ground around the ditch. 0: cut off square. An end at a side road or at another lining stays as it is.
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
 road_color = [0, 0, 0, 0]
 
 [textured.gravel]

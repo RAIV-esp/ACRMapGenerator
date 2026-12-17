@@ -13,6 +13,10 @@ internal sealed partial class RoadEdges
         public readonly int? Ground = ground;
         public readonly List<(float dist, int seg)> Near = new();
         public readonly List<float> D = new();
+        /// How much steeper than the distance D is there (Narrow).
+        public readonly List<float> Steep = new();
+        /// Never cut, only given the corners on its sides that its neighbours' cuts make.
+        public bool Left;
         /// The vertices made on its sides by the cuts.
         public readonly Dictionary<(int, int, float), uint> Added = new();
         /// Its triangles as they were, and which of them each is a part of now (Refine).
@@ -23,38 +27,45 @@ internal sealed partial class RoadEdges
     }
 
     void CutAll(IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, IReadOnlyList<(ProcMesh.Section s, int look)> grounds,
-                List<List<Band>> bands, Dictionary<(int, int, int), Drawn> drawn, Func<int, int, int> lookOf)
+                List<List<Band>> bands, Dictionary<(int, int, int), Drawn> drawn, Func<int, int, int> lookOf,
+                IReadOnlyList<ProcMesh.Section>? around = null, Toml? cfg = null)
     {
-        var parts = roads.Select(r => new Part(r.s, null)).Concat(grounds.Select(g => new Part(g.s, g.look))).ToList();
+        var parts = roads.Select(r => new Part(r.s, null)).Concat(grounds.Select(g => new Part(g.s, g.look)))
+                         .Concat((around ?? []).Select(s => new Part(s, 0) { Left = true })).ToList();
+        IReadOnlyList<Toml> cfgs = cfg is null ? [.. roads.Select(r => r.cfg)] : [cfg];
         foreach (var p in parts) Measure(p, bands);
         Pieces? pieces = bands.Any(b => b.Any(x => x.Ragged > 0)) ? new() : null;
         if (pieces is not null) Refine(parts, bands);
-        foreach (var p in parts) CutSection(p, roads, bands, drawn, lookOf, pieces);
-        if (pieces is not null) Join(parts, roads, bands, drawn, pieces);
+        foreach (var p in parts) CutSection(p, cfgs, bands, drawn, lookOf, pieces);
+        if (pieces is not null) Join(parts, cfgs, bands, drawn, pieces);
     }
 
     /// The nearest edge and Field of the section's vertices that have none yet.
     void Measure(Part p, List<List<Band>> bands)
     {
         int from = p.D.Count;
-        var found = new ((float dist, int seg) near, float d)[p.S.Pos.Count - from];
+        var found = new ((float dist, int seg) near, float d, float steep)[p.S.Pos.Count - from];
         Parallel.For(0, found.Length, i =>
         {
             var v = p.S.Pos[from + i]; var near = Nearest(v);
-            float d = Field(v, near, p.Ground is null, bands);
+            float d = Field(v, near, p.Ground is null, bands, out float steep);
             if (near.seg >= 0 && _segs[near.seg].Style is >= 0 and var style && bands[style][0] is { Ragged: > 0 } b)
                 d = MathF.Abs(d - b.Lo) < RaggedSnap ? b.Lo : MathF.Abs(d - b.Hi) < RaggedSnap ? b.Hi : d;
-            found[i] = (near, d);
+            found[i] = (near, d, steep);
         });
-        foreach (var (near, d) in found) { p.Near.Add(near); p.D.Add(d); }
+        foreach (var (near, d, steep) in found) { p.Near.Add(near); p.D.Add(d); p.Steep.Add(steep); }
     }
 
     /// A point's signed distance from its edge (cm, the road's side below 0), less what a ragged strip's lines are off there:
     /// the strip is where this is from Lo to Hi. The same for a point of two sections, as it goes by the place alone.
-    float Field(Vector3 v, (float dist, int seg) near, bool road, List<List<Band>> bands)
+    float Field(Vector3 v, (float dist, int seg) near, bool road, List<List<Band>> bands, out float steep)
     {
-        float d = road ? -near.dist : near.dist;
-        if (near.seg < 0 || _segs[near.seg].Style is not (>= 0 and var style) || bands[style][0].Ragged is not (> 0 and var ragged)) return d;
+        float d = road ? -near.dist : near.dist; steep = 1;
+        if (near.seg < 0 || _segs[near.seg].Style is not (>= 0 and var style)) return d;
+        if (_outline is not null) return _outline.Beyond(v, near);
+        var (from, to) = (bands[style][^1].Lo, bands[style][^1].Hi);
+        if (Narrow(near, v, from, to) is < 1 and var less && d > from) { d = from + (d - from) / less; steep = 1 / less; }
+        if (bands[style][0].Ragged is not (> 0 and var ragged)) return d;
         float f = Math.Clamp((d - bands[style][0].Lo) / (bands[style][^1].Hi - bands[style][0].Lo), 0, 1);
         return d - ragged * ((1 - f) * Ragged(v, 0) + f * Ragged(v, 1));
     }
@@ -104,7 +115,7 @@ internal sealed partial class RoadEdges
             if (length <= of.Detail) return false;
             // the ends' distances to the line together no more than the side is long (and a fifth, for the line's teeth)
             float To(float line) => MathF.Abs(p.D[a] - line) + MathF.Abs(p.D[b] - line);
-            return MathF.Min(To(of.Lo), To(of.Hi)) < 1.2f * length;
+            return MathF.Min(To(of.Lo), To(of.Hi)) < 1.2f * length * MathF.Max(p.Steep[a], p.Steep[b]);
         }
         bool any = true;
         for (int pass = 0; any && pass < 10; pass++)
@@ -204,7 +215,7 @@ internal sealed partial class RoadEdges
     /// Each triangle of the sections whole again but for the lines in it: its pieces of a strip, or of none, as one area, without the
     /// corners Refine made, those of the lines that are nearly straight, and those on its own sides that no line needs, on
     /// either side of them.
-    void Join(List<Part> parts, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, List<List<Band>> bands,
+    void Join(List<Part> parts, IReadOnlyList<Toml> cfgs, List<List<Band>> bands,
               Dictionary<(int, int, int), Drawn> drawn, Pieces pieces)
     {
         bool Cut(Part p, int a, int b) => pieces.On.ContainsKey(Before(p.S.Pos[a], p.S.Pos[b]) ? (p.S.Pos[a], p.S.Pos[b]) : (p.S.Pos[b], p.S.Pos[a]));
@@ -255,7 +266,7 @@ internal sealed partial class RoadEdges
             foreach (var (area, triangles) in areas)
                 foreach (var (a, b, c) in triangles)
                     if (area is not { } to) keep[p].AddRange([(uint)a, (uint)b, (uint)c]);
-                    else Draw(drawn[to], roads[to.Item1].cfg, bands[to.Item1], to.Item2, seg, [Of(a), Of(b), Of(c)]);
+                    else Draw(drawn[to], cfgs[to.Item1], bands[to.Item1], to.Item2, seg, [Of(a), Of(b), Of(c)]);
             Corner Of(int v) => new(v, v, 0, p.S.Pos[v], Unit(p.S.Nrm[v]), p.D[v]);
         }
         foreach (var (p, idx) in keep) { p.S.Idx.Clear(); p.S.Idx.AddRange(idx); Compact(p.S); }

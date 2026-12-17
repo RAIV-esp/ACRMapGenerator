@@ -35,7 +35,8 @@ namespace AcrRef;
 /// Where a stage's road has such an edge, the codes of road_edge_open_codes (the verge, an earth ditch) are drawn as the
 /// ground around them instead of as a band of their own (OpenGround): grass begins beside the stones.
 /// A gravel ditch's outer edge is worn into the bank the same way (FindDitches), after the road's: the lining in the road's
-/// place, its gravel into the ground's texture in the game's edge material, by the keys of [textured.ditch_<lining>].
+/// place, its gravel into the ground's texture in the game's edge material, by the keys of [textured.ditch_<lining>]. Where the
+/// ditch begins and ends its gravel runs out along the road first (RoadEdges.Ends.cs).
 /// The lines wander along the road besides the mask's own unevenness (road_edge_wear_m, road_edge_wander_m).
 /// The edge is where a road triangle (or a painted line's) meets ground, side roads' too. It gets no strip beside the linings of
 /// road_edge_not_over (a concrete ditch), on the triangles where the road's look changes (RoadLooks' line), nor beside a look without
@@ -47,13 +48,16 @@ internal sealed partial class RoadEdges
     /// A vertex this near (cm) to a cut is on it: no slivers.
     const float Snap = 1, RaggedSnap = 3;
 
-    /// An edge segment from A to B, the ground beside it taking a strip or not; its place in its chain, how far along (cm).
-    sealed class Seg { public Vector3 A, B; public bool Ground; public int Style = -1, Look = -1; public int Chain = -1, At; public float From; }
+    /// An edge segment from A to B, the ground beside it taking a strip or not; its place in its chain, how far along (cm);
+    /// the ditch whose tongue lies along it and which of that one's sides it is (RoadEdges.Ends.cs).
+    sealed class Seg { public Vector3 A, B; public bool Ground; public int Style = -1, Look = -1; public int Chain = -1, At; public float From; public Ends? Beside; public int Side; }
 
     readonly List<Seg> _segs = new();
     readonly List<List<int>> _chains = new();
     readonly Dictionary<(int, int), List<int>> _cells = new();
     HashSet<string> _not = [];
+    /// A ditch's outer edges, its tongues' outline among them.
+    bool _tongues;
 
     /// A section of the ground and what it is drawn in (null: not a tiling texture known here).
     internal sealed record Ground(string Name, ProcMesh.Section Section, string? Texture, double TileM);
@@ -68,40 +72,39 @@ internal sealed partial class RoadEdges
 
     /// The road's edges, before the road is split by look. Null without a road_edge in any look (or for DR2 stages).
     public static RoadEdges? Find(StageBuild.Ir ir, Toml cfg, Visuals.Options opt, ProcMesh.Section road, ProcMesh.Section terrain,
-                                  Dictionary<string, GroundLooks.Lining> linings)
+                                  Dictionary<string, GroundLooks.Lining> linings, Dictionary<string, Ends> ends)
     {
         if (!ir.FromProducer || !opt.Textured || opt.Dr2 || opt.Ground != "collision") return null;
         if (!cfg.Sections().Any(s => s.StartsWith("textured") && (cfg[s].ContainsKey("road_edge") || cfg[s].ContainsKey("road_edge_ground") || Blends(cfg[s])))) return null;
         var not = Names(cfg, "road_edge_not_over");
         var looks = linings.Values.Distinct().ToList();
         // a painted line's triangles are road
-        return Between(looks.Where(l => l.Name == "paint").Select(l => l.Section).Prepend(road),
-                       looks.Where(l => !not.Contains(l.Name)).Select(l => l.Section).Prepend(terrain), not);
+        var e = Between(looks.Where(l => l.Name == "paint").Select(l => l.Section).Prepend(road),
+                        looks.Where(l => !not.Contains(l.Name)).Select(l => l.Section).Prepend(terrain), not);
+        foreach (var x in ends.Values) e.MeetTongues(x);
+        return e;
     }
 
     /// The linings with a section [textured.ditch_<lining>], each with its config and its edges with the ground; none without
     /// the native ground, or beside a road whose own edge is not worn.
     public static List<(GroundLooks.Lining lining, Toml cfg, RoadEdges edges)> FindDitches(StageBuild.Ir ir, Toml cfg, Visuals.Options opt,
-        ProcMesh.Section terrain, Dictionary<string, GroundLooks.Lining> linings)
+        ProcMesh.Section terrain, Dictionary<string, GroundLooks.Lining> linings, Dictionary<string, Ends> ends)
     {
-        if (!ir.FromProducer || !opt.Textured || opt.Dr2 || opt.Ground != "collision" || opt.NativeGround is null) return [];
-        if (Key(cfg, "road_edge") is null && Key(cfg, "road_edge_ground") is null && !Blends(cfg["textured"])) return [];
         var not = Names(cfg, "road_edge_not_over");
         var found = new List<(GroundLooks.Lining, Toml, RoadEdges)>();
-        foreach (var l in linings.Values.Distinct().Where(l => l.Section.Idx.Count > 0).OrderBy(l => l.Name))
+        foreach (var (l, own) in Ditches(ir, cfg, opt, linings))
         {
-            var own = Toml.Load(opt.ConfigPath);
-            if (!own.Overlay("textured", "textured.ditch_" + l.Name)) continue;
             HashSet<string> beside = [.. not, .. linings.Values.Select(x => x.Name)];   // the ground itself only, not another lining
-            found.Add((l, own, Between([l.Section], [terrain], beside)));
+            found.Add((l, own, Between([l.Section], [terrain], beside, ends.GetValueOrDefault(l.Name))));
         }
         return found;
     }
 
-    /// The edges the triangles of `inner` have on their outside, and which of them `outer` meets.
-    static RoadEdges Between(IEnumerable<ProcMesh.Section> inner, IEnumerable<ProcMesh.Section> outer, HashSet<string> not)
+    /// The edges the triangles of `inner` have on their outside, and which of them `outer` meets. tongues: without the road's
+    /// side of them, so that nothing but their outline is near there.
+    static RoadEdges Between(IEnumerable<ProcMesh.Section> inner, IEnumerable<ProcMesh.Section> outer, HashSet<string> not, Ends? tongues = null)
     {
-        var e = new RoadEdges { _not = not };
+        var e = new RoadEdges { _not = not, _tongues = tongues is not null };
         // the edges one inner triangle has and no other, in its direction
         var open = new Dictionary<(Vector3, Vector3), bool>();
         foreach (var s in inner)
@@ -109,7 +112,7 @@ internal sealed partial class RoadEdges
         // the ground's triangles run the same way round, so along a shared edge the other way
         foreach (var s in outer)
             foreach (var (a, b) in Edges(s)) if (open.ContainsKey((b, a))) open[(b, a)] = true;
-        foreach (var ((a, b), ground) in open) e._segs.Add(new Seg { A = a, B = b, Ground = ground });
+        foreach (var ((a, b), ground) in open.Where(x => tongues is null || x.Value || !tongues.Along(x.Key.Item1, x.Key.Item2))) e._segs.Add(new Seg { A = a, B = b, Ground = ground });
         e.Chain();
         e.Index();
         return e;
@@ -288,12 +291,19 @@ internal sealed partial class RoadEdges
             if (!_not.Contains(grounds[i].Name))
                 foreach (uint v in grounds[i].Section.Idx) if (grounds[i].Section.Pos[(int)v] is var p && ends.Contains(p)) at.TryAdd(p, i);
         foreach (var s in _segs) s.Look = at.GetValueOrDefault(s.A, 0);
+        BesideTongues(grounds);
         // an edge's look is that of the road triangle on it: none where the looks are mixed (its triangle was cut up)
         var styleAt = new Dictionary<(Vector3, Vector3), int>();
         for (int i = 0; i < roads.Count; i++)
             if (bands[i].Count > 0)
                 foreach (var edge in Edges(roads[i].s)) styleAt[edge] = i;
         foreach (var s in _segs) s.Style = s.Ground && styleAt.TryGetValue((s.A, s.B), out int i) ? i : -1;
+        if (_tongues)   // also where the road's strip has taken the triangles on the outline; the ground there as next to it
+            foreach (var chain in _chains)
+            {
+                int last = chain.Select(i => at.GetValueOrDefault(_segs[i].A, -1)).FirstOrDefault(x => x >= 0, 0);
+                foreach (var s in chain.Select(i => _segs[i]).Where(s => s.Ground)) (s.Style, s.Look) = (bands[0].Count > 0 ? 0 : -1, last = at.GetValueOrDefault(s.A, last));
+            }
 
         var drawn = new Dictionary<(int style, int band, int look), Drawn>();
         // a ground without a material of its own takes the first one's; beside a blend it gets no strip (-1)
@@ -355,7 +365,7 @@ internal sealed partial class RoadEdges
 
     /// Cuts a section's triangles: what is left of them goes back into it, the rest into the strips. With `pieces` (a ragged
     /// strip) they are only noted there, to be put together again first (Pieces).
-    void CutSection(Part p, IReadOnlyList<(string style, Toml cfg, ProcMesh.Section s)> roads, List<List<Band>> bands,
+    void CutSection(Part p, IReadOnlyList<Toml> cfgs, List<List<Band>> bands,
                     Dictionary<(int, int, int), Drawn> drawn, Func<int, int, int> lookOf, Pieces? pieces)
     {
         var (s, ground, near) = (p.S, p.Ground, p.Near);
@@ -385,10 +395,10 @@ internal sealed partial class RoadEdges
             }
             var tri = v.Select(i => new Corner(i, i, 0, s.Pos[i], Unit(s.Nrm[i]), Signed(p.D[i]))).ToArray();
             float min = tri.Min(c => c.D), max = tri.Max(c => c.D);
-            if (max <= lo || min >= hi) { KeepAll(); continue; }
+            if (max <= lo || min >= hi || p.Left) { KeepAll(); continue; }
             if (of[0].Stones?.Road is not null && lookOf(style, ground ?? _segs[seg].Look) < 0) { KeepAll(); continue; }
             // every corner on the edge, its middle not: a triangle across the road, not beside its edge
-            if (road && min > lo && Field(middle, (dist, seg), road, bands) < lo - (of[0].Ragged > 0 ? of[0].Detail : 0)) { KeepAll(); continue; }
+            if (road && min > lo && Field(middle, (dist, seg), road, bands, out _) < lo - (of[0].Ragged > 0 ? of[0].Detail : 0)) { KeepAll(); continue; }
             foreach (var (from, to) in new[] { (float.MinValue, lo), (hi, float.MaxValue) })   // what is left on either side
             {
                 var rest = Slice(tri, from, to, of[0].Ragged > 0);
@@ -405,7 +415,7 @@ internal sealed partial class RoadEdges
                 // all three corners on one line (a tip with the edge around it): between two lines, so whole
                 var part = min < max ? Slice(tri, b.Lo, b.Hi, b.Ragged > 0) : b.Lo < min && min <= b.Hi ? [.. tri] : [];
                 if (pieces is not null) { pieces.Add(p, t / 3, (style, n, look), part); continue; }
-                Draw(to, roads[style].cfg, of, n, seg, part);
+                Draw(to, cfgs[style], of, n, seg, part);
             }
         }
         if (pieces is not null) return;
