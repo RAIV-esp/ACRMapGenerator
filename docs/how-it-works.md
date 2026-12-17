@@ -114,6 +114,25 @@ The grid is 0.5 m whatever the provider. Where its own model is coarser (Wales a
 30 m: each terrain provider states it, `SourceInfo.res`) the corridor is that model interpolated, with no finer
 detail, and the step's log says so (`warning: ... is a 30 m model: the corridor at 0.5 m interpolates it`).
 
+## Land cover
+
+Where a country's topographic map is read (Estonia), every 1 m cell within 280 m of the route gets a class: field,
+meadow, forest, scrub, yard, wetland, or none (water, the road, other open land). The outlines are the map's
+(`process/landuse.py`), drawn onto the grid by `process/ground_classes.py`; hedges and rows of trees, which are lines
+there, are left out: too narrow for the ground's triangles in the game, they would show here and there only.
+
+**A field's state is read from the aerial photo**, as the map only knows that it is a field: the median of its pixels, 5 m
+in from the outline, so one field has one class and a shadow on it does not count. Green, or ripe and harvested; never
+bare soil, which colour does not tell from ripe cereal. It is the state on the day of the photo, and a field the map has
+as one while two crops stand on it gets one class. On Vissi SS1 (Estonia) 51 fields meet the corridor: 14 ripe or
+harvested, 37 green, 5 of them not sure and one too small to tell. `index.json` keeps each field's colour and why.
+
+The app's map shows the classes (Land cover, in Route and Terrain). The build puts them in the Stage IR
+(`export/land_cover.py`) as one grid over the ground mesh, with two changes. Cells within 2 m of the drawn road have no
+class, so that a field does not start at the road's edge. Areas under 30 m², a few triangles, go to what is around
+them. On Vissi SS1 that is 2880 x 4256 cells, 115 KB. With `[native_ground] land_cover` the builder draws each class in
+its own game texture ([stage-format.md](stage-format.md#native_ground-optional-off-unless-enabled)).
+
 ## Terrain mesh
 
 Vertices:
@@ -139,7 +158,10 @@ widening), and never a lined ditch nor the 6 m beyond the road's edge behind one
 That area (the surface step) is what the LiDAR's ground intensity shows as bright as the road, joined to it, within 7 m
 of the line. Dry soil and rock can be as bright, so it must be level with the road too: more than 2.5 m from the line,
 no steeper than 20°, and no further above or below the road at the nearest line point than 0.25 m plus 8 cm per metre
-from the line.
+from the line. And fields can be as bright as a gravel road for kilometres: where three quarters of the ground 8 to 16 m
+from the lines, further off than a road reaches, look like the road too (averaged over about 15 m), the intensity is not
+used, and the road is its measured width. On Vissi SS1 (Estonia) that is all of it: the area was 14 m wide where the road
+is 5 m.
 
 SS8 package: 56 tiles, 1.75 M vertices, 3.47 M triangles. Road |mesh − DTM| median 1.5 cm, p95 7 cm.
 
