@@ -513,9 +513,12 @@ def _objects(
     cl, hw = road.cl, (road.hl, road.hr)
     objects, proto, glb = None, None, None
     if rs_plan is not None:
+        from .mesh_ground import MeshGround
         from .roadside import build_objects, write_preview
 
-        objects, proto, lines = build_objects(rs_plan, dtm, cl, hw, road.cf, origin, sec.s0, sec.s1, ground)
+        objects, proto, lines = build_objects(
+            rs_plan, dtm, cl, hw, road.cf, origin, sec.s0, sec.s1, ground, MeshGround(*mesh, origin)
+        )
         if objects is not None:
             glb = proto  # template space is already y-up
             print(
