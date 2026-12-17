@@ -21,6 +21,7 @@ def _land(layer, kind=""):
 
 
 CROP, WOOD, BOG = "parcelles_graphiques", "zone_de_vegetation", "bcae"
+WATER, ROCK = "surface_hydrographique", "occupation_du_sol"
 
 
 class _Reply:
@@ -38,7 +39,7 @@ class _Reply:
 
 def test_classes():
     p = _provider()
-    known = {*land_cover.CLASSES, land_cover.FIELD, land_cover.VINEYARD}
+    known = {*land_cover.CLASSES, land_cover.FIELD, land_cover.VINEYARD, land_cover.CLEAR}
     assert {c for x in p.layers for c in x.classes.values()} <= known
     assert len(fr.CROPS) == 144  # every code of the 2025 edition, each once
     for kind, name in {
@@ -50,6 +51,8 @@ def test_classes():
     assert p.classify(_land(WOOD, "Forêt fermée de conifères")) == "forest_conifer"
     assert p.classify(_land(WOOD, "Haie")) == ""
     assert p.classify(_land("cimetiere")) == "yard"
+    assert p.classify(_land(WATER, "Lagune")) == p.classify(_land(ROCK, "Rocher, éboulis")) == land_cover.CLEAR
+    assert p.classify(_land(WATER, "Marais")) == "wetland" and p.classify(_land(ROCK, "Forêt")) == ""
     assert p.classify(_land("gone", "x")) is None
 
 
@@ -78,6 +81,12 @@ def test_which_lies_on_top():
     assert at(bog, meadow) == "wetland" and at(bog, wood) == "forest"
     assert at(grass, rough) == "scrub"
     assert p.level(_land(WOOD, "Vigne")) < p.level(meadow) < p.level(bog) < p.level(wood)
+    # water over all of them; a marsh is a wetland; rock only over the summer pastures and the mountains' grass
+    pond, scree, summer = _land(WATER, "Retenue"), _land(ROCK, "Rocher, éboulis"), _land(CROP, "SPH")
+    assert {at(pond, x) for x in (bog, summer, wood, grove, sown)} == {""}
+    assert at(_land(WATER, "Marais"), meadow) == "wetland" and at(_land(WATER, "Marais"), wood) == "forest"
+    assert at(summer, scree) == at(grass, scree) == ""
+    assert at(meadow, scree) == "meadow" and at(wood, scree) == "forest" and at(rough, scree) == "scrub"
 
 
 def test_area():
@@ -99,12 +108,17 @@ def test_requests(monkeypatch):
     ring = [[706_000, 6_418_000], [706_100, 6_418_000], [706_100, 6_418_100], [706_000, 6_418_000]]
     area = {"type": "Polygon", "coordinates": [ring]}
     props = {
-        "RPG.LATEST:parcelles_graphiques": {"num_parcel": "7", "code_cultu": "PPH"},
+        "RPG.LATEST:parcelles_graphiques": {"code_cultu": "PPH"},
         "TOURBIERES_ZONES-HUMIDES.BCAE:bcae": {"type_zone": "tourbière"},
         "BDTOPO_V3:zone_de_vegetation": {"cleabs": "ZONEVEGE1", "nature": "Bois"},
+        "BDTOPO_V3:surface_hydrographique": {"cleabs": "SURF_EAU1", "nature": "Mare"},
+        "BDCARTO_V5:occupation_du_sol": {"nature": "Prairie"},  # its name for the object gone: the answer's own id
         "BDTOPO_V3:cimetiere": {"cleabs": "CIMETIER1", "nature": "Civil"},
         "LANDCOVER.FORESTINVENTORY.V2:formation_vegetale": {"id": "F1", "tfv_g11": "Lande"},
     }
+
+    def own(typename):
+        return typename.partition(":")[2] + ".5"
 
     def get(url, params, headers, timeout):
         assert url == "https://data.geopf.fr/wfs/ows"
@@ -112,16 +126,17 @@ def test_requests(monkeypatch):
         asked.append(params)
         if first and params["TYPENAMES"].startswith("RPG"):
             raise requests.ReadTimeout
-        return _Reply([{"id": "x.5", "geometry": area, "properties": props[params["TYPENAMES"]]}])
+        return _Reply([{"id": own(params["TYPENAMES"]), "geometry": area, "properties": props[params["TYPENAMES"]]}])
 
     monkeypatch.setattr(requests, "get", get)
     p = _provider()
     got = {f["id"]: f for f in p.features(*LA_FAUGE)}
     assert sorted(got) == [
-        "cimetiere.CIMETIER1", "formation_vegetale.F1", "parcelles_graphiques.7", "x.5", "zone_de_vegetation.ZONEVEGE1",
+        "bcae.5", "cimetiere.CIMETIER1", "formation_vegetale.F1", "occupation_du_sol.5", "parcelles_graphiques.5",
+        "surface_hydrographique.SURF_EAU1", "zone_de_vegetation.ZONEVEGE1",
     ]  # fmt: skip
-    assert got["cimetiere.CIMETIER1"]["type"] == "" and got["x.5"]["layer"] == "bcae"
-    assert len(asked) == 6
+    assert got["cimetiere.CIMETIER1"]["type"] == "" and got["bcae.5"]["layer"] == "bcae"
+    assert len(asked) == 8
     assert {a["BBOX"] for a in asked} == {"704000.0,6416000.0,708000.0,6420000.0,EPSG:2154"}
     assert p.answers(*LA_FAUGE)
 
@@ -148,7 +163,9 @@ def test_no_answer_at_all(monkeypatch):
 
 def test_credit():
     info = _provider().info
-    assert info.licence == "Etalab Licence Ouverte 2.0" and info.attribution.startswith("© IGN – ")
+    assert info.licence == "Etalab Licence Ouverte 2.0" and all(
+        x in info.attribution for x in ("© IGN – ", "ASP/IGN – RPG", "Agriculture/IGN – BCAE", "{date}")
+    )
 
 
 @pytest.mark.parametrize(

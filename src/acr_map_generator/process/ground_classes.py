@@ -24,13 +24,13 @@ from scipy import ndimage as ndi
 
 from ..core import manifest, registry
 from ..core.files import read_line, write_atomic
-from ..core.land_cover import CLASSES, FIELD, VINEYARD
+from ..core.land_cover import CLASSES, CLEAR, FIELD, VINEYARD
 from ..core.stage import Stage
 from .landuse import BAND, TILE, load_features, tiles_near
 
 CELL = 1.0  # m
 # later ones lie over earlier ones, where the source's outlines overlap on one level (LandUseProvider.level)
-ORDER = ("meadow", "soil", "straw", "crop", "forest", "forest_conifer", "scrub", "wetland", "yard")
+ORDER = ("meadow", "soil", "straw", "crop", "forest", "forest_conifer", "scrub", "wetland", "yard", CLEAR)
 # the field's colour: red / green of the medians. Under GREEN green for sure; up to DRY green too, but not sure (mown,
 # olive green); over it ripe, harvested or dry
 GREEN = 0.985
@@ -147,7 +147,7 @@ def _tile(shapes: list[dict], ix: int, iy: int) -> np.ndarray:
         for name in ORDER:
             areas = [s["geometry"] for s in here if s["level"] == level and s["class"] == name]
             if areas:
-                out[rasterize(areas, **grid) > 0] = CLASSES.index(name)
+                out[rasterize(areas, **grid) > 0] = 0 if name == CLEAR else CLASSES.index(name)
     return out
 
 
@@ -189,7 +189,7 @@ def build_ground_classes(stage: Stage) -> Path:
 
     out_dir = area.kind_dir("ground_classes")
     tiles, cells = [], np.zeros(len(CLASSES), np.int64)
-    for ix, iy in squares if shapes else []:
+    for ix, iy in squares if any(s["class"] != CLEAR for s in shapes) else []:
         a = _tile(shapes, ix, iy)
         cells += np.bincount(a.ravel(), minlength=len(CLASSES))
         f = out_dir / f"tile_{ix}_{iy}.tif"

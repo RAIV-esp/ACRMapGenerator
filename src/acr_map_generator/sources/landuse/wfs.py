@@ -31,9 +31,11 @@ WORKERS = 3  # layers asked for at once
 @dataclass(frozen=True)
 class Layer:
     typename: str  # as the service calls it, with its workspace
-    id: str  # the property that names an object, the same from one request to the next ("": the answer's own id)
+    # the property that names an object, the same from one request to the next; "", or not there: the answer's own id
+    id: str
     kind: str  # the property that says which sort of land it is ("" for a layer of one sort)
-    # sort of land -> the class (core/land_cover.py); "": known, no class. A sort not listed is warned of
+    # sort of land -> the class (core/land_cover.py); "": known, not drawn; CLEAR: no class, nor what it lies on. A sort
+    # not listed is warned of
     classes: Mapping[str, str]
     # where outlines of two layers overlap, the one of the higher level lies on top (process/ground_classes.py)
     level: int = 0
@@ -137,7 +139,7 @@ class WfsLandUse:
                 break
         return [
             {
-                "id": f"{layer.name}.{f['properties'][layer.id]}" if layer.id else f["id"],
+                "id": f"{layer.name}.{f['properties'][layer.id]}" if f["properties"].get(layer.id) else f["id"],
                 "layer": layer.name,
                 "type": str(f["properties"].get(layer.kind) or ""),
                 "geometry": f["geometry"],

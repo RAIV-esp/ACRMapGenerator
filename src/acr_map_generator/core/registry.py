@@ -200,7 +200,8 @@ class LandUseProvider(Provider, Protocol):
 
     def classify(self, feature: dict) -> str | None:
         """Its class (core/land_cover.CLASSES), land_cover.FIELD for arable land and VINEYARD for vines (what is seen
-        there is told by the aerial photo), or None for a sort of land the provider does not know."""
+        there is told by the aerial photo), CLEAR for no class whatever it lies on, "" for not drawn, or None for
+        a sort of land the provider does not know."""
         ...
 
     def level(self, feature: dict) -> int:

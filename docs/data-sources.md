@@ -19,7 +19,7 @@ imagery serves. Other countries: [#38](https://github.com/icq4ever/ACRMapGenerat
 | Terrain elsewhere (30 m, a surface model) | Copernicus DEM GLO-30 (AWS) | Copernicus WorldDEM-30 licence (see [licensing](licensing.md)) |
 | Road surface area, side roads (~34 points/m²) | IGN LiDAR HD classified point clouds | Etalab Licence Ouverte 2.0 |
 | Vegetation height (50 cm) | IGN LiDAR HD canopy height model (MNH) | Etalab Licence Ouverte 2.0 |
-| Land cover in France (fields, meadows, vineyards, forest, scrub, wetland) | IGN BD TOPO, BD Forêt V2, the farm parcels (RPG) and the protected wetlands (BCAE 2) | Etalab Licence Ouverte 2.0 |
+| Land cover in France (fields, meadows, vineyards, forest, scrub, wetland) | IGN BD TOPO, BD CARTO, BD Forêt V2, the farm parcels (RPG, by the ASP) and the protected wetlands (BCAE 2, by the ministry of agriculture) | Etalab Licence Ouverte 2.0 |
 | Land cover in Estonia (fields, meadows, forest, yards, wetland) | Estonian Topographic Database, ETAK (Maa- ja Ruumiamet) | the board's open data licence (commercial use allowed, with the source and date) |
 | Roads (route finding only) | OpenStreetMap via Overpass | ODbL |
 | Ground colour (20 cm) | IGN BD ORTHO aerial imagery | Etalab Licence Ouverte 2.0 |
@@ -137,18 +137,20 @@ day. A Build does not wait for the server; `build <stage> --to landuse` asks it.
 ### France
 
 With Corsica, not the overseas departments. From IGN's Géoplateforme WFS (`https://data.geopf.fr/wfs/ows`, no key;
-checked 2026-12-17). No map of France has all of it, so five layers are laid over each other, the upper ones first (but crops, vines
+checked 2026-12-17). No map of France has all of it, so seven layers are laid over each other, the upper ones first (but crops, vines
 and sown grass lie over the woods, below):
 
 | Layer | Sorts of land | Class |
 |---|---|---|
 | `BDTOPO_V3:cimetiere` | cemeteries | yard |
+| `BDTOPO_V3:surface_hydrographique` | lakes, ponds, lagoons, rivers, reservoirs | none, whatever lies below |
 | `BDTOPO_V3:zone_de_vegetation` | Forêt fermée de feuillus, mixte, Bois, Peupleraie | forest |
 | | Forêt fermée de conifères | forest (conifer) |
 | | Forêt ouverte (single trees over grass and bushes), Lande ligneuse | scrub |
 | | Lande herbacée | meadow |
 | | Haie (hedges) | none |
 | `TOURBIERES_ZONES-HUMIDES.BCAE:bcae` | tourbière, zone humide effective | wetland |
+| `surface_hydrographique` again | Marais (marsh) | wetland |
 | `RPG.LATEST:parcelles_graphiques` | cereals, maize, oil crops, vegetables, ... | field: green or ripe, by the aerial photo |
 | | permanent and temporary grass (PPH, PTR), pasture with bushes (SPH), hay of clover and lucerne, fallow, orchards, olives | meadow |
 | | rough grazing, mostly bushes (SPL, SIN) | scrub |
@@ -156,6 +158,7 @@ and sown grass lie over the woods, below):
 | | grazed oak and chestnut woods (CEE, CAE), chestnuts (CTG), planted wood | forest |
 | | reeds; runs of pigs and poultry | wetland; soil |
 | | not farmed this year (SNE), greenhouses, salt pans | none |
+| `BDCARTO_V5:occupation_du_sol` | Rocher, éboulis; Glacier, névé: over summer pastures (SPH) and the BD Forêt's grass only | none, whatever lies below |
 | `zone_de_vegetation` again | Vigne, Verger: older and coarser than the parcels | as vines, orchards |
 | `LANDCOVER.FORESTINVENTORY.V2:formation_vegetale` (BD Forêt V2) | Formation herbacée: the grass of the high mountains | meadow |
 
@@ -164,12 +167,20 @@ and sown grass lie over the woods, below):
   trees, so the wood is drawn on it. A field, vineyard or sown grass inside a wood is one felled since the wood was mapped
   (at La Fauge outlines of 2014): there the parcel is drawn, except over a grove (Bois). A wood felled for a permanent
   pasture stays forest: the maps do not tell it from a wooded pasture.
+- **Water** lies over all but cemeteries: the wetland zones take in whole ponds and lagoons (in 2 x 2 km of the Camargue,
+  236 of 283 ha of water would be wetland). A pond drained and sown for a year, as in the Dombes, has no class either: of
+  11 large ones declared as fields there, the photo shows 5 under water.
+- **Rock and scree in the high mountains** are inside the summer pastures, parcels of hundreds of hectares. The BD CARTO
+  takes out what is larger than 25 ha, with coarse outlines: at the Col du Galibier (2 x 2 km) 87 of 324 ha of meadow.
+  Smaller scree and bare slopes are still drawn as meadow.
 - **What has no class:** 9 % of the ground within 280 m of La Fauge SS1 and SS2, 3.5 % on Corsica SS8. Most of it is roads,
   hedges, buildings and the gardens around them; open ground that nobody declares is 0.4 to 1.5 % of the whole. It is more where little is
-  farmed or wooded: towns, lagoons, rock.
-- **The service** takes 1 to 3 s a layer, about 3 s a square of 4 km. A request is at times not answered; after 20 s it
+  farmed or wooded: towns, water, large areas of rock.
+- **The service** takes 1 to 3 s a layer, 3 to 5 s a square of 4 km. A request is at times not answered; after 20 s it
   is asked again. The RPG is the last edition there (2025 today): what a field has is what was declared for that year.
-- Not taken: OCS GE (not on the WFS for the whole country), the BD TOPO's sports grounds and zones of activity (next to
+- Not taken: OCS GE (not on the WFS for the whole country), the rock outcrops farmers declare beside the RPG
+  (`surfaces_non_agricoles`: finer than the BD CARTO, but served under its year, the last one only: the next edition
+  would fail every Fetch), the BD TOPO's sports grounds and zones of activity (next to
   nothing on the stages it was tried on, and no class that looks like them).
 
 ### Estonia
@@ -194,11 +205,12 @@ The service is slow at times: 1 to 3 s a layer as a rule, up to 26 s now and the
 
 1. Its licence must allow commercial use.
 2. A WFS: a module in `sources/landuse/` as `estonia_etak.py`, importing it in `__init__.py`. It is data only: the
-   licence, credit and area (`SourceInfo`), the URL and CRS, and per layer its name, the properties that name an object and
-   its sort of land, and a table from the sorts to the classes (`core/land_cover.py`; `FIELD` and `VINEYARD` are told by
+   licence, credit and area (`SourceInfo`), the URL and CRS, and per layer its name, the properties that name an object
+   (`""`: the answer's own id) and its sort of land, and a table from the sorts to the classes (`core/land_cover.py`; `FIELD` and `VINEYARD` are told by
    the photo). Layers that overlap get a `level` each. `wfs.py` does the rest: pages, a second try, several layers at once.
    Anything else than a WFS: the functions of `LandUseProvider` ([architecture.md](architecture.md#data-kinds-and-providers)).
-3. List every sort of land the source has, also those without a class (`""`): one not listed is warned of at each build.
+3. List every sort of land the source has, also those without a class: `""` where what lies below
+   shows, `CLEAR` where nothing may (water, rock). One not listed is warned of at each build.
 4. A country without a provider of any kind yet needs its border (`scripts/make_borders.py`).
 5. Look at the classes over the aerial photo (the map's Land cover view), then add the source here, in
    [licensing.md](licensing.md#source-data) and in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

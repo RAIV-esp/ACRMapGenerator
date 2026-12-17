@@ -12,3 +12,5 @@ CLASSES = ("", "soil", "straw", "crop", "meadow", "forest", "forest_conifer", "s
 FIELD = "field"
 # ... and vineyards: between the rows there is grass ("meadow") or bare earth ("soil"), by the photo too
 VINEYARD = "vineyard"
+# ... and what has no class whatever it lies on (a pond in a wetland, scree in a pasture). "" lets what is below show
+CLEAR = "clear"

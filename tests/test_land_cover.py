@@ -39,6 +39,7 @@ class Fake:
             id="fake", kind="landuse", title="Fake map", coverage="", licence="L", attribution="Fake map {date}"
         )
         self.params = {"layers": ["a"]}
+        self.levels = {}  # id -> its level, where not 0
         self.land = land
         self.up = True
         self.broken = False  # answers the small question, and fails what a Fetch asks for
@@ -62,7 +63,7 @@ class Fake:
         return None if f["type"] == "new" else f["type"]
 
     def level(self, f):
-        return 0
+        return self.levels.get(f["id"], 0)
 
     def answers(self, bbox, crs, timeout=30.0):
         self.probed += 1
@@ -174,6 +175,51 @@ def test_one_class_per_field_by_the_photos_median(stage, use):
     assert v["exists"] and len(v["tiles"]) == len(meta["tiles"]) and not v["failed"]
     assert [c["class"] for c in v["classes"]][0] == "crop" and "" not in [c["class"] for c in v["classes"]]
     assert all(Path(t["path"]).is_file() for t in v["tiles"])
+
+
+def test_what_lies_on_top_is_the_providers_level(stage, use):
+    """A stage of outlines lying over each other, the lower ones named first and last: the level says, not the order.
+    Fields and vineyards under another are told by their whole colour, not by what is left of them to see."""
+
+    def land(name, *box):
+        return (name, {"type": "Polygon", "coordinates": [_box(*box)]})
+
+    p = use({
+        "wood": land("forest", 900, 900, 1000, 1000),  # under a meadow: ground_classes.ORDER alone has it on top
+        "meadow": land("meadow", 950, 900, 1000, 1000),
+        "vines": land("vineyard", 1100, 900, 1200, 1000),
+        "field": land("field", 1100, 900, 1180, 1000),  # on 80 % of the vines
+        "grassy": land("vineyard", 1250, 900, 1350, 1000),
+        "bog": land("wetland", 1400, 900, 1500, 1000),
+        "pond": land(land_cover.CLEAR, 1420, 920, 1440, 940),
+        "islet": land("scrub", 1428, 928, 1432, 932),
+    })  # fmt: skip
+    p.levels = {"meadow": 1, "field": 3, "pond": 1, "islet": 2}
+
+    def paint(x, y):
+        a = np.zeros((*x.shape, 3))
+        a[:] = GREEN
+        a[x < 1200] = RIPE
+        return a
+
+    _photo(stage, paint)
+    landuse.fetch_landuse(stage)
+    index = gc.build_ground_classes(stage)
+    assert _at(stage, 925, 950) == "forest" and _at(stage, 975, 950) == "meadow"
+    assert _at(stage, 1150, 950) == "straw" and _at(stage, 1190, 950) == "soil" and _at(stage, 1300, 950) == "meadow"
+    assert _at(stage, 1410, 950) == "wetland" and _at(stage, 1424, 924) == "" and _at(stage, 1430, 930) == "scrub"
+    meta = json.loads(index.read_text(encoding="utf-8"))
+    assert {f["id"]: (f["class"], f["why"]) for f in meta["fields"]} == {
+        "vines": ("soil", "photo"), "field": ("straw", "photo"), "grassy": ("meadow", "photo"),
+    }  # fmt: skip
+    assert meta["area_m2"]["wetland"] == 100 * 100 - 20 * 20
+    assert meta["classes"] == list(land_cover.CLASSES)  # "clear" is the providers' word, not a class of the map
+
+
+def test_water_alone_makes_no_map(stage, use):
+    use({"pond": (land_cover.CLEAR, {"type": "Polygon", "coordinates": [_box(900, 900, 1000, 1000)]})})
+    landuse.fetch_landuse(stage)
+    assert json.loads(gc.build_ground_classes(stage).read_text(encoding="utf-8"))["tiles"] == []
 
 
 def test_soil_is_never_told_by_colour():
@@ -393,7 +439,9 @@ def test_every_class_has_its_colour_and_its_words():
     from acr_map_generator.builds.map_views import COVER_COLOURS
 
     names = [n for n in land_cover.CLASSES if n]
-    assert land_cover.CLASSES[0] == "" and sorted(COVER_COLOURS) == sorted(names) == sorted(gc.ORDER)
+    assert land_cover.CLASSES[0] == "" and sorted(COVER_COLOURS) == sorted(names) == sorted(
+        {*gc.ORDER} - {land_cover.CLEAR}
+    )
     for code in ("en", "ko"):
         f = PKG / "gui" / "web" / "locales" / code / "map.json"
         words = json.loads(f.read_text(encoding="utf-8"))
