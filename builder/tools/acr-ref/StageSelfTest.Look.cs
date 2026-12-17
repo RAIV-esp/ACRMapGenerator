@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace AcrRef;
 
-/// fork extension: stage-selftest's checks of how the sections are drawn (UvWrap.cs), called from Run.
+/// fork extension: stage-selftest's checks of how the sections are drawn (UvWrap.cs, RoadEdges.cs), called from Run.
 internal static partial class StageSelfTest
 {
     /// UvWrap on a 120 m strip of 1 m quads 3 km from the origin at 4 m a repeat, with the road's other UV channels: every
@@ -39,5 +39,26 @@ internal static partial class StageSelfTest
         int coarse = UvWrap.Coarse(s).coarse, again = UvWrap.Wrap(s, 16, 4);
         check(same && full && copied == s.Pos.Count - n0 && copied > 0 && copied < n0 / 10 && coarse0 == s.Idx.Count / 3 && coarse == 0 && again == 0,
               $"UvWrap: {s.Idx.Count / 3} triangles 3 km out shifted by whole repeats ({copied} of {n0} vertices copied), {coarse0} -> {coarse} coarse as 16-bit floats, a second pass copies {again}");
+    }
+
+    /// The strip a gravel road is worn into the grass with (RoadEdges.SelfTest.cs), and that the test sees a straight one.
+    static void RoadEdgesTest(Action<bool, string> check)
+    {
+        foreach (float width in new[] { 220f, 300, 700 })
+        {
+            var problem = RoadEdges.SelfTest(width);
+            check(problem is null, $"road edges: both borders of a {width / 100:0.0} m gravel road's strip are ragged, all road on the inner one and all ground on the outer, nothing lost or open" + (problem is null ? "" : $": {problem}"));
+        }
+        var straight = RoadEdges.SelfTest(300, ragged: 0);
+        check(straight is not null && straight.StartsWith("a straight"), $"road edges: cut straight, the same strip is refused: {straight ?? "no problem seen"}");
+        foreach (bool mixed in new[] { false, true })
+        {
+            var sliver = RoadEdges.SliverSelfTest(mixed);
+            check(sliver is null, $"road edges: a sliver on the line between asphalt's two strips{(mixed ? ", with a gravel road in the stage," : "")} is drawn in one of them" + (sliver is null ? "" : $": {sliver}"));
+        }
+        var ends = RoadEdges.EndsSelfTest(5.5f);
+        check(ends is null, "road edges: a gravel ditch's gravel runs out at its ends, but not at a side road, its strip round the tip, nothing lost, doubled or open" + (ends is null ? "" : $": {ends}"));
+        var square = RoadEdges.EndsSelfTest(0);
+        check(square is not null && square.StartsWith("cut off square"), $"road edges: left as the generator made it, the same ditch is refused: {square ?? "no problem seen"}");
     }
 }
