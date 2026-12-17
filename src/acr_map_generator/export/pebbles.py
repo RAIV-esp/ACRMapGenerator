@@ -113,6 +113,21 @@ LOOKS = {  # the builder's road style ([textured.<style>]) -> its stones
 }  # fmt: skip
 
 
+def _fewer(look: Look, share: float) -> Look:
+    """A look with that share of another's stones."""
+    few = {
+        name: p._replace(inside=tuple(share * n for n in p.inside), beyond=tuple(share * n for n in p.beyond))
+        for name, p in look.patches.items()
+    }
+    return look._replace(patches=few)
+
+
+# dirt roads, which the game has none of: some of Loutraki's stones, pale as the two lighter soils are; none on the dark and
+# the red one, where they look strewn on
+LOOKS["gravel_dirt"] = _fewer(LOOKS["gravel_fine"], 0.15)
+LOOKS["gravel_dirt_stony"] = _fewer(LOOKS["gravel_fine"], 0.5)
+
+
 class Rim(NamedTuple):
     """Single stones along a look's asphalt: how many per m² from each distance from the edge (at, m; negative: on the road) to the
     next, on the whole road; of which meshes (its share, its size across and its height, each from, to)."""

@@ -531,7 +531,10 @@ class ExportConfig(_Strict):
 
 # The road's looks (core/surfaces.py ROAD_LOOKS): each surface stretch picks one ([route] look, [[route.surfaces]]
 # look); [install] road_look (one per kind, for the whole stage) is only read, as the default of stretches without one.
-RoadLook = Literal["auto", "montecarlo", "alsace", "alsace_dark", "greece", "wales", "elatia", "vargasen"]
+RoadLook = Literal[
+    "auto", "montecarlo", "alsace", "alsace_dark", "greece", "wales", "elatia", "dirt", "dirt_stony", "dirt_dark",
+    "dirt_red", "vargasen",
+]  # fmt: skip
 
 
 def road_looks_of(value) -> dict[str, str]:

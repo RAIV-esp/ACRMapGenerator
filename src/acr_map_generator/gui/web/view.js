@@ -663,11 +663,10 @@ function looksOf(surface) {
   const s = state.info && state.info.surfaces.find((x) => x.name === surface);
   return (s && s.looks) || [];
 }
-// a look's name for a surface ("Wales (Hafren): dark, wet gravel"), the look itself if unknown
-function lookText(surface, look) {
-  const s = state.info && state.info.surfaces.find((x) => x.name === surface);
-  const by = state.info && state.info.road_looks && state.info.road_looks[look];
-  return (s && by && by[s.category] && by[s.category][1]) || look;
+// a look's name as shown ("Wales (Hafren): dark, wet gravel"): the language's own where it has one (the dirt roads), else the
+// table's (core/surfaces.py ROAD_LOOKS)
+function lookName(look, text) {
+  return t(`map.look.name.${look}`, { defaultValue: text });
 }
 // a stretch's look: one of the game's stages of its surface's kind (core/surfaces.py looks_for), or its kind's own;
 // none for a surface that is not a road's (Concrete, Rock, ...). Terrain's stretches and Route's surface placemarks
@@ -684,7 +683,7 @@ function roadLookSelect(surface, value, prefix = "") {
   });
   // the option shows what the look is like, not only its name ("Alsace dark · the darkest, newer, ..."); Auto the
   // kind's own by name ("Auto (Monte Carlo)")
-  const text = (k) => info.road_looks[k][kind][1];
+  const text = (k) => lookName(k, info.road_looks[k][kind][1]);
   const auto = looks.length ? (own ? t("map.look.autoOwn", { own: own.split(",")[0] }) : t("map.look.auto")) : "—";
   sel.append(el("option", { value: "", textContent: prefix + auto, title: own ? t("map.look.kindOwn", { kind, own }) : "" }));
   for (const k of looks) sel.append(el("option", { value: k, textContent: prefix + text(k).replace(": ", " · "), title: text(k) }));

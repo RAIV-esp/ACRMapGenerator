@@ -252,15 +252,21 @@ of every surface, as read from the game: wiki page
 #### Road looks
 
 How a stretch is drawn is separate from how it drives: each stretch of `TarmacSmooth`, `GravelHard`, `GravelFine` or
-`SnowSweden` can take a `look`, the road of one of the game's own stages for its surface's kind (the table is
+`SnowSweden` can take a `look` for its surface's kind: the road of one of the game's own stages, or a dirt road (the table is
 `ROAD_LOOKS` in `core/surfaces.py`). In the route file it is a word after the surface (`GravelHard wales`); in the app,
 Terrain's surface stretches and Route's surface placemarks have a look menu beside the surface's.
 
 | Kind | `look` |
 |---|---|
 | Tarmac | `montecarlo`, `alsace`, `alsace_dark`, `greece` (Elatia's asphalt) |
-| Gravel | `wales` (Hafren's), `greece` (Loutraki's), `elatia` |
+| Gravel | `wales` (Hafren's), `greece` (Loutraki's), `elatia`; dirt roads: `dirt` (light, packed soil), `dirt_stony` (soil mixed with small stones), `dirt_dark` (a brown forest road), `dirt_red` (red-brown clay) |
 | Snow | `vargasen` |
+
+The game has no road of dirt: the four dirt looks are Elatia's gravel road with the game's own soils in its layers (the
+wheel tracks, the loose soil between and beside them, the outermost edge), and like every look they change only how the
+road is drawn: it drives as its surface (`GravelFine dirt` as `GravelFine`). A ditch of gravel beside one keeps its gravel.
+The dust and tyre marks are Greece's, with `dirt_dark` Wales' mud; the game has no red dust.
+Of Loutraki's loose stones (below) `dirt_stony` gets half and `dirt` about a seventh, `dirt_dark` and `dirt_red` none.
 
 A stretch without a look takes its kind's own (the builder's): Monte Carlo's asphalt; Loutraki's gravel for a stage
 that is mostly `GravelFine`, else Hafren's. Other surfaces (concrete, cobblestones, rock, grass, deep snow, ice) take

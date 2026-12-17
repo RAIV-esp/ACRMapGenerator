@@ -102,7 +102,7 @@ def code_materials() -> dict[str, str]:
     return out
 
 
-# The road's looks: the game stage whose road a stretch is drawn with, per surface kind (the ACR menu category: Tarmac,
+# The road's looks: the game stage whose road (or which dirt) a stretch is drawn with, per surface kind (the ACR menu category: Tarmac,
 # Gravel, Snow): the builder's style ([textured.<style>] in builder/config/visuals.toml) and what it looks like. Each
 # surface stretch of a road surface (LOOK_SURFACES) picks one, as a word of its placemark's name ("GravelHard wales")
 # and in the stage file ([route] look, [[route.surfaces]] look); none: its kind's own (ROAD_AUTO). The physics stays the
@@ -118,6 +118,11 @@ ROAD_LOOKS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "wales": {"Gravel": ("gravel_hard", "Wales (Hafren): dark, wet gravel")},
     "elatia": {"Gravel": ("gravel_elatia", "Elatia: light, dry gravel")},
+    # dirt roads: none of the game's stages has one; the builder puts the game's soils on a gravel road (RoadSoil.cs)
+    "dirt": {"Gravel": ("gravel_dirt", "Dirt: light, packed soil")},
+    "dirt_stony": {"Gravel": ("gravel_dirt_stony", "Stony dirt: soil mixed with small stones")},
+    "dirt_dark": {"Gravel": ("gravel_dirt_dark", "Dark dirt: brown forest road")},
+    "dirt_red": {"Gravel": ("gravel_dirt_red", "Red dirt: red-brown clay")},
     "vargasen": {"Snow": ("snow_vargasen", "Sweden (Vargåsen): packed snow and ice")},
 }
 ROAD_AUTO = {  # the builder's own road per surface kind (no look chosen)

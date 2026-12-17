@@ -97,6 +97,16 @@ def test_the_stones_end_where_the_grass_begins():
     assert over.max() < pb.PATCH_END[1] + 0.02 and (over > -0.3).sum() > 100
 
 
+def test_a_dirt_road_has_few_stones_or_none():
+    def n(style):
+        obj = _build(("GravelFine",) * 2, (style,) * 2, "Gravel")[0]
+        return obj["instances_total"] if obj else 0
+
+    fine, stony, light = n("gravel_fine"), n("gravel_dirt_stony"), n("gravel_dirt")
+    assert 0.4 * fine < stony < 0.6 * fine and 0.1 * fine < light < 0.2 * fine
+    assert n("gravel_dirt_dark") == n("gravel_dirt_red") == 0  # none, not Wales' either
+
+
 def test_on_the_gravel_and_a_few_over_the_change():
     _, q, _, _ = _build()
     assert q[:, 0].min() >= CHANGE - pb.SPILL

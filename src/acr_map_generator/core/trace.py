@@ -552,6 +552,7 @@ SURFACE_HINTS = {
     "gravel": "GravelHard (like Wales) or GravelFine (like Greece)",
     "loose": "GravelFine",
     "gravel_loose": "GravelFine",
+    "dirt": "GravelHard dirt (a dirt road's look: dirt, dirt_stony, dirt_dark, dirt_red)",
 }
 
 
