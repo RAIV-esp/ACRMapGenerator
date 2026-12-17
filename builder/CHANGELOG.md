@@ -24,6 +24,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the gates 10 m apart (`RoadUv.cs`). In a hairpin the wheel lines turned in one or two sharp corners, up to 108 degrees;
   they now run round it. A side road has its own plain UVs from the road's edge on, without stray triangles of the road's.
   Without `road_line` nothing changes.
+- IR stages (fork extension): dirt roads, the styles `gravel_dirt`, `gravel_dirt_stony`, `gravel_dirt_dark` and `gravel_dirt_red`
+  (`RoadSoil.cs`, `[textured.gravel_dirt*]` in `config/visuals.toml`): a copy of Elatia's road material with three of the game's
+  soil textures in its layers, their relief and their tints; the worn edge takes it too. `mods/additive/build.ps1` takes the
+  template from the installed game. `report.json` `road_soil`; `stage-check` reads the materials back, and `stage-selftest` the four styles.
 - IR stages (fork extension): the dust, the dirt thrown up and the tyre marks of the region the road's gravel is from
   (`WheelEffects.cs`; `wheel_particles`, `skid_material`, `skid_gravel_row` in `config/visuals.toml`). The host's level is
   Hafren South, so Greece's light gravel threw up Wales' dark mud (#345). With `gravel_fine` or `gravel_elatia` the level's
