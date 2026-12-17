@@ -51,6 +51,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the game's own stages: the grass about a third darker than before, not pale and shiny. Rock and the verge still end at a line.
   Driving is the same. Install again to get it. It is heavier on the graphics card: if the game runs slower, untick "Textures run into
   each other" in Advanced settings (`mixed = false` in the stage file) and install again.
+- **Export KML is made to be shared** (Google My Maps, Google Earth): it writes a KMZ with the icons of a rally's stage
+  maps (a flag on green, a chequered flag and STOP on red, the splits' numbers), and no longer the surface tags. Every
+  stage is a thick orange line, whatever its colour in the app; its description and its start's tell the stage's name,
+  length, surfaces and author (name, email, site), and the map's description lists all the stages. A stage with no
+  splits of its own shows the two the build gives it, at 1/3 and 2/3. A plain `.kml` can still be chosen, with Google's
+  pins in place of the badges. A project made from the file takes its surfaces from OpenStreetMap: to pass on a project
+  whole, use Export this project (Settings).
 - **Ground look: one list** (2 · Terrain, #340): the aerial photo, or the game's own textures in a regional style. Wales, Alsace,
   Monte Carlo or Greece sets the grass, banks, steep faces and verge together; the one for the stage's country is marked. The single
   textures, their size, the slopes, patches and seed are in Advanced settings, now right below it. Stages already set up keep their look.
