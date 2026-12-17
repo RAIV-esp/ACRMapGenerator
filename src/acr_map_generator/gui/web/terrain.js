@@ -160,7 +160,7 @@ terrain.lineEdit = function (on) {
 };
 
 // --- the view under the roadside (the switch over the map): the map, one of Route's LiDAR pictures (the terrain
-// shaded, the canopy, the Stage IR, the road surface, the point cloud: LIDAR), or the last build in 3D; each once the
+// shaded, the canopy, the land cover, the Stage IR, the road surface, the point cloud: LIDAR), or the last build in 3D; each once the
 // stage has what it is made from (VIEW_NEEDS: Fetch; the surface, the Stage IR and 3D: Build) ---
 terrain.canShow = function (k) {
   const f = state.stage && state.fetch[state.stage.label];
@@ -176,7 +176,8 @@ terrain.markViews = function () {
     const k = b.dataset.tview;
     const ok = terrain.canShow(k);
     b.disabled = !ok;
-    b.title = t(b.dataset.i18nTitle) + (ok ? "" : ` ${t(VIEW_BUILT.includes(k) ? "terrain.view.buildFirst" : "terrain.view.fetchFirst")}`);
+    const none = !ok && state.stage && ((state.fetch[state.stage.label] || {}).none || []).includes(VIEW_NEEDS[k]); // no source here
+    b.title = t(b.dataset.i18nTitle) + (ok ? "" : ` ${none ? `(${t(VIEW_WHY[0])})` : t(VIEW_BUILT.includes(k) ? "terrain.view.buildFirst" : "terrain.view.fetchFirst")}`);
   }
 };
 // the chosen view for the selected stage (the map when it has no such view yet)
@@ -264,6 +265,7 @@ terrain.select = async function (o, keepView = false) {
   // the surfaces: Route's preview when it is this stage's, else read now (the first time matches it to OSM roads)
   terrain.preview = state.preview && state.preview.label === o.label ? state.preview : null;
   terrain.loadScenery(o); // its own calls: the rest does not wait for them
+  if (nativeGround.label === o.label) nativeGround.load(o); // built since: its land cover map may be there now
   boxes.load(o); // the rally items Terrain shows (the legend's counts)
   if (v && terrain.part() === "props") rally.load(o);
   terrain.render(!keepView);
@@ -955,10 +957,10 @@ terrain.drawSideRoads = function () {
     }
 };
 // the map's legend in Terrain and Props: the map's boxes (boxes.js), when there are any; under the Stage IR's rows
-// while that view shows (drawIr)
+// (drawIr) or the land cover's (landCover) while that view shows
 terrain.legend = function () {
   if (!onTerrainStep(state.stepNo)) return;
-  if (!map.hasLayer(lidarLayers.ir)) legendRows = [];
+  if (!map.hasLayer(lidarLayers.ir)) legendRows = landCover.rows();
   fillLegend();
   $("legend").hidden = !$("legend").children.length || terrain.on3d;
 };
