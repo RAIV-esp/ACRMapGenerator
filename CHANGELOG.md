@@ -42,9 +42,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   again (Update).
 - **Wheel lines in hairpins** run round the bend instead of turning in sharp corners. Build the stage again.
 - **The road's edge** is worn into the ground, as on the game's own stages, instead of a straight line between road, verge
-  and ditch (#273): asphalt ends in loose stones, then the ground beside it; gravel thins out into it. The band of gravel
-  along the verge is no longer drawn beside such an edge. Grass, earth and rock meet along smooth lines too. Build the mod
-  again (Update).
+  and ditch (#273): asphalt ends in loose stones, then the ground beside it; gravel thins out into it on a ragged line,
+  a gravel ditch's outer edge too, and the ditch's gravel runs out along the road where it begins and ends. The band of
+  gravel along the verge is no longer drawn beside such an edge. Grass, earth and rock meet along smooth lines too.
+  Build the mod again (Update).
 - **Where asphalt changes to gravel**, the two meet on one ragged line across the road, as on the game's own stages,
   instead of mixing in round patches over 30 m.
 - **Plants right beside the road**, as on the game's own stages: a dense band of small plants in the first 2.5 m, small
@@ -59,6 +60,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Until now the step had to be left and opened again.
 - **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
   install. After the build the list of stages is read again.
+- **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
+  parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
+  road now has its measured width. A stage gets it at its next Build.
+- **Orange posts in place of trees** ([#327](https://github.com/icq4ever/ACRMapGenerator/issues/327)): a tree planted by hand
+  close to the road, its branches over it, was drawn as a bare orange post. It is now the tree. Build the mod again
+  (Update).
 - **Call cards left on the screen**: the cards of Pacenotes stayed over the other steps when one was opened while the
   stage was playing, and over Build's 3D view.
 - **The playback bar in a small window** went past both sides of the 3D view: it now fits.

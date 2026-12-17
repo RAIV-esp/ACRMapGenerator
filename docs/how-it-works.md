@@ -139,7 +139,10 @@ widening), and never a lined ditch nor the 6 m beyond the road's edge behind one
 That area (the surface step) is what the LiDAR's ground intensity shows as bright as the road, joined to it, within 7 m
 of the line. Dry soil and rock can be as bright, so it must be level with the road too: more than 2.5 m from the line,
 no steeper than 20°, and no further above or below the road at the nearest line point than 0.25 m plus 8 cm per metre
-from the line.
+from the line. And fields can be as bright as a gravel road for kilometres: where three quarters of the ground 8 to 16 m
+from the lines, further off than a road reaches, look like the road too (averaged over about 15 m), the intensity is not
+used, and the road is its measured width. On Vissi SS1 (Estonia) that is all of it: the area was 14 m wide where the road
+is 5 m.
 
 SS8 package: 56 tiles, 1.75 M vertices, 3.47 M triangles. Road |mesh − DTM| median 1.5 cm, p95 7 cm.
 
