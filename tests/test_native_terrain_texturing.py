@@ -189,7 +189,9 @@ def test_where_the_land_cover_map_stands(example_location, monkeypatch):
     from acr_map_generator.core import registry
 
     folder = example_location("ss1")
-    assert ng.settings("x_t")["land_cover_map"] == "none"  # France: no source
+    assert ng.settings("x_t")["land_cover_map"] == "build"  # France's serves it
+    monkeypatch.setitem(registry._REGISTRY, "landuse", {})
+    assert ng.settings("x_t")["land_cover_map"] == "none"  # no source
     assert ng.settings("not_there")["land_cover_map"] == "none"
     monkeypatch.setattr(registry, "select", lambda kind, area: None)  # one that serves it
     assert ng.settings("x_t")["land_cover_map"] == "build"

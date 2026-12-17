@@ -10,3 +10,5 @@ from __future__ import annotations
 CLASSES = ("", "soil", "straw", "crop", "meadow", "forest", "forest_conifer", "scrub", "yard", "wetland")
 # what a provider calls arable land: the ground_classes step makes it "crop" or "straw" by the aerial photo
 FIELD = "field"
+# ... and vineyards: between the rows there is grass ("meadow") or bare earth ("soil"), by the photo too
+VINEYARD = "vineyard"

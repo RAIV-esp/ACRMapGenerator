@@ -24,7 +24,7 @@ from acr_map_generator.sources.landuse import estonia_etak as etak
 
 PKG = Path(acr_map_generator.__file__).parent
 ESTONIA = Area("t", "t", 26.69, 58.14, 26.75, 58.19, "EPSG:3301", 1.0)
-CORSICA = Area("t", "t", 8.9, 41.9, 9.1, 42.1, "EPSG:2154", 1.0)
+LATVIA = Area("t", "t", 25.0, 57.0, 25.1, 57.1, "EPSG:32635", 1.0)
 
 
 def _box(x0, y0, x1, y1):
@@ -61,6 +61,9 @@ class Fake:
     def classify(self, f):
         return None if f["type"] == "new" else f["type"]
 
+    def level(self, f):
+        return 0
+
     def answers(self, bbox, crs, timeout=30.0):
         self.probed += 1
         return self.up
@@ -81,11 +84,12 @@ def stage(example_location):
 
 @pytest.fixture
 def use(monkeypatch):
-    """use(land): the provider of that land, serving every stage."""
+    """use(land): the provider of that land, the only one, serving every stage."""
 
     def put(land):
         p = Fake(land)
-        monkeypatch.setitem(registry._REGISTRY["landuse"], "fake", p)
+        registry.providers()  # the real ones are loaded before they are put aside
+        monkeypatch.setitem(registry._REGISTRY, "landuse", {"fake": p})
         return p
 
     return put
@@ -361,13 +365,14 @@ def test_the_app_does_not_ask_for_a_fetch_while_the_server_is_down(example_locat
     assert v["state"] == "current" and v["todo"] == [] and v["landuse_failed"]["again"]
 
 
-def test_no_step_where_no_map_serves(example_location):
+def test_no_step_where_no_map_serves(example_location, monkeypatch):
     assert registry.select("landuse", ESTONIA).info.id == "ee_etak"
     with pytest.raises(LookupError):
-        registry.select("landuse", CORSICA)
+        registry.select("landuse", LATVIA)
     with pytest.raises(LookupError):  # the scenery's kind of tree is another kind: Estonia's scenery stays as it is
         registry.select("landcover", ESTONIA)
-    folder = example_location("ss1")  # France
+    folder = example_location("ss1")
+    monkeypatch.delitem(registry._REGISTRY["landuse"], "ign_bdtopo_rpg")  # France without its map
     states = {r["step"]: r["state"] for r in pipeline.status("x_t")}
     assert states["landuse"] == states["ground_classes"] == "n/a"
     from acr_map_generator.core import route_store
