@@ -13,7 +13,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `gen-ir-spec.ps1 -ReplayCameras`, `ReplayCameras.cs`). They were Hafren's, left where they were: hundreds of metres
   from the road and below the ground, the last one for all of the road after 5.5 km. Now they stand where the IR's
   `replay/cameras.json` has them (docs/stage-ir.md), or without that file one about every 150 m, placed as the game's own are, by the
-  ground alone. They follow the car and zoom with it. `stage-selftest` and `stage-check` cover it.
+  ground alone. They follow the car and zoom with it. `stage-selftest` and `stage-check` cover it; one from the file can
+  stand up to 60 m from the road's edge (set by hand in the app).
 - IR stages (fork extension): a tree whose branches reach over the road was drawn as a bare orange post, its trunk's
   collider (#327). It is now drawn as the tree it is; its trunk still has to stand beside the road. Counted in the
   report's `trees_game_mesh_over_road`.

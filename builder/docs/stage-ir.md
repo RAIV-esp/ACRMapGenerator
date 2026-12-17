@@ -445,8 +445,8 @@ narrower than about one and a half of their sides breaks up or is gone, without 
 | `cameras[]` | in the order of the road (none: as without the file) |
 | `from_m` | from here on the camera is in use, to the next one's `from_m` or the end of the road (`gates[].distance` scale). The first is 0, each is past the one before |
 | `at_m`, `side` | the point of the road it stands beside (same scale), `left` or `right` of it. The zoom is widest there |
-| `position` | the lens, in IR coordinates (x east, y up, z south, m). At least 2 m from the edges of the road (`gates[].left` / `right`): `stage-check` fails nearer |
-| `seen`, `coverage`, `gaps`, `length_m` | for people and the app, not read: the part of its stretch on which it sees the car, the same for the whole road, the stretches of 10 m or more without (`[from, to]`), the road's length |
+| `position` | the lens, in IR coordinates (x east, y up, z south, m). At least 2 m from the edges of the road (`gates[].left` / `right`), 60 m at most: `stage-check` fails outside |
+| `seen`, `coverage`, `gaps`, `length_m`, `fixed`, `by_hand`, `left_out` | for people and the app, not read: the part of its stretch on which it sees the car, the same for the whole road, the stretches without (`[from, to]`), the road's length; the cameras set by hand in the app (which of them this is, all of them, those left out) |
 
 ### objects.templates.*.acr_render (fork extension)
 

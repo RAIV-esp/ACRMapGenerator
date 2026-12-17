@@ -26,6 +26,7 @@ internal static class ReplayCameras
     const double EveryM = 150;        // m of road per camera, about
     const double FromCentreM = 6;     // m from the centre line, when the road is narrow enough for ClearM
     const double ClearM = 2;          // m beyond the edge of any part of the road, at least
+    const double FarthestM = 60;      // m beyond it, at most (one set by hand; export/replay_cameras.py)
     const double OverRoadM = 2, OverGroundM = 1.5;   // the lens: this high over the road, and over the ground it stands on
     const double StepM = 3;           // ground further than this above or below the road: no camera there
     const double CarM = 0.75;         // the point of the car it looks at, over the road (the game's cameras: 0.5 to 0.85)
@@ -282,7 +283,8 @@ internal static class ReplayCameras
         C(used[0].from == 0 && used.Select(c => c.name).SequenceEqual(cams.Take(used.Count).Select(cell.ExportName)) && used.Zip(used.Skip(1)).All(p => p.First.from < p.Second.from) && read.Values.Except(used).All(p => p.from > used[^1].from + ParkedM * 50),
           "replay cameras: from the start of the road on, one after the other; those left over after its end");
         var clear = used.Select(c => edges.Query(c.at.X, c.at.Y).clearance / 100).ToList();
-        C(clear.All(c => c is >= ClearM - 0.1 and < 15), $"replay cameras: {clear.Min():0.0} to {clear.Max():0.0} m from the road's edge");
+        double farthest = report["from_ir"]!.GetValue<bool>() ? FarthestM : 15;   // one set by hand can be well away
+        C(clear.All(c => c >= ClearM - 0.1 && c < farthest), $"replay cameras: {clear.Min():0.0} to {clear.Max():0.0} m from the road's edge");
         return fail;
     }
 
