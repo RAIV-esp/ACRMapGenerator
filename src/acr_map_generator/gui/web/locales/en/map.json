@@ -115,6 +115,8 @@
   "map.look.autoOwn": "Auto ({{own}})",
   "map.look.kindOwn": "{{kind}}'s own: {{own}}",
   "map.look.autoTitle": "Auto: the {{kind}}'s own, {{own}}",
+  "map.look.group.gravel": "Gravel",
+  "map.look.group.dirt": "Dirt",
   "map.look.name.dirt": "Dirt: light, packed soil",
   "map.look.name.dirt_stony": "Stony dirt: soil mixed with small stones",
   "map.look.name.dirt_dark": "Dark dirt: brown forest road",

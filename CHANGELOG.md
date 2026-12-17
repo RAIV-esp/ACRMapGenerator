@@ -26,9 +26,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Dirt roads: four new looks for a gravel road** (1 · Route, 2 · Terrain): light packed dirt, dirt mixed with small
   stones, a dark brown forest road and red-brown clay, for the whole stage or a stretch of it. The game has no dirt road of
-  its own; these are drawn with its soil textures. Light dirt has few loose stones, dark and red dirt none. A look changes only how the road is seen: it drives as the gravel it is set
-  on. Choose it in the look menu beside the surface (in a route file: `GravelFine dirt`, `dirt_stony`, `dirt_dark` or
-  `dirt_red`), then Build and Update the stage.
+  its own; these are drawn with its soil textures. Light dirt has few loose stones, dark and red dirt none. A look
+  changes only how the road is seen: it drives as the gravel it is set on. Choose it in the look menu beside the surface,
+  under Dirt (in a route file: `GravelFine dirt`, `dirt_stony`, `dirt_dark` or `dirt_red`), then Build and Update the stage.
 - **Loose stones on gravel roads and along asphalt**, as many and of the sizes the game's own stages have. On gravel in
   Greece's two looks (`greece`, `elatia`): patches of small stones, many along the road's sides and few in the middle. On
   gravel in Wales' look (`wales`): single stones along the sides and in a ridge between the wheel tracks. Along

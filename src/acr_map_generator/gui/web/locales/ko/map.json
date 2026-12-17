@@ -113,6 +113,8 @@
   "map.look.autoOwn": "자동({{own}})",
   "map.look.kindOwn": "{{kind}} 기본값: {{own}}",
   "map.look.autoTitle": "자동: {{kind}} 기본값, {{own}}",
+  "map.look.group.gravel": "자갈",
+  "map.look.group.dirt": "흙",
   "map.look.name.dirt": "흙길: 밝고 다져진 흙",
   "map.look.name.dirt_stony": "자갈 섞인 흙길: 잔돌이 섞인 흙",
   "map.look.name.dirt_dark": "짙은 흙길: 갈색 숲길",
