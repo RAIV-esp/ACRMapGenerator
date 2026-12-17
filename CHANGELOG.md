@@ -72,6 +72,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
+  be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
+  with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
 - **The game closed** (7 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
   Until now the step had to be left and opened again.
 - **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
