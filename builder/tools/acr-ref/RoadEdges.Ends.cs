@@ -30,14 +30,16 @@ internal sealed partial class RoadEdges
             if (last > 0) yield return (Side.Length(chain) - along, last);
         }
 
-        /// How far from the road the gravel goes at t from a tip (cm): as wide as the lining `length` from it, beyond it further.
+        /// How far from the road the gravel goes at t from a tip (cm): as wide as the lining `length` from it, and from there on
+        /// soon wider than any: a ditch may be wider in its middle than where its tongues were measured.
         static float Wide(float t, float length, float width)
         {
             float x = Math.Clamp(1 - Full * t / length, 0, 1);
-            return width * Over * (1 - MathF.Pow(x, Round));
+            return width * Over * (1 - MathF.Pow(x, Round)) + Widen * MathF.Max(0, t - length);
         }
         /// Over: a little wider than the lining at its full length, so that the two lines meet at an angle. Round: 1 a wedge, more a rounder tongue.
-        const float Over = 1.04f, Round = 1.8f;
+        /// Widen: per cm beyond its length; more, and Refine would miss sides the outline crosses (Beyond is steeper than a distance then).
+        const float Over = 1.04f, Round = 1.8f, Widen = 0.5f;
         static readonly float Full = 1 - MathF.Pow(1 - 1 / Over, 1 / Round);
 
         /// How far (cm) a point is beyond the outline, below 0 in the gravel; near: its nearest side.
@@ -136,17 +138,13 @@ internal sealed partial class RoadEdges
         }
         if (ends.Of.All(x => x.first <= 0 && x.last <= 0)) return (null, 0, left);
 
-        // the ground's triangles around the tongues, for the corners the outline makes on the lining's outer side
+        // the ground's triangles at the lining, for the corners the outline makes on the lining's outer side
+        var own = lining.Idx.Select(i => lining.Pos[(int)i]).ToHashSet();
         var around = new List<(ProcMesh.Section from, ProcMesh.Section s, List<uint> rest)>();
         foreach (var s in others.Prepend(terrain))
         {
             var close = new bool[s.Pos.Count];
-            Parallel.For(0, close.Length, i =>
-            {
-                if (side.Nearest(s.Pos[i]) is not { seg: >= 0 } near) return;
-                var (f, l, w) = ends.Of[side._segs[near.seg].Chain]; float along = side.To(near.seg, XY(s.Pos[i])).along;
-                close[i] = near.dist < w + 100 && (along < f + 100 && f > 0 || side.Length(side._segs[near.seg].Chain) - along < l + 100 && l > 0);
-            });
+            Parallel.For(0, close.Length, i => close[i] = own.Contains(s.Pos[i]));
             var part = new ProcMesh.Section(); part.Pos.AddRange(s.Pos); part.Nrm.AddRange(s.Nrm); part.Uv.AddRange(s.Uv);
             var rest = new List<uint>(s.Idx.Count);
             for (int t = 0; t + 2 < s.Idx.Count; t += 3)
@@ -154,6 +152,7 @@ internal sealed partial class RoadEdges
             if (part.Idx.Count == 0) continue;
             Compact(part); around.Add((s, part, rest));
         }
+        double without = Bare([]);
         side._outline = ends;
         var drawn = new Dictionary<(int, int, int), Drawn>();
         List<List<Band>> bands = [[new Band("", null, null, 0, 1e6f, 0, 0, 1, MathF.Max(5, Cm(cfg, "road_edge_detail_m")))]];
@@ -167,15 +166,21 @@ internal sealed partial class RoadEdges
                 m2 += Vector3.Cross(given.S.Pos[(int)given.S.Idx[t + 1]] - given.S.Pos[(int)given.S.Idx[t]], given.S.Pos[(int)given.S.Idx[t + 2]] - given.S.Pos[(int)given.S.Idx[t]]).Length() / 2e4;
             Append(terrain, given.S);
         }
+        without = Bare(given is null ? [] : [given.S]) - without;
+        if (without > 5) Console.WriteLine($"WARN visuals: ditch ends: {without / 100:0.0} m of the gravel's new outline meet no ground: hard lines there");
         foreach (var (from, s, rest) in around)
         {
             // the terrain has the tongues' ground after its own triangles by now
-            var own = from == terrain && given is not null ? from.Idx.Skip(from.Idx.Count - given.S.Idx.Count).ToList() : [];
-            from.Idx.Clear(); from.Idx.AddRange(rest); from.Idx.AddRange(own);
+            var tongues = from == terrain && given is not null ? from.Idx.Skip(from.Idx.Count - given.S.Idx.Count).ToList() : [];
+            from.Idx.Clear(); from.Idx.AddRange(rest); from.Idx.AddRange(tongues);
             Append(from, s);
             Compact(from);
         }
         return (ends, m2, left);
+
+        // how much (cm) of the lining's border no triangle of the road or the ground meets
+        double Bare(ProcMesh.Section[] more) =>
+            Between([lining], [.. roads, .. around.Select(x => x.s), .. more], [])._segs.Where(s => !s.Ground).Sum(s => Vector2.Distance(XY(s.A), XY(s.B)));
     }
 
     static void Append(ProcMesh.Section to, ProcMesh.Section s)

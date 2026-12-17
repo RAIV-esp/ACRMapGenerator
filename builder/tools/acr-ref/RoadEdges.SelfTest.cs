@@ -100,14 +100,16 @@ internal sealed partial class RoadEdges
         return null;
     }
 
-    /// stage-selftest: a gravel road 3 m wide with two ditches 1.5 m wide, 12 m and 30 m long, the second one's end at a side road. Their
+    /// stage-selftest: a gravel road 3 m wide with two ditches 1.5 m wide, 12 m and 30 m long, the second one's end at a side road and
+    /// its middle 2.95 m wide, from 2.5 m beyond the tongue. Their
     /// gravel runs out (RunOut): where a ditch meets the ground at its end no more than 60 cm of its gravel's border is
-    /// within 50 cm of it, it gets no wider towards its ends than at 1 m steps before, and is as wide as it was in its middle. The
+    /// within 50 cm of it, it gets no wider towards its ends than at 1 m steps before, and is as wide as it was in its middle, where
+    /// none of it is taken. The
     /// side road's end stays. No area is lost, drawn twice or turned over, by that nor by the strips of the road and the ditch after
     /// it, and that leaves no side open. Null, or what is wrong.
     internal static string? EndsSelfTest(float end)
     {
-        float[] across = [-600, -150, 0, 150, 180, 210, 240, 270, 300, 600];
+        float[] across = [-600, -150, 0, 150, 180, 210, 240, 270, 300, 445, 600];
         ProcMesh.Section road = new(), grass = new(), ditch = new();
         bool Ditch(int i) => i is >= 5 and < 17 or >= 25 and < 55;
         void Tri(ProcMesh.Section s, params Vector3[] corners)
@@ -117,7 +119,7 @@ internal sealed partial class RoadEdges
         for (int i = 0; i < 60; i++)
             for (int j = 0; j + 1 < across.Length; j++)
             {
-                var s = j is 1 or 2 || j > 2 && i is >= 55 and < 59 ? road : j is > 2 and < 8 && Ditch(i) ? ditch : grass;
+                var s = j is 1 or 2 || j > 2 && i is >= 55 and < 59 ? road : j is > 2 and < 8 && Ditch(i) || j == 8 && i is >= 33 and < 47 ? ditch : grass;
                 Vector3 a = new(i * 100, across[j], 0), b = new(i * 100 + 100, across[j], 0), c = new(i * 100 + 100, across[j + 1], 0), d = new(i * 100, across[j + 1], 0);
                 Tri(s, a, b, c); Tri(s, a, c, d);
             }
@@ -165,8 +167,16 @@ internal sealed partial class RoadEdges
                 before = wide;
             }
         }
-        foreach (float x in new[] { 1100f, 4000, 5500 })
-            if (!ditch.Idx.Any(v => ditch.Pos[(int)v] is var p && MathF.Abs(p.X - x) < 1 && p.Y == 300)) return $"the gravel is no longer 1.5 m wide at {x / 100:0} m";
+        foreach (var (x, y) in new[] { (1100f, 300f), (4000, 445), (5500, 300) })
+            if (!ditch.Idx.Any(v => ditch.Pos[(int)v] is var p && MathF.Abs(p.X - x) < 1 && p.Y == y)) return $"the gravel is no longer {(y - 150) / 100} m wide at {x / 100:0} m";
+        double middle = 0;
+        for (int t = 0; t + 2 < ditch.Idx.Count; t += 3)
+        {
+            Vector3 a = ditch.Pos[(int)ditch.Idx[t]], b = ditch.Pos[(int)ditch.Idx[t + 1]], c = ditch.Pos[(int)ditch.Idx[t + 2]];
+            if (MathF.Min(a.X, MathF.Min(b.X, c.X)) >= 3399.9f) middle += Vector3.Cross(b - a, c - a).Z / 2;
+        }
+        const double all = 2100d * 150 + 1300 * 145;
+        if (Math.Abs(middle - all) > 1e-4 * all) return $"{(all - middle) / 1e4:0.00} m2 of gravel taken from the ditch's middle";
         if (ends is null || left != 1) return $"{left} ends left as they were, not the one at the side road";
 
         // the strips of the road, then of the ditch
