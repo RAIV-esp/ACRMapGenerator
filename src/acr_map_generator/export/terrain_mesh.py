@@ -5,13 +5,14 @@ Vertices:
   at lateral offsets scaled by the local road half width, so road edges are real mesh edges.
 - Along a bank (banks: steep ground or a ditch just beyond the verge): rows parallel to the centreline there too, as
   far as BANK_OFFS, so its face and crest follow the road instead of stepping along the grid.
-- Elsewhere: points of a global integer grid whose spacing grows with distance from the road
-  (ZONES). Since the grid is global and the spacing rule depends only on position, two tiles
-  produce identical vertices on their shared edge, so the mesh is crack-free across tiles.
-- Grid points lying on a tile edge are kept even inside the road band, so the edge is closed there too.
+- Elsewhere: points of a global integer grid whose spacing grows with distance from the road (ZONES).
 
-Triangles: 2D Delaunay per tile (triangulate: no gaps between them). Material per triangle by centroid
-distance to the centreline: road_<surface> / verge / terrain. The road surface can vary along the stage.
+Triangles: one 2D Delaunay triangulation of all of them (triangulate: no gaps between them), cut into tiles
+afterwards, each triangle whole in the tile its centroid is in. So a tile's edge follows the triangles' sides: the mesh
+is crack-free across tiles, and where the road crosses into the next tile its edges, lines and ditches run on as
+anywhere else. (Tiles triangulated one by one need vertices along their shared edge, across the road too: every row
+along the road had a notch there.) Material per triangle by centroid distance to the centreline: road_<surface> /
+verge / terrain. The road surface can vary along the stage.
 Beyond the route's band, road found as an area (side roads, junction corners, widenings: extra_road) is road too,
 and the fine grid spacing reaches around it.
 """
@@ -22,14 +23,14 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 import numpy as np
-from scipy.ndimage import binary_closing, binary_opening, distance_transform_edt
+from scipy.ndimage import binary_closing, binary_erosion, binary_opening, distance_transform_edt
 from scipy.spatial import Delaunay, cKDTree
 
 from ..core.curve import arc_length, left_normals, resample
 from ..core.raster import Ground
 
-TILE = 1024.0  # m; multiple of every grid spacing so tile edges fall on grid lines
-# (max distance from road, grid spacing m). Spacings must divide TILE and the coarsest one.
+TILE = 1024.0  # m
+# (max distance from road, grid spacing m). Spacings must divide TILE (plain_cells) and the coarsest one.
 ZONES = ((40.0, 1), (200.0, 4), (float("inf"), 16))
 # Lighter variant for Stage IR: the ACR builder turns the collision ground into the visible mesh as well,
 # with a 3 M triangle budget per stage. SS8 full: 3.15 M -> about 2.4 M.
@@ -84,7 +85,6 @@ BAND_REACH = 4.0  # m from the line: how far the road's area goes where only the
 # band of FALLBACK_M either side, in cells of up to 1 m); on a narrow road that is past the verge, and no side road
 BEHIND_M = 6.0  # m beyond the edge: road found behind a ditch within this is not road (a bank as bright as the tarmac)
 MOUTH_M = 2.0  # m along the road: a mouth at least this long, a gap in one closed up to it
-EDGE_CLEAR = 0.5  # m: ribbon points closer than this to a tile edge are dropped
 
 
 class VergeProfile(NamedTuple):
@@ -271,6 +271,52 @@ def triangulate(xy: np.ndarray) -> np.ndarray:
     return tri[np.abs(cross) > 1e-9]
 
 
+def plain_cells(keep: np.ndarray, other: np.ndarray, spacings) -> list[tuple[np.ndarray, np.ndarray, int]]:
+    """The grid's plain squares, which need no triangulation: (rows, columns, spacing) of their first corners. keep: the
+    grid points kept (rows, columns: 1 m apart, the first on every spacing's grid); other: the 1 m cells with any other
+    point of the mesh. A square is plain where its corners are kept and neither it nor the eight round it (as large)
+    hold another point: the circle over any of its sides is then empty, so its sides are in the Delaunay triangulation
+    of the other points too, and two triangles fill it without a gap."""
+    total = lambda a: np.pad(a.astype(np.int32).cumsum(axis=0).cumsum(axis=1), ((1, 0), (1, 0)))  # noqa: E731
+    n_keep, n_other = total(keep), total(other)
+    out = []
+    for sp in spacings:
+        corner = keep[::sp, ::sp]
+        if min(corner.shape) < 4:
+            continue
+        i, j = (np.arange(n - 1) * sp for n in corner.shape)
+        count = lambda a, k: a[i + k][:, j + k] - a[i][:, j + k] - a[i + k][:, j] + a[i][:, j]  # noqa: B023, E731
+        plain = corner[:-1, :-1] & corner[1:, :-1] & corner[:-1, 1:] & corner[1:, 1:]
+        plain &= (count(n_keep, sp + 1) == 4) & (count(n_other, sp) == 0)
+        a, b = np.nonzero(binary_erosion(plain, np.ones((3, 3))))
+        out.append((a * sp, b * sp, sp))
+    return out
+
+
+def triangulate_grid(xy: np.ndarray, n_grid: int, cells: np.ndarray) -> np.ndarray:
+    """triangulate() of points whose first n_grid are the global grid's (whole metres); cells: (k, 3) x, y, spacing of
+    the plain squares (plain_cells). Those are two triangles each, and only the points round them go to qhull: half the
+    time and memory on a long stage, whose grid is mostly such squares."""
+    if len(cells) == 0:
+        return triangulate(xy)
+    lo, hi = xy[:n_grid].min(axis=0).astype(np.int64), xy[:n_grid].max(axis=0).astype(np.int64)
+    key = lambda p: (p[:, 1] - lo[1]) * (hi[0] - lo[0] + 1) + p[:, 0] - lo[0]  # noqa: E731
+    grid = key(xy[:n_grid].astype(np.int64))
+    order = np.argsort(grid)
+    x, y, sp = cells.T
+    at = [np.column_stack([x + a * sp, y + b * sp]) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    nw, ne, se, sw = (order[np.searchsorted(grid, key(p), sorter=order)] for p in at)
+    fill = np.vstack([np.column_stack([nw, sw, se]), np.column_stack([nw, se, ne])])
+    inside = np.bincount(np.concatenate([nw, ne, se, sw]), minlength=len(xy)) == 4  # a corner of four: none round it
+    rest = np.flatnonzero(~inside)
+    tri = rest[triangulate(xy[rest])]
+    cen = xy[tri].mean(axis=1)
+    for k in np.unique(sp):  # what qhull drew across the squares
+        in_cell = np.isin(key((cen // k * k).astype(np.int64)), key(at[0][sp == k]))
+        tri, cen = tri[~in_cell], cen[~in_cell]
+    return np.vstack([tri, fill])
+
+
 def _smooth_rows(z: np.ndarray, sigma: float) -> np.ndarray:
     """Gaussian smoothing along axis 0 (along the road) with edge padding, NaN-safe."""
     r = int(np.ceil(3 * sigma))
@@ -358,13 +404,8 @@ def build_tiles(
     surf = np.broadcast_to(np.asarray(surface, dtype=object), (len(s),))
     surf_d = surf[nearest_vertex(s, t)]  # per dense sample
     zc = np.zeros(len(s)) if z_corr is None else np.asarray(z_corr, dtype=np.float64)
-    cl_corr = np.interp(t, s, zc)
     cl_left = left_normals(cl, y_south=True)
     deck = road_z is not None
-    mid_d = None  # verge profile per dense centreline sample (left, right), nearest vertex
-    if verge_mid is not None:
-        k_d = nearest_vertex(s, t)
-        mid_d = tuple(VergeProfile(*(np.asarray(a, dtype=float)[k_d] for a in v)) for v in verge_mid)
     look_d = shut_d = None  # the verge's own material per dense centreline sample (left, right), nearest vertex
     if verge_look is not None:
         k_d = nearest_vertex(s, t)
@@ -508,22 +549,20 @@ def build_tiles(
     ok = (np.abs(dist_rib - off_rib) < 0.25) & ~np.isnan(rib[:, 2])
     ok &= (rib[:, 0] > x_lo) & (rib[:, 0] < x_hi) & (rib[:, 1] > y_lo) & (rib[:, 1] < y_hi)
     rib = rib[ok]
-    fx, fy = rib[:, 0] / TILE, rib[:, 1] / TILE
-    edge_d = np.minimum(np.abs(fx - np.round(fx)), np.abs(fy - np.round(fy))) * TILE
-    rib = rib[edge_d > EDGE_CLEAR]
-    rib_tile = np.floor(rib[:, :2] / TILE).astype(np.int64)
 
     # Centreline raster for distance fields (1 m cells, global integer grid)
     cl_cells = np.unique(np.round(cl).astype(np.int64), axis=0)
 
-    tiles: list[Tile] = []
+    # The grid, a tile's square at a time (the distance fields stay small); a point on two squares' edge is the later one's
+    rib_cell = np.floor(rib[:, :2]).astype(np.int64)
+    grid, cells = [], []
     for iy in range(int(np.floor(y_lo / TILE)), int(np.ceil(y_hi / TILE))):
         for ix in range(int(np.floor(x_lo / TILE)), int(np.ceil(x_hi / TILE))):
             tx0, ty0 = max(ix * TILE, x_lo), max(iy * TILE, y_lo)
             tx1, ty1 = min((ix + 1) * TILE, x_hi), min((iy + 1) * TILE, y_hi)
             if tx1 <= tx0 or ty1 <= ty0:
                 continue
-            # distance field over the tile + margin
+            # distance field over the square + margin
             ox, oy = int(tx0) - margin, int(ty0) - margin
             W, H = int(tx1 - tx0) + 2 * margin + 1, int(ty1 - ty0) + 2 * margin + 1
             mask = np.ones((H, W), dtype=bool)
@@ -535,145 +574,112 @@ def build_tiles(
             else:
                 dist = np.full((H, W), np.inf)
 
-            gx, gy = np.meshgrid(np.arange(int(tx0), int(tx1) + 1), np.arange(int(ty0), int(ty1) + 1))
+            gx, gy = np.meshgrid(
+                np.arange(int(tx0), int(tx1) + (tx1 == x_hi)), np.arange(int(ty0), int(ty1) + (ty1 == y_hi))
+            )
             dd = dist[gy - oy, gx - ox]
             near_i = np.zeros(dd.shape, dtype=np.int64)
             near = dd < band_max + 2.0  # the raster distance is ±0.7 m; use exact distances near the band
             if near.any():
                 dd[near], near_i[near] = tree.query(np.column_stack([gx[near], gy[near]]).astype(np.float64))
             if extra_road is not None:  # the grid as fine around road areas as along the route
-                # over the margin too, as the route's distance: the neighbour's grid must be the same along their edge
+                # over the margin too, as the route's distance: a road area in the next square makes it fine here too
                 wx, wy = np.meshgrid(np.arange(ox, ox + W, dtype=np.float64), np.arange(oy, oy + H, dtype=np.float64))
                 ex_mask = extra_road(wx, wy) != None  # noqa: E711 (object array)
                 d_ex = distance_transform_edt(~ex_mask) if ex_mask.any() else np.full((H, W), np.inf)
                 sp = _spacing(np.minimum(dd, d_ex[gy - oy, gx - ox]), zones)
             else:
                 sp = _spacing(dd, zones)
-            on_edge = (gx % TILE == 0) | (gy % TILE == 0) | (gx == x_lo) | (gx == x_hi) | (gy == y_lo) | (gy == y_hi)
-            band_here, bank_here = np.zeros(dd.shape), np.zeros(dd.shape)
+            band_here = np.zeros(dd.shape)  # m from the line the ribbon and the bank rows reach
             if near.any():
                 p = np.column_stack([gx[near], gy[near]]).astype(np.float64)
-                band_here[near] = half_at(p, near_i[near]) + VERGE
-                bank_here[near] = bank_at(p, near_i[near])
-            keep = (gx % sp == 0) & (gy % sp == 0) & ((dd > band_here + bank_here + 0.5) | on_edge)
-            # tile corners always present so the hull is the full rectangle
-            keep[[0, 0, -1, -1], [0, -1, 0, -1]] = True
-            gpts = np.column_stack([gx[keep], gy[keep]]).astype(np.float64)
-            gz = height(gpts[:, 0], gpts[:, 1])
-            in_band = dd[keep] <= band_here[keep] + 0.5  # tile-edge points inside the road band get the bridge fill too
-            gz[in_band] += cl_corr[near_i[keep][in_band]]
-            if deck:  # ... and those on the road get the deck height; on the verge, blend deck edge -> terrain
-                dk, jk = dd[keep], near_i[keep]
-                hk = half_at(gpts, jk)
-                on_road = dk <= hk
-                gz[on_road] = deck_height(gpts[on_road], jk[on_road])
-                vg = (dk > hk) & (dk < hk + VERGE)
-                if vg.any():
-                    p, j = gpts[vg], jk[vg]
-                    side = np.sign(((p - cl[j]) * cl_left[j]).sum(axis=1))
-                    edge_pt = cl[j] + cl_left[j] * (side * hk[vg])[:, None]
-                    if mid_d is None:
-                        w_t = (dk[vg] - hk[vg]) / VERGE
-                        gz[vg] = (1 - w_t) * deck_height(edge_pt, j) + w_t * gz[vg]
-                    else:  # the same verge profile as the ribbon's (ditch or shoulder)
-                        dz, om, w = (np.where(side > 0, a[j], b[j]) for a, b in zip(mid_d[0], mid_d[1]))
-                        gz[vg] = verge_height(dk[vg] - hk[vg], deck_height(edge_pt, j), gz[vg], dz, om, w)
+                band_here[near] = half_at(p, near_i[near]) + VERGE + bank_at(p, near_i[near])
+            keep = (gx % sp == 0) & (gy % sp == 0) & (dd > band_here + 0.5)
+            # the mesh's corners always, so it is the full rectangle
+            keep |= ((gx == x_lo) | (gx == x_hi)) & ((gy == y_lo) | (gy == y_hi))
+            p = np.column_stack([gx[keep], gy[keep]]).astype(np.float64)
+            z = height(p[:, 0], p[:, 1])
+            keep[keep] = ~np.isnan(z)
+            grid.append(np.column_stack([p, z])[~np.isnan(z)])
+            c = rib_cell - [int(tx0), int(ty0)]
+            c = c[(c[:, 0] >= 0) & (c[:, 0] < keep.shape[1]) & (c[:, 1] >= 0) & (c[:, 1] < keep.shape[0])]
+            other = np.zeros(keep.shape, dtype=bool)
+            other[c[:, 1], c[:, 0]] = True
+            for i, j, step in plain_cells(keep, other, sorted({z[1] for z in zones})):
+                cells.append(np.column_stack([j + int(tx0), i + int(ty0), np.full(len(i), step)]))
 
-            r = rib[(rib_tile[:, 0] == ix) & (rib_tile[:, 1] == iy)]
-            pts = np.vstack([np.column_stack([gpts, gz]), r])
-            pts = pts[~np.isnan(pts[:, 2])]
+    pts = np.vstack([*grid, rib])
+    mesh = triangulate_grid(pts[:, :2], len(pts) - len(rib), np.vstack(cells))
+    normals = _vertex_normals(pts, mesh)  # of the whole mesh: no shading seams between tiles
+    mesh_cen = pts[mesh].mean(axis=1)
+    tile_of, of_tri = np.unique(np.floor(mesh_cen[:, [1, 0]] / TILE).astype(np.int64), axis=0, return_inverse=True)
+    by_tile = np.split(np.argsort(of_tri.ravel(), kind="stable"), np.cumsum(np.bincount(of_tri.ravel()))[:-1])
 
-            tri = triangulate(pts[:, :2])
-            cen = pts[tri].mean(axis=1)
-            dc, jc = tree.query(cen[:, :2], workers=-1)
-            hc = half_at(cen[:, :2], jc)
-            on_road = dc < hc
-            lat = ((cen[:, :2] - cl[jc]) * cl_left[jc]).sum(axis=1)  # m to the left of the line
-            on_left = lat >= 0
-            mats = {}
-            if paint_d is not None and on_road.any():  # the painted lines: their own material
-                i0, lw = road_lines.inset, road_lines.width
-                in_l, in_r = hl_d[jc] - lat, hr_d[jc] + lat  # m in from each edge
-                paint = ((in_l > i0) & (in_l < i0 + lw) & paint_d[0][jc].astype(bool)) | (
-                    (in_r > i0) & (in_r < i0 + lw) & paint_d[1][jc].astype(bool)
-                )
-                style = paint_d[2][jc]
-                dash = np.mod(t[jc], road_lines.dash + road_lines.gap) < road_lines.dash
-                on_mid = np.abs(lat - (hl_d[jc] - hr_d[jc]) / 2) < lw / 2
-                paint |= on_mid & ((style == 2) | ((style == 1) & dash))
-                paint &= on_road
-                if paint.any():
-                    mats["road_line"] = tri[paint]
-                on_road = on_road & ~paint
-            for name in np.unique(surf_d[jc[on_road]]) if on_road.any() else []:
-                mats[f"road_{name}"] = tri[on_road & (surf_d[jc] == name)]
-            off = ~on_road & (dc >= hc)
-            if extra_road is not None and off.any():  # road areas beyond the band: side roads, corners, widenings
-                ex = np.full(len(tri), None, dtype=object)
-                ex[off] = extra_road(cen[off, 0], cen[off, 1])
-                if shut_d is not None:  # nor behind a ditch, as far as the road's own area was looked for
-                    ex[off & (dc < hc + BEHIND_M) & np.where(on_left, shut_d[0][jc], shut_d[1][jc])] = None
-                vg = off & (dc < hc + VERGE)  # the verge: road all the way across it or not at all
-                ex[vg] = np.where(on_left[vg], mouth_d[0][jc[vg]], mouth_d[1][jc[vg]])
-                band = off & ~vg & (dc < BAND_REACH)  # past a narrow road's verge: its band, or a mouth
-                ex[band & (np.where(on_left, mouth_d[0][jc], mouth_d[1][jc]) == None)] = None  # noqa: E711
-                for name in {n for n in ex[off] if n is not None}:
-                    k = off & (ex == name)
-                    mats[f"road_{name}"] = (
-                        np.vstack([mats[f"road_{name}"], tri[k]]) if f"road_{name}" in mats else tri[k]
-                    )
-                off &= ex == None  # noqa: E711
-            vg = off & (dc < hc + VERGE)
-            if look_d is not None and vg.any():  # a lined ditch's verge: its own material
-                lk = np.where(on_left, look_d[0][jc], look_d[1][jc])
-                for name in sorted({x for x in lk[vg] if x is not None}):
-                    mats[name] = tri[vg & (lk == name)]
-                vg &= lk == None  # noqa: E711 (object array)
-            if strip_d is not None and vg.any():  # the strip at the road's edge
-                e = vg & (dc - hc < np.where(on_left, strip_d[0][jc], strip_d[1][jc]))
-                mats["verge_edge"] = tri[e]
-                vg &= ~e
-            mats["verge"] = tri[vg]
-            mats["terrain"] = tri[off & (dc >= hc + VERGE)]
-            tiles.append(Tile(ix, iy, pts, _face_normal_sums(pts, tri), mats))
-            if verbose:
-                n_road = sum(len(v) for k, v in mats.items() if k.startswith("road_"))
-                print(f"  tile {ix:+d},{iy:+d}: {len(pts):,} verts, {len(tri):,} tris, road {n_road:,}")
-    _merge_edge_normals(tiles)
+    tiles: list[Tile] = []
+    for (iy, ix), in_tile in zip(tile_of.tolist(), by_tile):
+        used, tri = np.unique(mesh[in_tile], return_inverse=True)
+        tri, cen = tri.reshape(-1, 3), mesh_cen[in_tile]
+        dc, jc = tree.query(cen[:, :2], workers=-1)
+        hc = half_at(cen[:, :2], jc)
+        on_road = dc < hc
+        lat = ((cen[:, :2] - cl[jc]) * cl_left[jc]).sum(axis=1)  # m to the left of the line
+        on_left = lat >= 0
+        mats = {}
+        if paint_d is not None and on_road.any():  # the painted lines: their own material
+            i0, lw = road_lines.inset, road_lines.width
+            in_l, in_r = hl_d[jc] - lat, hr_d[jc] + lat  # m in from each edge
+            paint = ((in_l > i0) & (in_l < i0 + lw) & paint_d[0][jc].astype(bool)) | (
+                (in_r > i0) & (in_r < i0 + lw) & paint_d[1][jc].astype(bool)
+            )
+            style = paint_d[2][jc]
+            dash = np.mod(t[jc], road_lines.dash + road_lines.gap) < road_lines.dash
+            on_mid = np.abs(lat - (hl_d[jc] - hr_d[jc]) / 2) < lw / 2
+            paint |= on_mid & ((style == 2) | ((style == 1) & dash))
+            paint &= on_road
+            if paint.any():
+                mats["road_line"] = tri[paint]
+            on_road = on_road & ~paint
+        for name in np.unique(surf_d[jc[on_road]]) if on_road.any() else []:
+            mats[f"road_{name}"] = tri[on_road & (surf_d[jc] == name)]
+        off = ~on_road & (dc >= hc)
+        if extra_road is not None and off.any():  # road areas beyond the band: side roads, corners, widenings
+            ex = np.full(len(tri), None, dtype=object)
+            ex[off] = extra_road(cen[off, 0], cen[off, 1])
+            if shut_d is not None:  # nor behind a ditch, as far as the road's own area was looked for
+                ex[off & (dc < hc + BEHIND_M) & np.where(on_left, shut_d[0][jc], shut_d[1][jc])] = None
+            vg = off & (dc < hc + VERGE)  # the verge: road all the way across it or not at all
+            ex[vg] = np.where(on_left[vg], mouth_d[0][jc[vg]], mouth_d[1][jc[vg]])
+            band = off & ~vg & (dc < BAND_REACH)  # past a narrow road's verge: its band, or a mouth
+            ex[band & (np.where(on_left, mouth_d[0][jc], mouth_d[1][jc]) == None)] = None  # noqa: E711
+            for name in {n for n in ex[off] if n is not None}:
+                k = off & (ex == name)
+                mats[f"road_{name}"] = np.vstack([mats[f"road_{name}"], tri[k]]) if f"road_{name}" in mats else tri[k]
+            off &= ex == None  # noqa: E711
+        vg = off & (dc < hc + VERGE)
+        if look_d is not None and vg.any():  # a lined ditch's verge: its own material
+            lk = np.where(on_left, look_d[0][jc], look_d[1][jc])
+            for name in sorted({x for x in lk[vg] if x is not None}):
+                mats[name] = tri[vg & (lk == name)]
+            vg &= lk == None  # noqa: E711 (object array)
+        if strip_d is not None and vg.any():  # the strip at the road's edge
+            e = vg & (dc - hc < np.where(on_left, strip_d[0][jc], strip_d[1][jc]))
+            mats["verge_edge"] = tri[e]
+            vg &= ~e
+        mats["verge"] = tri[vg]
+        mats["terrain"] = tri[off & (dc >= hc + VERGE)]
+        tiles.append(Tile(ix, iy, pts[used], normals[used], mats))
+        if verbose:
+            n_road = sum(len(v) for k, v in mats.items() if k.startswith("road_"))
+            print(f"  tile {ix:+d},{iy:+d}: {len(used):,} verts, {len(tri):,} tris, road {n_road:,}")
     return tiles
 
 
-def _merge_edge_normals(tiles: list[Tile]) -> None:
-    """Sum face-normal contributions of vertices shared by several tiles, then normalise.
-
-    Each tile only sees its own triangles, so edge vertices would get one-sided normals and show a
-    shading seam. Shared vertices have identical positions, so they are matched by position.
-    """
-    acc: dict[tuple[float, float], np.ndarray] = {}
-    edges = []
-    for t in tiles:
-        p = t.positions
-        fx, fy = p[:, 0] / TILE, p[:, 1] / TILE
-        on = (np.abs(fx - np.round(fx)) < 1e-9) | (np.abs(fy - np.round(fy)) < 1e-9)
-        idx = np.where(on)[0]
-        keys = [(round(float(x), 3), round(float(y), 3)) for x, y in p[idx, :2]]
-        for k, i in zip(keys, idx):
-            acc[k] = acc.get(k, 0) + t.normals[i]
-        edges.append((idx, keys))
-    for t, (idx, keys) in zip(tiles, edges):
-        for k, i in zip(keys, idx):
-            t.normals[i] = acc[k]
-        n = t.normals
-        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-
-
-def _face_normal_sums(p: np.ndarray, tri: np.ndarray) -> np.ndarray:
-    """Area-weighted (unnormalised) vertex normal sums in the stage frame, pointing up (+Z)."""
+def _vertex_normals(p: np.ndarray, tri: np.ndarray) -> np.ndarray:
+    """Area-weighted unit vertex normals in the stage frame, pointing up (+Z)."""
     # work in right-handed (E, N, U) = (X, -Y, Z), then map back
     q = np.column_stack([p[:, 0], -p[:, 1], p[:, 2]])
     fn = np.cross(q[tri[:, 1]] - q[tri[:, 0]], q[tri[:, 2]] - q[tri[:, 0]])
-    vn = np.zeros_like(q)
-    for k in range(3):
-        np.add.at(vn, tri[:, k], fn)
+    at = tri.ravel()
+    vn = np.column_stack([np.bincount(at, np.repeat(fn[:, k], 3), len(p)) for k in range(3)])
     vn[:, 1] *= -1  # back to stage frame (Y south)
-    return vn
+    return vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-12)
