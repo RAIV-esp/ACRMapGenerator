@@ -109,7 +109,7 @@
   "map.log.copied_one": "Log copied ({{count}} line)",
   "map.log.copied_other": "Log copied ({{count}} lines)",
   "map.look.builders": "the builder's",
-  "map.look.title": "This stretch's look: which of the game's stages its road is drawn like (how it drives is its surface's). The {{kind}}'s own: {{own}}",
+  "map.look.title": "Changes only what is seen, not how the car drives (the physics). The {{kind}}'s own: {{own}}",
   "map.look.notRoad": "{{surface}} is not a road's surface: drawn like the road around it",
   "map.look.auto": "Auto",
   "map.look.autoOwn": "Auto ({{own}})",

@@ -107,7 +107,7 @@
   "map.leave.confirmKept": "{{name}}에 저장하지 않은 경로 편집이 있습니다: 사라집니다. (저장하지 않은 지형과 Pacenotes 변경은 남아서 다시 열 때 나옵니다.) 계속할까요?",
   "map.log.copied_other": "로그 복사됨({{count}}줄)",
   "map.look.builders": "빌더 기본값",
-  "map.look.title": "이 구간의 모습: 게임의 어느 스테이지처럼 도로를 그릴지(주행감은 노면이 정함). {{kind}} 기본값: {{own}}",
+  "map.look.title": "보이는 모습만 바뀌고 주행감(물리)은 그대로입니다. {{kind}} 기본값: {{own}}",
   "map.look.notRoad": "{{surface}}: 도로 노면이 아님, 주변 도로처럼 그림",
   "map.look.auto": "자동",
   "map.look.autoOwn": "자동({{own}})",
