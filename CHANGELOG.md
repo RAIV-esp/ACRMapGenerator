@@ -85,6 +85,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The LiDAR pictures under the route are drawn once**: the first time a view was shown in 2 · Terrain each of its
+  pictures went on the map twice, one over the other, so a see-through view looked stronger than it is.
 - **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
