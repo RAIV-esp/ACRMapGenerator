@@ -100,6 +100,43 @@ internal sealed partial class RoadEdges
         return null;
     }
 
+    /// stage-selftest: a road with a strip of two bands (tarmac's) and beside it, in the ground, a sliver within Snap of the line
+    /// between them. mixed: with a gravel road elsewhere in the stage, so that all is put together again (Join). The sliver is
+    /// in one of the bands, no side of it left open. Null, or what is wrong.
+    internal static string? SliverSelfTest(bool mixed)
+    {
+        ProcMesh.Section road = new(), grass = new(), gravel = new(), beyond = new();
+        void Mesh(ProcMesh.Section s, float x, (float x, float y)[] at, params uint[] idx)
+        {
+            uint n = (uint)s.Pos.Count;
+            foreach (var p in at) { s.Pos.Add(new(x + p.x, p.y, 0)); s.Nrm.Add(Vector3.UnitZ); s.Uv.Add(default); }
+            foreach (uint i in idx) s.Idx.Add(n + i);
+        }
+        // 2 m of it, and 3 m either way to where the road and the ground end
+        (float, float)[] inside = [(0, -300), (800, -300), (800, 0), (500, 0), (300, 0), (0, 0)], ground = [(0, 0), (300, 0), (500, 0), (800, 0), (500, 5), (400, 4.8f), (300, 5), (800, 300), (0, 300)];
+        uint[] roads = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5], grounds = [1, 2, 5, 2, 4, 5, 4, 6, 5, 6, 1, 5, 2, 3, 4, 3, 7, 4, 4, 7, 8, 4, 8, 6, 6, 8, 0, 0, 1, 6];
+        Mesh(road, 0, inside, roads); Mesh(grass, 0, ground, grounds);
+        Mesh(gravel, 5000, inside, roads); Mesh(beyond, 5000, ground, grounds);
+        var file = Path.GetTempFileName();
+        Toml cfg;
+        try
+        {
+            File.WriteAllText(file, "[textured]\nroad_edge_along_m = 3.84\nroad_edge_wander_every_m = 2.5\nroad_edge_mask_m = 2\n");
+            cfg = Toml.Load(file);
+        }
+        finally { File.Delete(file); }
+        var e = Between(mixed ? [road, gravel] : [road], mixed ? [grass, beyond] : [grass], []);
+        foreach (var s in e._segs) (s.Style, s.Look) = (s.Ground ? s.A.X < 2500 ? 0 : 1 : -1, 0);
+        List<Band> two = [new("", "", null, -40, 5, 0, 0), new("", null, new Stones("", 0, null), 5, 70, 20, 0)], one = [new("", null, new Stones("", 0, null, "road"), -45, 85, 0, 0, 30, 25)];
+        var drawn = new Dictionary<(int, int, int), Drawn>();
+        if (mixed) e.CutAll([("", cfg, road), ("", cfg, gravel)], [(grass, 0), (beyond, 0)], [two, one], drawn, (_, look) => look);
+        else e.CutAll([("", cfg, road)], [(grass, 0)], [two], drawn, (_, look) => look);
+        var tip = new Vector3(400, 4.8f, 0); var open = new HashSet<(Vector3, Vector3)>();
+        foreach (var s in drawn.Values.Select(d => d.S).Append(road).Append(grass))
+            foreach (var (a, b) in Edges(s).Where(x => x.Item1 == tip || x.Item2 == tip)) if (!open.Remove((b, a))) open.Add((a, b));
+        return !drawn.Values.Any(d => d.S.Pos.Contains(tip)) ? "no strip at the sliver" : open.Count > 0 ? $"{open.Count} open sides at the sliver's tip" : null;
+    }
+
     /// stage-selftest: a gravel road 3 m wide with two ditches 1.5 m wide, 12 m and 30 m long, the second one's end at a side road and
     /// its middle 2.95 m wide, from 2.5 m beyond the tongue. Their
     /// gravel runs out (RunOut): where a ditch meets the ground at its end no more than 60 cm of its gravel's border is

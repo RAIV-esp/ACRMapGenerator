@@ -51,6 +51,11 @@ internal static partial class StageSelfTest
         }
         var straight = RoadEdges.SelfTest(300, ragged: 0);
         check(straight is not null && straight.StartsWith("a straight"), $"road edges: cut straight, the same strip is refused: {straight ?? "no problem seen"}");
+        foreach (bool mixed in new[] { false, true })
+        {
+            var sliver = RoadEdges.SliverSelfTest(mixed);
+            check(sliver is null, $"road edges: a sliver on the line between asphalt's two strips{(mixed ? ", with a gravel road in the stage," : "")} is drawn in one of them" + (sliver is null ? "" : $": {sliver}"));
+        }
         var ends = RoadEdges.EndsSelfTest(5.5f);
         check(ends is null, "road edges: a gravel ditch's gravel runs out at its ends, but not at a side road, its strip round the tip, nothing lost, doubled or open" + (ends is null ? "" : $": {ends}"));
         var square = RoadEdges.EndsSelfTest(0);

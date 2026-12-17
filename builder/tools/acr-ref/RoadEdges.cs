@@ -409,11 +409,11 @@ internal sealed partial class RoadEdges
             for (int n = 0; n < of.Count; n++)
             {
                 var b = of[n];
-                if (max <= b.Lo || min >= b.Hi) continue;
+                // all three corners on one line (a tip with the edge around it, a sliver beside the line between two bands): whole, in one band
+                if (min < max ? max <= b.Lo || min >= b.Hi : min <= b.Lo || min > b.Hi) continue;
                 int look = b.Stones is null ? 0 : lookOf(style, ground ?? _segs[seg].Look);
                 if (!drawn.TryGetValue((style, n, look), out var to)) drawn[(style, n, look)] = to = new Drawn();
-                // all three corners on one line (a tip with the edge around it): between two lines, so whole
-                var part = min < max ? Slice(tri, b.Lo, b.Hi, b.Ragged > 0) : b.Lo < min && min <= b.Hi ? [.. tri] : [];
+                var part = min < max ? Slice(tri, b.Lo, b.Hi, b.Ragged > 0) : [.. tri];
                 if (pieces is not null) { pieces.Add(p, t / 3, (style, n, look), part); continue; }
                 Draw(to, cfgs[style], of, n, seg, part);
             }
