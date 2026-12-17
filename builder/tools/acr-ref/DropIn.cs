@@ -310,6 +310,7 @@ internal sealed partial class Dr2Materials   // fork extension: partial (DropIn.
     {
         if (_mics.TryGetValue(name, out var known)) return known;
         var tpl = _cfg.Str("dr2_textures", "soil_mic_template");
+        if (!File.Exists(LegacyFile(tpl))) throw new FileNotFoundException($"{name}: no {LegacyFile(tpl)}: a dirt road is a copy of {tpl}, which mods/additive/build.ps1 takes from the installed game");
         var pkg = new LegacyPackage(LegacyFile(tpl));
         var path = $"{_root}/Mat/MI_{Clean(name)}";
         string Obj(string p) => p[(p.LastIndexOf('/') + 1)..];
