@@ -152,7 +152,15 @@ internal sealed partial class RoadEdges
             if (part.Idx.Count == 0) continue;
             Compact(part); around.Add((s, part, rest));
         }
-        double without = Bare([]);
+        // the sides of the lining no triangle of the road or the ground meets: before, and then new ones
+        RoadEdges Without()
+        {
+            var e = new RoadEdges();
+            e._segs.AddRange(Between([lining], [.. roads, terrain, .. others], [])._segs.Where(s => !s.Ground));
+            e.Index();
+            return e;
+        }
+        var before = Without();
         side._outline = ends;
         var drawn = new Dictionary<(int, int, int), Drawn>();
         List<List<Band>> bands = [[new Band("", null, null, 0, 1e6f, 0, 0, 1, MathF.Max(5, Cm(cfg, "road_edge_detail_m")))]];
@@ -166,8 +174,6 @@ internal sealed partial class RoadEdges
                 m2 += Vector3.Cross(given.S.Pos[(int)given.S.Idx[t + 1]] - given.S.Pos[(int)given.S.Idx[t]], given.S.Pos[(int)given.S.Idx[t + 2]] - given.S.Pos[(int)given.S.Idx[t]]).Length() / 2e4;
             Append(terrain, given.S);
         }
-        without = Bare(given is null ? [] : [given.S]) - without;
-        if (without > 5) Console.WriteLine($"WARN visuals: ditch ends: {without / 100:0.0} m of the gravel's new outline meet no ground: hard lines there");
         foreach (var (from, s, rest) in around)
         {
             // the terrain has the tongues' ground after its own triangles by now
@@ -176,11 +182,9 @@ internal sealed partial class RoadEdges
             Append(from, s);
             Compact(from);
         }
+        double without = Without()._segs.Where(s => before.Nearest((s.A + s.B) / 2).dist > 1).Sum(s => Vector2.Distance(XY(s.A), XY(s.B)));
+        if (without > 5) Console.WriteLine($"WARN visuals: ditch ends: {without / 100:0.0} m of the gravel's new outline meets no ground: hard lines there");
         return (ends, m2, left);
-
-        // how much (cm) of the lining's border no triangle of the road or the ground meets
-        double Bare(ProcMesh.Section[] more) =>
-            Between([lining], [.. roads, .. around.Select(x => x.s), .. more], [])._segs.Where(s => !s.Ground).Sum(s => Vector2.Distance(XY(s.A), XY(s.B)));
     }
 
     static void Append(ProcMesh.Section to, ProcMesh.Section s)
