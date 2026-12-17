@@ -52,6 +52,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   bare, and every plant stands square to its slope. Grass density thins them as it does the rest. Build the stage again.
 - **Up to 400,000 grass clumps** (was 200,000). A stage with more is thinned evenly, rather than losing all the grass far
   from the road.
+- **Surface and look told apart** (2 · Terrain, Road surfaces): pointing at a stretch's two lists now says what each changes.
+  The surface is how the car drives, with what that surface is like and which of the game's stages have it; the look is only what is seen.
 
 ### Fixed
 
