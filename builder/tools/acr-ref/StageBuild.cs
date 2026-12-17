@@ -796,7 +796,7 @@ internal static class StageBuild
         foreach (var a in actors) Console.WriteLine($"  {a}");
         // fork extension (spec ReplayCameras, #2): the replay's TV cameras along this road (ReplayCameras.cs)
         if (o.Named.GetValueOrDefault("replay-cameras") == "1")
-            r["replay_cameras"] = ReplayCameras.Place(cell, ReplayCameras.Mappings(o.Usmap), newLine, road, ReplayCameras.Ground(outRoot), cm => PolyToSpline(cm) * 100);
+            r["replay_cameras"] = ReplayCameras.Place(cell, ReplayCameras.Mappings(o.Usmap), ir, pl, newLine, road, outRoot, cm => PolyToSpline(cm) * 100);
         cell.SaveTo(Path.Combine(outRoot, HostPaths.Cell + Path.GetExtension(path)));
 
         double sm(double cm) => Math.Clamp(cm, minS, maxS) / 100;

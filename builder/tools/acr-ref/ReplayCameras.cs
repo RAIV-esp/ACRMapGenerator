@@ -15,13 +15,14 @@ namespace AcrRef;
 ///   (TrackingSettings) and zooms with it (ZoomSettings: from one focal length to another between two distances).
 /// - The road is shared out in equal stretches of about EveryM, a camera beside each. The numbers below are those of the
 ///   game's own ten stages (1250 cameras): a camera per 151 m of road, 5.8 m from the centre line, 2 m over the road, 40 % into its stretch.
-/// - The places are chosen by the ground alone (near the road's height, clear of every part of the road). Trees, buildings and
-///   banks between camera and car are not looked at.
+/// - Where they stand is the Stage IR's `replay/cameras.json` (its producer knows what stands beside the road, and places them
+///   where they see the car). An IR without it has them placed here, by the ground alone (near the road's height, clear of every
+///   part of the road): trees, buildings and banks between camera and car are not looked at.
 /// - Every camera is the data of one of Hafren's with its own place, stretch and zoom. A longer stage gets more components; on a
 ///   stage too short for 37 the ones left over start after the road's end, so they are never in use.
 internal static class ReplayCameras
 {
-    const string ActorClass = "BC_ReplayCamerasActor_C", Camera = "TvCameraComponent";
+    const string ActorClass = "BC_ReplayCamerasActor_C", Camera = "TvCameraComponent", Schema = "replay_cameras/1";
     const double EveryM = 150;        // m of road per camera, about
     const double FromCentreM = 6;     // m from the centre line, when the road is narrow enough for ClearM
     const double ClearM = 2;          // m beyond the edge of any part of the road, at least
@@ -37,45 +38,77 @@ internal static class ReplayCameras
     static readonly double[] Along = [0.4, 0.5, 0.3, 0.6, 0.2, 0.7];   // places tried, as parts of the stretch
     static readonly double[] Out = [0, 1.5, 3, 5];                     // ... and m further out
 
-    /// Puts the cell's cameras along the road. line: the road's centre (UE cm); edges: its edges; ground: the highest
-    /// collision surface (cm) at a place; toSpline: cm along line -> cm along the CenterSpline written.
-    public static JsonObject Place(LegacyPackage cell, TypeMappings mappings, StageBuild.Polyline line, RoadCorridor edges, Func<V3, double?> ground, Func<double, double> toSpline)
+    /// A camera: the stretch of the road it is in use on and the point it stands at (cm along the line), its lens, the side
+    /// (1: right) and how high over the ground it is (cm; null: not known, or no level ground there).
+    readonly record struct Cam(double From, double To, double S, V3 At, int Side, double? Over);
+
+    /// Puts the cell's cameras along the road. line: the road's centre (UE cm); edges: its edges; outRoot: where the collision
+    /// is written; toSpline: cm along line -> cm along the CenterSpline written.
+    public static JsonObject Place(LegacyPackage cell, TypeMappings mappings, StageBuild.Ir ir, StageBuild.Placement pl, StageBuild.Polyline line, RoadCorridor edges, string outRoot, Func<double, double> toSpline)
     {
         int actor = Enumerable.Range(0, cell.ExportCount).Single(e => cell.ExportClass(e) == ActorClass);
         var root = Root(cell, actor, mappings);
         var cams = Cameras(cell, actor);
         int host = cams.Count;
         var template = cell.GetExportData(cams[0]);
-        int count = Math.Max(1, (int)Math.Round(line.Length / (EveryM * 100)));
+        var given = FromIr(ir, pl, line);
+        var places = given ?? ByGround(line, edges, Ground(outRoot));
+        int count = places.Count;
         Grow(cell, actor, cams, count);
 
         var list = new JsonArray();
-        int forced = 0;
-        double step = line.Length / count;
-        for (int i = 0; i < count; i++)
+        foreach (var (c, e) in places.Zip(cams))
         {
-            double a = i * step, b = (i + 1) * step;
-            var (at, s, side, over) = Spot(line, edges, ground, a, b, i);
-            if (over is null) forced++;
-            cell.SetExportData(cams[i], Data(template, mappings, at, at - root, line, a, b, s, toSpline));
+            cell.SetExportData(e, Data(template, mappings, c, c.At - root, line, toSpline));
             list.Add(new JsonObject
             {
-                ["name"] = cell.ExportName(cams[i]), ["from_m"] = toSpline(a) / 100, ["at_m"] = s / 100, ["side"] = side > 0 ? "right" : "left",
-                ["location"] = new JsonArray(at.X, at.Y, at.Z), ["over_ground_m"] = over is { } g ? g / 100 : null,
+                ["name"] = cell.ExportName(e), ["from_m"] = toSpline(c.From) / 100, ["at_m"] = c.S / 100, ["side"] = c.Side > 0 ? "right" : "left",
+                ["location"] = new JsonArray(c.At.X, c.At.Y, c.At.Z), ["over_ground_m"] = c.Over / 100,
             });
         }
         // left over: at the last camera's place, after the road's end
         for (int i = count; i < cams.Count; i++)
             cell.SetExportData(cams[i], UnvEdit.With(cell.GetExportData(cams[count - 1]), mappings, Camera, Camera, "StartSplineDist",
                                                      F32(toSpline(line.Length) + (ParkedM + i) * 100)));
-        Console.WriteLine($"replay cameras: {count} along {line.Length / 100:0} m of road (host {host}; {Math.Max(0, cams.Count - count)} left over)" +
+        int forced = given is null ? places.Count(c => c.Over is null) : 0;
+        Console.WriteLine($"replay cameras: {count} along {line.Length / 100:0} m of road, {(given is null ? "by the ground alone" : "where the Stage IR has them")} (host {host}; {cams.Count - count} left over)" +
                           (forced > 0 ? $"; {forced} with no level ground beside the road" : ""));
-        return new JsonObject { ["host"] = host, ["count"] = count, ["left_over"] = cams.Count - count, ["no_level_ground"] = forced, ["cameras"] = list };
+        return new JsonObject { ["host"] = host, ["count"] = count, ["left_over"] = cams.Count - count, ["from_ir"] = given is not null, ["no_level_ground"] = forced, ["cameras"] = list };
     }
 
-    /// Where the camera of the stretch a..b (cm) stands: its lens, cm along the road, the side (1: right) and how high over
-    /// the ground (null: nowhere level beside the road, over the road's edge at the stretch's usual place).
-    static (V3 at, double s, int side, double? over) Spot(StageBuild.Polyline line, RoadCorridor edges, Func<V3, double?> ground, double a, double b, int nth)
+    /// The Stage IR's cameras (replay/cameras.json, docs/stage-ir.md); null when it has none.
+    static List<Cam>? FromIr(StageBuild.Ir ir, StageBuild.Placement pl, StageBuild.Polyline line)
+    {
+        var path = Path.Combine(ir.Dir, "replay", "cameras.json");
+        if (!File.Exists(path)) return null;
+        var j = JsonNode.Parse(File.ReadAllText(path))!;
+        if (j["schema"]?.GetValue<string>() != Schema) throw new InvalidDataException($"{path}: schema {j["schema"]}, expected {Schema}");
+        var cameras = j["cameras"]!.AsArray();
+        if (cameras.Count == 0) return null;
+        // gates[].distance -> cm along the line through the gates
+        double Cm(double m)
+        {
+            int i = Math.Max(1, ir.Gates.FindIndex(g => g.distance >= m) is var n and >= 0 ? n : ir.Gates.Count - 1);
+            double a = ir.Gates[i - 1].distance, b = ir.Gates[i].distance;
+            return line.S[i - 1] + Math.Clamp((m - a) / Math.Max(b - a, 1e-6), 0, 1) * (line.S[i] - line.S[i - 1]);
+        }
+        var from = cameras.Select(c => c!["from_m"]!.GetValue<double>()).ToList();
+        if (from[0] != 0 || from.Zip(from.Skip(1)).Any(p => p.First >= p.Second) || from[^1] >= ir.TotalM)
+            throw new InvalidDataException($"{path}: the cameras' from_m are to start at 0 and go up to the end of the road");
+        return [.. cameras.Select((c, i) => new Cam(Cm(from[i]), i + 1 < from.Count ? Cm(from[i + 1]) : line.Length, Cm(c!["at_m"]!.GetValue<double>()),
+                                                    pl.ToUe([.. c["position"]!.AsArray().Select(v => v!.GetValue<double>())]), c["side"]!.GetValue<string>() == "right" ? 1 : -1, null))];
+    }
+
+    /// Cameras on equal stretches of about EveryM. ground: the highest collision surface (cm) at a place.
+    static List<Cam> ByGround(StageBuild.Polyline line, RoadCorridor edges, Func<V3, double?> ground)
+    {
+        int count = Math.Max(1, (int)Math.Round(line.Length / (EveryM * 100)));
+        double step = line.Length / count;
+        return [.. Enumerable.Range(0, count).Select(i => Spot(line, edges, ground, i * step, (i + 1) * step, i))];
+    }
+
+    /// The camera of the stretch a..b (cm). Nowhere level beside the road: over the road's edge at the stretch's usual place.
+    static Cam Spot(StageBuild.Polyline line, RoadCorridor edges, Func<V3, double?> ground, double a, double b, int nth)
     {
         // inside a bend the car stays in view longest; else the sides take turns
         double bend = Bend(line, a, b);
@@ -96,10 +129,10 @@ internal static class ReplayCameras
                     double cost = Math.Max(0, z - road.Z) / 100 + 0.3 * Math.Max(0, road.Z - z) / 100 + 0.25 * k + 0.2 * further + (side == first ? 0 : 0.5);
                     if (best is null || cost < best.Value.cost) best = (cost, p with { Z = lens }, s, side, lens - z);
                 }
-        if (best is { } f) return (f.at, f.s, f.side, f.over);
+        if (best is { } f) return new(a, b, f.s, f.at, f.side, f.over);
         double usual = a + Along[0] * (b - a);
         var q = line.At(usual, first * Beside(line, edges, usual, first), (OverRoadM + 1) * 100, out _);
-        return (q, usual, first, null);
+        return new(a, b, usual, q, first, null);
     }
 
     /// How far (cm) from the centre line a camera stands at s: FromCentreM, or ClearM beyond the edge of a wider road.
@@ -125,9 +158,10 @@ internal static class ReplayCameras
 
     // ---------------- the component ----------------
 
-    /// A camera's data: the template's with its place (world at, in the actor's frame rel), its stretch a..b of the road and its zoom.
-    static byte[] Data(byte[] template, TypeMappings mappings, V3 at, V3 rel, StageBuild.Polyline line, double a, double b, double s, Func<double, double> toSpline)
+    /// A camera's data: the template's with its place (rel: in the actor's frame), its stretch of the road and its zoom.
+    static byte[] Data(byte[] template, TypeMappings mappings, Cam cam, V3 rel, StageBuild.Polyline line, Func<double, double> toSpline)
     {
+        var (a, b, s, at, _, _) = cam;
         V3 Car(double d) => line.At(d, 0, CarM * 100, out _);
         double Focal(double d) => Math.Clamp(SensorMm * (Car(d) - at).Length / (FrameM * 100), MinMm, MaxMm);
         double[] Look(double d)
@@ -289,7 +323,7 @@ internal static class ReplayCameras
         _mappings ??= new FileUsmapTypeMappingsProvider(usmap, StringComparer.OrdinalIgnoreCase).MappingsForGame ?? throw new InvalidDataException("the replay cameras need the usmap (--usmap)");
 
     /// The collision written to outRoot as a height lookup (cm).
-    public static Func<V3, double?> Ground(string outRoot)
+    static Func<V3, double?> Ground(string outRoot)
     {
         var (colliders, _, _) = BakedEdit.ParseColliders(File.ReadAllBytes(Path.ChangeExtension(HostPaths.Resolve(outRoot, HostPaths.Baked), ".uexp")));
         return p => BakedEdit.GroundHeight(colliders, new Vector2((float)(p.X / 100), (float)(p.Y / 100))) is { } z ? z * 100 : null;

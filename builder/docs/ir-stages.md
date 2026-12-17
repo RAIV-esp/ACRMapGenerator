@@ -98,12 +98,14 @@ it: its terrain tile, trees and grass, and the props below its floor (`acr-ref s
 lists, per park, what is kept and what is hidden).
 With a spec `ReplayCameras` (fork extension, `ReplayCameras.cs`, #2), the replay's TV cameras stand beside the stage's road.
 The host's gameplay cell has 37 of them in one actor (`BC_ReplayCamerasActor_C`), each in use from its `StartSplineDist` (cm
-along `CenterSpline`) to the next one's; left as they are they stand beside Hafren's road. stage-build shares the road out in
-stretches of about 150 m, a camera to each, 6 m from the centre line (2 m from the edge of a wide road), 2 m over the road
-and about 40 % into its stretch, as in the game's own stages, on the inside of a bend and on alternate sides elsewhere. It
-follows the car and zooms with it, the picture about 8 m wide at the car. A stage longer than 5.6 km gets more components; on one
-too short for 37 those left over start after the end of the road. The place is chosen by the ground alone: level with the road to
-3 m and clear of every part of the road. Trees, buildings and banks can still stand between a camera and the car.
+along `CenterSpline`) to the next one's; left as they are they stand beside Hafren's road. Where they go is the IR's
+`replay/cameras.json` ([stage-ir.md](stage-ir.md), "replay cameras"): ACRMG places them where they see the car. For an IR without
+that file stage-build shares the road out in stretches of about 150 m, a camera to each, 6 m from the centre line (2 m from the
+edge of a wide road), 2 m over the road and about 40 % into its stretch, as in the game's own stages, on the inside of a bend and
+on alternate sides elsewhere; the place is then chosen by the ground alone (level with the road to 3 m, clear of every part of
+the road), so trees, buildings and banks can stand between a camera and the car. Either way a camera follows the car and
+zooms with it, the picture about 8 m wide at the car. A stage with more than 37 cameras gets more components; on one with fewer
+those left over start after the end of the road.
 With a spec `Marshals` (fork extension, prototype, `Marshals.cs`), Hafren's 14 marshals stand at the start and at the stop
 zone. They are in two World Partition cells that only load near their place in Hafren, so stage-build saves a copy of each
 (`<Id>/MarshalsStart`, `<Id>/MarshalsStop`), without its gantries, spectators and sounds, and streams it in always loaded.

@@ -393,6 +393,7 @@ ACRMapGenerator): which keys the build reads, which it ignores, and what it expe
 | the file `render/vista.glb` (listed in `render[]` as `kind: "vista"`) | distant terrain ring (`--visuals-vista 1`) | no vista |
 | the file `render/ground_bake/manifest.json` (schema `ground_bake/1`, as in "ground_bake" above; **fork extension** for IRs) | ground colour: one BC1 texture and M_Simple MIC per tile on the collision ground, tile UVs; ground over no tile keeps the `[textured]` terrain material. Any top-down colour source works (ACRMapGenerator: aerial imagery) | `[textured]` terrain material everywhere |
 | the file `render/land_cover/manifest.json` (schema `land_cover/1`, "land_cover" below; **fork extension**) | native ground with `land_cover` on: what grows on the ground, a class per cell, each drawn in its own texture. Not read otherwise | the native ground's default class everywhere (with `land_cover` on: and a warning) |
+| the file `replay/cameras.json` (schema `replay_cameras/1`, "replay cameras" below; **fork extension**) | with the spec's `ReplayCameras`: where the replay's TV cameras stand and from where on the road each is in use | placed by the ground alone (docs/ir-stages.md) |
 | `pacenotes.tokens[]` | co-driver calls, see below | the host pace note table is emptied (no calls) |
 | `objects` | object collision (`config/object-collision.toml`); drawn from `render/objects.glb`, or from a game mesh named in a template's `acr_render` (**fork extension**, below) | none |
 
@@ -428,6 +429,24 @@ areas smaller than a few triangles (a triangle's side is 1.4 m near the road and
 A narrow strip (a hedge) needs a width too, not only an area: the map is read at the triangles' corners, so a strip
 narrower than about one and a half of their sides breaks up or is gone, without a warning. Make it at least 3 m wide near the road and
 8 m far from it, or leave it out. On a real stage, strips 4 m wide kept 31 % of their area, 6 m 64 % and 8 m 80 %.
+
+### replay cameras (fork extension)
+
+`replay/cameras.json` says where the replay's TV cameras stand. `stage-build --replay-cameras 1` (the spec's
+`ReplayCameras`) reads it from the IR folder (`ReplayCameras.cs`); how a camera follows the car and zooms is the builder's.
+
+```json
+{ "schema": "replay_cameras/1", "length_m": 11253.468, "coverage": 0.983, "gaps": [],
+  "cameras": [ { "from_m": 0.0, "at_m": 55.0, "side": "left", "position": [2505.1, 237.2, 1462.3], "seen": 1.0 } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `cameras[]` | in the order of the road (none: as without the file) |
+| `from_m` | from here on the camera is in use, to the next one's `from_m` or the end of the road (`gates[].distance` scale). The first is 0, each is past the one before |
+| `at_m`, `side` | the point of the road it stands beside (same scale), `left` or `right` of it. The zoom is widest there |
+| `position` | the lens, in IR coordinates (x east, y up, z south, m). At least 2 m from the edges of the road (`gates[].left` / `right`): `stage-check` fails nearer |
+| `seen`, `coverage`, `gaps`, `length_m` | for people and the app, not read: the part of its stretch on which it sees the car, the same for the whole road, the stretches of 10 m or more without (`[from, to]`), the road's length |
 
 ### objects.templates.*.acr_render (fork extension)
 
