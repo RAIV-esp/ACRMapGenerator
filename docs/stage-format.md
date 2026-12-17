@@ -698,7 +698,8 @@ code (the verge), its slope or as grass, with box-projected UVs (no stretching o
 imagery is still fetched and baked (the menu's top-down view, the app's 3D view); the game's ground no longer shows it.
 The lined ditches, rock found by the scenery, the gravel edge strip and the painted lines keep their own textures; beside
 a road whose edge the builder wears into the ground (`road_edge_ground` or `road_edge_blend` in its `config/visuals.toml`), an earth ditch
-and the edge strip are drawn as the ground around them.
+and the edge strip are drawn as the ground around them, and a gravel ditch's gravel narrows to a tip on the road's edge where it begins and ends
+(`ditch_end_m` there).
 
 ### `[terrain]`, `[[links]]`, `[export]`, `[install]`
 
