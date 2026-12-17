@@ -42,9 +42,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   again (Update).
 - **Wheel lines in hairpins** run round the bend instead of turning in sharp corners. Build the stage again.
 - **The road's edge** is worn into the ground, as on the game's own stages, instead of a straight line between road, verge
-  and ditch (#273): asphalt ends in loose stones, then the ground beside it; gravel thins out into it
-  on a ragged line, a gravel ditch's outer edge too, and the ditch's gravel runs out along the road where it begins and ends. The band of gravel along the verge is no longer drawn beside such an edge. Grass, earth and rock meet along smooth lines too. Build the mod
-  again (Update).
+  and ditch (#273): asphalt ends in loose stones, then the ground beside it; gravel thins out into it on a ragged line,
+  a gravel ditch's outer edge too, and the ditch's gravel runs out along the road where it begins and ends. The band of
+  gravel along the verge is no longer drawn beside such an edge. Grass, earth and rock meet along smooth lines too.
+  Build the mod again (Update).
 - **Where asphalt changes to gravel**, the two meet on one ragged line across the road, as on the game's own stages,
   instead of mixing in round patches over 30 m.
 - **Plants right beside the road**, as on the game's own stages: a dense band of small plants in the first 2.5 m, small
