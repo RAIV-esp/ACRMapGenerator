@@ -4,14 +4,38 @@ Stage IRs. No network."""
 from __future__ import annotations
 
 import json
+import tomllib
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from pyproj import Transformer
 
 from acr_map_generator import pipeline
+from acr_map_generator.builds import replay as replay_builds
+from acr_map_generator.core.replay import ReplayConfig, checked, set_text
+from acr_map_generator.core.stage import StageError
 from acr_map_generator.export import replay_cameras as rc
 from acr_map_generator.export.gltf import write_glb, write_glb_meshes
 from acr_map_generator.export.scenery import _cylinder_cone, _unit_box
+
+ORIGIN = {"crs": "EPSG:32631", "easting": 500000.0, "northing": 4900000.0}
+
+
+def _lonlat(x, z):
+    """A place of the IR's frame on the map."""
+    to = Transformer.from_crs(ORIGIN["crs"], "EPSG:4326", always_xy=True)
+    return [float(v) for v in to.transform(ORIGIN["easting"] + x, ORIGIN["northing"] - z)]
+
+
+def _hand(cameras=(), off=()):
+    """[replay] with cameras (x, z, over the road) and places turned off (x, z)."""
+    return checked(
+        {
+            "cameras": [{"at": _lonlat(x, z), "over_road": y} for x, z, y in cameras],
+            "off": [_lonlat(*p) for p in off],
+        }
+    )
 
 
 def _ground(x0, x1, z0, z1, y=100.0):
@@ -49,6 +73,7 @@ def _ir(folder, line, objects=(), right=3.0):
     edge = {"right": line + right * to_right, "left": line - (6 - right) * to_right}
     s = np.linspace(0, length, len(line))
     ir = {
+        "coordinates": {"origin": ORIGIN},
         "total_distance_m": length,
         "gates": [
             {"distance": s[i], **{k: [e[i, 0], 100.0, e[i, 1]] for k, e in edge.items()}}
@@ -175,6 +200,95 @@ def test_beside_a_drop_a_camera_stands_in_the_air_not_down_there(tmp_path):
 def test_a_road_shorter_than_a_stretch_has_one_camera(tmp_path):
     r = rc.write(_ir(tmp_path, _straight(50)))
     assert len(r["cameras"]) == 1 and r["cameras"][0]["from_m"] == 0
+
+
+def test_a_camera_set_by_hand_stands_there_and_the_others_go_round_it(tmp_path):
+    folder = _ir(tmp_path, _straight(1500))
+    r = rc.write(folder, _hand([(700, -14, 4.0), (740, 20, 1.0)]))  # 40 m apart: closer than any placed by itself
+    _in_order(r)
+    by_hand = [c for c in r["cameras"] if "fixed" in c]
+    assert [(c["fixed"], c["side"]) for c in by_hand] == [(0, "left"), (1, "right")]
+    assert np.allclose([c["position"] for c in by_hand], [[700, 104, -14], [740, 101, 20]], atol=0.02)
+    assert [c["at_m"] for c in by_hand] == pytest.approx([700, 740], abs=0.5)
+    assert r["coverage"] == 1 and len(r["cameras"]) in (10, 11, 12) and r["left_out"] == []
+
+
+def test_near_a_place_turned_off_no_camera_is_placed(tmp_path):
+    folder = _ir(tmp_path, _straight(1500))
+    gone = rc.write(folder)["cameras"][4]
+    r = rc.write(folder, _hand(off=[gone["position"][::2]]))
+    _in_order(r)
+    assert min(abs(c["at_m"] - gone["at_m"]) for c in r["cameras"]) >= rc.OFF_M
+    assert r["coverage"] == 1  # those before and after film its road
+
+
+def test_several_turned_off_in_a_row_leave_their_road_to_the_cameras_round_them(tmp_path):
+    # no place left for 550 m, more than two cameras film: those beside the hole film more road
+    off = [(x, 8) for x in range(500, 901, 100)]
+    r = rc.write(_ir(tmp_path, _straight(1500)), _hand(off=off))
+    stretches = _in_order(r)
+    assert min(abs(c["at_m"] - x) for c in r["cameras"] for x, _ in off) >= rc.OFF_M
+    assert stretches.max() > rc.LONGEST_M and r["coverage"] == 1
+
+
+def test_a_road_with_one_camera_left_is_filmed_by_it(tmp_path):
+    # every place turned off but for one set by hand: longer than LONGEST_M, it films it all the same
+    off = [(x, 8) for x in range(0, 1501, 100)]
+    r = rc.write(_ir(tmp_path, _straight(1500)), _hand([(600, 10, 3.0)], off))
+    assert [(c["from_m"], c["fixed"]) for c in r["cameras"]] == [(0, 0)]
+    none = rc.write(_ir(tmp_path, _straight(1500)), _hand(off=off))
+    assert none["cameras"] == [] and none["coverage"] == 0
+
+
+def test_several_set_by_hand_at_one_place_each_have_their_road(tmp_path):
+    r = rc.write(_ir(tmp_path, _straight(300)), _hand([(299, 8, 2.0), (299, -8, 2.0), (299, 12, 2.0)]))
+    assert (_in_order(r) >= rc.STEP * 0.9).all()
+    assert sorted(c["fixed"] for c in r["cameras"] if "fixed" in c) == [0, 1, 2]
+
+
+def test_one_in_the_roads_way_or_far_from_it_is_left_out(tmp_path, capsys):
+    folder = _ir(tmp_path, _straight(600))
+    alone = rc.write(folder)
+    r = rc.write(folder, _hand([(300, 1, 2.0), (300, 70, 2.0)]))  # on the road; further than BAND_M
+    assert r["left_out"] == [0, 1]
+    assert r["cameras"] == alone["cameras"]
+
+
+def test_the_app_sees_what_the_build_will_place(tmp_path, monkeypatch):
+    folder = _ir(tmp_path, _straight(600))
+    hand = _hand([(200, 9, 3.0)], [(450, 8)])
+    st = SimpleNamespace(config=SimpleNamespace(replay=ReplayConfig()))
+    monkeypatch.setattr(replay_builds.view_cache, "ir_paths", lambda _: [folder / "stage.json"])
+    v = replay_builds.replay_view(st, hand)
+    built = rc.write(folder, hand)
+    assert [c["position"] for c in v["cameras"]] == [c["position"] for c in built["cameras"]]
+    (c,) = [c for c in v["cameras"] if "fixed" in c]
+    assert c["at"] == pytest.approx(_lonlat(200, 9), abs=1e-6) and c["over_road"] == 3.0
+    assert v["cameras"][-1]["to_m"] == v["length_m"] == pytest.approx(600)
+    assert v["line"]["lonlat"][0] == pytest.approx(_lonlat(0, 0), abs=1e-6)
+    assert v["by_hand"] == built["by_hand"]
+    # the file is of these: it is read, nothing is placed again
+    monkeypatch.setattr(rc.Placer, "place", lambda *_: pytest.fail("placed again"))
+    assert replay_builds.replay_view(st, hand) == v
+    monkeypatch.setattr(replay_builds.view_cache, "ir_paths", lambda _: [tmp_path / "none/stage.json"])
+    assert replay_builds.replay_view(st) == {"built": False}
+
+
+def test_the_stage_files_table():
+    text = '[stage]\nid = "a"\n\n[terrain]\nresolution = 1.0\n'
+    assert set_text(text, ReplayConfig()) == text
+    hand = checked({"cameras": [{"at": [3.123456789, 44.5], "over_road": 2.004}], "off": [[3.2, 44.6]]})
+    out = set_text(text, hand)
+    assert ReplayConfig(**tomllib.loads(out)["replay"]) == hand
+    assert hand.cameras[0].at == (3.1234568, 44.5) and hand.cameras[0].over_road == 2.0
+    assert "replay" not in tomllib.loads(set_text(out, ReplayConfig()))
+    for wrong in (
+        {"at": [200, 44], "over_road": 2},
+        {"at": [3, 44], "over_road": 0},
+        {"at": [3, 44], "over_road": 2, "x": 1},
+    ):
+        with pytest.raises(StageError, match="replay"):
+            checked({"cameras": [wrong]})
 
 
 def test_the_step_comes_after_the_stage_ir_and_its_file_goes_with_it():

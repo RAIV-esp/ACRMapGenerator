@@ -612,10 +612,10 @@ STEPS: list[Step] = [
     Step(
         "replay_cameras",
         ("stage_ir",),  # in its folder, which that step makes anew: the two are always of the same stage
-        lambda st: {},
+        lambda st: st.config.replay.model_dump(),
         _replay_cameras,
         _replay_cameras_outputs,
-        code=("export/replay_cameras.py", "export/mesh_ground.py"),
+        code=("export/replay_cameras.py", "export/mesh_ground.py", "core/replay.py"),
         doc="the replay's cameras beside the road, where they see the car",
         optional=lambda st: st.config.export.stage_ir is not None,
     ),
