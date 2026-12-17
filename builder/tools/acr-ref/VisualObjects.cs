@@ -12,7 +12,8 @@ namespace AcrRef;
 ///     vertices placed by the instance transform) if it is at most max_mesh_triangles and does not reach into the road
 ///     corridor beyond what the colliders may, else the kept shapes
 ///   - (fork extension, IR stages) tree instances whose template names a game mesh in acr_render: that mesh, if at most
-///     max_game_mesh_triangles and clear of the road corridor as above, else their trunk shapes
+///     max_game_mesh_triangles, else their trunk shapes; its branches may reach over the road when it is placed by
+///     reference, its trunk may not (copied: clear of the road corridor as above)
 ///   - everything not solid (soft vegetation, cloth, light breakables, objects dropped from the road corridor): not
 ///     drawn; their render bounds are 9-17 m wide but low, so any proxy over them hides the road
 ///   - (fork extension, IR stages) decor: instances of a template with `decor: true`, an acr_render game mesh and no
@@ -105,7 +106,7 @@ internal static partial class VisualObjects
         var treeClasses = cfg.Arr("objects", "tree_shape_classes").Cast<string>().ToHashSet();
         int instances = 0, outside = 0, noMesh = 0, meshInstances = 0, proxyInstances = 0, notSolid = 0, treeInstances = 0;
         int alignChecked = 0, misaligned = 0, crownsDrawn = 0, crownsDropped = 0;
-        int gameTrees = 0, gameTreesTooHeavy = 0, gameTreesOnRoad = 0;   // fork extension
+        int gameTrees = 0, gameTreesTooHeavy = 0, gameTreesOnRoad = 0, gameTreesOverRoad = 0;   // fork extension
         var perTemplate = new SortedDictionary<string, string>();
         bool crowns = vegetation switch { "none" => false, "crowns" => true, _ => throw new ArgumentException($"vegetation must be none or crowns, not {vegetation}") };
         double overhang = cfg.Num("objects", "overhang_height_m") * 100;
@@ -144,8 +145,7 @@ internal static partial class VisualObjects
             // fork extension: decor is collected here and drawn after the loop, within its byte budget
             if (decor.Collect(tname, mesh, m, Ue(origin), inst["id"]!.GetValue<string>(), maxGameTris, x => MeshDepth(x, m, Ue, objs.Probe, overhang), meshPenLimit)) continue;
             var shapes = kept.GetValueOrDefault(inst["id"]!.GetValue<string>()) ?? [];
-            bool tree = shapes.Any(s => s.Material == "PM_WallWoodTreeTrunks") || templates[tname]?["bodies"]?.AsArray()
-                .SelectMany(b => b!["shapes"]!.AsArray()).Any(s => treeClasses.Contains(s!["shape_class"]?.GetValue<string>() ?? "")) == true;
+            bool tree = shapes.Any(s => s.Material == "PM_WallWoodTreeTrunks") || TreeTemplate(templates[tname], treeClasses);
 
             // solid bush colliders (PM_WallBush): soft vegetation is not drawn (v1.4); the colliders stay in BakedData. Drawn they were up to 3M triangles of bushes.
             if (!tree && shapes.Count > 0 && shapes.All(s => ClassOf(s.Material) == "soft"))
@@ -182,13 +182,16 @@ internal static partial class VisualObjects
                 if (!canopy && s.MeshPhysics is { Count: > 1 }) flareSpans.Add((Math.Max(Math.Max(hi.X - lo.X, hi.Y - lo.Y), hi.Z - lo.Z), $"{s.Template} {s.Instance}"));
             }
             // fork extension: a game mesh (acr_render) is drawn if within max_game_mesh_triangles and clear of the road
-            // corridor (as render meshes); a tree whose game mesh is not drawn falls back to its trunk shapes
+            // corridor (as render meshes); a tree whose game mesh is not drawn falls back to its trunk shapes. One placed by
+            // reference is drawn with its branches over the road too: its trunk is beside it (shapes were kept), and the
+            // trunk shapes alone are a bare orange post
             bool gameOk = false;
             if (shapes.Count > 0 && mesh is { Game: true })
             {
                 if (mesh.Idx.Length / 3 > maxGameTris) { if (tree) gameTreesTooHeavy++; }
-                else if (MeshDepth(mesh, m, Ue, objs.Probe, overhang) is var gd && (gd <= meshPenLimit || Fallback(tname, gd))) gameOk = true;
-                else if (tree) gameTreesOnRoad++;
+                else if (MeshDepth(mesh, m, Ue, objs.Probe, overhang) is var gd && gd <= meshPenLimit) gameOk = true;
+                else if (tree && byRef is not null) { gameOk = true; gameTreesOverRoad++; }
+                else if (!Fallback(tname, gd) && tree) gameTreesOnRoad++;
             }
             if (tree && shapes.Count > 0 && !gameOk)
             {
@@ -294,7 +297,7 @@ internal static partial class VisualObjects
             ["instances"] = instances, ["outside_physics_bounds"] = outside, ["trees"] = treeInstances,
             // fork extension: trees drawn with their acr_render game mesh (not counted in "trees", which are trunk shapes),
             // and those that fell back to trunk shapes
-            ["trees_game_mesh"] = gameTrees, ["trees_game_mesh_too_heavy"] = gameTreesTooHeavy, ["trees_game_mesh_on_road"] = gameTreesOnRoad,
+            ["trees_game_mesh"] = gameTrees, ["trees_game_mesh_too_heavy"] = gameTreesTooHeavy, ["trees_game_mesh_on_road"] = gameTreesOnRoad, ["trees_game_mesh_over_road"] = gameTreesOverRoad,
             ["vegetation"] = vegetation,
             ["render_mesh_instances"] = meshInstances, ["shape_proxy_instances"] = proxyInstances,
             ["not_solid_not_drawn"] = notSolid,
@@ -607,6 +610,10 @@ internal static partial class VisualObjects
         if (r < cfg.Num("objects", "crown_min_radius_m") * 100) return null;
         return (new V3(c.X - r, c.Y - r, bottom), new V3(c.X + r, c.Y + r, wmx.Z));
     }
+
+    /// fork extension: whether a template is a tree by its shapes ([objects] tree_shape_classes), for GameMeshInstances.Check too.
+    internal static bool TreeTemplate(JsonNode? tpl, HashSet<string> treeClasses) => tpl?["bodies"]?.AsArray()
+        .SelectMany(b => b!["shapes"]!.AsArray()).Any(s => treeClasses.Contains(s!["shape_class"]?.GetValue<string>() ?? "")) == true;
 
     /// Deepest reach of a placed render mesh into the road corridor (over road surface, car_height_min_m .. overhang).
     static double MeshDepth(Mesh mesh, Matrix4x4 m, Func<Vector3, V3> ue, RoadProbe probe, double overhang)
