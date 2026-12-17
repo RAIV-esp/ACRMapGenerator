@@ -219,15 +219,14 @@ nativeGround.defaults = function () {
   return { ...Object.fromEntries(NG_NUMBERS.map((k) => [k, null])), style: d.style === "custom" ? d.style_here : d.style };
 };
 
-// the land cover map (fields, forest floor, ...): off and greyed, with the reason, where no source serves the stage
+// the land cover map (fields, forest floor, ...): off and struck through, the reason in its tooltip, where no source serves the stage
 function ngCover(d, c) {
   const none = d.land_cover_map === "none";
-  const title = t("terrain.ground.cover.title");
+  const title = t(none ? "terrain.ground.cover.none" : "terrain.ground.cover.title");
   const box = el("input", { type: "checkbox", id: "ground-cover", checked: c.land_cover && !none, disabled: none });
   box.onchange = () => nativeGround.set({ land_cover: box.checked });
-  const rows = [el("label", { className: none ? "row tight muted" : "row tight", title }, box, el("span", { textContent: t("terrain.ground.cover") }))];
-  if (none) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.cover.none") }));
-  else if (c.land_cover && d.land_cover_map === "build") rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.cover.build") }));
+  const rows = [el("label", { className: none ? "row tight muted unavailable" : "row tight", title }, box, el("span", { textContent: t("terrain.ground.cover") }))];
+  if (!none && c.land_cover && d.land_cover_map === "build") rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.cover.build") }));
   return rows;
 }
 

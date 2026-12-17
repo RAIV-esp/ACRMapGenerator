@@ -46,6 +46,9 @@ h2 { font-size: 18px; margin: 12px 0 2px; }
 h3 { font-size: 15px; margin: 16px 0 6px; }
 h4 { font-size: 13px; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .muted { color: var(--muted); }
+/* an option that cannot be used here: the reason is its tooltip */
+.unavailable { cursor: help; }
+.unavailable span { text-decoration: line-through; }
 button {
   font: inherit; padding: 5px 12px; border-radius: 6px; cursor: pointer;
   border: 1px solid var(--line); background: var(--bg); color: var(--text);
