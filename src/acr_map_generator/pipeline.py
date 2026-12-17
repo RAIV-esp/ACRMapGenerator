@@ -498,6 +498,7 @@ STEPS: list[Step] = [
             "process/landuse.py",
             "process/imagery.py",
             "core/land_cover.py",
+            "sources/landuse/wfs.py",
             "{landuse}",
         ),
         doc="what the ground beside the road is (field, meadow, forest, ...): the outlines, the fields by the photo",
