@@ -281,7 +281,8 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         }
         // fork extension: the native ground's parts, and the road's edge cut out of them (RoadEdges), worn into each in its own texture
         if (edges is not null && opt.NativeGround is not null) NativeGround.Weld([terrain, .. GroundLooks.Used(linings).Select(l => l.Section)]);
-        var nativeParts = opt.NativeGround is not null ? NativeParts(opt, terrain, linings) : null;
+        JsonObject? landCover = null;   // its report
+        var nativeParts = opt.NativeGround is not null ? NativeParts(opt, terrain, linings, ir, pl, out landCover) : null;
         var edgeStrips = edges?.Cut(ir, pl, [(opt.Style ?? "road", cfg, road), .. styledRoads.Select(x => (x.Style, x.Cfg, x.Section))],
                                     EdgeGrounds(opt, terrain, linings, nativeParts), EdgeMics(opt, dr2, openGame), r) ?? [];
         foreach (var (lining, own, at) in ditches)   // after the road's, which ends in the ditch: what is left of it
@@ -289,7 +290,7 @@ internal static partial class Visuals   // fork extension: partial (Visuals.IrOb
         int terrainMat = Mat(ground, "terrain"), roadMat = Mat(ground, "road");
         var bakeSections = new List<(string name, ProcMesh.Section s, int mat)>();
         if (opt.NativeGround is not null)   // fork extension: the game's own tiling textures, no aerial imagery (Visuals.NativeGround.cs)
-            (terrain, terrainMat) = NativeGroundSections(opt, cfg, nativeParts!, linings, dr2, MatPath, bakeSections, r, openGame);
+            (terrain, terrainMat) = NativeGroundSections(opt, cfg, nativeParts!, linings, dr2, MatPath, bakeSections, r, openGame, landCover);
         else if (opt.GroundBake is { } manifest)
         {
             // section 1 = the first tile, further tiles after the gates; triangles over no tile keep the grass slice below

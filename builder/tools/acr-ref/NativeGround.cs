@@ -11,6 +11,7 @@ namespace AcrRef;
 ///   - by its surface code (codes_<class> = [...]: e.g. the verge, DB0+), taken as the collision mesh is read,
 ///   - else by its slope (slope_<class>_deg: the steepest threshold it reaches; degrees from level, of its vertices'
 ///     smooth normals together: by each face's own normal a bank near a threshold was a patchwork of single triangles),
+///   - else by the stage's land cover map (land_cover = true and a map in the IR: NativeGround.Cover.cs),
 ///   - else the default class;
 /// then one of the class's textures (class_<class> = [...], "variants") by patches about patch_m across (seeded value
 /// noise on the triangle's plan centroid), so one texture does not repeat over the whole stage. Each class and variant
@@ -18,7 +19,7 @@ namespace AcrRef;
 /// along most), one texture repeat every tile_<class>_m x tile_scale metres: no stretching on banks and cuttings.
 /// A class may name a game material instance instead (material_<class>): drawn with that material's own shader.
 /// The visuals' Visuals.NativeGround.cs builds and checks the sections.
-internal static partial class NativeGround   // partial: NativeGround.Relief.cs
+internal static partial class NativeGround   // partial: NativeGround.Relief.cs, .Borders.cs, .Cover.cs
 {
     public const string SectionPrefix = "terrain:native_";
     public const string LiningPrefix = "native_";
@@ -30,7 +31,8 @@ internal static partial class NativeGround   // partial: NativeGround.Relief.cs
         public string Look(int variant) => Material ?? Textures[variant];
     }
 
-    internal sealed record Config(string Path, string Default, double TileScale, int Seed, double PatchM, Dictionary<string, Class> Classes)
+    internal sealed record Config(string Path, string Default, double TileScale, int Seed, double PatchM, Dictionary<string, Class> Classes,
+                                  bool LandCover = false)   // LandCover: NativeGround.Cover.cs
     {
         /// Classes with a slope threshold, steepest first.
         public IEnumerable<Class> BySlope => Classes.Values.Where(c => c.SlopeDeg is not null).OrderByDescending(c => c.SlopeDeg);
@@ -70,7 +72,8 @@ internal static partial class NativeGround   // partial: NativeGround.Relief.cs
         if (code is not null) throw new ArgumentException($"{path}: code {code.Key} is in more than one class ({string.Join(", ", code.Select(x => x.Name))})");
         double scale = Num("tile_scale") ?? 1;
         if (scale <= 0) throw new ArgumentException($"{path}: tile_scale must be over 0");
-        return _loaded[path] = new Config(path, def, scale, (int)(Num("seed") ?? 1), Math.Max(1, Num("patch_m") ?? 20), classes);
+        return _loaded[path] = new Config(path, def, scale, (int)(Num("seed") ?? 1), Math.Max(1, Num("patch_m") ?? 20), classes,
+                                          CoverOn(path, s.GetValueOrDefault("land_cover")));
     }
 
     /// Adds the classes' surface codes to the ground looks (GroundLooks.Target sends a code's triangles to its lining's
@@ -164,11 +167,19 @@ internal static partial class NativeGround   // partial: NativeGround.Relief.cs
     }
 
     /// Splits terrain triangles into class (by the slope of their vertices' normals: the section's, smooth and
-    /// normalised) and variant.
-    public static SortedDictionary<(string cls, int variant), ProcMesh.Section> Classify(Config cfg, ProcMesh.Section s) =>
-        BordersOf(cfg) is { } smooth ? ClassifySmooth(cfg, s, smooth) : Split(s, (a, b, d) =>   // NativeGround.Borders.cs
+    /// normalised; what that leaves to the default by the land cover map, if any: NativeGround.Cover.cs) and variant.
+    public static SortedDictionary<(string cls, int variant), ProcMesh.Section> Classify(Config cfg, ProcMesh.Section s, Cover? cover = null)
+    {
+        if (BordersOf(cfg) is { } smooth) return ClassifySmooth(cfg, s, smooth, cover);   // NativeGround.Borders.cs
+        var w = s; var cls = new List<Class>(s.Idx.Count / 3);
+        for (int t = 0; t + 2 < s.Idx.Count; t += 3)
+            cls.Add(BySlope(cfg, s.Nrm[(int)s.Idx[t]] + s.Nrm[(int)s.Idx[t + 1]] + s.Nrm[(int)s.Idx[t + 2]]));
+        if (cover is not null)
         {
-            var c = BySlope(cfg, s.Nrm[a] + s.Nrm[b] + s.Nrm[d]);
-            return (c.Name, VariantAt(cfg, c, s, a, b, d));
-        });
+            w = new ProcMesh.Section(); w.Pos.AddRange(s.Pos); w.Nrm.AddRange(s.Nrm); w.Uv.AddRange(s.Uv); w.Idx.AddRange(s.Idx);
+            ApplyCover(cfg, cover, w, cls);
+        }
+        int tri = 0;
+        return Split(w, (a, b, d) => { var c = cls[tri++]; return (c.Name, VariantAt(cfg, c, w, a, b, d)); });
+    }
 }
