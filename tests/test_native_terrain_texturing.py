@@ -152,6 +152,14 @@ def test_the_builder_gets_the_land_covers_textures_only_with_it():
     assert not ng.spec_matches({"NativeGround": ng.spec_entry(off)}, on)
 
 
+def test_the_ground_is_mixed_unless_switched_off(stage_file):
+    on = ng.builder_value({"enabled": True})
+    assert ng.DEFAULTS["mixed"] is True and "ground_blend" not in on  # the builder's own default
+    assert ng.set_settings("ss1", {"enabled": True, "mixed": False})["config"]["mixed"] is False
+    assert "ground_blend=0" in ng.builder_value({"enabled": True, "mixed": False}).split(";")
+    assert ng.set_settings("ss1", {"mixed": None})["config"]["mixed"] is True
+
+
 def test_the_land_cover_follows_the_region():
     greece = ng.STYLES["greece"]
     on = {**ng.DEFAULTS, **greece, "enabled": True, "land_cover": True}
@@ -183,6 +191,18 @@ def test_the_land_cover_classes_are_the_builder_configs():
     assert cfg["land_cover"] is False
     for k, (textures, tile) in ng.LAND_COVER.items():
         assert (tuple(cfg[f"class_{k}"]), cfg[f"tile_{k}_m"]) == (textures, tile)
+
+
+def test_the_builder_has_a_look_for_every_texture_it_mixes():
+    """[ground_look.<texture>] in builder/config/native-ground.toml: without one a texture is drawn in its plain colour,
+    beside others graded as the game's. Rock and the verge are not mixed."""
+    looks = tomllib.loads(BUILDER_CONFIG.read_text(encoding="utf-8"))["ground_look"]
+    used = {t for c in ("grass", "dirt") for textures, _ in ng.CHOICES[c].values() for t in textures}
+    used |= {t for style in ng.STYLES for textures, _ in ng.land_cover_textures(style).values() for t in textures}
+    assert {t.rsplit("/", 1)[1] for t in used} <= set(looks)
+    for look in looks.values():
+        assert set(look) == {"tile_m", "saturation", "tint", "specular", "normal", "mean"}
+        assert 1 <= look["tile_m"] <= 5 and len(look["tint"]) == len(look["mean"]) == 3
 
 
 def test_where_the_land_cover_map_stands(example_location, monkeypatch):

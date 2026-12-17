@@ -144,7 +144,7 @@ function ngPatches(canvas, patch, seed) {
 }
 
 // in Advanced settings: what a regional style does not say, and its four textures one by one
-const NG_NUMBERS = ["tile_scale", "dirt_slope_deg", "rock_slope_deg", "patch_m", "seed"];
+const NG_NUMBERS = ["tile_scale", "dirt_slope_deg", "rock_slope_deg", "patch_m", "seed", "mixed"];
 function ngAdvanced(d, c) {
   const rows = [];
   for (const cls of NG_CLASSES) {
@@ -205,6 +205,9 @@ function ngAdvanced(d, c) {
   const shuffle = el("button", { type: "button", textContent: t("terrain.ground.shuffle"), title: t("terrain.ground.shuffle.title") });
   shuffle.onclick = () => nativeGround.set({ seed: Math.floor(Math.random() * 1000000) });
   rows.push(el("div", { className: "row tight" }, el("span", { className: "adv-label", textContent: t("terrain.ground.seed") }), seed, shuffle));
+  const mixed = el("input", { type: "checkbox", id: "ground-mixed", checked: c.mixed });
+  mixed.onchange = () => nativeGround.set({ mixed: mixed.checked });
+  rows.push(el("label", { className: "row tight", title: t("terrain.ground.mixed.title") }, mixed, el("span", { textContent: t("terrain.ground.mixed") })));
   const defaults = el("button", { type: "button", textContent: t("terrain.adv.defaults"), title: t("terrain.ground.defaults.title") });
   defaults.onclick = () => nativeGround.set(nativeGround.defaults());
   rows.push(el("div", { className: "row tight" }, defaults));

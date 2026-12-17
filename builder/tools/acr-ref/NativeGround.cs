@@ -18,21 +18,23 @@ namespace AcrRef;
 /// is a section of its own with box-projected UVs (Visuals.BoxUv: each triangle on the axis plane its normal points
 /// along most), one texture repeat every tile_<class>_m x tile_scale metres: no stretching on banks and cuttings.
 /// A class may name a game material instance instead (material_<class>): drawn with that material's own shader.
+/// With ground_blend most classes are mixed into each other in one material instead (NativeGround.Blend.cs).
 /// The visuals' Visuals.NativeGround.cs builds and checks the sections.
-internal static partial class NativeGround   // partial: NativeGround.Relief.cs, .Borders.cs, .Cover.cs
+internal static partial class NativeGround   // partial: NativeGround.Relief.cs, .Borders.cs, .Cover.cs, .Blend.cs
 {
     public const string SectionPrefix = "terrain:native_";
     public const string LiningPrefix = "native_";
 
     /// What a class is drawn with: game textures (one MIC each, the MIC writer's M_Simple) or one game material.
-    internal sealed record Class(string Name, string[] Textures, string? Material, double TileM, double? SlopeDeg, string[] Codes)
+    internal sealed record Class(string Name, string[] Textures, string? Material, double TileM, double? SlopeDeg, string[] Codes,
+                                 string[]? Mixed = null)   // Mixed: the textures mixed into the ground around it, NativeGround.Blend.cs
     {
         public int Variants => Material is not null ? 1 : Textures.Length;
         public string Look(int variant) => Material ?? Textures[variant];
     }
 
     internal sealed record Config(string Path, string Default, double TileScale, int Seed, double PatchM, Dictionary<string, Class> Classes,
-                                  bool LandCover = false)   // LandCover: NativeGround.Cover.cs
+                                  bool LandCover = false, Blend? Blend = null)   // LandCover: NativeGround.Cover.cs; Blend: NativeGround.Blend.cs
     {
         /// Classes with a slope threshold, steepest first.
         public IEnumerable<Class> BySlope => Classes.Values.Where(c => c.SlopeDeg is not null).OrderByDescending(c => c.SlopeDeg);
@@ -72,8 +74,11 @@ internal static partial class NativeGround   // partial: NativeGround.Relief.cs,
         if (code is not null) throw new ArgumentException($"{path}: code {code.Key} is in more than one class ({string.Join(", ", code.Select(x => x.Name))})");
         double scale = Num("tile_scale") ?? 1;
         if (scale <= 0) throw new ArgumentException($"{path}: tile_scale must be over 0");
+        // a default class that cannot mix (a game material): nothing to mix the others into
+        var blend = BlendOf(t) is { } b && classes[def] is { Material: null, Codes.Length: 0, SlopeDeg: null } ? b : null;
+        if (blend is not null) MarkMixed(classes, blend, Num("blend_steepest_deg") ?? 60);
         return _loaded[path] = new Config(path, def, scale, (int)(Num("seed") ?? 1), Math.Max(1, Num("patch_m") ?? 20), classes,
-                                          CoverOn(path, s.GetValueOrDefault("land_cover")));
+                                          CoverOn(path, s.GetValueOrDefault("land_cover")), blend);
     }
 
     /// Adds the classes' surface codes to the ground looks (GroundLooks.Target sends a code's triangles to its lining's

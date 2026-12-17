@@ -13,7 +13,7 @@ namespace AcrRef;
 ///   MaterialInstanceConstant: template = an M_Simple child (opaque, lit, static switches for base colour, ORM and
 ///     normal textures); its three texture imports are renamed to the new packages (the cooked shader permutation is
 ///     M_Simple's and unchanged).
-internal sealed class Dr2Materials
+internal sealed partial class Dr2Materials   // fork extension: partial (DropIn.GroundMic.cs)
 {
     readonly Toml _cfg;
     readonly string _legacy, _outRoot, _texDir, _root, _irDir;
