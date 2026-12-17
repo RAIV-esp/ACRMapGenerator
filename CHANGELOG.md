@@ -44,6 +44,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The start, splits, finish and stop on the map** have the icons of a rally's stage maps: a flag on green, the splits'
+  numbers on white, a chequered flag and STOP on red, all of one size (the stop was larger than the finish beside it).
 - **The game's ground without hard lines** (Install, for a stage in the game's own textures): fields, meadows, forest floor and
   banks run into each other over some metres instead of ending at a line, with patches of grass in them, and are as bright as on
   the game's own stages: the grass about a third darker than before, not pale and shiny. Rock and the verge still end at a line.
