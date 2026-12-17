@@ -567,7 +567,8 @@ def split_surface(name: str) -> tuple[str, str | None]:
 
 def surface_hint(name: str) -> str | None:
     """What to write instead of a surface-like word in a placemark name, or None."""
-    return next((SURFACE_HINTS[w] for w in name.casefold().split() if w in SURFACE_HINTS), None)
+    words = ["dirt" if w.startswith(("dirt_", "dirt-")) else w for w in name.casefold().split()]
+    return next((SURFACE_HINTS[w] for w in words if w in SURFACE_HINTS), None)
 
 
 @dataclass

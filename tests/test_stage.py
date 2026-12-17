@@ -321,12 +321,27 @@ def test_a_dirt_look_is_three_soils_on_elatias_road():
     layout = {k: v for k, v in textured["gravel_elatia"].items() if k.startswith("road")}
     assert layout["road"] == template
     sizes = {"Tile": 2, "AlbedoControls": 3, "Color": 3}
+    known = {f"soil_texture_{i}" for i in (1, 2, 3)}
+    known |= {f"soil_Layer{i}{part}" for i in (1, 2, 3) for part in (*sizes, "HeightContrast")}
+    known |= {f"soil_RoadHeightBlend_{part}" for part in ("CenterMultiply", "CenterPower")}
+    known |= {f"soil_RoadHeightBlend_Layer{i}HeightValue" for i in (1, 2, 3)}
+    # what each look is named after: the soil in its wheel tracks, and red's loose soil (as tracks it shows ribs)
+    tracks = {
+        "gravel_dirt": "T_DirtGround_01_BC",
+        "gravel_dirt_stony": "T_DirtGround_01_BC",
+        "gravel_dirt_dark": "T_TrampledSoil_BC",
+        "gravel_dirt_red": "T_TrampledSoil_BC",
+    }
+    assert textured["gravel_dirt_stony"]["soil_texture_2"].endswith("/T_SoilAndGravel_01_BC")
+    assert textured["gravel_dirt_red"]["soil_texture_2"].endswith("/T_DryMudGroundVbigfc2lw_C")
     for name in soils:
         own = textured[name]
         # its UVs and edge are that road's
         assert {k: v for k, v in own.items() if k.startswith("road")} == layout, name
         textures = [own[f"soil_texture_{i}"] for i in (1, 2, 3)]
         assert len(set(textures)) == 3, name
+        assert textures[0].endswith("/" + tracks[name]), name
+        assert {k for k in own if k.startswith("soil_")} <= known, name
         assert all(t.startswith("/Game/") and t.endswith(("_BC", "_B", "_C")) for t in textures), name
         for i in (1, 2, 3):
             for part, n in sizes.items():

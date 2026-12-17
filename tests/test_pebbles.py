@@ -107,6 +107,20 @@ def test_a_dirt_road_has_few_stones_or_none():
     assert n("gravel_dirt_dark") == n("gravel_dirt_red") == 0  # none, not Wales' either
 
 
+def test_the_app_offers_the_stones_amount_where_a_look_has_stones():
+    """terrain.js hides Loose stones for the gravel looks it lists, which are those without stones here."""
+    import json
+    import re
+    from pathlib import Path
+
+    from acr_map_generator.core.surfaces import ROAD_LOOKS
+
+    js = Path(pb.__file__).parents[1] / "gui" / "web" / "terrain.js"
+    listed = json.loads(re.search(r"const NO_STONES = (\[.*?\]);", js.read_text(encoding="utf-8"))[1])
+    gravel = {look: by["Gravel"][0] for look, by in ROAD_LOOKS.items() if "Gravel" in by}
+    assert set(listed) == {look for look, style in gravel.items() if style not in (*pb.LOOKS, *pb.STREWN)}
+
+
 def test_on_the_gravel_and_a_few_over_the_change():
     _, q, _, _ = _build()
     assert q[:, 0].min() >= CHANGE - pb.SPILL

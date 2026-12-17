@@ -668,7 +668,7 @@ function looksOf(surface) {
 function lookName(look, text) {
   return t(`map.look.name.${look}`, { defaultValue: text });
 }
-// a stretch's look: one of the game's stages of its surface's kind (core/surfaces.py looks_for), or its kind's own;
+// a stretch's look: one of its surface's kind (core/surfaces.py looks_for), or its kind's own;
 // none for a surface that is not a road's (Concrete, Rock, ...). Terrain's stretches and Route's surface placemarks
 // (prefix: "look: ") use it alike.
 function roadLookSelect(surface, value, prefix = "") {

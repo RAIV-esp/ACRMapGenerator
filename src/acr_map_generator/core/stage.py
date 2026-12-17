@@ -1362,7 +1362,7 @@ def install_block(inst: dict) -> str:
     if not inst:
         return ""
     head = (
-        "# How 7 · Install builds the mod: the road's look in the game per surface kind, one of the game's own stages'\n"
+        "# How 7 · Install builds the mod: the road's look in the game per surface kind\n"
         "# (2 · Terrain's and 7 · Install's Road look; docs/stage-format.md)\n"
     )
 
