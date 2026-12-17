@@ -706,7 +706,7 @@ function ir3dNeed(label) {
   const s = build.states[label];
   if (!s || !s.file || s.state === "error" || !s.stage_ir || s.stage_ir === "missing") return true;
   const o = state.outlines.find((x) => x.label === label);
-  return !!(s.route_changed || (o && o.edited) || (s.todo || []).some((k) => k !== "stage_ir" && k !== "package"));
+  return !!(s.route_changed || (o && o.edited) || (s.todo || []).some((k) => !["stage_ir", "replay_cameras", "package"].includes(k)));
 }
 function needTitle(label) {
   const s = build.states[label] || {};

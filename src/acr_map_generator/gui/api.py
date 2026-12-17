@@ -913,7 +913,7 @@ class Api:
     @_safe
     def build(self, keys: list, opts: dict | None = None, force: bool = False, targets: list | None = None) -> dict:
         """Write each stage's file from the route, then build it (in the background; see build_status): every step, or
-        what `targets` need (Pacenotes' 3D: ["stage_ir"])."""
+        what `targets` need (Pacenotes' 3D: ["replay_cameras"])."""
         return self._start_build(keys, opts, force=bool(force), targets=list(targets) if targets else None)
 
     @_safe

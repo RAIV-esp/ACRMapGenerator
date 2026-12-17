@@ -1443,7 +1443,7 @@ notes.ensureIr = async function (o, mode) {
   const fetches = (s.todo || []).filter((k) => FETCH_STEPS.includes(k));
   const what = fetches.length ? t("pacenotes.ir.fetchFirst", { steps: fetches.join(", ") }) : t("pacenotes.ir.quick");
   if (!confirm(t("pacenotes.ir.confirm", { stage: shown(o), what }))) return false;
-  await startBuild([o.label], ["stage_ir"], false);
+  await startBuild([o.label], ["replay_cameras"], false); // the Stage IR, and the cameras that stand in it
   if (!(build.job && build.job.running)) return false; // not started (edits not saved, or an error)
   build.whenDone = async (j) => {
     if (j.state !== "done" || state.stepNo !== STEP.notes || state.stage !== o) return;

@@ -85,9 +85,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **The replay's cameras** (7 · Install, #2): the cameras beside the road show the car along the whole stage, one about
-  every 150 m, following it and zooming with it. They stood where the game's Hafren South has its road, hundreds of metres away and
-  under the ground. Trees, houses and banks can still hide the car. Update a stage in Install to get them.
+- **The replay's cameras** (#2): the cameras beside the road show the car along the whole stage, one about every 150 m,
+  following it and zooming with it. They stood where the game's Hafren South has its road, hundreds of metres away and under the
+  ground. Build places them where trees, houses, walls and banks leave the car in sight (a step of its own, `replay_cameras`,
+  some seconds; its log says on how much of the road). Update a stage in Build, then in Install, to get them; one only updated
+  in Install gets cameras placed by the ground alone.
 - **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
