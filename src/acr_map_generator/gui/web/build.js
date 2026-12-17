@@ -187,11 +187,12 @@ function renderBuilt(v, fit) {
   }
 }
 
-// Build lists the build's own steps; the data steps (fetched in Route) are one row, "data"
-const FETCH_STEPS = ["terrain", "roads", "route", "reach", "side_candidates", "canopy", "junctions", "corridor", "pointcloud", "vista", "imagery", "centreline", "scenery"];
+// Build lists the build's own steps; the data steps (fetched in Route: pipeline.FETCH_STEPS, the same list) are one row,
+// "data". A step that waits for its server is no reason to fetch
+const FETCH_STEPS = ["terrain", "roads", "route", "reach", "side_candidates", "canopy", "junctions", "corridor", "pointcloud", "vista", "imagery", "landuse", "ground_classes", "centreline", "scenery"];
 function buildRows(rows) {
   const data = rows.filter((r) => FETCH_STEPS.includes(r.step) && r.state !== "n/a");
-  const ok = data.every((r) => r.state === "ok");
+  const ok = data.every((r) => r.state === "ok" || r.waiting);
   const head = {
     step: "data",
     state: ok ? "ok" : data.every((r) => r.state === "missing") ? "missing" : "stale",
@@ -813,7 +814,11 @@ async function pollBuild() {
     setStatus(`${t(ended, { state: j.state, seconds: j.seconds })}${errs.length ? `: ${errs.map(([k, v]) => `${k}: ${v}`).join("; ")}` : ""}`);
     $("build-errors").replaceChildren(...errs.map(([k, v]) => el("div", { textContent: `${k}: ${v}` })));
     await refreshStates();
-    refreshFetch();
+    refreshFetch().then(() => {
+      // the notes on the servers that failed, read just now; then whether those answer now (a Fetch forgets what they said)
+      if (state.stepNo === STEP.route && fetchChecks.v && fetchChecks.o === state.stage) showFetchChecks(fetchChecks.o, fetchChecks.v);
+      if (j.fetch) checkServers(state.outlines.filter((x) => j.stages.includes(x.stage_id)).map((x) => x.label));
+    });
     viewCache.clear(); // remade by the build
     if (!j.fetch && window.viewer3d) window.viewer3d.stale(); // and the 3D view's stage
     if (state.stepNo === STEP.route) {

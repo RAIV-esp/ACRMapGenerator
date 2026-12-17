@@ -1,6 +1,7 @@
 // Terrain: Ground look ([native_ground] in the stage file; native_terrain_texturing.py). The ground drawn in the game's
 // own tiling textures instead of the aerial imagery: grass by default, dirt on banks, rock on the steepest faces, gravel
-// on the verge. One choice in view: the aerial imagery, or a regional style, the four textures together. In Advanced settings: each texture, their
+// on the verge. In view: the aerial imagery, or a regional style, the four textures together, and with those a tick box,
+// the land cover map's fields, meadows and forest floor in their own textures. In Advanced settings: each texture, their
 // size, the slopes, how big the patches mixing a class's textures are and the seed that places them, with a preview of
 // what the slopes and the patches do (the bar, and the drawing behind ⓘ). Each change goes into the stage's Terrain draft
 // (the stage file on Save); Install (7) uses it (the
@@ -218,6 +219,17 @@ nativeGround.defaults = function () {
   return { ...Object.fromEntries(NG_NUMBERS.map((k) => [k, null])), style: d.style === "custom" ? d.style_here : d.style };
 };
 
+// the land cover map (fields, forest floor, ...): off and struck through, the reason in its tooltip, where no source serves the stage
+function ngCover(d, c) {
+  const none = d.land_cover_map === "none";
+  const title = t(none ? "terrain.ground.cover.none" : "terrain.ground.cover.title");
+  const box = el("input", { type: "checkbox", id: "ground-cover", checked: c.land_cover && !none, disabled: none });
+  box.onchange = () => nativeGround.set({ land_cover: box.checked });
+  const rows = [el("label", { className: none ? "row tight muted unavailable" : "row tight", title }, box, el("span", { textContent: t("terrain.ground.cover") }))];
+  if (!none && c.land_cover && d.land_cover_map === "build") rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.cover.build") }));
+  return rows;
+}
+
 nativeGround.draw = function () {
   const box = $("terrain-ground");
   const d = nativeGround.data;
@@ -242,6 +254,7 @@ nativeGround.draw = function () {
   };
   const rows = [el("label", { className: "field", title: t("terrain.ground.style.title") }, t("terrain.ground.style"), look)];
   if (!d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.noFile") }));
+  if (c.enabled && d.file) rows.push(...ngCover(d, c));
   if (c.enabled) $("ground-advanced-rows").replaceChildren(...ngAdvanced(d, c));
   if (d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.install") }));
   box.replaceChildren(...rows);

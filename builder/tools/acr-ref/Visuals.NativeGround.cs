@@ -16,7 +16,8 @@ internal static partial class Visuals
     static (ProcMesh.Section terrain, int mat) NativeGroundSections(Options opt, Toml cfg,
         SortedDictionary<(string cls, int variant), ProcMesh.Section> parts, Dictionary<string, GroundLooks.Lining> looks, Dr2Materials? dr2, Func<string, string, int> matPath,
         List<(string name, ProcMesh.Section s, int mat)> extra, JsonObject r,
-        Func<CUE4Parse.FileProvider.DefaultFileProvider>? openGame = null)   // openGame: the relief's maps
+        Func<CUE4Parse.FileProvider.DefaultFileProvider>? openGame = null,   // openGame: the relief's maps
+        JsonObject? landCover = null)   // landCover: NativeParts' report of the map
     {
         if (!opt.Textured || opt.Dr2) throw new ArgumentException("--visuals-native-ground needs --visuals-textured 1 without --visuals-dr2 (IR stages)");
         if (opt.Ground != "collision") throw new ArgumentException("--visuals-native-ground draws the collision ground (--visuals-ground collision)");
@@ -25,6 +26,7 @@ internal static partial class Visuals
         var used = GroundLooks.Used(looks);   // normals normalised
         var secs = new List<(string name, ProcMesh.Section s, int mat)>();
         var rep = new JsonObject { ["config"] = ng.Path, ["default"] = ng.Default, ["tile_scale"] = ng.TileScale, ["seed"] = ng.Seed, ["patch_m"] = ng.PatchM };
+        if (landCover is not null) rep["land_cover"] = landCover;
         var relief = NativeRelief.Find(ng, parts.Keys.Select(k => k.cls), used.Where(l => !l.Name.StartsWith(NativeGround.LiningPrefix)), dr2, openGame, rep);   // Visuals.NativeGroundRelief.cs
         var list = new JsonArray();
         foreach (var ((cls, v), s) in parts.Where(p => p.Value.Idx.Count > 0))   // none left: all of it in the road's edge (RoadEdges)
@@ -60,12 +62,35 @@ internal static partial class Visuals
         return (secs[0].s, secs[0].mat);
     }
 
-    /// The ground in the native ground's classes and variants: the terrain by slope, the classes' own codes as they are.
+    /// The IR's land cover map (NativeGround.Cover.cs) when the config asks for it, and its report; null without one.
+    static NativeGround.Cover? LandCover(NativeGround.Config ng, StageBuild.Ir ir, StageBuild.Placement pl, out JsonObject? rep)
+    {
+        rep = null;
+        if (!ng.LandCover) return null;
+        string manifest = NativeGround.Cover.ManifestIn(ir.Dir);
+        if (!File.Exists(manifest))
+        {
+            Console.WriteLine($"WARNING: visuals: native ground: land_cover is on but the IR has no land cover map ({manifest}): drawn without one");
+            rep = new JsonObject { ["manifest"] = null };
+            return null;
+        }
+        var cover = NativeGround.Cover.Load(manifest, p => GroundLod.ToIr(pl, p));
+        var unknown = cover.Unknown(ng);
+        if (unknown.Length > 0)
+            Console.WriteLine($"WARNING: visuals: native ground: land cover classes {ng.Path} does not have, drawn as {ng.Default}: {string.Join(", ", unknown)}");
+        JsonArray List(IEnumerable<string> names) => new([.. names.Select(n => (JsonNode?)n)]);
+        rep = new JsonObject { ["manifest"] = manifest, ["width"] = cover.W, ["height"] = cover.H, ["cell_m"] = cover.CellM,
+                               ["classes"] = List(cover.Names.Where(n => n.Length > 0)), ["unknown"] = List(unknown) };
+        return cover;
+    }
+
+    /// The ground in the native ground's classes and variants: the terrain by slope and land cover, the classes' own codes
+    /// as they are.
     static SortedDictionary<(string cls, int variant), ProcMesh.Section> NativeParts(Options opt, ProcMesh.Section terrain,
-        Dictionary<string, GroundLooks.Lining> looks)
+        Dictionary<string, GroundLooks.Lining> looks, StageBuild.Ir ir, StageBuild.Placement pl, out JsonObject? landCover)
     {
         var ng = NativeGround.Load(opt.NativeGround!);
-        var parts = NativeGround.Classify(ng, terrain);
+        var parts = NativeGround.Classify(ng, terrain, LandCover(ng, ir, pl, out landCover));
         foreach (var l in GroundLooks.Used(looks).Where(l => l.Name.StartsWith(NativeGround.LiningPrefix)))
             foreach (var (k, s) in NativeGround.ByVariant(ng, ng.Classes[l.Name[NativeGround.LiningPrefix.Length..]], l.Section))
             {
