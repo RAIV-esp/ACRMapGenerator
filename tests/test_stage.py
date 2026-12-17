@@ -235,6 +235,8 @@ def test_advanced_settings():
     assert "guardrail_bend_radius_m = 120.0" in text  # as the build reads it
     adv = read_advanced(text)
     assert adv["roadside"] == ADVANCED_DEFAULTS["roadside"] | {"guardrail_bend_radius_m": 120.0, "edge_strip_m": 0.0}
+    stones = set_look(VALID, {"advanced": {"roadside": {"loose_stones_pct": 150}}})
+    assert parse_stage(stones).roadside.loose_stones_pct == 150 and not parse_stage(stones).roadside.built
     # None: back to the default, taken out of the file
     text = set_look(text, {"advanced": {"roadside": {"guardrail_bend_radius_m": None}}})
     assert "guardrail_bend_radius_m" not in text and "edge_strip_m = 0.0" in text
@@ -245,6 +247,7 @@ def test_advanced_settings():
     # checked as the build checks them
     for bad in (
         {"roadside": {"edge_strip_m": 2}},
+        {"roadside": {"loose_stones_pct": 250}},
         {"road_lines": {"centre": "zigzag"}},
         {"roadside": {"walls": False}},
         {"sea": {"x": 1}},

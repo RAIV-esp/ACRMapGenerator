@@ -849,8 +849,8 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 #terrain-advanced { margin-top: 10px; font-size: 13px; }
 #terrain-advanced summary { cursor: pointer; font-weight: 600; }
 #terrain-advanced .adv-head { margin: 8px 0 0; font-size: 12px; opacity: .75; }
-#terrain-advanced .row.tight { flex-wrap: nowrap; margin: 4px 0; }
-#terrain-advanced .adv-label { flex: none; width: 9.5em; }
+#terrain-advanced .row.tight, #terrain-stones.row.tight { flex-wrap: nowrap; margin: 4px 0; }
+#terrain-advanced .adv-label, #terrain-stones .adv-label { flex: none; width: 9.5em; }
 #terrain-advanced input[type="range"] { flex: 1; min-width: 6em; }
 #terrain-advanced output { flex: none; width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
 #terrain-advanced select { flex: 1; font: inherit; font-size: 12px; }

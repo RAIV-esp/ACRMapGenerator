@@ -270,9 +270,12 @@ draws each road triangle in its stretch's style.
 A gravel stretch drawn as Loutraki's or Elatia's gets that road's loose stones (`export/pebbles.py`): the game's patches of a dozen
 small stones, lying on the road up to its edge, where the grass begins, as many as on the game's stages by the distance from the edge
 (dense along the sides, few in the middle). They have no collider, keep off side roads and their mouths, lined ditches and walls, and are at most 200,000,
-thinned evenly past that; a twentieth to a tenth of the road is swept clean; the builder fades them out 80-100 m from the camera (`[objects] pebble_cull_m`). Hafren's gravel has none yet.
+thinned evenly past that; a twentieth to a tenth of the road is swept clean; the builder fades them out 80-100 m from the camera (`[objects] pebble_cull_m`).
+A gravel stretch drawn as Hafren's gets that road's single stones under the same rules: about 2.3 per m² in loose clumps, most along both
+sides, a ridge of them in the middle and few in the wheel tracks.
 An asphalt stretch in either of Alsace's looks gets that region's single stones along the line where the asphalt ends (about 17,000 a
 km, as Munster; on both sides for stretches of about 300 m, on half of the road), under the same rules; Monte Carlo's and Greece's asphalt none.
+`[roadside] loose_stones_pct` lays fewer or more of all of them.
 
 ### `[timing]`
 
@@ -386,7 +389,8 @@ The app's Terrain step (2) sets it per stage: one tick box each for guardrails, 
 rockfaces (`enabled` is on while any is on or runs are placed; the other keys stay; a kind the file does not name
 is on); its
 Advanced settings set `ditch_finish`, `ditch_concrete_hard`, `guardrail_bend_radius_m`, `guardrail_bend_drop_m`, `guardrail_sea`,
-`rockface_min_slope_deg` and `edge_strip_m` (Defaults takes them out of the file). A choice made before the stage has
+`rockface_min_slope_deg` and `edge_strip_m` (Defaults takes them out of the file), and Loose stones, under Road surfaces, sets
+`loose_stones_pct`. A choice made before the stage has
 a stage file is written with it. The Terrain step's changes wait for Save in `<stage>.terrain.~draft.toml` beside the
 stage file (the build does not read it); Save puts its `[roadside]`, `[road_lines]`, `[scenery]`, `[native_ground]`,
 `[planting]` and `[rally]` into the stage file.
@@ -413,6 +417,8 @@ enabled = true
 # guardrail_sea = true        # ... and above the sea (a parapet there while parapets are on)
 # wall_min_slope_deg = 50     # a cut at least this steep (and 1.2 m high) gets a wall
 # rockface_min_slope_deg = 60 # ... boulders instead where it is bare rock or at least this steep
+# loose_stones_pct = 100      # loose stones on gravel and along Alsace's asphalt, % of the game's own (0-200; 0: none);
+                              # laid whether or not the roadside is enabled
 # edge_strip_m = 0.4          # gravel and dirt along the road's edge on the verge, wandering +-20 % (0-0.5; 0: none)
 runs = [  # where they go (Terrain: Auto-place, then edited): side of the line's direction, ends (lon, lat) on the road
   { kind = "guardrail", side = "right", start = [1.2609341, 41.1861322], end = [1.2608171, 41.1858451] },

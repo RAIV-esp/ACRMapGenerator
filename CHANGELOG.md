@@ -25,9 +25,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   between Map, 3D and Drive, it plays on from where it is. The 3D view of the other steps stays without it.
 
 - **Loose stones on gravel roads and along asphalt**, as many and of the sizes the game's own stages have. On gravel in
-  Greece's two looks (`greece`, `elatia`): patches of small stones, many along the road's sides and few in the middle. Along
+  Greece's two looks (`greece`, `elatia`): patches of small stones, many along the road's sides and few in the middle. On
+  gravel in Wales' look (`wales`): single stones along the sides and in a ridge between the wheel tracks. Along
   asphalt in Alsace's two looks (`alsace`, `alsace_dark`): single stones where the asphalt ends, for long stretches on
   both sides. To drive over, nothing to hit. A stage with such a road gets them at its next Build.
+  Loose stones (2 · Terrain, under Road surfaces) sets how many: 100 % as the game, up to twice that, or none.
 
 - **Fields, meadows and forest in the game's ground, in Estonia** (2 · Terrain, Ground look, #360): with the game's own
   textures, each field, meadow, forest floor, yard and bog has a texture of its own, where one grass covered all. A tick

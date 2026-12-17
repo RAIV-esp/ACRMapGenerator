@@ -616,7 +616,8 @@ def _pebbles(stage: Stage, road: _Road, rs_plan, origin, mesh, runs, menu_surfac
     from .pebbles import build_objects, gravel_codes
     from .scenery import _ditch_keep_out, _walls, by_reference
 
-    if not by_reference():
+    amount = stage.config.roadside.loose_stones_pct / 100
+    if not amount or not by_reference():
         return None, {}
     codes = {**DEFAULT_SURFACES, **stage.config.export.stage_ir.surfaces}
 
@@ -628,6 +629,7 @@ def _pebbles(stage: Stage, road: _Road, rs_plan, origin, mesh, runs, menu_surfac
     return build_objects(
         runs, menu_surface, road.cl, (road.hl, road.hr), origin, MeshGround(*mesh, origin), part(gravel_codes(codes)),
         part({codes[v.mesh_material] for v in SURFACES.values()}), _ditch_keep_out(rs_plan), _walls(rs_plan),
+        amount=amount,
     )  # fmt: skip
 
 

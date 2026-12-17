@@ -373,6 +373,10 @@ terrain.renderSurfaces = function () {
   const p = terrain.preview;
   const list = $("terrain-surf-list");
   const can = !!p && !p.errors.length;
+  // the loose stones' amount, where the road has any (export/pebbles.py: every gravel, Alsace's asphalt)
+  const stones = terrain.stretches().some((s) => (terrain.categoryOf(s.surface) === "Gravel" ? ["GravelFine", "GravelHard"].includes(s.surface) : /^alsace/.test(s.look || "")));
+  $("terrain-stones").hidden = !can || !stones;
+  $("terrain-stones-none").hidden = !can || stones;
   $("terrain-surf-detect").disabled = !can;
   $("terrain-surf-add").disabled = !can;
   if (!p) {
@@ -1237,7 +1241,8 @@ for (const b of document.querySelectorAll("#terrain-paint input")) b.onchange = 
 
 // --- advanced settings: [roadside] and [road_lines] keys beyond the kinds (core.stage.ADVANCED), each into the stage
 // file at once (set_look advanced: {table: {key: value}}; Defaults: every one null, taken out of the file) ---
-const ADVANCED_INPUTS = () => document.querySelectorAll("#terrain-advanced [data-key]");
+// The loose stones' slider is one of them, up at the road's surfaces: Defaults leaves it.
+const ADVANCED_INPUTS = () => document.querySelectorAll("#terrain-advanced [data-key], #terrain-stones [data-key]");
 terrain.advancedShown = function (i) {
   const out = i.parentElement.querySelector("output");
   if (!out) return;
@@ -1263,7 +1268,7 @@ for (const i of ADVANCED_INPUTS()) {
 }
 $("terrain-advanced-defaults").onclick = () => {
   const change = {};
-  for (const i of ADVANCED_INPUTS()) if (!i.closest(".adv-group").hidden) (change[i.dataset.table] ||= {})[i.dataset.key] = null; // this step's
+  for (const i of document.querySelectorAll("#terrain-advanced .adv-group:not([hidden]) [data-key]")) (change[i.dataset.table] ||= {})[i.dataset.key] = null; // this step's
   // one after the other, both write the draft; the stage of the click, another may be chosen by then
   const o = state.stage,
     ground = terrain.part() === "terrain" ? nativeGround.defaults() : null;
