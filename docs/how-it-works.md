@@ -160,6 +160,7 @@ The area is a mask of 0.5 m cells, so its edge would be a sawtooth. The mesh tak
 (`export/road_outline.py`): the mask, the route's road with it, averaged over 1.2 m, and the line where that is a half.
 The line is a row of vertices 0.75 m apart, the grid's and the verge's points next to it left out, and it ends on a
 vertex of the route's own edge. Corners come out round; patches and holes under 6 m² are left out.
+Past the line's two ends the rules for the verge and the ditches do not count, and there is no painted line or edge strip: the area alone is the road there.
 
 That area (the surface step) is what the LiDAR's ground intensity shows as bright as the road, joined to it, within 7 m
 of the line. Dry soil and rock can be as bright, so it must be level with the road too: more than 2.5 m from the line,

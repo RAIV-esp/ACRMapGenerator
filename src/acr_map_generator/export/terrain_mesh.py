@@ -463,6 +463,12 @@ def build_tiles(
             wide = np.ones(2 * int(round(CORNER_M / 0.5)) + 1, dtype=bool)
             mouth_d = tuple(np.where(binary_dilation(shut, wide), None, m) for shut, m in zip(shut_d, mouth_d))
 
+    def past_end(p: np.ndarray, j: np.ndarray) -> np.ndarray:
+        """Whether points p whose nearest dense index is j lie ahead of or behind the line: the road goes on there
+        without a verge or ditch of its own."""
+        ahead = lambda a, b: ((p - cl[a]) * (cl[a] - cl[b])).sum(axis=1) > 0  # noqa: E731
+        return ((j == 0) & ahead(0, 1)) | ((j == len(cl) - 1) & ahead(-1, -2))
+
     def cover(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """How much of the cells at points is the route's road (0..1), and the surface of those that are road found as an
         area beyond it, None elsewhere (extra_road, by the rules for verges, ditches and the line's band)."""
@@ -475,10 +481,11 @@ def build_tiles(
         h = np.where(left, hl_d[j], hr_d[j])
         mouth = np.where(left, mouth_d[0][j], mouth_d[1][j])
         by = ex[k]
+        on = ~past_end(p[k], j)  # beside the line, not past its ends
         if shut_d is not None:  # nor behind a ditch, as far as the road's own area was looked for
-            by[(d < h + BEHIND_M) & np.where(left, shut_d[0][j], shut_d[1][j])] = None
-        by[(d < BAND_REACH) & (mouth == None)] = None  # noqa: E711 (past a narrow road's verge: its band, or a mouth)
-        verge = d < h + VERGE  # road all the way across it or not at all
+            by[on & (d < h + BEHIND_M) & np.where(left, shut_d[0][j], shut_d[1][j])] = None
+        by[on & (d < BAND_REACH) & (mouth == None)] = None  # noqa: E711 (past a narrow road's verge: its band, or a mouth)
+        verge = on & (d < h + VERGE)  # road all the way across it or not at all
         by[verge] = mouth[verge]
         by[d < h] = None
         ex[k] = by
@@ -487,9 +494,14 @@ def build_tiles(
         return route.reshape(x.shape), ex.reshape(x.shape)
 
     def beyond(p: np.ndarray) -> np.ndarray:
-        """m beyond the road's edge (below 0: on it)."""
+        """m beyond the road's edge (below 0: on it); beside the road past the line's ends, m from the corner there."""
         d, j = tree.query(p)
-        return d - half_at(p, j)
+        o = d - half_at(p, j)
+        k = np.flatnonzero(past_end(p, j))
+        side = np.abs(((p[k] - cl[j[k]]) * cl_left[j[k]]).sum(axis=1)) - (d[k] - o[k])  # m beyond the edge's own line
+        k, side = k[side > 0], side[side > 0]
+        o[k] = np.hypot(np.sqrt(np.maximum(d[k] ** 2 - (side + d[k] - o[k]) ** 2, 0.0)), side)
+        return o
 
     def bank_at(p: np.ndarray, j: np.ndarray) -> np.ndarray:
         """How far beyond the verge the bank rows reach on the side of points p whose nearest dense index is j."""
@@ -592,7 +604,7 @@ def build_tiles(
         rel, left = p - cl[j], cl_left[j]
         lat = (rel * left).sum(axis=1)
         o = d - half_at(p, j)
-        k = np.flatnonzero(o < VERGE)
+        k = np.flatnonzero((o < VERGE) & ~past_end(p, j))
         along = t[j[k]] + rel[k, 1] * left[k, 0] - rel[k, 0] * left[k, 1]
         r = np.clip(along / RIBBON_STEP, 0, len(rxy) - 1 - 1e-9)
         r0 = r.astype(np.int64)
@@ -706,6 +718,7 @@ def build_tiles(
         on_road = dc < hc
         lat = ((cen[:, :2] - cl[jc]) * cl_left[jc]).sum(axis=1)  # m to the left of the line
         on_left = lat >= 0
+        past = past_end(cen[:, :2], jc)  # no line, strip or ditch there
         mats = {}
         if paint_d is not None and on_road.any():  # the painted lines: their own material
             i0, lw = road_lines.inset, road_lines.width
@@ -717,7 +730,7 @@ def build_tiles(
             dash = np.mod(t[jc], road_lines.dash + road_lines.gap) < road_lines.dash
             on_mid = np.abs(lat - (hl_d[jc] - hr_d[jc]) / 2) < lw / 2
             paint |= on_mid & ((style == 2) | ((style == 1) & dash))
-            paint &= on_road
+            paint &= on_road & ~past
             if paint.any():
                 mats["road_line"] = tri[paint]
             on_road = on_road & ~paint
@@ -741,10 +754,10 @@ def build_tiles(
         if look_d is not None and vg.any():  # a lined ditch's verge: its own material
             lk = np.where(on_left, look_d[0][jc], look_d[1][jc])
             for name in sorted({x for x in lk[vg] if x is not None}):
-                mats[name] = tri[vg & (lk == name)]
-            vg &= lk == None  # noqa: E711 (object array)
+                mats[name] = tri[vg & (lk == name) & ~past]
+            vg &= (lk == None) | past  # noqa: E711 (object array)
         if strip_d is not None and vg.any():  # the strip at the road's edge
-            e = vg & (dc - hc < np.where(on_left, strip_d[0][jc], strip_d[1][jc]))
+            e = vg & ~past & (dc - hc < np.where(on_left, strip_d[0][jc], strip_d[1][jc]))
             mats["verge_edge"] = tri[e]
             vg &= ~e
         mats["verge"] = tri[vg]

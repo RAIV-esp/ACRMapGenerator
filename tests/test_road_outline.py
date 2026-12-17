@@ -91,6 +91,16 @@ def test_the_route_keeps_its_edge_and_painted_lines_at_a_mouth(built):
     assert (strip & at_mouth & (cen[:, 1] < 0)).any() and not (strip & at_mouth & (cen[:, 1] > 0)).any()
 
 
+def test_the_road_goes_on_past_the_lines_ends(built):
+    # the area is the road there: no verge, strip or ditch of the line's own across it
+    tri, name = built
+    cen = tri.mean(axis=1)
+    road = np.char.startswith(name.astype(str), "road_")
+    for ahead in (cen[:, 0] - 118, -120 - cen[:, 0]):
+        k = (ahead > 0) & (ahead < 15) & (np.abs(cen[:, 1]) < HALF)
+        assert k.sum() > 10 and road[k].all()
+
+
 def test_the_mesh_is_closed_at_the_outline(built):
     tri, _ = built
     q = np.round(tri, 4)
