@@ -66,6 +66,7 @@ comes from `stage.json` and can be overridden:
 | `-GroundOffset` | metres added to the computed placement height |
 | `-ServicePark` | the service park beside the start of the road: `WalesServicePark`, `AlsaceServicePark`, `GreeceServicePark`, `MonteCarloServicePark`, `SwedenServicePark`, or `none`; default: the park of the road look's location (`tarmac_montecarlo` Monte Carlo, `tarmac_alsace*` Alsace, `tarmac_greece` / `gravel_fine` / `gravel_elatia` Greece, `gravel_hard` Wales, `snow_*` Sweden), else of the surface (Tarmac Monte Carlo, Gravel Wales, Snow Sweden) |
 | `-Marshals` | prototype: Hafren's marshals at the start and the stop zone, moved to this road (spec `Marshals`; ACRMG passes it for a stage with `[rally] marshals`, 3 · Props); default: none |
+| `-ReplayCameras` | the replay's TV cameras beside this road (spec `ReplayCameras`; ACRMG always passes it); default: Hafren's, left beside Hafren's road |
 | `-NoMenuImages` | keep the template's track map / route map / height profile |
 
 Stages of the same location share its row: give them the same location name (or `-LocationRow`).
@@ -95,6 +96,14 @@ visible ground and in the physics collision alike, and drawn with `service_park_
 `config/visuals.toml` (gravel, every `service_park_tile_m`). What stood on the park level's own terrain is hidden with
 it: its terrain tile, trees and grass, and the props below its floor (`acr-ref service-park-survey <legacy root> <park>...`
 lists, per park, what is kept and what is hidden).
+With a spec `ReplayCameras` (fork extension, `ReplayCameras.cs`, #2), the replay's TV cameras stand beside the stage's road.
+The host's gameplay cell has 37 of them in one actor (`BC_ReplayCamerasActor_C`), each in use from its `StartSplineDist` (cm
+along `CenterSpline`) to the next one's; left as they are they stand beside Hafren's road. stage-build shares the road out in
+stretches of about 150 m, a camera to each, 6 m from the centre line (2 m from the edge of a wide road), 2 m over the road
+and about 40 % into its stretch, as in the game's own stages, on the inside of a bend and on alternate sides elsewhere. It
+follows the car and zooms with it, the picture about 8 m wide at the car. A stage longer than 5.6 km gets more components; on one
+too short for 37 those left over start after the end of the road. The place is chosen by the ground alone: level with the road to
+3 m and clear of every part of the road. Trees, buildings and banks can still stand between a camera and the car.
 With a spec `Marshals` (fork extension, prototype, `Marshals.cs`), Hafren's 14 marshals stand at the start and at the stop
 zone. They are in two World Partition cells that only load near their place in Hafren, so stage-build saves a copy of each
 (`<Id>/MarshalsStart`, `<Id>/MarshalsStop`), without its gantries, spectators and sounds, and streams it in always loaded.
