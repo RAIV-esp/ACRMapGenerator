@@ -134,7 +134,9 @@ def test_road_areas_beyond_the_band_are_road_and_finely_meshed(dtm):
         t.positions[tri].mean(axis=1) for t in ts for name, tri in t.materials.items() if name == "road_GravelHard"
     ]
     cen = np.vstack(gravel)
-    assert len(cen) > 500 and (np.abs(cen[:, 0]) <= 3.5).all() and cen[:, 1].max() > 120  # the side road, to its end
+    # the side road, to its end; its corners with the route are round
+    assert len(cen) > 500 and (np.abs(cen[cen[:, 1] > 5, 0]) <= 3.5).all() and (np.abs(cen[:, 0]) <= 4.5).all()
+    assert cen[:, 1].max() > 120
     far = np.vstack([t.positions for t in ts])
     near_side = far[(np.abs(far[:, 0]) < 12) & (far[:, 1] > 60) & (far[:, 1] < 100)]
     assert np.diff(np.unique(np.round(near_side[:, 1]))).max() <= 1.0  # the 1 m grid around it, 60 m off the route

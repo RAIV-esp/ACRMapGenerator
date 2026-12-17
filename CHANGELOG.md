@@ -89,6 +89,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Notches in the road's edge** at some places along a stage, up to 0.7 m deep: wherever the road crossed into the next
   1024 m square of the ground, its edge, the gravel strip and ditch beside it and the painted lines had a step, and the
   ground at the edge a small bump. They now run on as elsewhere. Build the stage again.
+- **Jagged edges of side roads, junctions and widenings**: they went in steps of half a metre to a metre. Now they are
+  smooth lines, round where a side road meets the stage's road. A stage gets them at its next Build.
 - **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
   parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
   road now has its measured width. A stage gets it at its next Build.
