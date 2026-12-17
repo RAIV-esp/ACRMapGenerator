@@ -29,10 +29,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   asphalt in Alsace's two looks (`alsace`, `alsace_dark`): single stones where the asphalt ends, for long stretches on
   both sides. To drive over, nothing to hit. A stage with such a road gets them at its next Build.
 
+- **Fields, meadows and forest in the game's ground, in Estonia** (2 · Terrain, Ground look, #360): with the game's own
+  textures, each field, meadow, forest floor, yard and bog has a texture of its own, where one grass covered all. A tick
+  box turns it on and off, "Fields, meadows and forest as on the map". It is on for a stage whose ground is set to the
+  game's textures for the first time; in a stage set up before, tick it. Build once, then install again. In a country
+  without such a map the box is struck through, with the reason in its tooltip. Every stage asks for Build once after the
+  update; without a map it comes out as before.
+- **Land cover on the map, in Estonia** (1 · Route and 2 · Terrain, #360): what the ground beside the road is, in colours
+  with a legend: fields, meadows, forest, scrub, yards and wetland, from the country's topographic map (ETAK). A field
+  is green or ripe by its colour on the aerial photo. Stages in Estonia ask for Fetch once. Where the map's server does
+  not answer, Fetch goes on without it, and offers it again once the server is back.
+
 ### Changed
 
-- **Ground look: one choice, the regional style** (2 · Terrain, #340): Wales, Alsace, Monte Carlo or Greece sets the grass, banks,
-  steep faces and verge together. Turned on for the first time, a stage starts with the one for its country. The single
+- **The game's ground without hard lines** (Install, for a stage in the game's own textures): fields, meadows, forest floor and
+  banks run into each other over some metres instead of ending at a line, with patches of grass in them, and are as bright as on
+  the game's own stages: the grass about a third darker than before, not pale and shiny. Rock and the verge still end at a line.
+  Driving is the same. Install again to get it. It is heavier on the graphics card: if the game runs slower, untick "Textures run into
+  each other" in Advanced settings (`mixed = false` in the stage file) and install again.
+- **Ground look: one list** (2 · Terrain, #340): the aerial photo, or the game's own textures in a regional style. Wales, Alsace,
+  Monte Carlo or Greece sets the grass, banks, steep faces and verge together; the one for the stage's country is marked. The single
   textures, their size, the slopes, patches and seed are in Advanced settings, now right below it. Stages already set up keep their look.
 - **No ditch at the start**: from where the car starts to just past the start line a roadside (Terrain) leaves the ground beside the road level,
   so the marshals there no longer lean. A ditch placed there by hand is left out too. Build the stage again. The marshal
@@ -60,6 +76,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Until now the step had to be left and opened again.
 - **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
   install. After the build the list of stages is read again.
+- **Crowd barriers and fences hung in the air** where the ground beside the road is shaped, up to 14 cm at the start:
+  they stood on the land as it was before. They now stand on the ground as it is built, crowd barriers with both feet on
+  it. Build the stage again.
 - **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
   parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
   road now has its measured width. A stage gets it at its next Build.

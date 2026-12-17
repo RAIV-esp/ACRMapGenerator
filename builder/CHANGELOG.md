@@ -15,6 +15,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- IR stages (fork extension): the native ground's classes are mixed into each other instead of parted by lines
+  (`ground_blend` in `config/native-ground.toml`, on; `NativeGround.Blend.cs`, `DropIn.GroundMic.cs`). Fields, meadows, forest
+  floor and banks are drawn in copies of the game's service park ground, up to four textures in one by the vertex
+  colour, over 9 m at a border of the land cover map and 8 degrees of slope at a bank, with patches inside each where the colours are near, and in the
+  repeat, tint, saturation and shine the game's stages draw each texture with (`[ground_look.*]`) instead of the same 1.5 times too bright
+  for all. The road's worn edge follows. Same triangles, no more sections than before; the material costs more to
+  draw. Rock, the verge and linings stay as they were, and `ground_blend = false` gives the ground of before.
+  `stage-selftest` (its materials with `--visuals <config/visuals.toml>`) and `stage-check`, which reads each material back, cover it.
 - IR stages (fork extension): the start's marshals stand upright and on the road's level. The one who starts the car was
   beside a narrow road, on ground up to 13 cm lower, and so stood in the road to his ankles once he walked onto it; he
   now always stands at the road's height, 3 m from its centre, and so stops in the middle of it. The others are at most 0.9 m from the edge, nearer where the ground is not level with the road, and lean 2 degrees at most (was 6).
@@ -25,6 +33,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- IR stages (fork extension): the native ground can follow a land cover map (#360): fields, meadows, forest floor, scrub,
+  yards and wetland each in their own game texture, where there was one grass for all. The map is in the IR
+  (`render/land_cover`, docs/stage-ir.md), `land_cover` in `config/native-ground.toml` turns it on, and a class of the map without a texture there
+  is drawn as the default. The borders are cut smooth through the triangles (`NativeGround.Cover.cs`). Slopes (dirt, rock) and
+  surface codes with a look of their own win over the map; the verge beside a road with a worn edge takes the map's class.
+  Off by default; without it, or without a map, nothing changes. `stage-selftest` covers it.
 - `stage-check` no longer stops at a stage whose only objects are decor (no largest drawn object).
 - IR stages (fork extension): the road's UVs follow `road_line` of `stage.json` when it has one, a point every metre, instead of
   the gates 10 m apart (`RoadUv.cs`). In a hairpin the wheel lines turned in one or two sharp corners, up to 108 degrees;
