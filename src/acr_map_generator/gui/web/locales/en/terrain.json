@@ -127,7 +127,7 @@
   "terrain.meta.placeNow.title": "Put them on the map as the build would place them, to see and change them",
   "terrain.meta.byRules": "Not on the map: the build places {{names}} by the rules.",
   "terrain.surf.reading": "reading the route's surfaces… (the first time downloads the OSM roads: up to a minute)",
-  "terrain.surf.pick.title": "Changes how the car drives: grip, firmness, sound and the co-driver's call. How the road looks is chosen beside it. Build (6) and Update (7) to apply.",
+  "terrain.surf.pick.title": "Changes how the car drives: grip, firmness, sound and the co-driver's call. How the road looks is chosen beside it.",
   "terrain.surf.about.GravelHard": "Hard gravel, as on the game's Wales stages: firm, a little more grip than GravelFine (0.77 dry against 0.74)",
   "terrain.surf.about.GravelFine": "Fine gravel, as on the game's Greek stages: rolls heavier, a little less grip than GravelHard (0.74 dry against 0.77)",
   "terrain.surf.about.TarmacSmooth": "Asphalt, as on the game's Alsace and Monte Carlo stages",

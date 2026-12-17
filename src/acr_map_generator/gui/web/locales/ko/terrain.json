@@ -127,7 +127,7 @@
   "terrain.meta.placeNow.title": "빌드가 놓을 그대로 지도에 놓아서 보고 고칠 수 있게",
   "terrain.meta.byRules": "지도에 없음: 빌드가 {{names}}을(를) 규칙대로 배치합니다.",
   "terrain.surf.reading": "경로의 노면을 읽는 중… (처음에는 OSM 도로를 내려받습니다: 최대 1분)",
-  "terrain.surf.pick.title": "주행감이 바뀝니다: 접지력, 단단함, 소리, 코드라이버 콜. 보이는 모습은 옆에서 고릅니다. 빌드(6) 후 업데이트(7)하면 적용됩니다.",
+  "terrain.surf.pick.title": "주행감이 바뀝니다: 접지력, 단단함, 소리, 코드라이버 콜. 보이는 모습은 옆에서 고릅니다.",
   "terrain.surf.about.GravelHard": "단단한 자갈, 게임의 웨일스 스테이지와 같음: 단단하고 GravelFine보다 접지력이 조금 높음(마른 노면 0.77, GravelFine은 0.74)",
   "terrain.surf.about.GravelFine": "고운 자갈, 게임의 그리스 스테이지와 같음: 더 무겁게 구르고 GravelHard보다 접지력이 조금 낮음(마른 노면 0.74, GravelHard는 0.77)",
   "terrain.surf.about.TarmacSmooth": "아스팔트, 게임의 알자스와 몬테카를로 스테이지와 같음",
