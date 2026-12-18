@@ -9,6 +9,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a
+  Tarmac or Snow stage's sectors showed gravel in the menu. Every stage with a `Location.Surface` (IR stages, and DR2 France,
+  Germany, Spain and Sweden) gets its kind now (`MenuSurfaces.cs`), checked first by a round trip of the game's own sector
+  rows; when they do not encode the same way the sectors stay the template's, with a message. `verify` checks each sector's
+  surface and accepts that fallback (#411).
 - IR stages (fork extension): on the ground levelled for the service park each of the ground's sections took its normals
   from its own triangles only, so the light broke where two textures meet. They are joined across the sections now.
   `stage-selftest` covers it.

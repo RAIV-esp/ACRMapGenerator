@@ -172,7 +172,7 @@ internal static class Registry
 
         foreach (var s in specs) Add(s, t, schema, vanillaKeys);
         foreach (var s in specs.Where(s => s.Menu is not null)) AddMenu(s, t, schema, vanillaKeys, irRoot);
-        MenuSurfaces.Apply(specs, t, schema, irRoot);   // fork extension: a mixed IR stage's surface split (MenuSurfaces.cs)
+        MenuSurfaces.Apply(specs, t, schema, irRoot);   // fork extension: the sectors' surfaces and a mixed stage's split (MenuSurfaces.cs)
         Weather.Apply(specs, t, schema);                // fork extension: the weather of the stage's region (Weather.cs)
 
         foreach (var (table, file, _) in tables)
