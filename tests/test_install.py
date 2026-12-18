@@ -1,4 +1,4 @@
-"""7 · Install (install/): names, spec options, what is installed, and the job that runs the builder. No PowerShell,
+"""8 · Install (install/): names, spec options, what is installed, and the job that runs the builder. No PowerShell,
 builder or game: the commands run here are Python."""
 
 import json
@@ -72,6 +72,7 @@ def test_spec_arguments(tmp_path, monkeypatch):
     args = install.spec_args(Path("ir"), "X", {"weather": "Greece"})
     assert args[args.index("-Weather") + 1] == "Greece"
     assert "-EdgePosts" not in args  # off by default
+    assert "-ReplayCameras" in args  # always (#2)
     assert "-EdgePosts" in install.spec_args(Path("ir"), "X", {"edge_posts": True})
 
 

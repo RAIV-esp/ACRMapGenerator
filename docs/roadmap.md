@@ -1,10 +1,10 @@
 # Roadmap
 
 ACR Map Generator turns open geodata (LiDAR, OpenStreetMap, aerial imagery) into Assetto Corsa Rally stages. The
-plan is one desktop app that takes a stage from a route drawn on a map to the game, in seven steps:
+plan is one desktop app that takes a stage from a route drawn on a map to the game, in eight steps:
 
 ```
-(1) Route ── (2) Terrain ── (3) Pacenotes ── (4) Menu ── (5) Build ── (6) Install
+(1) Route ── (2) Terrain ── (3) Props ── (4) Pacenotes ── (5) Cameras ── (6) Menu ── (7) Build ── (8) Install
 ```
 
 Each step also has a command-line form, so stages can be made and rebuilt without the app.
