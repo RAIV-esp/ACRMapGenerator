@@ -20,8 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - **⚠️ The stages' names in the game's tables start with `AcrMg`: delete the installed stages and build them again**
-  (#433): the stage `AcrMgCorsicaSS8`, its location
-  `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
+  (#433): the stage `AcrMgCorsicaSS8`, its location `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
   the same name clashed with ours. Stages installed before show as outdated in 8 · Install, "its name in the game's
   menus now starts with AcrMg"; installing a project again takes out its old names. Personal records and times on
   those stages start fresh, because the game keeps them by the stage's name. A project named like one of the game's
