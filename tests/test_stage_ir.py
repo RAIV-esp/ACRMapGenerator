@@ -92,6 +92,7 @@ def test_the_roads_look_per_vertex_for_its_ditches():
             {"from_m": 80.0, "to_m": 90.0, "surface": "TarmacSmooth", "look": None}]  # fmt: skip
     s = np.array([0.0, 20.0, 49.9, 50.0, 79.0, 85.0, 120.0])
     got = list(_drawn_at(s, runs, "Gravel"))
-    assert got[:3] == ["gravel_dirt_dark"] * 3 and got[3:5] == ["gravel_dirt_dark"] * 2  # the stage's most: its own look
+    # the stage's most: its own look
+    assert got[:3] == ["gravel_dirt_dark"] * 3 and got[3:5] == ["gravel_dirt_dark"] * 2
     assert got[5:] == [None, None]
     assert list(_drawn_at(s, [], "Gravel")) == [None] * len(s)
