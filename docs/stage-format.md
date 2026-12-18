@@ -74,7 +74,7 @@ name = "Yi donghoon"
 email = "icq4ever@gmail.com"       # optional
 url = "https://studio42.kr"        # optional
 
-[install]                          # optional, the app's Install (7)
+[install]                          # optional, the app's Install (8)
 edge_posts = true                  # the builder's white posts along both road edges, a check of the road's width
                                    # (not real posts); default: none
 ```
@@ -252,15 +252,26 @@ of every surface, as read from the game: wiki page
 #### Road looks
 
 How a stretch is drawn is separate from how it drives: each stretch of `TarmacSmooth`, `GravelHard`, `GravelFine` or
-`SnowSweden` can take a `look`, the road of one of the game's own stages for its surface's kind (the table is
+`SnowSweden` can take a `look` for its surface's kind: the road of one of the game's own stages, or a dirt road (the table is
 `ROAD_LOOKS` in `core/surfaces.py`). In the route file it is a word after the surface (`GravelHard wales`); in the app,
-Terrain's surface stretches and Route's surface placemarks have a look menu beside the surface's.
+Terrain's surface stretches and Route's surface placemarks have a look menu beside the surface's. For gravel the menu lists the
+game's gravel roads under Gravel and the dirt roads under Dirt.
 
 | Kind | `look` |
 |---|---|
 | Tarmac | `montecarlo`, `alsace`, `alsace_dark`, `greece` (Elatia's asphalt) |
-| Gravel | `wales` (Hafren's), `greece` (Loutraki's), `elatia` |
+| Gravel | `wales` (Hafren's), `greece` (Loutraki's), `elatia`; dirt roads: `dirt` (light, packed soil), `dirt_stony` (soil mixed with small stones), `dirt_dark` (a brown forest road), `dirt_red` (red-brown clay) |
 | Snow | `vargasen` |
+
+The game has no road of dirt: the four dirt looks are Elatia's gravel road with the game's own soils in its layers (the
+wheel tracks, the loose soil between and beside them, the outermost edge), and like every look they change only how the
+road is drawn: it drives as its surface (`GravelFine dirt` as `GravelFine`). A gravel ditch beside one is drawn in the road's soil
+(that of its loose middle and sides) instead of Wales' grey gravel, and drives as gravel still; concrete and earth ditches stay as they are.
+The dust and tyre marks are Greece's, with `dirt_dark` Wales' mud; the game has no red dust.
+Of Loutraki's loose stones (below) `dirt_stony` gets half and `dirt` about a seventh. On `dirt_dark` and `dirt_red` those pale
+patches look strewn on, so they get Hafren's single stones instead, 40 % of them (`DIRT_STONES`): Hafren's grey ones on the dark
+forest road, the same stones in Alsace's warmer material on the red clay. The game's stone materials are laid as they are, not
+tinted, so each soil takes the set whose colour sits best on it.
 
 A stretch without a look takes its kind's own (the builder's): Monte Carlo's asphalt; Loutraki's gravel for a stage
 that is mostly `GravelFine`, else Hafren's. Other surfaces (concrete, cobblestones, rock, grass, deep snow, ice) take
@@ -270,9 +281,12 @@ draws each road triangle in its stretch's style.
 A gravel stretch drawn as Loutraki's or Elatia's gets that road's loose stones (`export/pebbles.py`): the game's patches of a dozen
 small stones, lying on the road up to its edge, where the grass begins, as many as on the game's stages by the distance from the edge
 (dense along the sides, few in the middle). They have no collider, keep off side roads and their mouths, lined ditches and walls, and are at most 200,000,
-thinned evenly past that; a twentieth to a tenth of the road is swept clean; the builder fades them out 80-100 m from the camera (`[objects] pebble_cull_m`). Hafren's gravel has none yet.
+thinned evenly past that; a twentieth to a tenth of the road is swept clean; the builder fades them out 80-100 m from the camera (`[objects] pebble_cull_m`).
+A gravel stretch drawn as Hafren's gets that road's single stones under the same rules: about 2.3 per m² in loose clumps, most along both
+sides, a ridge of them in the middle and few in the wheel tracks.
 An asphalt stretch in either of Alsace's looks gets that region's single stones along the line where the asphalt ends (about 17,000 a
 km, as Munster; on both sides for stretches of about 300 m, on half of the road), under the same rules; Monte Carlo's and Greece's asphalt none.
+`[roadside] loose_stones_pct` lays fewer or more of all of them.
 
 ### `[timing]`
 
@@ -386,10 +400,11 @@ The app's Terrain step (2) sets it per stage: one tick box each for guardrails, 
 rockfaces (`enabled` is on while any is on or runs are placed; the other keys stay; a kind the file does not name
 is on); its
 Advanced settings set `ditch_finish`, `ditch_concrete_hard`, `guardrail_bend_radius_m`, `guardrail_bend_drop_m`, `guardrail_sea`,
-`rockface_min_slope_deg` and `edge_strip_m` (Defaults takes them out of the file). A choice made before the stage has
+`rockface_min_slope_deg` and `edge_strip_m` (Defaults takes them out of the file), and Loose stones, under Road surfaces, sets
+`loose_stones_pct`. A choice made before the stage has
 a stage file is written with it. The Terrain step's changes wait for Save in `<stage>.terrain.~draft.toml` beside the
 stage file (the build does not read it); Save puts its `[roadside]`, `[road_lines]`, `[scenery]`, `[native_ground]`,
-`[planting]` and `[rally]` into the stage file.
+`[planting]`, `[rally]` and `[replay]` into the stage file.
 There, each kind's Place by terrain places that kind by the rules (keeping clear of the other kinds as placed: a ditch
 leaves a guardrail's shoulder alone, a parapet a guardrail's place) and writes where they go as `runs`, replacing that
 kind's runs and keeping the others'; on the map they are then moved (an end dragged along the road), added (the map's tools: Terrain's Roadside, Props' sets) or
@@ -413,6 +428,8 @@ enabled = true
 # guardrail_sea = true        # ... and above the sea (a parapet there while parapets are on)
 # wall_min_slope_deg = 50     # a cut at least this steep (and 1.2 m high) gets a wall
 # rockface_min_slope_deg = 60 # ... boulders instead where it is bare rock or at least this steep
+# loose_stones_pct = 100      # loose stones on gravel and along Alsace's asphalt, % of the game's own (0-200; 0: none);
+                              # laid whether or not the roadside is enabled
 # edge_strip_m = 0.4          # gravel and dirt along the road's edge on the verge, wandering +-20 % (0-0.5; 0: none)
 runs = [  # where they go (Terrain: Auto-place, then edited): side of the line's direction, ends (lon, lat) on the road
   { kind = "guardrail", side = "right", start = [1.2609341, 41.1861322], end = [1.2608171, 41.1858451] },
@@ -445,7 +462,7 @@ stand beside the road there, on ground kept level for 1 m beyond the edge (as un
 By the rules, side-road mouths are left open and short runs are dropped. Placed runs keep the shapes: a ditch's
 depth (unless the run sets its own) and a wall's height still come from the terrain where they are. A lined ditch's
 verge triangles have their own surface codes in `collision.glb` (`DitchConcreteHard`: `PM_SurfaceTarmacSmooth`, or
-`DitchConcrete` with `ditch_concrete_hard = false`, and `DitchGravel`: `PM_SurfaceGravelHard`, as the verge's; `DitchEarth`, dug in the soil: `PM_SurfaceGrass`, as the ground
+`DitchConcrete` with `ditch_concrete_hard = false`, and `DitchGravel`: `PM_SurfaceGravelHard`, as the verge's, beside a dirt road `DitchDirt`, `DitchDirtStony`, `DitchDirtDark` or `DitchDirtRed` with the same physics; `DitchEarth`, dug in the soil: `PM_SurfaceGrass`, as the ground
 beside it) so
 that the builder draws them with the lining's texture. The edge strip's (`VergeEdge`, `PM_SurfaceGravelHard`) is
 drawn in gravel; a lined ditch keeps its lining there. The pieces go in the IR's `objects`
@@ -602,7 +619,7 @@ objects = [
 | radio_every_m | 2000 | a radio point at least this often, 500 to 10000 m (RFEDA: 2 km) |
 | max_spectators | 150 | at most this many spectators, in groups of 4 to 15; 0 to 1000, 0: none. Fewer where there is no safe place |
 | seed | 1 | where the groups of spectators go (the same seed, the same places); 0 to 999999 |
-| marshals | false | a prototype: the game's own marshals (Hafren South's 14) at the start and at the stop zone, moved to this road by the builder (`gen-ir-spec.ps1 -Marshals`, `builder/docs/ir-stages.md`), with `enabled`. Put in at the install, not in the Stage IR: a change needs installing again (7 · Install shows it), not building |
+| marshals | false | a prototype: the game's own marshals (Hafren South's 14) at the start and at the stop zone, moved to this road by the builder (`gen-ir-spec.ps1 -Marshals`, `builder/docs/ir-stages.md`), with `enabled`. Put in at the install, not in the Stage IR: a change needs installing again (8 · Install shows it), not building |
 | objects | none | everything placed, at most 5000: the app writes the list, by the rules when asked to and as changed on the map, and the build uses it as it is |
 
 An object has `at` (lon, lat) and `heading` (degrees clockwise from north: where a sign is read from, a vehicle's nose, a
@@ -666,11 +683,35 @@ trees = [  # at: lon, lat; kind: conifer or broadleaf; height: 2 to 40 m
 At most 5000. Each is drawn with a tree of `[scenery]`'s `palette` (by the stage's country without one) of about that
 height, solid as the others.
 
+### `[replay]` (optional)
+
+The replay's TV cameras set by hand (5 · Cameras). Without the table the build places them all, where they see the car
+(`export/replay_cameras.py`). With it, those here stay as they are and the rest are placed round them again at each build.
+
+```toml
+[replay]
+cameras = [  # at: lon, lat; over_road: m from the road there up to the lens (0.5 to 30)
+  { at = [1.1107143, 41.2464437], over_road = 6.00 },
+]
+off = [  # places where a camera was turned off: lon, lat
+  [1.1118805, 41.2466044],
+]
+```
+
+- `cameras`: each stands there and films the part of the road round it that suits it (up to 260 m; more where no other
+  camera can). The build leaves out, and says so in its log, one nearer than 2 m to the road's edge (as the builder measures
+  it, builder/docs/stage-ir.md) or further than 60 m from the road; the app does not take it. One under the ground is put 0.5 m over it.
+- `off`: no camera is placed within 75 m of road of it, so those before and after film that road. A camera of `cameras`
+  can still stand there.
+
+At most 500 of each. The order does not matter: the cameras go along the road. On a stage without any camera left the
+replay keeps those of the game's stage it is built from.
+
 ### `[native_ground]` (optional, off unless enabled)
 
 The ground in the game drawn with the game's own tiling textures instead of the aerial imagery (the app's
 2 · Terrain, Ground look; `native_terrain_texturing.py`). Only the look: heights, triangles and what the car drives on
-stay the same, so a change needs no new build, only installing the stage again (7 · Install says it is out of date).
+stay the same, so a change needs no new build, only installing the stage again (8 · Install says it is out of date).
 
 The app shows one choice: the aerial photo (`enabled = false`), or the game's textures in a regional style, Wales (the
 defaults), Alsace, Monte Carlo or Greece. A style sets `grass`, `dirt`,
@@ -692,6 +733,7 @@ enabled = true
 # rock_slope_deg = 55      # ... at least this steep rock (steeper than dirt)
 # patch_m = 20             # a class's textures (e.g. two grasses) mixed in patches about this wide (5-200)
 # seed = 1                 # which texture goes where
+# mixed = true             # the textures run into each other; false: hard lines, cheaper to draw
 ```
 
 **Land cover** (`land_cover`; the tick box "Fields, meadows and forest as on the map"): the open ground, all of it `grass`
@@ -713,7 +755,13 @@ code (the verge), its slope or as grass, with box-projected UVs (no stretching o
 imagery is still fetched and baked (the menu's top-down view, the app's 3D view); the game's ground no longer shows it.
 The lined ditches, rock found by the scenery, the gravel edge strip and the painted lines keep their own textures; beside
 a road whose edge the builder wears into the ground (`road_edge_ground` or `road_edge_blend` in its `config/visuals.toml`), an earth ditch
-and the edge strip are drawn as the ground around them.
+and the edge strip are drawn as the ground around them, and a gravel ditch's gravel narrows to a tip on the road's edge where it begins and ends
+(`ditch_end_m` there).
+The textures run into each other over some metres and in patches, as bright as on the game's own stages; rock and the verge
+keep a line. Banks steeper than 60 degrees, where `rock_slope_deg` is later than that, are drawn as rock is, also with a line. That is the
+builder's (`ground_blend` in its `config/native-ground.toml`), with or without a land cover map. `mixed = false` ("Textures run into
+each other" in Advanced settings) switches it off: the mixed ground costs the graphics card more. The preview in Advanced
+settings draws the patches with hard edges either way.
 
 ### `[terrain]`, `[[links]]`, `[export]`, `[install]`
 

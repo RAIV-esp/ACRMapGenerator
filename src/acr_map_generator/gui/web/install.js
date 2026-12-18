@@ -1,4 +1,4 @@
-// 7 · Install: each stage's ACR mod built from its Stage IR with the bundled builder and installed in the game, next
+// 8 · Install: each stage's ACR mod built from its Stage IR with the bundled builder and installed in the game, next
 // to the other stage mods (install/). The page shows what the builder needs and, per stage, whether it is
 // installed; the builder runs in the background (install_status), its output in the log.
 "use strict";
@@ -85,6 +85,28 @@ inst.refresh = async function () {
   updateInstallButtons();
 };
 
+// The game opened or closed while the page is shown: its line and the buttons follow. Only that is asked (the rest of
+// install_states takes longer), and not while a job runs: some of them start the game themselves
+const GAME_POLL_MS = 2000;
+async function pollGame() {
+  const shownNow = () => inst.states && state.stepNo === STEP.install && !document.hidden && !anyJob();
+  if (inst.asking || !shownNow()) return;
+  inst.asking = true;
+  try {
+    const running = await window.pywebview.api.game_running();
+    const q = inst.states.requirements.find((x) => x.key === "closed");
+    if (!q || !shownNow() || q.ok === !running) return;
+    q.ok = !running;
+    q.detail = running ? "Assetto Corsa Rally is running" : ""; // install/needs.py
+    renderInstallReqs(inst.states.requirements);
+    updateInstallButtons();
+  } catch (_) {
+    // asked again in a moment
+  } finally {
+    inst.asking = false;
+  }
+}
+
 function installReady() {
   return inst.states && inst.states.requirements.every((q) => q.ok);
 }
@@ -111,7 +133,7 @@ function renderInstallReqs(reqs) {
         const fix = q.fix === "mappings" ? "install.fix.mappings" : "install.fix.extract";
         const b = el("button", { textContent: t(fix), title: t(`${fix}.title`) });
         b.onclick = () => startInstallJob("install_fix", q.fix);
-        b.disabled = !!(inst.job && inst.job.running);
+        b.disabled = anyJob();
         li.append(" ", b);
       }
       if (!q.ok && q.settings) {
@@ -152,9 +174,9 @@ function renderLostStages(lost) {
 function roadLookPick(o, s) {
   if (s.looks && s.looks.length) {
     const short = (text) => text.split(":")[0];
-    const all = s.looks.map((x) => `${x.text} (${x.km.toFixed(1)} km)`).join("\n");
+    const all = s.looks.map((x) => `${lookName(x.look, x.text)} (${x.km.toFixed(1)} km)`).join("\n");
     return el("span", {
-      textContent: s.looks.map((x) => short(x.text)).join(", "),
+      textContent: s.looks.map((x) => short(lookName(x.look, x.text))).join(", "),
       title: t("install.look.stretches.title", { all }),
     });
   }
@@ -163,12 +185,12 @@ function roadLookPick(o, s) {
   if (!ofSurface.length) return el("span", { className: "muted", textContent: s.surface ? "—" : "" });
   const short = (text) => text.split(":")[0];
   const styled = ofSurface.find(([, by]) => by[s.surface][0] === s.road_style); // what auto picks (gravel by its surface)
-  const auto = s.road_look === "auto" && styled ? short(styled[1][s.surface][1]) : ((inst.states.road_auto || {})[s.surface] || t("install.look.builders")).split(",")[0];
+  const auto = s.road_look === "auto" && styled ? short(lookName(styled[0], styled[1][s.surface][1])) : ((inst.states.road_auto || {})[s.surface] || t("install.look.builders")).split(",")[0];
   const pick = el(
     "select",
     { title: t("install.look.pick.title", { surface: s.surface, auto: (inst.states.road_auto || {})[s.surface] || "" }) },
     el("option", { value: "auto", textContent: t("install.look.auto", { look: auto }) }),
-    ...ofSurface.map(([value, by]) => el("option", { value, textContent: short(by[s.surface][1]), title: by[s.surface][1] }))
+    ...ofSurface.map(([value, by]) => el("option", { value, textContent: short(lookName(value, by[s.surface][1])), title: lookName(value, by[s.surface][1]) }))
   );
   pick.value = s.road_look || "auto";
   pick.onclick = (e) => e.stopPropagation(); // not a row click
@@ -366,13 +388,14 @@ function markInstallRows() {
 }
 
 function updateInstallButtons() {
-  const busy = !!(inst.job && inst.job.running);
+  const running = !!(inst.job && inst.job.running);
+  const busy = anyJob();
   const ready = installReady();
   const rows = state.file && inst.states && inst.states.stages ? state.outlines.map(installRow).filter(Boolean) : [];
   const isIn = (s) => s && (s.state === "installed" || s.state === "outdated");
   // the button of the stage a job is at says so; in the steps for them all (into the game, out of it) each one's
-  const at = busy && state.outlines.find((x) => x.stage_id === inst.job.stage);
-  const now = !busy ? [] : at ? [at.label] : inst.labels || [];
+  const at = running && state.outlines.find((x) => x.stage_id === inst.job.stage);
+  const now = !running ? [] : at ? [at.label] : inst.labels || [];
   for (const b of $("inst-stages").querySelectorAll("button[data-act]")) {
     b.disabled = busy || (b.dataset.act === "install" && !ready);
     const mine = now.includes(b.closest("tr").dataset.label) && inst.job.kind === (b.dataset.act === "install" ? "install" : "uninstall");
@@ -381,7 +404,8 @@ function updateInstallButtons() {
   $("install-all").disabled = busy || !ready || !rows.some((s) => s.state === "none" || s.state === "outdated");
   $("uninstall-all").disabled = busy || !rows.some(isIn);
   $("install-check").disabled = busy || !inst.states || !inst.states.requirements.find((q) => q.key === "game").ok;
-  $("install-cancel").hidden = !busy;
+  $("install-cancel").hidden = !running;
+  $("install-wait").hidden = !busy || running;
   for (const b of document.querySelectorAll("#inst-reqs button, #inst-lost button")) b.disabled = busy;
 }
 
@@ -398,6 +422,8 @@ async function startInstallJob(call, ...args) {
   $("inst-error").hidden = true;
   setBusy(+1);
   updateInstallButtons();
+  updateBuildButtons();
+  updateFetchButtons();
   pollInstall();
   inst.timer = setInterval(pollInstall, 1000);
 }
@@ -423,6 +449,8 @@ async function pollInstall() {
     $("inst-progress-text").textContent = what;
   }
   updateInstallButtons();
+  updateBuildButtons();
+  updateFetchButtons();
   if (j.running) return;
   clearInterval(inst.timer);
   inst.timer = null;
@@ -447,6 +475,7 @@ function startsOk(list) {
 }
 
 window.addEventListener("pywebviewready", () => {
+  setInterval(pollGame, GAME_POLL_MS);
   $("install-all").onclick = () => {
     const todo = state.outlines.filter((o) => {
       const s = installRow(o);

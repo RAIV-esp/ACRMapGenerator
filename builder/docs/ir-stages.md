@@ -66,6 +66,7 @@ comes from `stage.json` and can be overridden:
 | `-GroundOffset` | metres added to the computed placement height |
 | `-ServicePark` | the service park beside the start of the road: `WalesServicePark`, `AlsaceServicePark`, `GreeceServicePark`, `MonteCarloServicePark`, `SwedenServicePark`, or `none`; default: the park of the road look's location (`tarmac_montecarlo` Monte Carlo, `tarmac_alsace*` Alsace, `tarmac_greece` / `gravel_fine` / `gravel_elatia` Greece, `gravel_hard` Wales, `snow_*` Sweden), else of the surface (Tarmac Monte Carlo, Gravel Wales, Snow Sweden) |
 | `-Marshals` | prototype: Hafren's marshals at the start and the stop zone, moved to this road (spec `Marshals`; ACRMG passes it for a stage with `[rally] marshals`, 3 · Props); default: none |
+| `-ReplayCameras` | the replay's TV cameras beside this road (spec `ReplayCameras`; ACRMG always passes it); default: Hafren's, left beside Hafren's road |
 | `-NoMenuImages` | keep the template's track map / route map / height profile |
 
 Stages of the same location share its row: give them the same location name (or `-LocationRow`).
@@ -95,6 +96,16 @@ visible ground and in the physics collision alike, and drawn with `service_park_
 `config/visuals.toml` (gravel, every `service_park_tile_m`). What stood on the park level's own terrain is hidden with
 it: its terrain tile, trees and grass, and the props below its floor (`acr-ref service-park-survey <legacy root> <park>...`
 lists, per park, what is kept and what is hidden).
+With a spec `ReplayCameras` (fork extension, `ReplayCameras.cs`, #2), the replay's TV cameras stand beside the stage's road.
+The host's gameplay cell has 37 of them in one actor (`BC_ReplayCamerasActor_C`), each in use from its `StartSplineDist` (cm
+along `CenterSpline`) to the next one's; left as they are they stand beside Hafren's road. Where they go is the IR's
+`replay/cameras.json` ([stage-ir.md](stage-ir.md), "replay cameras"): ACRMG places them where they see the car. For an IR without
+that file stage-build shares the road out in stretches of about 150 m, a camera to each, 6 m from the centre line (2 m from the
+edge of a wide road), 2 m over the road and about 40 % into its stretch, as in the game's own stages, on the inside of a bend and
+on alternate sides elsewhere; the place is then chosen by the ground alone (level with the road to 3 m, clear of every part of
+the road), so trees, buildings and banks can stand between a camera and the car. Either way a camera follows the car and
+zooms with it, the picture about 8 m wide at the car. A stage with more than 37 cameras gets more components; on one with fewer
+those left over start after the end of the road.
 With a spec `Marshals` (fork extension, prototype, `Marshals.cs`), Hafren's 14 marshals stand at the start and at the stop
 zone. They are in two World Partition cells that only load near their place in Hafren, so stage-build saves a copy of each
 (`<Id>/MarshalsStart`, `<Id>/MarshalsStop`), without its gantries, spectators and sounds, and streams it in always loaded.
@@ -112,14 +123,27 @@ too. Not checked: the IR's objects (a wall or a tree can be where one stands).
 The road is drawn with the material of the spec's `VisualStyle` when it names one (`--visuals-style`,
 `[textured.<style>]` in `config/visuals.toml`; ACRMapGenerator writes the style of most of the road of the menu's kind:
 tarmac `tarmac_montecarlo`, `tarmac_alsace`, `tarmac_alsace_dark`, `tarmac_greece`; gravel `gravel_hard`
-(Hafren's), `gravel_fine` (Loutraki's, also for a gravel stage that is mostly GravelFine), `gravel_elatia`; snow
+(Hafren's), `gravel_fine` (Loutraki's, also for a gravel stage that is mostly GravelFine), `gravel_elatia`, and the dirt roads
+`gravel_dirt`, `gravel_dirt_stony`, `gravel_dirt_dark`, `gravel_dirt_red`; snow
 `snow_vargasen`), else of the spec's `Location.Surface` (`[textured.<surface>]`): Tarmac uses Monte Carlo's asphalt
 (`MI_SisteronAsphalt1`: cracks, tyre marks) with UVs in the layout of Sisteron's road meshes; a surface without such
 a section keeps
 Hafren's gravel road. A Stage IR whose `surface_segments` carry a `style` (ACRMapGenerator: the look chosen per surface
 stretch) has each stretch drawn in its own (`RoadLooks.cs`); `VisualStyle` and `VisualStyles` are then for the stretches
 without one. Where most of the gravel is in one of Greece's looks, the wheels throw up Greece's light dust and leave its marks instead
-of Wales' (`WheelEffects.cs`: the look's `wheel_particles`, `skid_material` and `skid_gravel_row`), on the whole stage. When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
+of Wales' (`WheelEffects.cs`: the look's `wheel_particles`, `skid_material` and `skid_gravel_row`), on the whole stage.
+
+A dirt road (`RoadSoil.cs`) is a style with `soil_texture_1` to `_3`: the game has no road of soil, so stage-build writes a copy
+of Elatia's road material (`[dr2_textures] soil_mic_template`, taken from the installed game by `mods/additive/build.ps1`) as
+`MI_road_<style>` with those three of the game's textures in its layers, each with its `_L` and `_N`, and the style's other
+`soil_<parameter>` values. The worn edge is a child of it, as of any road look. Where a texture is missing in the game, the
+build warns and the look is drawn with Elatia's road. `report.json` `road_soil` lists what was written; `stage-check` reads the
+material back. ACRMapGenerator gives a gravel ditch beside a dirt road codes of its own (`DitchDirt`, `DitchDirtStony`,
+`DitchDirtDark`, `DitchDirtRed`, physics `PM_SurfaceGravelHard`): `[textured] ground_look_<code>` draws each in the soil of its
+road's loose middle and sides (`ground_dirt*_texture`, the look's `soil_texture_2`), not in Wales' grey gravel, and
+`[textured.ditch_dirt*]` wears its outer edge into the bank in the same soil.
+
+When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
 gets those colour tiles (`--visuals-ground-bake`), as new Texture2D / MIC packages in the stage container.
 Fork extension: a spec with `NativeGround` (`gen-ir-spec.ps1 -NativeGround on`, or `"key=value;..."` with keys of
 `config/native-ground.toml`) draws the ground in the game's own tiling textures instead (`--visuals-native-ground`,
@@ -127,10 +151,41 @@ Fork extension: a spec with `NativeGround` (`gen-ir-spec.ps1 -NativeGround on`, 
 or the default (grass), each class's textures mixed in seeded patches, box-projected UVs every `tile_<class>_m` metres
 (none stretched on banks; `stage-check` checks it); no aerial imagery is used. Only the look changes: heights,
 triangles and surface codes stay the IR's.
+With `land_cover` on (`-NativeGround "land_cover=1"`, off by default) and a map in the IR (`render/land_cover`,
+docs/stage-ir.md), what would be the default class takes the map's: fields, meadows, forest floor and so on, each in its
+own textures, parted along smooth lines cut through the triangles (`NativeGround.Cover.cs`) and mixed over them (Mixed ground, below). Slopes win over the map, and so do
+the codes with a class or look of their own. The verge and earth ditches are not among them beside a road with a worn edge (`road_edge_open_codes` in
+`config/visuals.toml`): there they are ground like the rest and take the map's class, so the producer leaves the map's cells along the road empty.
+The worn edge follows the class beside it. The build's report lists the map and its classes under `native_ground.land_cover`; without a
+map in the IR the build warns and draws the default. The textures, and turning it on or off, need only a new install; a new map, a new IR.
 Fork extension: an IR stage has no edge posts (the white posts every `[textured] posts_spacing_m` m on both gate
 edges, a check of the road's width from the first tests) unless its spec has `EdgePosts` true (`gen-ir-spec.ps1
 -EdgePosts`; `--visuals-edge-posts 0` otherwise). They stand at the gate edges, not where the real road has posts.
 DR2 stages keep them.
+
+**Mixed ground** (fork extension, `ground_blend = true` in `config/native-ground.toml`, on by default;
+`tools/acr-ref/NativeGround.Blend.cs`). The default class, the land cover's and the banks' dirt are not drawn a section each,
+parted by lines, but mixed into each other in copies of the game's service park ground (`MI_WalesTerrainServicePark`,
+`[dr2_textures] ground_mic_template` in `config/visuals.toml`; `DropIn.GroundMic.cs`). That material lays up to four textures
+over each other by the vertex colour, breaks their borders up by the textures' heights and by noise, and hides the
+repeat of three of them.
+
+- R is the default's first texture, at 255 everywhere; G, B and A are three more. Each texture keeps its channel on the whole
+  stage, and its share is 0 where a section has another one in that channel, so no border between sections shows. Where
+  two textures of one channel would meet, the default ground is left between them as a margin.
+- The shares fall over `blend_border_m` at the map's borders and over `blend_slope_deg` at the banks. A class's second texture
+  comes in patches of about `patch_m`, the default ground in patches of about `blend_patch_m` through the other classes, the less the
+  further their colours are apart (none in straw, twice as bright as the grass: they were dark blots).
+- `ground_mic_mix` in `config/visuals.toml` turns the shares into vertex values. The shader mixes between 0.42 and 0.75 only, so the numbers
+  belong to the noise and height contrast beside them (`ground_mic_set_values`). Of 9 m at a border about 6 are seen mixed.
+- `[ground_look.<texture>]` has the repeat, tint, saturation, specular and normal strength the game's own stages draw each
+  texture with. The worn edge of the road is given the same (`GradeEdge`).
+- Not mixed, and drawn as before: the steepest class and banks over `blend_steepest_deg` (the material lays its textures from above and would stretch them),
+  classes with codes or a game material, linings.
+- No triangle is moved, added or left out, and no surface code changes. `ground_blend = false` gives the ground as it was before.
+- It costs: the material has about 2.4 times the instructions of the plain one (1388 and 583) and three times the texture reads.
+
+The template is extracted as the relief's is (below), at install.
 
 **Relief** (fork extension, `relief = true` in `config/native-ground.toml`, on by default;
 `tools/acr-ref/NativeGround.Relief.cs`). Each of those game textures has two siblings: `_L` (occlusion, roughness,

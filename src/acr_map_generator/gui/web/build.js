@@ -142,7 +142,7 @@ function drawRoadside() {
   const kinds = r.surfaces.length ? r.surfaces : Object.keys(r.road_look || {});
   const lookOf = (k) => (r.road_look && r.road_look[k] ? (res.road_looks[r.road_look[k]] || {})[k] : null);
   const fallback = t("build.roadside.builderDefault");
-  const look = kinds.length ? kinds.map((k) => `${kinds.length > 1 ? `${k}: ` : ""}${lookOf(k) ? lookOf(k)[1].split(":")[0] : fallback}`).join(" · ") : fallback;
+  const look = kinds.length ? kinds.map((k) => `${kinds.length > 1 ? `${k}: ` : ""}${lookOf(k) ? lookName(r.road_look[k], lookOf(k)[1]).split(":")[0] : fallback}`).join(" · ") : fallback;
   const go = el("button", { textContent: t("steps.terrain"), title: t("build.roadside.terrain.title") });
   go.onclick = () => setStep(STEP.terrain);
   const props = el("button", { textContent: t("steps.props"), title: t("build.roadside.props.title") });
@@ -419,6 +419,7 @@ function note3d() {
   const behind = (o) => {
     const s = build.states[o.label];
     if (!s || !s.file || s.state === "none") return false; // not known yet, or no build: the view says so itself
+    if (state.stepNo === STEP.replay) return ir3dNeed(o.label); // its own changes are the cameras, shown as they are now
     if (unsaved.includes(o.stage_id)) return true;
     return state.stepNo === STEP.notes ? ir3dNeed(o.label) : buildNeed(o.label) !== "current";
   };
@@ -706,7 +707,26 @@ function ir3dNeed(label) {
   const s = build.states[label];
   if (!s || !s.file || s.state === "error" || !s.stage_ir || s.stage_ir === "missing") return true;
   const o = state.outlines.find((x) => x.label === label);
-  return !!(s.route_changed || (o && o.edited) || (s.todo || []).some((k) => k !== "stage_ir" && k !== "package"));
+  return !!(s.route_changed || (o && o.edited) || (s.todo || []).some((k) => !["stage_ir", "replay_cameras", "package"].includes(k)));
+}
+// a step that shows the Stage IR (`part`: pacenotes' 3D, cameras) needs it for the line as it is now: when there is none, or the
+// line changed, it is built on demand (asked first; in the background, then `then`). True: it is there. False: not now.
+async function ensureStageIr(o, part, then) {
+  await refreshStates();
+  if (!ir3dNeed(o.label)) return true;
+  if (build.job && build.job.running) {
+    setStatus(t(`${part}.ir.busy`));
+    return false;
+  }
+  const s = build.states[o.label] || {};
+  const fetches = (s.todo || []).filter((k) => FETCH_STEPS.includes(k));
+  const what = fetches.length ? t("pacenotes.ir.fetchFirst", { steps: fetches.join(", ") }) : t("pacenotes.ir.quick");
+  if (!confirm(t(`${part}.ir.confirm`, { stage: shown(o), what }))) return false;
+  await startBuild([o.label], ["replay_cameras"], false); // the Stage IR, and the cameras that stand in it
+  if (!(build.job && build.job.running)) return false; // not started (edits not saved, or an error)
+  build.whenDone = (j) => j.state === "done" && state.stage === o && then();
+  setStatus(t(`${part}.ir.building`, { stage: shown(o) }));
+  return false;
 }
 function needTitle(label) {
   const s = build.states[label] || {};
@@ -723,8 +743,13 @@ function jobStage() {
   const o = state.outlines.find((x) => x.stage_id === id);
   return `${(o && codeOf(o)) || id}${j.stages.length > 1 ? ` (${j.stages.indexOf(id) + 1}/${j.stages.length})` : ""}`;
 }
+// a build or a fetch, or an install, is running: one at a time, as they write and read the same files (Api._busy_with)
+function anyJob() {
+  return !!(build.job && build.job.running) || !!(inst.job && inst.job.running);
+}
 function updateBuildButtons() {
   const running = !!(build.job && build.job.running);
+  const busy = anyJob();
   const force = $("build-force").checked;
   // the selected stage
   const o = state.stage;
@@ -733,20 +758,21 @@ function updateBuildButtons() {
   const verb = force ? "rebuild" : need; // build, update, current (shown as up to date), rebuild
   $("build-stage").textContent = t(`build.button.stage.${verb}`, { code });
   $("build-stage").title = o ? (force ? t("build.button.stage.rebuild.title") : needTitle(o.label)) : t("build.button.stage.pick");
-  $("build-stage").disabled = running || !o || (need === "current" && !force);
+  $("build-stage").disabled = busy || !o || (need === "current" && !force);
   // every stage of the file
   const needs = state.outlines.map((x) => buildNeed(x.label));
   const all = needs.includes("build") ? "build" : needs.includes("update") ? "update" : "current";
   const allVerb = force ? "rebuild" : all;
   $("build-all").textContent = t(`build.button.all.${allVerb}`);
   $("build-all").title = t(`build.button.all.${allVerb}.title`);
-  $("build-all").disabled = running || !state.outlines.length || (all === "current" && !force);
+  $("build-all").disabled = busy || !state.outlines.length || (all === "current" && !force);
   if (running && !build.job.fetch) {
     // the button of the job says what runs, whichever stage is selected meanwhile
     const at = state.outlines.find((x) => x.stage_id === (build.job.stage || build.job.stages[0]));
     const doing = (at && build.verbs[at.label]) || "build";
     $(build.job.stages.length > 1 ? "build-all" : "build-stage").textContent = t(`build.button.running.${doing}`, { code: jobStage() });
   }
+  $("build-wait").hidden = !busy || running;
   $("build-cancel").hidden = !running;
   $("build-cancel").disabled = !!(build.job && build.job.cancelling);
 }
@@ -773,6 +799,7 @@ async function startBuild(labels, targets = null, force = $("build-force").check
   setBusy(+1);
   $("build-errors").replaceChildren();
   updateBuildButtons();
+  updateInstallButtons();
   pollBuild();
   build.timer = setInterval(pollBuild, 700);
 }
@@ -805,6 +832,7 @@ async function pollBuild() {
   if (state.stepNo === STEP.route) renderFetchSteps();
   updateBuildButtons();
   updateFetchButtons();
+  updateInstallButtons();
   if (!j.running) {
     clearInterval(build.timer);
     build.timer = null;
@@ -826,11 +854,13 @@ async function pollBuild() {
       loadFetchChecks();
     }
     if (onTerrainStep() && state.stage) terrain.select(state.stage, true); // the line measured again, the trees found
+    if (state.stepNo === STEP.install) inst.refresh(); // built: what to install changed
     if (state.stepNo === STEP.build && state.stage) await loadBuilt(state.stage, !build.view || !build.view.built);
     const then = build.whenDone; // e.g. Pacenotes' 3D, waiting for its Stage IR
     build.whenDone = null;
     if (then) then(j);
     else if (!j.fetch && state.stepNo === STEP.notes && notes.drive) notes.show3d();
+    else if (!j.fetch && state.stepNo === STEP.replay && state.stage) replay.select(state.stage, true);
   }
 }
 

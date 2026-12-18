@@ -10,8 +10,8 @@ terrain model across the road at every centreline sample (2 m), on each side, fr
   higher or the road is steeper (more water to carry: DITCH_SIZE_*), wandering a little, its bottom further out the
   deeper it is (DITCH_OM). A placed run can set its own depth. The ditch is lined (ditch_finish, or the run's own
   finish: concrete, gravel or earth, unlined): its verge triangles get their own ground material (verge_look), which the builder
-  draws with that texture. A concrete lining drives as concrete (hard and smooth: ditch_concrete_hard), a gravel
-  one as the verge. Its outer lip is held low in front of a low bank, and of any cut beside tarmac (Plan.lip_hold).
+  draws with that texture (a gravel one beside a dirt road in that road's soil). A concrete lining drives as concrete (hard
+  and smooth: ditch_concrete_hard), a gravel one as the verge. Its outer lip is held low in front of a low bank, and of any cut beside tarmac (Plan.lip_hold).
 - **guardrail** where the ground falls guardrail_drop_m or more within DROP_REACH m of the edge; on the outside of a
   tight bend (radius under guardrail_bend_radius_m) where it falls guardrail_bend_drop_m; above the sea
   (guardrail_sea: the ground SEA_OFFSETS out at SEA_LEVEL or lower, the road SEA_ROAD_ABOVE higher, falling
@@ -186,6 +186,7 @@ class LineProp:
     sink: float  # m into the ground (its foot below the ground there)
     shape_class: str
     wall: str = GUARD_WALL  # the collider's ACR wall material
+    feet: float = 0.0  # m to either side of its line: its feet, on the ground both (0: posts in the ground)
 
 
 # Measured with acr-ref mesh-uv: the Alsace wire fence module is 2.0 m (x 0..2, a dark green post at x 0, hexagonal
@@ -203,9 +204,11 @@ LINE_PROPS = {
         0.0, "sLogWood", "PM_WallWoodTreeTrunks",
     ),
     "crowd_barrier_line": LineProp(
-        "/Game/Props/ServicePark/CrowdBarrier1/SM_CrowdBarrier", 1.05, 2.0, VERGE, 1.1, 0.6, 0.0, "sArmco"
+        "/Game/Props/ServicePark/CrowdBarrier1/SM_CrowdBarrier", 1.05, 2.0, VERGE, 1.1, 0.6, 0.0, "sArmco", feet=0.3
     ),
 }  # fmt: skip
+# m: a piece goes lower than the ground at its middle by this much at most, so that its lower foot is on the ground
+FEET_DROP = 0.3
 LINE_TEMPLATE = "acrmg_line_"  # + the kind
 # the rally day's tape along the road, by hand only: its line here, its poles and tape with the rally day's own
 # (rally_objects.py stage_objects).
@@ -288,14 +291,21 @@ class Plan:
         """(left, right) the edge strip's width per sample for terrain_mesh, or None (no strip)."""
         return (self.edge_strip["left"], self.edge_strip["right"]) if self.edge_strip else None
 
-    def verge_look(self) -> tuple[np.ndarray, np.ndarray]:
+    def verge_look(self, styles=None) -> tuple[np.ndarray, np.ndarray]:
         """(left, right) terrain mesh material per sample for terrain_mesh's verge: ditch_<finish> along a lined ditch
-        (ditch_concrete_hard for concrete that drives as concrete), None elsewhere (the plain verge)."""
+        (ditch_concrete_hard for concrete that drives as concrete; a gravel one beside a dirt road in that road's soil:
+        core/surfaces.py DIRT_DITCHES), None elsewhere (the plain verge). styles: the builder's style of the road per
+        sample (export/pebbles.py drawn_styles), None: not known."""
+        from ..core.surfaces import DIRT_DITCHES
+
+        n = len(self.s)
+        beside = np.full(n, None, dtype=object) if styles is None else np.asarray(styles, dtype=object)
         out = []
         for side in ("left", "right"):
-            f = self.ditch_finish.get(side, np.full(len(self.s), None, dtype=object))
+            f = self.ditch_finish.get(side, np.full(n, None, dtype=object))
             hard = {"concrete": "ditch_concrete_hard"} if self.concrete_hard else {}
-            out.append(np.array([None if x is None else hard.get(x, f"ditch_{x}") for x in f], dtype=object))
+            out.append(np.array([None if x is None else DIRT_DITCHES[st] if x == "gravel" and st in DIRT_DITCHES
+                                 else hard.get(x, f"ditch_{x}") for x, st in zip(f, beside)], dtype=object))  # fmt: skip
         return out[0], out[1]
 
     def verge_mid(self) -> tuple[VergeProfile, VergeProfile]:
@@ -935,6 +945,13 @@ def pieces(xy: np.ndarray, seg: float) -> list[tuple[int, int]]:
     return out
 
 
+def feet_height(height, en: np.ndarray, across: np.ndarray, half: float) -> np.ndarray:
+    """The height a piece stands at, at points en (E, N): height(points) there, down to the lower of its feet `half` m to
+    either side along `across` (unit plan directions), so none hangs in the air, at most FEET_DROP m."""
+    mid, a, b = np.split(height(np.vstack([en, en + across * half, en - across * half])), 3)
+    return np.clip(np.minimum(a, b), mid - FEET_DROP, mid)
+
+
 def piece_transform(a: np.ndarray, b: np.ndarray, away: np.ndarray, template_len: float, height: float = 1.0) -> dict:
     """Transform of one piece from a to b (IR frame: x east, y up, z south), template x along the piece, y up, +z
     away from the road (the plan direction `away`); scaled to the piece's length (and height)."""
@@ -990,11 +1007,13 @@ def build_objects(
     s0: float,
     s1: float,
     ground=None,  # the ground as the terrain mesh has it (terrain_mesh.HeldGround), or None: dtm
+    built=None,  # the collision mesh (mesh_ground.MeshGround), which the LINE_PROPS stand on, or None: ground
 ) -> tuple[dict | None, dict, list[dict]]:
     """The IR `objects` block for the exported part s0..s1 (None when nothing is placed there): guardrails, walls and
     parapets in pieces, rockfaces as boulders. The render prototypes
     (template -> (positions, normals, triangles, material)) and the runs as lines (E, N) for a preview file. Each
-    stands on `ground` (a ditch's lip held down there), its size from the terrain model (dtm)."""
+    stands on `ground` (a ditch's lip held down there), its size from the terrain model (dtm); fences and barriers on
+    `built`, the ground as it was made (the start's level ground, the verge)."""
     ground = dtm if ground is None else ground
     s = plan.s
     left = left_normals(cl)
@@ -1020,6 +1039,13 @@ def build_objects(
     def sample(g, en: np.ndarray, z_edge: np.ndarray) -> np.ndarray:
         z = g.sample(en[:, 0], en[:, 1])
         return np.where(np.isnan(z), z_edge, z)
+
+    def on_built(en: np.ndarray, near: np.ndarray) -> np.ndarray:
+        z = sample(ground, en, near)
+        if built is None:
+            return z
+        on = built.height(en, z)
+        return np.where(np.isnan(on), z, on)
 
     def drop(u: float, sg: float) -> float:
         """m the ground at a wall's foot is held down at u (a ditch's lip in front of a rockface)."""
@@ -1079,7 +1105,8 @@ def build_objects(
             used.add(tpl)
             t = np.linspace(a, b, max(2, int(np.ceil((b - a) / FINE)) + 1))
             en, z_edge, away = point(t, sg, r.get("offset_m", lp.offset))
-            p = ir(en, sample(ground, en, z_edge) - lp.sink)
+            z = feet_height(lambda q, z_edge=z_edge: on_built(q, np.tile(z_edge, 3)), en, away, lp.feet)
+            p = ir(en, z - lp.sink)
             away3 = np.column_stack([away[:, 0], np.zeros(len(away)), -away[:, 1]])
             for i, (ia, ib) in enumerate(pieces(en, lp.seg)):
                 instances.append(

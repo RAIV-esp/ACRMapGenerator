@@ -156,11 +156,7 @@ async function commitLine(o, coords) {
 }
 
 // adding: a click on the map while editing opens a small menu at that point (snapped to the route)
-const TIMING_WORDS = [
-  ["start", "S", TIMING_COLORS.start],
-  ["split", "1·2", TIMING_COLORS.split],
-  ["finish", "F", TIMING_COLORS.finish],
-];
+const TIMING_WORDS = [["start", ""], ["split", "1·2"], ["finish", ""], ["stop", ""]]; // and the text in its badge
 // the surfaces with their own button in the placemark menu (the others are in its list)
 const QUICK_SURFACES = ["TarmacSmooth", "GravelHard", "GravelFine", "Concrete"];
 
@@ -173,21 +169,17 @@ function markMenu(at, title, pick, { current = null, look = null, onDelete = nul
     pick(word);
   };
   const row1 = el("div", { className: "add-row" });
-  for (const [word, text, color] of TIMING_WORDS) {
-    const b = el("button", { className: "badge round", style: `background:${color}`, textContent: text, title: word });
+  for (const [word, text] of TIMING_WORDS) {
+    const b = el("button", { className: `badge timing ${word}`, textContent: text, title: word });
     if (current === word) b.classList.add("current");
     b.onclick = () => choose(word);
     row1.append(b);
   }
-  const stop = el("button", { className: "badge stop", textContent: "STOP", title: "stop" });
-  if (current === "stop") stop.classList.add("current");
-  stop.onclick = () => choose("stop");
-  row1.append(stop);
   const row2 = el("div", { className: "add-row" });
   // the surface is the physics; the look (below) only how the stretch is drawn
   row2.append(el("span", { className: "muted", textContent: t("route.menu.drives"), title: t("route.menu.drives.title") }));
   for (const s of QUICK_SURFACES) {
-    const b = el("button", { className: "badge surface", textContent: abbrev(s), title: s });
+    const b = el("button", { className: "badge surface", textContent: abbrev(s), title: surfaceLabel(s) });
     if (current === s) b.classList.add("current");
     b.onclick = () => choose(s);
     row2.append(b);
@@ -197,12 +189,12 @@ function markMenu(at, title, pick, { current = null, look = null, onDelete = nul
   const rest = state.info.surfaces.filter((s) => !QUICK_SURFACES.includes(s.name));
   const isRoad = (s) => s.looks && s.looks.length;
   for (const [label, list] of [[t("route.menu.road"), rest.filter(isRoad)], [t("route.menu.other"), rest.filter((s) => !isRoad(s))]]) {
-    if (list.length) more.append(el("optgroup", { label }, ...list.map((s) => el("option", { value: s.name, textContent: s.name, selected: current === s.name }))));
+    if (list.length) more.append(el("optgroup", { label }, ...list.map((s) => el("option", { value: s.name, textContent: surfaceLabel(s.name), selected: current === s.name }))));
   }
   more.onchange = () => more.value && choose(more.value);
   row2.append(more);
   box.append(el("div", { className: "muted", textContent: title }), row1, row2);
-  // a surface change's look: which of the game's stages its stretch is drawn like (how it drives is its surface's)
+  // a surface change's look: the road its stretch is drawn as (how it drives is its surface's)
   if (look && looksOf(look.surface).length) {
     const sel = roadLookSelect(look.surface, look.value, t("route.menu.look")); // as the Terrain step's (view.js)
     sel.onchange = () => {

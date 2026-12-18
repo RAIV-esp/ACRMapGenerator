@@ -392,11 +392,61 @@ ACRMapGenerator): which keys the build reads, which it ignores, and what it expe
 | `sources.credit` | appended to the info-box text ("... <credit>."), e.g. the producer tool's credit line | nothing appended |
 | the file `render/vista.glb` (listed in `render[]` as `kind: "vista"`) | distant terrain ring (`--visuals-vista 1`) | no vista |
 | the file `render/ground_bake/manifest.json` (schema `ground_bake/1`, as in "ground_bake" above; **fork extension** for IRs) | ground colour: one BC1 texture and M_Simple MIC per tile on the collision ground, tile UVs; ground over no tile keeps the `[textured]` terrain material. Any top-down colour source works (ACRMapGenerator: aerial imagery) | `[textured]` terrain material everywhere |
+| the file `render/land_cover/manifest.json` (schema `land_cover/1`, "land_cover" below; **fork extension**) | native ground with `land_cover` on: what grows on the ground, a class per cell, each drawn in its own texture. Not read otherwise | the native ground's default class everywhere (with `land_cover` on: and a warning) |
+| the file `replay/cameras.json` (schema `replay_cameras/1`, "replay cameras" below; **fork extension**) | with the spec's `ReplayCameras`: where the replay's TV cameras stand and from where on the road each is in use | placed by the ground alone (docs/ir-stages.md) |
 | `pacenotes.tokens[]` | co-driver calls, see below | the host pace note table is emptied (no calls) |
 | `objects` | object collision (`config/object-collision.toml`); drawn from `render/objects.glb`, or from a game mesh named in a template's `acr_render` (**fork extension**, below) | none |
 
 Ignored by the build (kept for the producer's own use): `structures`, `surface_segments` beyond the menu surface and `style` (its `look`, `code`, ...),
-`validation`, `sources` beyond `attribution` and `credit`, `location.id` / `archive` / `route_index`, `triggers`.
+`land_cover` (a summary; the file is what counts), `validation`, `sources` beyond `attribution` and `credit`, `location.id` / `archive` / `route_index`, `triggers`.
+
+### land_cover (fork extension)
+
+`render/land_cover/` says what the ground is covered with, as a grid of classes. `stage-build --visuals-native-ground`
+draws each class in its own texture when its config has `land_cover` on (`NativeGround.Cover.cs`,
+docs/ir-stages.md); it finds the map from the IR folder. Only the look changes, never a surface code.
+
+```json
+{ "schema": "land_cover/1", "grid": "cover.u8.gz", "width": 2981, "height": 4347, "cell_m": 1.0,
+  "min_x": -1487.14, "min_z": -2169.02, "classes": ["", "soil", "straw", "crop"],
+  "source": { "provider": "...", "title": "...", "attribution": "..." } }
+```
+
+| field | meaning |
+|---|---|
+| `grid` | the file beside the manifest: gzip of `width` x `height` bytes, one per cell, row by row. Row 0 is the north edge (`min_z`), column 0 the west edge (`min_x`). Any other size stops the build |
+| `cell_m` | a cell's side. 1 m is enough: the borders are cut smooth between the cells, and what is lost is lost to the ground's triangles, not the cells (below) |
+| `min_x`, `min_z` | the grid's north-west corner in IR coordinates, as the bounds of `ground_bake`. Ground outside the grid takes the class of the nearest cell at its rim |
+| `classes[]` | the names; a cell's byte is the place in this list. `""`: no class, the native ground's default |
+| `source` | not read by the build |
+
+A name is a class of `config/native-ground.toml` (`class_<name>` or `material_<name>`): `soil`, `straw`, `crop`, `meadow`, `forest`,
+`forest_conifer`, `scrub`, `yard`, `wetland`. One that is not there is drawn as the default, with a warning. The producer should
+leave the cells along the road, side roads too, at `""`, so a field does not start at the road's edge: nothing else keeps
+it off there, as beside a road with a worn edge the verge is ground like the rest (docs/ir-stages.md). It should also drop
+areas smaller than a few triangles (a triangle's side is 1.4 m near the road and 6 m or more far from it).
+
+A narrow strip (a hedge) needs a width too, not only an area: the map is read at the triangles' corners, so a strip
+narrower than about one and a half of their sides breaks up or is gone, without a warning. Make it at least 3 m wide near the road and
+8 m far from it, or leave it out. On a real stage, strips 4 m wide kept 31 % of their area, 6 m 64 % and 8 m 80 %.
+
+### replay cameras (fork extension)
+
+`replay/cameras.json` says where the replay's TV cameras stand. `stage-build --replay-cameras 1` (the spec's
+`ReplayCameras`) reads it from the IR folder (`ReplayCameras.cs`); how a camera follows the car and zooms is the builder's.
+
+```json
+{ "schema": "replay_cameras/1", "length_m": 11253.468, "coverage": 0.983, "gaps": [],
+  "cameras": [ { "from_m": 0.0, "at_m": 55.0, "side": "left", "position": [2505.1, 237.2, 1462.3], "seen": 1.0 } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `cameras[]` | in the order of the road (none: as without the file) |
+| `from_m` | from here on the camera is in use, to the next one's `from_m` or the end of the road (`gates[].distance` scale). The first is 0, each is past the one before |
+| `at_m`, `side` | the point of the road it stands beside (same scale), `left` or `right` of it. The zoom is widest there |
+| `position` | the lens, in IR coordinates (x east, y up, z south, m). At least 2 m from the edges of the road, 60 m at most: `stage-check` fails outside, and so does `stage-build` (exit 5, no container). The edge is measured as `RoadCorridor` does: from the line through `centreline`, to each side as far as the gate's `left` / `right` is from its centre point, from one gate to the next in between. Where a gate's edge point is not abreast of its centre point the road is wider so than its edge points: 2 m from those is not enough |
+| `seen`, `coverage`, `gaps`, `length_m`, `fixed`, `by_hand`, `left_out` | for people and the app, not read: the part of its stretch on which it sees the car, the same for the whole road, the stretches without (`[from, to]`), the road's length; the cameras set by hand in the app (which of them this is, all of them, those left out) |
 
 ### objects.templates.*.acr_render (fork extension)
 
@@ -423,7 +473,8 @@ every render mesh: `road_overlap_tolerance_m`, from car height up to `overhang_h
 shapes. Tree templates (a shape with a `[objects] tree_shape_classes` class or a `PM_WallWoodTreeTrunks` wall), e.g.
 ACRMapGenerator's `acrmg_tree_<mesh>` with one `cylinder` trunk (`sSolidTreeLeafy`, `PM_WallWoodTreeTrunks`), are drawn
 with their game mesh the same way, and as trunk shapes otherwise (the glb proxy of a tree is never drawn, as for DR2
-trees). Instance transforms may scale non-uniformly (ACRMapGenerator's `acrmg_building`, a unit box with a
+trees). Placed by reference, a tree whose branches reach over the road is drawn with them
+(`trees_game_mesh_over_road`): only its trunk has to stand beside it. Instance transforms may scale non-uniformly (ACRMapGenerator's `acrmg_building`, a unit box with a
 `PM_WallConcrete` box collider). The report's `objects` block lists each game mesh (`game_meshes`), its sections
 (`game_mesh_sections`) and the trees drawn with it or not (`trees_game_mesh`, `trees_game_mesh_on_road`,
 `trees_game_mesh_too_heavy`; `render_mesh_road_fallback` per template).
