@@ -688,8 +688,8 @@ off = [  # places where a camera was turned off: lon, lat
 ```
 
 - `cameras`: each stands there and films the part of the road round it that suits it (up to 260 m; more where no other
-  camera can). The build leaves out, and says so in its log, one nearer than 2 m to the road's edge or further than 60 m
-  from the road; the app does not take it. One under the ground is put 0.5 m over it.
+  camera can). The build leaves out, and says so in its log, one nearer than 2 m to the road's edge (as the builder measures
+  it, builder/docs/stage-ir.md) or further than 60 m from the road; the app does not take it. One under the ground is put 0.5 m over it.
 - `off`: no camera is placed within 75 m of road of it, so those before and after film that road. A camera of `cameras`
   can still stand there.
 

@@ -94,7 +94,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   following it and zooming with it. They stood where the game's Hafren South has its road, hundreds of metres away and under the
   ground. Build places them where trees, houses, walls and banks leave the car in sight (a step of its own, `replay_cameras`,
   some seconds; its log says on how much of the road). Update a stage in Build, then in Install, to get them; one only updated
-  in Install gets cameras placed by the ground alone.
+  in Install gets cameras placed by the ground alone. A camera stands 2 m from the road's edge as the builder measures it,
+  which on a widening is further than the edge's points: one 1.8 m from it there stopped the install ("1.8 to 5.0 m from the
+  road's edge"), and the game kept the stage as it was, with Hafren's cameras.
 - **Update after an update of the app** (8 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.

@@ -43,9 +43,9 @@ def _ground(x0, x1, z0, z1, y=100.0):
     return pos, np.array([[0, 2, 1], [0, 3, 2]], np.uint32)
 
 
-def _ir(folder, line, objects=(), right=3.0):
+def _ir(folder, line, objects=(), right=3.0, skew=0.0):
     """A Stage IR with flat ground at 100 m: line (x, z) of the road, 6 m wide (`right`: m of them right of the line),
-    objects [(template, x, z, scale, yaw)]."""
+    objects [(template, x, z, scale, yaw)]. skew: m every other gate's right edge point is ahead of its centre point."""
     folder.mkdir(parents=True, exist_ok=True)
     line = np.asarray(line, float)
     length = float(np.linalg.norm(np.diff(line, axis=0), axis=1).sum())
@@ -70,15 +70,15 @@ def _ir(folder, line, objects=(), right=3.0):
     ahead = np.gradient(line, axis=0)
     ahead /= np.linalg.norm(ahead, axis=1, keepdims=True)
     to_right = np.column_stack([-ahead[:, 1], ahead[:, 0]])
-    edge = {"right": line + right * to_right, "left": line - (6 - right) * to_right}
+    every_other = (np.arange(len(line)) // 10 % 2 == 0)[:, None]
+    edge = {"right": line + right * to_right + skew * every_other * ahead, "left": line - (6 - right) * to_right}
     s = np.linspace(0, length, len(line))
+    gates = [*range(0, len(line) - 1, 10), len(line) - 1]
     ir = {
         "coordinates": {"origin": ORIGIN},
         "total_distance_m": length,
-        "gates": [
-            {"distance": s[i], **{k: [e[i, 0], 100.0, e[i, 1]] for k, e in edge.items()}}
-            for i in [*range(0, len(line) - 1, 10), len(line) - 1]
-        ],
+        "gates": [{"distance": s[i], **{k: [e[i, 0], 100.0, e[i, 1]] for k, e in edge.items()}} for i in gates],
+        "centreline": [[line[i, 0], 100.0, line[i, 1]] for i in gates],
         "road_line": [[x, 100.0, z, 6.0] for x, z in line],
         "collision": {"file": "collision.glb"},
         "objects": {
@@ -139,6 +139,35 @@ def test_a_camera_is_clear_of_the_edge_as_measured(tmp_path):
     r = rc.write(_ir(tmp_path, _straight(600), [("box", 300, -8, [600, 9, 4], 0.0)], right=5.0))
     assert {c["side"] for c in r["cameras"]} == {"right"}
     assert min(c["position"][2] for c in r["cameras"]) >= 5 + rc.CLEAR_M
+
+
+def _corridor_clearance(ir, xz):
+    """m from xz to the road's edge as the builder's check measures it (builder/tools/acr-ref/Respawn.cs, RoadCorridor)."""
+    c = np.array(ir["centreline"])[:, [0, 2]]
+    edges = {k: np.array([g[k] for g in ir["gates"]])[:, [0, 2]] for k in ("left", "right")}
+    lw, rw = (np.linalg.norm(edges[k] - c, axis=1) for k in ("left", "right"))
+    best = np.inf
+    for i in range(len(c) - 1):
+        a, e = c[i], c[i + 1] - c[i]
+        u = np.clip(np.dot(xz - a, e) / np.dot(e, e), 0, 1)
+        v = xz - (a + u * e)
+        to_left = edges["left"][i] - a
+        left = np.sign(e[0] * v[1] - e[1] * v[0]) == np.sign(e[0] * to_left[1] - e[1] * to_left[0])
+        w = lw[i] + u * (lw[i + 1] - lw[i]) if left else rw[i] + u * (rw[i + 1] - rw[i])
+        best = min(best, np.linalg.norm(v) - w)
+    return best
+
+
+def test_a_camera_is_clear_of_the_edge_as_the_builder_measures_it(tmp_path):
+    # every other gate's right edge point 8 m ahead of its centre point: the builder has the road 8.5 m wide on the right
+    # there (from the centre point to the edge point) and 5.8 m between two gates, where the edge points are 5 m away;
+    # its check fails a camera nearer than CLEAR_M to that road (Vissi SS1: 1.8 m, its install stopped)
+    folder = _ir(tmp_path, _straight(600), [("box", 300, -8, [600, 9, 4], 0.0)], skew=8.0)
+    r = rc.write(folder)
+    ir = json.loads((folder / "stage.json").read_text(encoding="utf-8"))
+    assert {c["side"] for c in r["cameras"]} == {"right"}
+    for c in r["cameras"]:
+        assert _corridor_clearance(ir, np.array(c["position"])[[0, 2]]) >= rc.CLEAR_M - 0.01
 
 
 def test_under_a_crown_is_in_sight_through_it_is_not(tmp_path):

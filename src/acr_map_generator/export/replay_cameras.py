@@ -88,6 +88,20 @@ class _Road:
             for side, name in ((1, "right"), (-1, "left"))
         }
         self.edge_tree = cKDTree(np.vstack(list(self.edges.values())))
+        # the road as the builder measures it (RoadCorridor): the gates' centre line, from it to each side as far as the
+        # gate's edge is from its centre point (more than abreast where the gate is skewed), in between from one to the next
+        gates = ir["gates"]
+        centre = ir.get("centreline") or self.at(np.array(at, float))[:, :3].tolist()
+        self._at = np.array(at, float)
+        self._c = np.array(centre, float)[:, [0, 2]]
+        self._width = {
+            side: np.linalg.norm(np.array([g[name] for g in gates], float)[:, [0, 2]] - self._c, axis=1)
+            for side, name in ((1, "right"), (-1, "left"))
+        }
+        ahead = np.diff(self._c, axis=0)
+        to_left = np.array([g["left"] for g in gates], float)[:-1][:, [0, 2]] - self._c[:-1]
+        self._left = np.sign(ahead[:, 0] * to_left[:, 1] - ahead[:, 1] * to_left[:, 0])
+        self._ctree = cKDTree(self._c)
 
     def at(self, s) -> np.ndarray:
         """x, y, z, width at s."""
@@ -100,16 +114,38 @@ class _Road:
         return np.column_stack([-d[:, 1], d[:, 0]])
 
     def clear(self, xz: np.ndarray) -> np.ndarray:
-        """m from each place to the nearest edge of any part of the road."""
+        """m from each place to the nearest edge of any part of the road: by the measured edges, the road line's width
+        and the builder's measure (its check holds the cameras to CLEAR_M by that one)."""
         d, k = self.tree.query(xz)
-        return np.minimum(self.edge_tree.query(xz)[0], d - self.line[k, 3] / 2)
+        return np.minimum(np.minimum(self.edge_tree.query(xz)[0], d - self.line[k, 3] / 2), self._corridor(xz))
+
+    def _corridor(self, xz: np.ndarray, near: int = 8) -> np.ndarray:
+        """m from each place to the road's edge as the builder measures it (RoadCorridor.Query), over the segments of the
+        `near` nearest gates: those of a road within some metres, the only clearances looked at."""
+        xz = np.atleast_2d(np.asarray(xz, float))
+        n = len(self._c)
+        if n < 2 or not len(xz):
+            return np.full(len(xz), np.inf)
+        _, k = self._ctree.query(xz, k=min(near, n))
+        k = k.reshape(len(xz), -1)
+        seg = np.clip(np.concatenate([k - 1, k], axis=1), 0, n - 2)
+        a, b = self._c[seg], self._c[seg + 1]
+        e = b - a
+        u = np.clip(((xz[:, None] - a) * e).sum(2) / np.maximum((e * e).sum(2), 1e-12), 0, 1)
+        v = xz[:, None] - (a + u[..., None] * e)
+        left = np.sign(e[..., 0] * v[..., 1] - e[..., 1] * v[..., 0]) == self._left[seg]
+        w = {side: lw[seg] + u * (lw[seg + 1] - lw[seg]) for side, lw in self._width.items()}
+        return (np.linalg.norm(v, axis=2) - np.where(left, w[-1], w[1])).min(1)
 
     def half(self, s: np.ndarray, side: np.ndarray) -> np.ndarray:
-        """m from the centre line to the road's edge on that side (1: right) at s."""
+        """m from the centre line to the road's edge on that side (1: right) at s: the edge's, or the builder's where it
+        has the road wider (a skewed gate)."""
         out = np.empty(len(s))
         for k, e in self.edges.items():
             far = np.linalg.norm(e - self.line[:, [0, 2]], axis=1)
-            out[side == k] = np.interp(s[side == k], self.s, far)
+            out[side == k] = np.maximum(
+                np.interp(s[side == k], self.s, far), np.interp(s[side == k], self._at, self._width[k])
+            )
         return out
 
 
