@@ -13,13 +13,38 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stage, in one level and under one track (`docs/ir-stages.md`, Variants). A stage without them is built byte for byte as
   before. A spec variant's `DataLayers` are written as the game lays them out: until now they did not read back.
   With `-Marshals`, each drive has its own at its start and finish, in one of Hafren's cells loaded by that drive's
-  layer alone, wherever on the stage it is (`Marshals.BuildDrives`, `Variants.Unspatial`); stage-build and `-Verify` check it.
+  layer alone, wherever on the stage it is (`Marshals.BuildDrives`, `Variants.Unspatial`); stage-build and `-Verify` check it. With `-ReplayCameras`, each has its
+  own along its road, and each row its own start location.
+- Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
+  place of Hafren South's 52°27'N 3°41'W (spec `Variants[].Start` in degrees, written by `gen-ir-spec.ps1`; `MenuInfo.cs`).
+  `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,
+  else the template's stays, with a message; so does a start that is not a place (not finite, or past ±90 / ±180). `verify`
+  checks it. DR2-ported stages (`gen-stage-specs.ps1`) have no `Start` and keep the template's (#412).
 
 ### Fixed
 
 - IR stages (fork extension): stage-build's check of the native ground's box UVs no longer fails over a sliver of ground far from the
   stage's origin, where the rounding of its corners alone (1/32 cm at 3.5 km) is more than the check allows. Such
   triangles are counted in its line.
+- Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a
+  Tarmac or Snow stage's sectors showed gravel in the menu. Every stage with a `Location.Surface` (IR stages, and DR2 France,
+  Germany, Spain and Sweden) gets its kind now (`MenuSurfaces.cs`), checked first by a round trip of the game's own sector
+  rows; when they do not encode the same way the sectors stay the template's, with a message. `verify` checks each sector's
+  surface and accepts that fallback (#411).
+- IR stages (fork extension): on the ground levelled for the service park each of the ground's sections took its normals
+  from its own triangles only, so the light broke where two textures meet. They are joined across the sections now.
+  `stage-selftest` covers it.
+- `stage-build` (fork extension): its report was written before the checks and looked the same whether they passed or
+  not. It now has `"checks"`: `{"done": false}` until they are done, then `"done": true` with the number of failures and
+  the `FAIL` lines, written again after them (`StageBuild.cs`). The replay cameras' check names the rule and the cameras
+  off it when it fails: `replay cameras: 1.8 to 5.0 m from the road's edge (needs 1.9 to 60 m: camera 5 at 1.8 m, from
+  620 m)`.
+- IR stages (fork extension): the replay's TV cameras stand beside the stage's road (#2; spec `ReplayCameras`,
+  `gen-ir-spec.ps1 -ReplayCameras`, `ReplayCameras.cs`). They were Hafren's, left where they were: hundreds of metres
+  from the road and below the ground, the last one for all of the road after 5.5 km. Now they stand where the IR's
+  `replay/cameras.json` has them (docs/stage-ir.md), or without that file one about every 150 m, placed as the game's own are, by the
+  ground alone. They follow the car and zoom with it. `stage-selftest` and `stage-check` cover it; one from the file can
+  stand up to 60 m from the road's edge (set by hand in the app).
 - IR stages (fork extension): a tree whose branches reach over the road was drawn as a bare orange post, its trunk's
   collider (#327). It is now drawn as the tree it is; its trunk still has to stand beside the road. Counted in the
   report's `trees_game_mesh_over_road`.
@@ -55,6 +80,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the gates 10 m apart (`RoadUv.cs`). In a hairpin the wheel lines turned in one or two sharp corners, up to 108 degrees;
   they now run round it. A side road has its own plain UVs from the road's edge on, without stray triangles of the road's.
   Without `road_line` nothing changes.
+- IR stages (fork extension): dirt roads, the styles `gravel_dirt`, `gravel_dirt_stony`, `gravel_dirt_dark` and `gravel_dirt_red`
+  (`RoadSoil.cs`, `[textured.gravel_dirt*]` in `config/visuals.toml`): a copy of Elatia's road material with three of the game's
+  soil textures in its layers, their relief and their tints; the worn edge takes it too. `mods/additive/build.ps1` takes the
+  template from the installed game. `report.json` `road_soil`; `stage-check` reads the materials back, and `stage-selftest` the four styles.
+  A gravel ditch beside one (ACRMapGenerator's `DitchDirt`, `DitchDirtStony`, `DitchDirtDark`, `DitchDirtRed`) is drawn in the soil of
+  the road's sides (`ground_look_DitchDirt*`, `[textured.ditch_dirt*]` for its worn outer edge) instead of Wales' grey gravel.
 - IR stages (fork extension): the dust, the dirt thrown up and the tyre marks of the region the road's gravel is from
   (`WheelEffects.cs`; `wheel_particles`, `skid_material`, `skid_gravel_row` in `config/visuals.toml`). The host's level is
   Hafren South, so Greece's light gravel threw up Wales' dark mud (#345). With `gravel_fine` or `gravel_elatia` the level's

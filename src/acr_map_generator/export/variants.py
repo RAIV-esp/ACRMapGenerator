@@ -98,13 +98,13 @@ def place_variants(stage, road, main) -> list[Drive]:
     return [place_variant(stage, road, main, v) for v in stage.config.variants]
 
 
-def write_variants(stage, out: Path, ir: dict, drives: list[Drive], frame, codes: dict[str, str]) -> list[dict]:
-    """Each variant's <out>/variants/<name>/stage.json; returns the main file's `variants` list. ir: the full stage's
-    stage.json; frame: its frame, every variant's too; codes: mesh material -> surface code."""
-    return [_write(stage, out, ir, d, frame, codes) for d in drives]
+def write_variants(stage, out: Path, ir: dict, full, drives: list[Drive], frame, codes: dict[str, str]) -> list[dict]:
+    """Each variant's <out>/variants/<name>/stage.json; returns the main file's `variants` list. ir, full: the full stage's
+    stage.json and its part of the road (_Section); frame: its frame, every variant's too; codes: mesh material -> surface code."""
+    return [_write(stage, out, ir, full, d, frame, codes) for d in drives]
 
 
-def _write(stage, out: Path, ir: dict, d: Drive, frame, codes: dict[str, str]) -> dict:
+def _write(stage, out: Path, ir: dict, full, d: Drive, frame, codes: dict[str, str]) -> dict:
     from . import stage_ir as base
     from .pacenotes import make_pacenotes, road_grip
     from .pacenotes import summary as pacenote_summary
@@ -142,12 +142,14 @@ def _write(stage, out: Path, ir: dict, d: Drive, frame, codes: dict[str, str]) -
     lon, lat = Transformer.from_crs(stage.area.crs, "EPSG:4326", always_xy=True).transform(
         np.interp(sec.start, s, cl[:, 0]), np.interp(sec.start, s, cl[:, 1])
     )
+    # its road's ends on the full stage's gates[].distance scale: from past to when it is driven the other way
+    on_full = [round((length - m if v.reverse else m) - full.s0, 3) for m in (sec.s0, sec.s1)]
     doc = {
         "schema": ir["schema"],
         "version": ir["version"],
         "id": f"{ir['id']}_{v.name}",
         "name": v.label.strip() or f"{ir['name']} ({v.title})",
-        "variant": {"name": v.name, "label": v.title, "reverse": v.reverse, "of": ir["id"]},
+        "variant": {"name": v.name, "label": v.title, "reverse": v.reverse, "of": ir["id"], "road_m": on_full},
         "location": ir["location"],
         "length_m": round(sec.finish - sec.start, 3),
         "total_distance_m": round(sec.s1 - sec.s0, 3),

@@ -115,7 +115,7 @@ def test_the_files_written(tmp_path):
     ir = {"schema": "acrxs/stage-ir", "version": 2, "id": "t", "name": "T", "location": {}, "track_type": "point_to_point",
           "coordinates": {"frame": "f"}}  # fmt: skip
     drives = variants.place_variants(st, _road(), _main())
-    listed = variants.write_variants(st, tmp_path, ir, drives, frame, stage_ir.DEFAULT_SURFACES)
+    listed = variants.write_variants(st, tmp_path, ir, _main(), drives, frame, stage_ir.DEFAULT_SURFACES)
     assert [(x["name"], x["label"], x["reverse"]) for x in listed] == [
         ("reverse", "Coast to hill", True),
         ("short_one", "Short one", False),
@@ -129,6 +129,14 @@ def test_the_files_written(tmp_path):
     assert [x["surface"] for x in back["surface_segments"]] == ["GravelFine", "TarmacSmooth"]
     assert json.loads((tmp_path / listed[1]["file"]).read_text(encoding="utf-8"))["name"] == "T (Short one)"
     short = json.loads((tmp_path / listed[1]["file"]).read_text(encoding="utf-8"))
+    # where each is on the full stage's road, by its distances: the reversed one from past to when
+    assert back["variant"]["road_m"][0] - back["variant"]["road_m"][1] == pytest.approx(
+        back["total_distance_m"], abs=0.01
+    )
+    a, b = short["variant"]["road_m"]
+    assert a == pytest.approx(1000 - variants.BEFORE - _main().s0, abs=1) and b - a == pytest.approx(
+        short["total_distance_m"]
+    )
     assert short["length_m"] == pytest.approx(1000, abs=0.1) and {x["surface"] for x in short["surface_segments"]} == {
         "TarmacSmooth",
         "GravelFine",

@@ -69,6 +69,7 @@ internal static class StageBuild
         public double[] CollisionMin = [], CollisionMax = [];
         public long CollisionTriangles;
         public string Dir = "";
+        public string DriveDir = "";       // fork extension: where the files of this way to drive it are (a variant: its own folder; else Dir)
         /// fork extension: stage.json as read once by Load; the objects, surfaces and pacenotes are read from it, not
         /// from the file again (it is not changed after Load)
         public JsonNode Json = null!;
@@ -96,7 +97,7 @@ internal static class StageBuild
             double[] V(JsonNode? n) => n!.AsArray().Select(x => x!.GetValue<double>()).ToArray();
             var ir = new Ir
             {
-                Dir = dir, Json = j, Id = j["id"]!.GetValue<string>(), Name = j["name"]!.GetValue<string>(),
+                Dir = dir, DriveDir = dir, Json = j, Id = j["id"]!.GetValue<string>(), Name = j["name"]!.GetValue<string>(),
                 LengthM = j["length_m"]!.GetValue<double>(), TotalM = j["total_distance_m"]!.GetValue<double>(),
                 CollisionMin = V(j["collision"]!["bounds"]!["min"]), CollisionMax = V(j["collision"]!["bounds"]!["max"]),
                 CollisionTriangles = j["collision"]!["triangles"]!.GetValue<long>(),
@@ -127,7 +128,7 @@ internal static class StageBuild
             var j = JsonNode.Parse(File.ReadAllText(file))!;
             var ir = new Ir
             {
-                _main = main, Dir = main.Dir, Json = j, Id = j["id"]!.GetValue<string>(), Name = j["name"]!.GetValue<string>(),
+                _main = main, Dir = main.Dir, DriveDir = Path.GetDirectoryName(Path.GetFullPath(file))!, Json = j, Id = j["id"]!.GetValue<string>(), Name = j["name"]!.GetValue<string>(),
                 LengthM = j["length_m"]!.GetValue<double>(), TotalM = j["total_distance_m"]!.GetValue<double>(),
                 CollisionMin = main.CollisionMin, CollisionMax = main.CollisionMax, CollisionTriangles = main.CollisionTriangles, Materials = main.Materials,
             };
@@ -276,12 +277,59 @@ internal static class StageBuild
         if (ir.Drives is not null) Variants.Stream(outRoot, ir.Drives);   // fork extension
         else if (o.Named.GetValueOrDefault("marshals-legacy") is { } hostCells) report["marshals"] = Marshals.Build(o, hostCells, outRoot, cellInfo, road);
 
+        // fork extension: the report is written before the checks with "checks" not done, and again after them with their
+        // verdict, so that a build that failed them, or stopped in them, does not leave a report that looks good
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(reportPath))!);
+        report["checks"] = new JsonObject { ["done"] = false };
         File.WriteAllText(reportPath, report.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"report -> {reportPath}");
 
-        int failures = Check(outRoot, ir, pl, hostColliders, Console.Out, report);
+        var checkOut = new FailLines(Console.Out);
+        int failures = Check(outRoot, ir, pl, hostColliders, checkOut, report);
+        checkOut.Flush();
+        report["checks"] = new JsonObject
+        {
+            ["done"] = true,
+            ["failures"] = failures,
+            ["fail"] = new JsonArray([.. checkOut.Fails.Select(l => (JsonNode?)JsonValue.Create(l))]),
+        };
+        File.WriteAllText(reportPath, report.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        if (failures > 0) Console.WriteLine($"stage-check: {failures} FAIL, in the report's \"checks\" ({reportPath})");
         return failures == 0 ? 0 : 5;
+    }
+
+    /// fork extension: the checks' output passed on to `inner`, its FAIL lines kept (without "FAIL ") for the report.
+    sealed class FailLines(TextWriter inner) : TextWriter
+    {
+        readonly System.Text.StringBuilder _line = new();
+        public List<string> Fails { get; } = [];
+        public override System.Text.Encoding Encoding => inner.Encoding;
+        public override void Write(char c)
+        {
+            inner.Write(c);
+            Keep(c);
+        }
+        public override void Write(string? s)
+        {
+            inner.Write(s);
+            foreach (char c in s ?? "") Keep(c);
+        }
+        void Keep(char c)
+        {
+            if (c == '\n') End();
+            else if (c != '\r') _line.Append(c);
+        }
+        public override void Flush()
+        {
+            if (_line.Length > 0) End();
+            inner.Flush();
+        }
+        void End()
+        {
+            var line = _line.ToString();
+            _line.Clear();
+            if (line.StartsWith("FAIL ", StringComparison.Ordinal)) Fails.Add(line[5..]);
+        }
     }
 
     static RoadProbe NewProbe(Ir ir, Placement pl, string objCfg)
@@ -850,6 +898,9 @@ internal static class StageBuild
         r["actors"] = actors;
         r["dr2_centre_length_m"] = newLine.Length / 100;
         foreach (var a in actors) Console.WriteLine($"  {a}");
+        // fork extension (spec ReplayCameras, #2): the replay's TV cameras along this road (ReplayCameras.cs)
+        if (o.Named.GetValueOrDefault("replay-cameras") == "1")
+            r["replay_cameras"] = ReplayCameras.Place(cell, ReplayCameras.Mappings(o.Usmap), ir, pl, newLine, road, outRoot, cm => PolyToSpline(cm) * 100);
         cell.SaveTo(Path.Combine(outRoot, (drive?.Cell ?? HostPaths.Cell) + Path.GetExtension(path)));
 
         double sm(double cm) => Math.Clamp(cm, minS, maxS) / 100;
@@ -870,8 +921,8 @@ internal static class StageBuild
         var vopt = Visuals.Options.From(o.Named);
         var vcfg = vopt.LoadConfig(visualsCfg);
         // texture / MIC writer: DR2 textures, or (IR stages) the ground-bake tiles alone
-        // fork extension: or the native ground's game textures (Visuals.MicWriter) or the buildings' façades (Visuals.HasFacades)
-        var dr2 = Visuals.MicWriter(vopt) || Visuals.HasFacades(ir, vopt) ? new Dr2Materials(vcfg, ir.Dir, legacy, outRoot, packageRoot) : null;
+        // fork extension: or the native ground's game textures (Visuals.MicWriter) or the buildings' façades (Visuals.HasFacades) or a dirt road (RoadSoil)
+        var dr2 = Visuals.MicWriter(vopt) || Visuals.HasFacades(ir, vopt) || RoadSoil.Used(ir, vopt, vcfg) ? new Dr2Materials(vcfg, ir.Dir, legacy, outRoot, packageRoot) : null;
         return Visuals.Build(cell, ir, pl, vcfg, vopt, objectShapes, InPhysicsBounds, dr2, () => Program.Open(o), pad);   // fork extension: the game files for acr_render meshes
     }
 
@@ -1166,6 +1217,7 @@ internal static class StageBuild
         C(missLine == 0, $"ground raycast every <=1 m along the centreline: {samples} samples, {missLine} without ground (max |dy| to the chord {maxLine * 100:0.#} cm)");
 
         var cell = new LegacyPackage(HostPaths.Resolve(root, cellPath));
+        if (report["cell"]?["replay_cameras"] is { } cameras) failures += ReplayCameras.Check(cell, cameras, Road(ir, pl), new Options().Usmap, w);   // fork extension
         var cs = Splines.SplitComponent(cell.GetExportData(cell.FindExport("CenterSpline", "DMSplineComponent"))).Curves;
         double len = cs.Reparam.Points[^1].InVal / 100;
         double polyLen = 0;
