@@ -407,7 +407,9 @@ def _drawn_at(s: np.ndarray, runs: list[dict], menu_surface: str) -> np.ndarray:
     return np.array(drawn, dtype=object)[at]
 
 
-def _terrain_tiles(stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None):
+def _terrain_tiles(
+    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None
+):
     """The road-adaptive terrain mesh's tiles: the road found as an area (side roads, junction corners) is road in the
     mesh too; painted lines on the tarmac ([road_lines]); the roadside's ditches, verge looks and edge strips. drawn: the
     road's style per centreline vertex (_drawn_at), which a gravel ditch beside a dirt road takes the soil of."""
@@ -703,11 +705,16 @@ def export_stage_ir(
         if r["to_m"] > start and r["from_m"] < finish
     ]
     menu_surface = stage.menu_surface(timed)  # ACR menu category and mix over the timed length
-    drawn = _drawn_at(s, runs, menu_surface["category"])  # the road's look per vertex: a gravel ditch beside dirt is soil
+    # the road's look per vertex: a gravel ditch beside dirt is drawn in its soil
+    drawn = _drawn_at(s, runs, menu_surface["category"])
     tree = cKDTree(g.c3[:, :2])
     pos, prims = fit_terrain(
         lambda zones: _collision(
-            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn), tree, frame, rock_at, surfaces
+            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn),
+            tree,
+            frame,
+            rock_at,
+            surfaces,
         )
     )
     tri_total = sum(len(v) for v in prims.values())
