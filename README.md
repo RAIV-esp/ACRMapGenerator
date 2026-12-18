@@ -195,11 +195,14 @@ $env:ACR_GAME_DIR = '<ACR dir>'
 $env:ACRXS_WORK   = '<folder on the game drive>'
 $env:ACR_USMAP    = "$env:ACRXS_WORK\mappings\<build>.usmap"
 cd builder
-pwsh -File scripts\gen-ir-spec.ps1 -Ir <project>\<stage>\stage_ir\<id> -Id <AcrId> -ContentRoot AcrMg   # spec from the IR
+pwsh -File scripts\gen-ir-spec.ps1 -Ir <project>\<stage>\stage_ir\<id> -Id AcrMg<Name> -LocationRow AcrMg<Location> -ContentRoot AcrMg   # spec from the IR
 pwsh -File mods\additive\build.ps1 -Stages $env:ACRXS_WORK\acr\specs-ir -Prefix zz_acrmg -Verify      # build
 pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg                                             # install (game closed)
 pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg -Check                                      # still current?
 ```
+
+Start the stage id and the location row with `AcrMg`, as the app does: the app takes a spec under `/Game/AcrMg`
+without it for one of its own stages from before the prefix, and asks to take it out (#433).
 
 Stages from this tool are packed as `zz_acrmg_*` under `/Game/AcrMg`. Menu name, location, country flag, surface,
 length, logo and the route/elevation images come from the IR's `stage.json`. Install stacks ACRMG's menu tables on
