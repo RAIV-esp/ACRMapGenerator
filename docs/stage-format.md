@@ -254,7 +254,8 @@ of every surface, as read from the game: wiki page
 How a stretch is drawn is separate from how it drives: each stretch of `TarmacSmooth`, `GravelHard`, `GravelFine` or
 `SnowSweden` can take a `look` for its surface's kind: the road of one of the game's own stages, or a dirt road (the table is
 `ROAD_LOOKS` in `core/surfaces.py`). In the route file it is a word after the surface (`GravelHard wales`); in the app,
-Terrain's surface stretches and Route's surface placemarks have a look menu beside the surface's.
+Terrain's surface stretches and Route's surface placemarks have a look menu beside the surface's. For gravel the menu lists the
+game's gravel roads under Gravel and the dirt roads under Dirt.
 
 | Kind | `look` |
 |---|---|
