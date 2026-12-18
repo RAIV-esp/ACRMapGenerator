@@ -510,6 +510,7 @@ STEPS: list[Step] = [
             "process/landuse.py",
             "process/imagery.py",
             "core/land_cover.py",
+            "sources/landuse/wfs.py",
             "{landuse}",
         ),
         doc="what the ground beside the road is (field, meadow, forest, ...): the outlines, the fields by the photo",
@@ -550,7 +551,14 @@ STEPS: list[Step] = [
         _package,
         _package_outputs,
         code=_code(
-            ("export/package.py", "export/terrain_mesh.py", "export/gltf.py", "export/images.py"), CENTRELINE_CODE
+            (
+                "export/package.py",
+                "export/terrain_mesh.py",
+                "export/road_outline.py",
+                "export/gltf.py",
+                "export/images.py",
+            ),
+            CENTRELINE_CODE,
         ),
         doc="stage package (glb tiles, spline, metadata)",
         optional=lambda st: st.config.export.package is not None,
@@ -595,6 +603,7 @@ STEPS: list[Step] = [
                 "core/laz.py",
                 "export/game_assets.py",
                 "export/terrain_mesh.py",
+                "export/road_outline.py",
                 "export/banks.py",
                 "export/gltf.py",
                 "export/vista.py",

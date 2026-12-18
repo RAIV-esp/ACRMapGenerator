@@ -142,7 +142,7 @@ function drawRoadside() {
   const kinds = r.surfaces.length ? r.surfaces : Object.keys(r.road_look || {});
   const lookOf = (k) => (r.road_look && r.road_look[k] ? (res.road_looks[r.road_look[k]] || {})[k] : null);
   const fallback = t("build.roadside.builderDefault");
-  const look = kinds.length ? kinds.map((k) => `${kinds.length > 1 ? `${k}: ` : ""}${lookOf(k) ? lookOf(k)[1].split(":")[0] : fallback}`).join(" · ") : fallback;
+  const look = kinds.length ? kinds.map((k) => `${kinds.length > 1 ? `${k}: ` : ""}${lookOf(k) ? lookName(r.road_look[k], lookOf(k)[1]).split(":")[0] : fallback}`).join(" · ") : fallback;
   const go = el("button", { textContent: t("steps.terrain"), title: t("build.roadside.terrain.title") });
   go.onclick = () => setStep(STEP.terrain);
   const props = el("button", { textContent: t("steps.props"), title: t("build.roadside.props.title") });

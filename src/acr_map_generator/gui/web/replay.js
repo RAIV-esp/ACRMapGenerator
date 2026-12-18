@@ -1,7 +1,8 @@
 // Cameras: the replay's TV cameras, as the next build places them where they see the car (export/replay_cameras.py), on the
 // map and in a strip along the road. A camera dragged, put on the other side or at another height stays where it was put;
 // one turned off leaves its road to those before and after it. The others are placed again round them at each change,
-// which goes into the stage's Terrain draft ([replay]) until the project's Save. The camera shown is always the one in use
+// which goes into the stage's Terrain draft ([replay]) until the project's Save (Build saves first); the panel says
+// whether the changes are saved and in the last build. The camera shown is always the one in use
 // where the car is, so choosing a camera moves the car to it. From the camera: the 3D view through its lens (viewer3d.js tv).
 "use strict";
 
@@ -254,6 +255,19 @@ replay.buildButton = function () {
   b.onclick = async () => (await ensureStageIr(state.stage, "cameras", again)) && again();
   return el("div", { className: "row tight" }, b);
 };
+// the Stage IR as it is, its cameras placed again with the changes saved (pipeline step replay_cameras, as Build does)
+replay.buildCamsButton = function () {
+  const o = state.stage;
+  const b = el("button", { className: "primary", textContent: t("cameras.buildCams"), title: t("cameras.buildCams.title") });
+  b.onclick = async () => {
+    if (build.job && build.job.running) return setStatus(t("cameras.buildCams.busy"));
+    await startBuild([o.label], ["replay_cameras"], false);
+    if (!(build.job && build.job.running)) return; // not started (an error)
+    build.whenDone = (j) => j.state === "done" && state.stage === o && state.stepNo === STEP.replay && replay.select(o, true);
+    setStatus(t("cameras.buildCams.running", { stage: shown(o) }));
+  };
+  return el("div", { className: "row tight" }, b);
+};
 
 replay.panel = function () {
   const v = replay.view,
@@ -263,10 +277,15 @@ replay.panel = function () {
   const add = (text, cls) => $("replay-meta").append(el("div", { className: cls, textContent: text }));
   if (cameras.length) add(t("cameras.byHand", { count: cameras.length }), "muted");
   if (v.left_out.length) add(t("cameras.leftOut", { count: v.left_out.length }), "warning small");
-  if (build.states[state.stage.label] && ir3dNeed(state.stage.label)) {
+  // where the changes made here are on their way to the game: not saved yet (the Terrain draft), saved but not in the
+  // last build, or in it
+  const where = !v.saved ? "notSaved" : !v.in_build ? "notBuilt" : cameras.length || off.length ? "inBuild" : null;
+  if (where) add(t(`cameras.where.${where}`), where === "inBuild" ? "muted small" : "warning small");
+  const label = state.stage.label;
+  if (build.states[label] && ir3dNeed(label)) {
     add(t("cameras.older"), "warning small");
     $("replay-meta").append(replay.buildButton());
-  }
+  } else if (build.states[label] && where === "notBuilt") $("replay-meta").append(replay.buildCamsButton());
   $("replay-auto").disabled = !cameras.length && !off.length;
   // the places turned off, then the cameras in the order of the road
   $("replay-off").hidden = !off.length;

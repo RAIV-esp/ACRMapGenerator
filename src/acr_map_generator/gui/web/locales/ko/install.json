@@ -52,7 +52,7 @@
   "install.lost.text_other": "게임에는 남아 있지만 Stage IR이 없어졌습니다(스테이지나 프로젝트가 지워졌거나 옮겨짐). 이것을 빼거나, 지금 있는 프로젝트에서 다시 설치하기 전에는 아무것도 설치하거나 제거할 수 없습니다:",
   "install.look.stretches.title": "노면 구간별 도로 모습:\n{{all}}\n구간마다 2 · 지형에서 바꿉니다(다시 빌드하면 적용)",
   "install.look.builders": "빌더 기본값",
-  "install.look.pick.title": "게임 속 {{surface}} 도로의 모습: 게임에 있는 {{surface}} 스테이지 중 하나의 것(2 · 지형의 도로 모습에서도, 스테이지의 다른 노면과 함께). 자동: 빌더의 기본값({{auto}})",
+  "install.look.pick.title": "게임 속 {{surface}} 도로의 모습(2 · 지형의 도로 모습에서도, 스테이지의 다른 노면과 함께). 자동: 빌더의 기본값({{auto}})",
   "install.look.auto": "자동 ({{look}})",
   "install.location.menu": "게임 메뉴에서: ",
   "install.location.noName": "(이름 없음)",

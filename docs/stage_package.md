@@ -125,7 +125,8 @@ It is the road centre, not a racing line.
 - One glb per tile on a square grid of `tile_size_m` in the stage frame. Tile `(ix, iy)` covers
   `X ∈ [ix·T, (ix+1)·T)`, `Y ∈ [iy·T, (iy+1)·T)`. Indices may be negative.
 - Triangle meshes with normals. Vertex density may vary inside a tile (dense near the road, sparse far
-  away). Adjacent tiles must share edge vertices (no cracks).
+  away). Adjacent tiles must share edge vertices (no cracks). A triangle is whole in the tile its centre is in, so a tile
+  may reach a triangle beyond its square.
 - Material names carry intent: `terrain`, `road_<surface>`, `verge`. The importer assigns real materials.
 - LODs: optional extra meshes named `LOD1`, `LOD2`, ... inside the same glb. **(TBD)**
 - UV0: planar in metres (`u = X`, `v = Y`). The importer scales them per material.
@@ -145,4 +146,4 @@ PNG, transparent background. **(TBD)** pixel sizes and style from stock `MapSmal
   centreline for the spline and road.
 - `attribution` is copied from `<stage>/build/manifest.json`.
 - v1 output: `road` is null and the road is built into the terrain tiles (`road_<surface>`, `verge`).
-  Tiles are 1024 m. Normals of shared edge vertices are merged across tiles, so there are no shading seams.
+  Tiles are 1024 m, cut from one mesh: their shared vertices have the same normals, so there are no shading seams.

@@ -289,6 +289,7 @@ def test_the_app_sees_what_the_build_will_place(tmp_path, monkeypatch):
     st = SimpleNamespace(config=SimpleNamespace(replay=ReplayConfig()))
     monkeypatch.setattr(replay_builds.view_cache, "ir_paths", lambda _: [folder / "stage.json"])
     v = replay_builds.replay_view(st, hand)
+    assert v["in_build"] is False  # not built with these yet
     built = rc.write(folder, hand)
     assert [c["position"] for c in v["cameras"]] == [c["position"] for c in built["cameras"]]
     (c,) = [c for c in v["cameras"] if "fixed" in c]
@@ -298,9 +299,36 @@ def test_the_app_sees_what_the_build_will_place(tmp_path, monkeypatch):
     assert v["by_hand"] == built["by_hand"]
     # the file is of these: it is read, nothing is placed again
     monkeypatch.setattr(rc.Placer, "place", lambda *_: pytest.fail("placed again"))
-    assert replay_builds.replay_view(st, hand) == v
+    assert replay_builds.replay_view(st, hand) == v | {"in_build": True}
     monkeypatch.setattr(replay_builds.view_cache, "ir_paths", lambda _: [tmp_path / "none/stage.json"])
     assert replay_builds.replay_view(st) == {"built": False}
+
+
+def test_the_app_says_whether_the_cameras_set_by_hand_are_saved_and_built(tmp_path, monkeypatch):
+    """A camera set by hand in 5 · Cameras: not saved (the Terrain draft has it), then saved (the stage file), then in
+    the build (the Stage IR's cameras placed with it): the panel says which, so that no change is left out unseen."""
+    from test_session import _files, _saved
+
+    from acr_map_generator.process import route_import
+    from acr_map_generator.session import Session
+
+    kml, roads = _files(tmp_path)
+    monkeypatch.setattr(route_import, "write_views", lambda a: [tmp_path / "route.png", tmp_path / "route.html"])
+    s = Session(kml, roads_file=roads)
+    res = s.write("SS1 Test")
+    folder = _ir(tmp_path / "ir", _straight(600))
+    monkeypatch.setattr(replay_builds.view_cache, "ir_paths", lambda _: [folder / "stage.json"])
+    rc.write(folder)  # the last build: none set by hand
+    state = lambda v: (v["saved"], v["in_build"])  # noqa: E731
+    assert state(s.replay_view("SS1 Test")) == (True, True)
+    hand = {"cameras": [{"at": _lonlat(200, 9), "over_road": 3.0}], "off": [_lonlat(450, 8)]}
+    assert state(s.set_replay("SS1 Test", hand)) == (False, False)
+    assert state(s.replay_view("SS1 Test")) == (False, False)  # asked again: the draft is still there
+    _saved(res)  # Save
+    assert state(s.replay_view("SS1 Test")) == (True, False)
+    rc.write(folder, checked(hand))  # Build (replay_cameras)
+    assert state(s.replay_view("SS1 Test")) == (True, True)
+    assert state(s.set_replay("SS1 Test", {"cameras": [], "off": []})) == (False, False)  # all placed again
 
 
 def test_the_stage_files_table():

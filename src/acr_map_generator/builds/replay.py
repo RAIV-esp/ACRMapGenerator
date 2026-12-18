@@ -38,7 +38,8 @@ def replay_view(st, hand: ReplayConfig | None = None, line: bool = True) -> dict
     """The cameras of a stage with those set by hand (`hand`; the stage file's without): {built, ir (which build),
     length_m, start_m, finish_m, line {m, lonlat, xyz} (not with line=False: the page has it from that build), cameras
     [{from_m, to_m, at_m, side, at [lon, lat], position, over_road, seen, fixed}], by_hand ([replay] as it is), gaps,
-    coverage, left_out}. Distances are the Stage IR's, xyz its coordinates."""
+    coverage, left_out, in_build: the last build placed its cameras with these same ones}. Distances are the Stage IR's,
+    xyz its coordinates."""
     path = next((p for p in view_cache.ir_paths(st) if p.exists()), None)
     if path is None:
         return {"built": False}
@@ -65,5 +66,6 @@ def replay_view(st, hand: ReplayConfig | None = None, line: bool = True) -> dict
             for c, b, at, h in zip(cams, till, ats, pos[:, 1] - y, strict=True)
         ],
         "by_hand": hand.model_dump(mode="json"),
+        "in_build": rc.built_hand(path.parent) == hand.model_dump(mode="json"),
         **{k: out[k] for k in ("gaps", "coverage", "left_out")},
     }

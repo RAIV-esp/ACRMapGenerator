@@ -160,6 +160,9 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
         # fork extension: a mixed road, each surface kind's stretches in its own look (RoadLooks.cs); a Stage IR with a style
         # per stretch (surface_segments) is drawn by those, this only for the stretches without one
         if ($s.VisualStyles) { $sbArgs += @('--visuals-road-styles', [string]$s.VisualStyles) }
+        # fork extension: a dirt road's material is a copy of one of the game's gravel roads (RoadSoil.cs)
+        $looks = @($s.VisualStyle) + @([string]$s.VisualStyles -split '[,=]') + @($irJson.surface_segments | ForEach-Object { $_.style })
+        if (@(Get-SoilStyles $root | Where-Object { $_ -in $looks })) { Confirm-ReliefTemplate $stageLegacy $Retoc $paks 'soil_mic_template' }
         # fork extension: the edge posts (white posts along both road edges, a check of the road's width) only when the
         # spec asks for them (gen-ir-spec.ps1 -EdgePosts); they stand at the gate edges, not where the real road has posts
         if (-not $s.EdgePosts) { $sbArgs += @('--visuals-edge-posts', '0') }
