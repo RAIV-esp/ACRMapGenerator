@@ -101,6 +101,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The LiDAR pictures under the route are drawn once** (2 · Terrain): each time a view was turned on there, each of its
+  pictures went on the map twice, one over the other, so a see-through view looked stronger than it is.
 - **Light seams on the service park's pad** (8 · Install): where two of the ground's textures meet on the levelled pad
   and the slope round it, the light broke along the line between them. Update the stage in Install to get it.
 - **The false holes in the terrain data are filled** (2 · Terrain). Catalonia's LiDAR terrain (ICGC) has points far under the ground:
