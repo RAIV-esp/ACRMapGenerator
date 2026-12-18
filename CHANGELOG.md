@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The stage's own start in the game's menu** (6 · Menu, #412): its latitude and longitude where the timing starts,
+  instead of a place in Wales on every stage. Install again to see it.
+
 ### Fixed
 
 - **The menu's sectors of a tarmac or snow stage** showed gravel: each sector has the stage's surface now (6 · Menu, #411).

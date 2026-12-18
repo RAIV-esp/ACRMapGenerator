@@ -122,7 +122,7 @@ Summary for this producer:
 | `name` | track and stage name in the menu | `[stage] name` (+ section range) |
 | `length_m` | menu length | yes |
 | `coordinates`, `y` | placement; `y` is **absolute elevation** for the menu's min / max / start elevation | yes |
-| `coordinates.start_geo` | the sky: `gen-ir-spec.ps1` picks the sun for the start's latitude and longitude (fork extension) | yes |
+| `coordinates.start_geo` | the menu's start location (`StartLocation`), and the sky: `gen-ir-spec.ps1` picks the sun for the start's latitude and longitude (fork extension) | yes |
 | `centreline`, `gates`, `timing` | placement, splines, start / splits / finish, respawn, menu maps and height profile | yes (start / splits / finish from `[timing]` when set) |
 | `triggers[]` `EndSequenceTrigger*` | stop zone, stop marshal and post-race camera; without it they go at the host's distance after the finish | from `[timing] stop` |
 | `collision` + `collision.glb`, `surfaces[]` | physics ground; material names are surface codes mapped to `PM_*` | yes |
