@@ -70,6 +70,14 @@ aside { overflow-x: hidden; }
   box-shadow: 0 0 0 1px rgba(127, 127, 127, .6); }
 #errors div { color: var(--error); margin: 6px 0; }
 #warnings li { color: var(--warn); display: block; }
+/* Route's variants: a row each, the one picked with its settings under it */
+#variants li { flex-wrap: wrap; }
+#variants .variant-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; overflow: hidden; text-overflow: ellipsis; }
+#variants li.on .variant-name { color: #1a73e8; font-weight: 600; }
+#variants .variant-drop { flex: none; background: none; border: 0; padding: 0 4px; color: var(--muted); }
+#variants .error, #variants .variant-form { flex-basis: 100%; }
+#variants .error { color: var(--error); }
+#variants .variant-form input:not([type]) { flex: 1; min-width: 0; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 #written { margin-top: 6px; word-break: break-all; }
 #map-wrap { flex: 1; position: relative; min-width: 0; }

@@ -25,6 +25,7 @@ src/acr_map_generator/
     stage.py       stage file schema (pydantic), load/validate/new
     planting.py    the stage file's [planting]: the trees planted by hand
     rally.py       the stage file's [rally] (the rally day): its schema, kinds and text
+    variants.py    the stage file's [[variants]] (other ways to drive the stage): where their points fall, the checks, the text
     trace.py       route files (GPX / KML / KMZ / GeoJSON): stage lines and placemark names (import-route)
     route_store.py a project's route: one <stage>/<stage>.route.geojson per stage, read as a route file
     placement.py   timing and surface points on a centreline (metres along it), with checks
@@ -79,6 +80,7 @@ src/acr_map_generator/
     terrain_mesh.py  road-adaptive, tiled, crack-free terrain mesh
     banks.py         the ground beside the road averaged along it (BankGround), and where the mesh takes rows along a bank
     stage_ir.py      Stage IR (stage.json, collision.glb), sections, start rule
+    variants.py      the stage's [[variants]] in the Stage IR: the same road, shorter or read from its other end
     vista.py         distant scenery mesh
     ground_bake.py   ground colour tiles for the IR (render/ground_bake, schema ground_bake/1); dds.py BC1 writer
     land_cover.py    the land cover map for the IR (render/land_cover, schema land_cover/1) from the ground_classes tiles

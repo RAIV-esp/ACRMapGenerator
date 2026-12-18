@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Variants of a stage: a shorter one, and the other direction** (1 · Route, Variants): listed beside the stage in the
+  game's menu, as the game's own stages have them, each with its own length, calls, times, map and elevation. + Shorter adds
+  one whose start and finish are dragged along the road on the map; + Opposite direction adds the stage driven from its
+  finish to its start; a shorter one can be driven the other way too. Up to 3 besides the full stage, in one level: the ground
+  and the scenery are built and stored once. The rally day's signs, tape and spectators stay where the full stage has them; the
+  marshals stand at the start and finish of the one chosen. Each one's calls are changed in 4 · Pacenotes ("Calls of"); a
+  shorter one in the stage's direction keeps the full stage's changes too. Build once, then install again.
 - **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
   there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
   moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Calls

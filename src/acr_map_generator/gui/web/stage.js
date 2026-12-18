@@ -33,6 +33,7 @@ async function selectStage(o, keepView = false) {
   layers.marks.clearLayers();
   layers.osm.clearLayers();
   layers.side.clearLayers();
+  layers.variant.clearLayers();
   $("legend").hidden = true;
   drawOverview();
   drawStageMarks();
@@ -47,6 +48,7 @@ let matching = null;
 async function loadPreview() {
   const o = state.stage;
   matching = o;
+  variants.load(o); // on the line as drawn: shown before its roads are in
   setStatus(t("route.status.matching", { stage: shown(o) }));
   $("stage-box").hidden = false;
   $("stage-title").textContent = shown(o);

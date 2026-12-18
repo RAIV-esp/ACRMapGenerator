@@ -111,7 +111,7 @@ terrain.enter = function () {
   }
   $("route-views").hidden = true;
   state.routeStale = true;
-  const step1 = [layers.route, layers.overview, layers.marks, layers.osm, layers.drawn, layers.side, ...Object.values(lidarLayers), highlight];
+  const step1 = [layers.route, layers.overview, layers.marks, layers.osm, layers.drawn, layers.side, layers.variant, ...Object.values(lidarLayers), highlight];
   terrain.saved = step1.filter((g) => map.hasLayer(g));
   terrain.saved.forEach((g) => map.removeLayer(g));
   terrain.layer.addTo(map);

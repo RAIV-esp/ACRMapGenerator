@@ -361,6 +361,8 @@ def _stage_params(st: Stage) -> dict:
         "look": c.route.look,  # the road's look ([install] road_look folded in): each segment's look and style
         "timing": c.timing.model_dump(),
         "pacenotes": c.pacenotes.model_dump(),
+        # only with some: a stage without variants keeps its fingerprint, so it is not built again for them
+        **({"variants": [v.model_dump() for v in c.variants]} if c.variants else {}),
     }
 
 
@@ -564,6 +566,8 @@ STEPS: list[Step] = [
         code=_code(
             (
                 "export/stage_ir.py",
+                "export/variants.py",
+                "core/variants.py",
                 "export/pacenotes.py",
                 "core/pacenote_words.py",
                 "process/surface.py",
