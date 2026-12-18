@@ -107,12 +107,17 @@ def test_every_dirt_road_has_stones_that_suit_it():
     fine, stony, light, wales = n("gravel_fine"), n("gravel_dirt_stony"), n("gravel_dirt"), n("gravel_hard")
     assert 0.4 * fine < stony < 0.6 * fine and 0.1 * fine < light < 0.2 * fine  # Loutraki's pale patches
     # the dark and the red one: fewer of Wales' single stones, grey on the dark soil, Alsace's warmer ones on the red
-    for style, material in (("gravel_dirt_dark", pb.STREWN["gravel_hard"].material), ("gravel_dirt_red", pb._ALSACE.material)):
+    for style, material in (
+        ("gravel_dirt_dark", pb.STREWN["gravel_hard"].material),
+        ("gravel_dirt_red", pb._ALSACE.material),
+    ):
         obj, q, d, _ = built(style)
         assert (pb.DIRT_STONES - 0.1) * wales < obj["instances_total"] < (pb.DIRT_STONES + 0.1) * wales, style
         assert {m for t in obj["templates"].values() for m in t["acr_render"]["materials"]} == {material}, style
         c = np.abs(q[:, 1])
-        sides, tracks = (((c >= lo) & (c < hi)).sum() / (2 * (hi - lo) * LENGTH) for lo, hi in ((HALF - 0.25, HALF), (0.9, 1.3)))
+        sides, tracks = (
+            ((c >= lo) & (c < hi)).sum() / (2 * (hi - lo) * LENGTH) for lo, hi in ((HALF - 0.25, HALF), (0.9, 1.3))
+        )
         assert tracks < 0.5 < sides, style  # along the sides, few in the wheel tracks
         assert d.max() <= pb.STREWN_END[1]
 
