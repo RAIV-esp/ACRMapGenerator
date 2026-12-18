@@ -264,9 +264,13 @@ Terrain's surface stretches and Route's surface placemarks have a look menu besi
 
 The game has no road of dirt: the four dirt looks are Elatia's gravel road with the game's own soils in its layers (the
 wheel tracks, the loose soil between and beside them, the outermost edge), and like every look they change only how the
-road is drawn: it drives as its surface (`GravelFine dirt` as `GravelFine`). A ditch of gravel beside one keeps its gravel.
+road is drawn: it drives as its surface (`GravelFine dirt` as `GravelFine`). A gravel ditch beside one is drawn in the road's soil
+(that of its loose middle and sides) instead of Wales' grey gravel, and drives as gravel still; concrete and earth ditches stay as they are.
 The dust and tyre marks are Greece's, with `dirt_dark` Wales' mud; the game has no red dust.
-Of Loutraki's loose stones (below) `dirt_stony` gets half and `dirt` about a seventh, `dirt_dark` and `dirt_red` none.
+Of Loutraki's loose stones (below) `dirt_stony` gets half and `dirt` about a seventh. On `dirt_dark` and `dirt_red` those pale
+patches look strewn on, so they get Hafren's single stones instead, 40 % of them (`DIRT_STONES`): Hafren's grey ones on the dark
+forest road, the same stones in Alsace's warmer material on the red clay. The game's stone materials are laid as they are, not
+tinted, so each soil takes the set whose colour sits best on it.
 
 A stretch without a look takes its kind's own (the builder's): Monte Carlo's asphalt; Loutraki's gravel for a stage
 that is mostly `GravelFine`, else Hafren's. Other surfaces (concrete, cobblestones, rock, grass, deep snow, ice) take
@@ -457,7 +461,7 @@ stand beside the road there, on ground kept level for 1 m beyond the edge (as un
 By the rules, side-road mouths are left open and short runs are dropped. Placed runs keep the shapes: a ditch's
 depth (unless the run sets its own) and a wall's height still come from the terrain where they are. A lined ditch's
 verge triangles have their own surface codes in `collision.glb` (`DitchConcreteHard`: `PM_SurfaceTarmacSmooth`, or
-`DitchConcrete` with `ditch_concrete_hard = false`, and `DitchGravel`: `PM_SurfaceGravelHard`, as the verge's; `DitchEarth`, dug in the soil: `PM_SurfaceGrass`, as the ground
+`DitchConcrete` with `ditch_concrete_hard = false`, and `DitchGravel`: `PM_SurfaceGravelHard`, as the verge's, beside a dirt road `DitchDirt`, `DitchDirtStony`, `DitchDirtDark` or `DitchDirtRed` with the same physics; `DitchEarth`, dug in the soil: `PM_SurfaceGrass`, as the ground
 beside it) so
 that the builder draws them with the lining's texture. The edge strip's (`VergeEdge`, `PM_SurfaceGravelHard`) is
 drawn in gravel; a lined ditch keeps its lining there. The pieces go in the IR's `objects`

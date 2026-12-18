@@ -127,7 +127,10 @@ of Elatia's road material (`[dr2_textures] soil_mic_template`, taken from the in
 `MI_road_<style>` with those three of the game's textures in its layers, each with its `_L` and `_N`, and the style's other
 `soil_<parameter>` values. The worn edge is a child of it, as of any road look. Where a texture is missing in the game, the
 build warns and the look is drawn with Elatia's road. `report.json` `road_soil` lists what was written; `stage-check` reads the
-material back.
+material back. ACRMapGenerator gives a gravel ditch beside a dirt road codes of its own (`DitchDirt`, `DitchDirtStony`,
+`DitchDirtDark`, `DitchDirtRed`, physics `PM_SurfaceGravelHard`): `[textured] ground_look_<code>` draws each in the soil of its
+road's loose middle and sides (`ground_dirt*_texture`, the look's `soil_texture_2`), not in Wales' grey gravel, and
+`[textured.ditch_dirt*]` wears its outer edge into the bank in the same soil.
 
 When the IR has `render/ground_bake/manifest.json`, the ground (the collision mesh minus the road)
 gets those colour tiles (`--visuals-ground-bake`), as new Texture2D / MIC packages in the stage container.

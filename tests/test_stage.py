@@ -378,6 +378,10 @@ def test_no_look_draws_a_straight_line_beside_gravel():
             assert ground(mix, 0, height) == 0 and ground(mix, 0.9, height) == 1, (name, height)
         assert style["road_edge_ragged_m"] > 0, name
     assert styles["ditch_gravel"]["road_edge_ragged_m"] > 0
+    for name in ("dirt", "dirt_stony", "dirt_dark", "dirt_red"):  # beside a dirt road: worn into the bank as gravel's
+        assert {k: v for k, v in styles[f"ditch_{name}"].items() if k != "road_edge_ground"} == {
+            k: v for k, v in styles["ditch_gravel"].items() if k != "road_edge_ground"
+        }, name
     assert ground([1, 1, 2, 3], 0, 0.75) > 0  # the game's own roadsides: grass at full on the inner line
 
 
@@ -499,3 +503,23 @@ def test_the_terrain_sliders_stay_within_what_the_stage_file_takes():
                     assert hi <= m.le, (table, key)
                 elif isinstance(m, at.Lt):
                     assert hi < m.lt, (table, key)
+
+
+def test_a_gravel_ditch_beside_a_dirt_road_is_drawn_in_its_soil():
+    """Each dirt look's gravel ditch (core/surfaces.py DIRT_DITCHES) has a lining in the builder: the soil of the road's
+    loose middle and sides (its soil_texture_2), its edge worn into the bank in the same."""
+    import tomllib
+    from pathlib import Path
+
+    from acr_map_generator.core.surfaces import DIRT_DITCHES, OTHER_MESH_MATERIALS
+
+    text = (Path(__file__).parents[1] / "builder" / "config" / "visuals.toml").read_text(encoding="utf-8")
+    textured = tomllib.loads(text[: text.index("[checks]")])["textured"]
+    for style, mat in DIRT_DITCHES.items():
+        code = OTHER_MESH_MATERIALS[mat][0]
+        lining = textured[f"ground_look_{code}"]
+        soil = textured[style]["soil_texture_2"]
+        assert textured[f"ground_{lining}_texture"] == soil, style
+        assert textured[f"ditch_{lining}"]["road_edge_ground"] == soil, style
+        assert textured[f"ground_{lining}_tile_m"] > 0
+        assert code not in textured["road_edge_open_codes"]  # a lining, not the ground beside it
