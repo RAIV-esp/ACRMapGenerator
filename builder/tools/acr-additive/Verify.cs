@@ -135,12 +135,15 @@ internal static class Verify
                       (asSplit ? $", split {j["SurfaceTypes"]?.ToString(Formatting.None)}" : split is not null ? ", split left out by the registry (the template's)" : ""));
                     // fork extension: the sectors' surfaces. One kind: all of it (MenuSurfaces.OneKindSectors). Mixed: kinds of
                     // the split, or the template's when the registry left the split out
+                    // the template's: the registry leaves them when its round trip of the game's own rows fails (MenuSurfaces.SectorSelfCheck,
+                    // which prints a message); verify cannot tell that from the old bug, so the line says so
                     var sk = MenuSurfaces.SectorRows(j);
-                    var tk = MenuSurfaces.SectorRows(Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[v.Template]));
+                    var tk = Rows(van, DbTables[2]).TryGetValue(v.Template, out var tj) ? MenuSurfaces.SectorRows(Newtonsoft.Json.Linq.JObject.Parse(tj)) : null;
+                    bool asTemplate = tk is not null && sk.SequenceEqual(tk);
                     var kinds = split?.Select(x => (string?)x["Key"]?["Row"]).ToHashSet();
-                    bool sectorsOk = kinds is null ? sk.All(k => k == surface)
-                        : asSplit ? sk.All(k => kinds.Contains(k)) : sk.All(k => tk.Contains(k));
-                    C(sectorsOk, $"  {v.Row}: sectors {string.Join(", ", sk)}");
+                    bool own = kinds is null ? sk.All(k => k == surface) : asSplit && sk.All(k => kinds.Contains(k));
+                    C(sk.Count > 0 && (own || asTemplate), $"  {v.Row}: sectors {string.Join(", ", sk)}" +
+                      (!own && asTemplate ? " (the template's: left by the registry, see its message)" : ""));
                 }
             }
         }

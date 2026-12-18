@@ -10,8 +10,9 @@ namespace AcrAdditive;
 ///   - each of its sectors' SurfaceType: the kind of most of that sector;
 ///   - a new location's SurfaceTypesData (the location's info box): its stages' split weighted by their length.
 /// A stage of one kind keeps the vanilla surface stage's split, but its sectors get its kind: without this they kept
-/// the clone template's (Hafren South's Gravel) also on a Tarmac or Snow stage. A stage without a Location.Surface
-/// (DR2 stages) keeps the template's values as before.
+/// the clone template's (Hafren South's Gravel) also on a Tarmac or Snow stage. This is every stage with a
+/// Location.Surface, IR and DR2 (config/stages.toml: France, Germany, Spain Tarmac, Sweden Snow); only a stage without
+/// one (DR2 Greece, Wales) keeps the template's values as before.
 /// The bytes are checked first against the game's own mixed rows (Elatia's variant, Greece's location): when they do
 /// not encode the same way the values are left as they were, with a message.
 internal static class MenuSurfaces
@@ -148,14 +149,14 @@ internal static class MenuSurfaces
         if (rows.Count == 0) { Console.WriteLine("menu sectors: no vanilla rows to check the encoding against; sectors kept as the template's"); return false; }
         foreach (var row in rows)
         {
-            var b = vars[row].Get(idx).Bytes;
             bool ok;
             try
             {
+                var b = vars[row].Get(idx).Bytes;
                 var kinds = SectorKindsOf(b, vars, schema, type);
-                ok = kinds.All(k => k is not null) && SectorSurfaces(b, kinds!, vars, schema, type).AsSpan().SequenceEqual(b);
+                ok = kinds.Length > 0 && kinds.All(k => k is not null) && SectorSurfaces(b, kinds!, vars, schema, type).AsSpan().SequenceEqual(b);
             }
-            catch (InvalidDataException) { ok = false; }
+            catch (Exception) { ok = false; }   // not serialized, or bytes it cannot read: the template's sectors stay
             if (!ok) { Console.WriteLine($"menu sectors: the encoding does not match the game's own ({row}); sectors kept as the template's"); return false; }
         }
         return true;
@@ -177,8 +178,8 @@ internal static class MenuSurfaces
         return okV && okL;
     }
 
-    /// The registry's part (Registry.Run, after AddMenu): each mixed IR stage's variants and sectors, then each new
-    /// location with a mixed stage.
+    /// The registry's part (Registry.Run, after AddMenu): each one-kind stage's sectors, then each mixed IR stage's
+    /// variants and sectors, then each new location with a mixed stage.
     public static void Apply(List<StageSpec> specs, Dictionary<string, DbTable> t, Schema schema, string? irRoot)
     {
         OneKindSectors(specs, t, schema, irRoot);
@@ -231,10 +232,17 @@ internal static class MenuSurfaces
             foreach (var v in s.Variants)
             {
                 var r = vars[v.Row];
-                var b = r.Get(idx).Bytes;
-                int n = BinaryPrimitives.ReadInt32LittleEndian(b);
-                r.Set(idx, SectorSurfaces(b, Enumerable.Repeat(s.Location.Surface!, n).ToArray(), vars, schema, type));
-                Console.WriteLine($"  menu {s.Id}: sectors {s.Location.Surface} x {n}");
+                try
+                {
+                    var b = r.Get(idx).Bytes;
+                    int n = BinaryPrimitives.ReadInt32LittleEndian(b);
+                    r.Set(idx, SectorSurfaces(b, Enumerable.Repeat(s.Location.Surface!, n).ToArray(), vars, schema, type));
+                    Console.WriteLine($"  menu {s.Id}: sectors {s.Location.Surface} x {n}");
+                }
+                catch (Exception e)   // a hand spec's template whose sectors it cannot read: they stay the template's
+                {
+                    Console.WriteLine($"  menu {s.Id}: sectors of {v.Row} kept as the template's ({e.Message})");
+                }
             }
     }
 
