@@ -357,6 +357,18 @@ def _stage_ir_outputs(st: Stage) -> list[Path | None]:
     return [ir_dir(st, irc.variant_id(v)) / "stage.json" for v in irc.variants] if irc else []
 
 
+def _replay_cameras(st: Stage):
+    from .export.replay_cameras import write_all
+
+    return write_all(st)
+
+
+def _replay_cameras_outputs(st: Stage) -> list[Path | None]:
+    from .export.replay_cameras import FILE
+
+    return [stage.parent / FILE for stage in _stage_ir_outputs(st)]
+
+
 def _stage_params(st: Stage) -> dict:
     """Stage-file content the exports depend on (not the route geometry, which the route step covers), and the road's
     edges drawn by hand (the route file's)."""
@@ -509,6 +521,7 @@ STEPS: list[Step] = [
             "process/landuse.py",
             "process/imagery.py",
             "core/land_cover.py",
+            "sources/landuse/wfs.py",
             "{landuse}",
         ),
         doc="what the ground beside the road is (field, meadow, forest, ...): the outlines, the fields by the photo",
@@ -549,7 +562,14 @@ STEPS: list[Step] = [
         _package,
         _package_outputs,
         code=_code(
-            ("export/package.py", "export/terrain_mesh.py", "export/gltf.py", "export/images.py"), CENTRELINE_CODE
+            (
+                "export/package.py",
+                "export/terrain_mesh.py",
+                "export/road_outline.py",
+                "export/gltf.py",
+                "export/images.py",
+            ),
+            CENTRELINE_CODE,
         ),
         doc="stage package (glb tiles, spline, metadata)",
         optional=lambda st: st.config.export.package is not None,
@@ -594,6 +614,7 @@ STEPS: list[Step] = [
                 "core/laz.py",
                 "export/game_assets.py",
                 "export/terrain_mesh.py",
+                "export/road_outline.py",
                 "export/banks.py",
                 "export/gltf.py",
                 "export/vista.py",
@@ -606,6 +627,16 @@ STEPS: list[Step] = [
             CENTRELINE_CODE,
         ),
         doc="Stage IR v2 for the ACR builder",
+        optional=lambda st: st.config.export.stage_ir is not None,
+    ),
+    Step(
+        "replay_cameras",
+        ("stage_ir",),  # in its folder, which that step makes anew: the two are always of the same stage
+        lambda st: st.config.replay.model_dump(),
+        _replay_cameras,
+        _replay_cameras_outputs,
+        code=("export/replay_cameras.py", "export/mesh_ground.py", "core/replay.py"),
+        doc="the replay's cameras beside the road, where they see the car",
         optional=lambda st: st.config.export.stage_ir is not None,
     ),
 ]
