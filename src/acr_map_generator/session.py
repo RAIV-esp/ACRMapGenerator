@@ -12,6 +12,7 @@ Each stage is analysed once per set of options; the OSM roads are fetched once p
 from __future__ import annotations
 
 import json
+import math
 import threading
 import time
 import tomllib
@@ -19,9 +20,10 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+from pyproj import Transformer
 
 from .core import stage as stage_mod
-from .core.kml_edit import StageEdit, document_description, line_colors, read_author, save_kml
+from .core.kml_edit import StageEdit, StageInfo, document_description, line_colors, read_author, save_kml
 from .core.stage import ROADSIDE_KIND_TOGGLE, StageError, stage_exists, stage_file_for
 from .core.trace import (
     Mark,
@@ -37,6 +39,7 @@ from .core.trace import (
 )
 from .process.route_import import (
     DEFAULT_SURFACE,
+    START_SURFACE_M,
     FilePlan,
     FileStage,
     ImportResult,
@@ -44,8 +47,10 @@ from .process.route_import import (
     RouteImportError,
     SurfacePlan,
     analyse_route,
+    default_crs,
     import_route,
     load_stage,
+    place_marks,
     plan_file,
     route_segments,
     stage_id_for,
@@ -746,15 +751,64 @@ class Session:
         return out
 
     def export_kml(self, out: str | Path) -> Path:
-        """The location's stages as they are now (edits not saved included) as one KML to share or to import again
+        """The location's stages as they are now (edits not saved included) as one KML or KMZ to share
         (core/kml_edit.location_kml)."""
         from .core.kml_edit import location_kml
         from .core.route_store import project_stages
 
         with self._lock:
-            stages = [st for _, st in project_stages(self._parsed(), self._stage_edits(), self.location["id"])]
+            found = project_stages(self._parsed(), self._stage_edits(), self.location["id"])
+            infos = [self._stage_info(sid, st) for sid, st in found]
         name = self.location.get("name") or self.location["id"]
-        return location_kml(stages, out, name, self.location_description, self.author)
+        return location_kml([st for _, st in found], out, name, self.location_description, self.author, infos)
+
+    def _stage_info(self, stage_id: str, st: StageEdit) -> StageInfo:
+        """A stage's timed length, surfaces and the build's own splits, with no download: the surfaces from its analysis when there is one
+        (what the app shows), else from its placemarks and, where they do not say, its stage file."""
+        crs = default_crs(*st.coords[0], self.location.get("country"))
+        t = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+        inv = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+        path = [t.transform(lon, lat) for lon, lat in st.coords]
+        on_line = place_marks(st.marks or [], path, t, inv)
+        a = next((v for k, v in self._analyses.items() if k[0] == stage_id and not k[3]), None)
+        if a:
+            placed, total = a.placed, a.route_km * 1000
+            start, changes = a.surfaces.start, [(c["s"], c["surface"]) for c in a.surfaces.changes]
+        else:
+            total = sum(math.dist(p, q) for p, q in zip(path, path[1:]))
+            placed = on_line
+            changes = [(p.s, p.mark.surface) for p in placed if p.mark.surface]
+            start = changes[0][1] if changes and changes[0][0] <= START_SURFACE_M else None
+            if start is None and stage_exists(stage_id):
+                f = stage_file_for(stage_id)
+                try:
+                    route = stage_mod.parse_stage_file(f.read_text(encoding="utf-8"), f).route
+                except (OSError, ValueError, StageError):
+                    route = None  # a stage file that does not read: the surfaces are left out
+                if route:
+                    start = route.surface
+                    if not changes:
+                        marks = [Mark(c.surface, c.lon, c.lat, None, c.surface) for c in route.surfaces]
+                        changes = [(p.s, p.mark.surface) for p in place_marks(marks, path, t, inv)]
+        at = {p.mark.timing: p.s for p in placed if p.mark.timing in ("start", "finish")}
+        timed = len(at) == 2 and at["start"] < at["finish"]
+        lo, hi = (at["start"], at["finish"]) if timed else (0.0, total)
+        metres: dict[str, float] = {}
+        if start:
+            runs = [(0.0, start), *changes, (total, "")]
+            for (s0, surface), (s1, _) in zip(runs, runs[1:]):
+                n = min(s1, hi) - max(s0, lo)
+                if n > 0:
+                    metres[surface] = metres.get(surface, 0.0) + n
+        auto = []
+        ends = {p.mark.timing: p.s for p in on_line if p.mark.timing in ("start", "finish")}
+        if timed and sum(p.mark.timing == "split" for p in on_line) < 2:  # as the build does (export/stage_ir.py)
+            s = np.r_[0.0, np.cumsum([math.dist(p, q) for p, q in zip(path, path[1:])])]
+            xy = np.array(path)
+            for k in (1, 2):
+                at_s = ends["start"] + (ends["finish"] - ends["start"]) * k / 3
+                auto.append(inv.transform(np.interp(at_s, s, xy[:, 0]), np.interp(at_s, s, xy[:, 1])))
+        return StageInfo(hi - lo, timed, sorted(metres.items(), key=lambda x: -x[1]), auto)
 
     def pack(self, out: str | Path) -> dict:
         """The project as saved, as one zip to share without its downloads and builds (core/pack.py), who made it
@@ -1167,7 +1221,7 @@ class Session:
     def _write_look(stage_id: str, look: dict) -> None:
         look = dict(look)
         road_look = look.pop("road_look", None)
-        if road_look is not None:  # [install], as 7 · Install writes it: into the stage file itself
+        if road_look is not None:  # [install], as 8 · Install writes it: into the stage file itself
             path = stage_file_for(stage_id)
             stage_mod.edit_stage_file(path, lambda text: stage_mod.set_look(text, {"road_look": road_look}))
         if look:
@@ -1267,6 +1321,39 @@ class Session:
         st = self._roadside_stage(key)
         self._edit_stage_file(st.name, lambda text: set_text(text, clean(trees)))
         return self.planting(key)
+
+    # --- the replay's cameras (GUI Cameras step): [replay] ---
+    def replay_view(self, key: str) -> dict:
+        """The stage's replay cameras as the next build places them (builds.replay.replay_view), and whether those set by
+        hand are saved (`saved`: the stage file has them, not only its Terrain draft)."""
+        from .builds import replay_view
+
+        st = self._roadside_stage(key)
+        return self._replay_saved(st, replay_view(st))
+
+    @staticmethod
+    def _replay_saved(st, view: dict) -> dict:
+        if view.get("built"):
+            view["saved"] = view["by_hand"] == stage_mod.load_stage(st.name).config.replay.model_dump(mode="json")
+        return view
+
+    def set_replay(self, key: str, hand: dict) -> dict:
+        """The cameras set by hand, all of them as on the map ({cameras: [{at, over_road}], off: [[lon, lat]]}), into the
+        stage's Terrain draft; the view after, without the road's line. One just put where none can stand (in the road's
+        way, or far from it) is refused."""
+        from .builds import replay_view
+        from .core.replay import checked, set_text
+        from .export.replay_cameras import BAND_M, CLEAR_M
+
+        st = self._roadside_stage(key)
+        before, new = st.config.replay, checked(hand)
+        view = replay_view(st, new, line=False)  # the page has the line
+        if any(new.cameras[i] not in before.cameras for i in view.get("left_out", [])):
+            raise StageError(
+                f"No camera can stand there: at least {CLEAR_M:g} m from the road's edge, {BAND_M:g} m at most"
+            )
+        self._edit_stage_file(st.name, lambda text: set_text(text, new))
+        return self._replay_saved(st, view)
 
     # --- trees and buildings from the LiDAR (GUI Terrain step): [scenery], kept like the roadside choices ---
     def scenery(self, key: str) -> dict:
