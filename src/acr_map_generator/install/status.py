@@ -154,8 +154,8 @@ def installed_with(work: Path, log: Callable[[str], None]) -> list[Path]:
 
 def old_named(work: Path | None = None) -> list[str]:
     """The ACR ids of the stages the app built before every id started with AcrMg (folders.ROW_PREFIX; 0.10.0 and
-    before): specs in specs_dir of the app's own (their Level under /Game/AcrMg/, folders.CONTENT_ROOT) whose Id does
-    not. Their rows can clash with another stage tool's, and every install would put them in the game again beside the
+    before): specs in specs_dir of the app's own (their Level under /Game/AcrMg/, folders.CONTENT_ROOT) whose Id or
+    location row does not (an old Id may start with AcrMg by chance: location "acr", stage "mg_x"). Their rows can clash with another stage tool's, and every install would put them in the game again beside the
     new ones, so they are taken out before anything is installed (#433). A spec that does not load, or that is not of
     the app's (written by hand with the builder), is not one."""
     work = work or folders.work_dir()
@@ -168,7 +168,9 @@ def old_named(work: Path | None = None) -> list[str]:
         except (OSError, ValueError):
             continue
         acr, level = str(spec.get("Id") or ""), str(spec.get("Level") or "")
-        if acr and level.startswith(f"/Game/{folders.CONTENT_ROOT}/") and not acr.startswith(folders.ROW_PREFIX):
+        row = str((spec.get("Location") or {}).get("Row") or "")
+        ours = acr and level.startswith(f"/Game/{folders.CONTENT_ROOT}/")
+        if ours and not (acr.startswith(folders.ROW_PREFIX) and row.startswith(folders.ROW_PREFIX)):
             old.append(acr)
     return old
 

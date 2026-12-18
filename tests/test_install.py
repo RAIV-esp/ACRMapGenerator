@@ -902,6 +902,9 @@ def test_the_stages_built_before_the_prefix_are_found(builder):
     (specs / "broken.json").write_text("{", encoding="utf-8")  # not known as the app's
     (specs / "mytool1.json").write_text(json.dumps({"Id": "MyTool1", "Level": "/Game/MyTool/Stages/MyTool1/MyTool1"}))
     assert install.old_named() == ["Amg3vallsSS1", "PerafortSS2"]
+    old = {"Id": "AcrMgX", "Level": "/Game/AcrMg/Stages/AcrMgX/AcrMgX", "Location": {"Row": "Acr"}}  # "acr", "mg_x"
+    (specs / "acrmgx.json").write_text(json.dumps(old))
+    assert install.old_named() == ["AcrMgX", "Amg3vallsSS1", "PerafortSS2"]
 
 
 def test_nothing_is_installed_while_stages_built_before_the_prefix_are_there(builder, monkeypatch):
