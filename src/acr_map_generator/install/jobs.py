@@ -311,10 +311,31 @@ def _recorded(ir: Path, acr: str, work: Path, command: list[str]) -> Callable[[]
     return start
 
 
-def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callable[[str], None]) -> InstallJob:
+def remove_ids(work: Path, ids: set[str], log: Callable[[str], None]) -> None:
+    """These stages' files of the app's own (ACR ids, lowercase): their spec, the record of what they were built from
+    and their container with its credits. Only zz_acrmg_s_<id>_P.* in dist: the install then takes them out of ~mods."""
+    for a in sorted(ids):
+        for f in [
+            folders.specs_dir(work) / f"{a}.json",
+            folders.content_dir(work) / f"{a}.json",
+            folders.content_dir(work) / f"{a}.pending.json",
+            *folders.dist_dir(work).glob(f"{folders.PREFIX}_s_{a}_P.*"),
+        ]:
+            if f.is_file():
+                f.unlink()
+                log(f"  removed {f}")
+
+
+def install_job(
+    stages: list[tuple[str, Path, str]],
+    options: dict,
+    log: Callable[[str], None],
+    replaces: list[str] = (),
+) -> InstallJob:
     """Spec and container of each stage (stage id, its Stage IR, its ACR id), then the install of every spec there is.
-    The spec is written to pending_dir and goes to specs_dir once its container is built (keep_spec). Raises when
-    something it needs is missing."""
+    The spec is written to pending_dir and goes to specs_dir once its container is built (keep_spec). `replaces`: ACR
+    ids the stages were installed under before (stage_spec.old_acr_id), whose files go first, so neither the builds'
+    check nor the install takes them. Raises when something it needs is missing."""
     missing = needs.ready(needs.requirements())
     if missing:
         raise RuntimeError(missing)
@@ -322,10 +343,13 @@ def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callabl
     taken = clash(stages, work)
     if taken:
         raise RuntimeError(taken)
-    gone = lost_ir(work, {acr.lower() for _, _, acr in stages})
+    old = {a.lower() for a in replaces}
+    gone = lost_ir(work, {acr.lower() for _, _, acr in stages} | old)
     if gone:
         raise RuntimeError(gone)
     steps: list = []
+    if old:
+        steps.append((None, "remove old names", lambda: remove_ids(work, old, log)))
     for i, (sid, ir, acr) in enumerate(stages):
         sky = stage_spec.stage_sky(ir, options.get("country"))
         tz = sky["utc_offset"] if sky else None
@@ -372,15 +396,7 @@ def uninstall_job(acr_ids: list[str], log: Callable[[str], None]) -> InstallJob:
         raise RuntimeError(gone)
 
     def remove() -> None:
-        for a in sorted(drop):
-            for f in [
-                folders.specs_dir(work) / f"{a}.json",
-                folders.content_dir(work) / f"{a}.json",
-                *folders.dist_dir(work).glob(f"{folders.PREFIX}_s_{a}_P.*"),
-            ]:
-                if f.is_file():
-                    f.unlink()
-                    log(f"  removed {f}")
+        remove_ids(work, drop, log)
 
     rest = [f for f in status.installed_with(work, log) if f.stem.lower() not in drop]
     steps = [

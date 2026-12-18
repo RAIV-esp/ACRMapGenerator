@@ -360,7 +360,7 @@ function rowActions(o, s) {
 function creditsButtons(o, s) {
   const open = (folder) => async (e) => {
     e.stopPropagation();
-    const r = s.credits ? await api("open_credits", s.acr_id, folder) : await api("open_ir_credits", o.stage_id, "", folder);
+    const r = s.credits ? await api("open_credits", s.installed_acr || s.acr_id, folder) : await api("open_ir_credits", o.stage_id, "", folder);
     if (r && r.error) alert(r.error);
   };
   const where = t(s.credits ? "install.credits.inMods" : "install.credits.inIr");
