@@ -214,12 +214,59 @@ internal static class StageBuild
         // fork extension (spec Marshals): Hafren's marshals at the start and the stop zone, moved to this road (Marshals.cs)
         if (o.Named.GetValueOrDefault("marshals-legacy") is { } hostCells) report["marshals"] = Marshals.Build(o, hostCells, outRoot, cellInfo, road);
 
+        // fork extension: the report is written before the checks with "checks" not done, and again after them with their
+        // verdict, so that a build that failed them, or stopped in them, does not leave a report that looks good
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(reportPath))!);
+        report["checks"] = new JsonObject { ["done"] = false };
         File.WriteAllText(reportPath, report.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"report -> {reportPath}");
 
-        int failures = Check(outRoot, ir, pl, hostColliders, Console.Out, report);
+        var checkOut = new FailLines(Console.Out);
+        int failures = Check(outRoot, ir, pl, hostColliders, checkOut, report);
+        checkOut.Flush();
+        report["checks"] = new JsonObject
+        {
+            ["done"] = true,
+            ["failures"] = failures,
+            ["fail"] = new JsonArray([.. checkOut.Fails.Select(l => (JsonNode?)JsonValue.Create(l))]),
+        };
+        File.WriteAllText(reportPath, report.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        if (failures > 0) Console.WriteLine($"stage-check: {failures} FAIL, in the report's \"checks\" ({reportPath})");
         return failures == 0 ? 0 : 5;
+    }
+
+    /// fork extension: the checks' output passed on to `inner`, its FAIL lines kept (without "FAIL ") for the report.
+    sealed class FailLines(TextWriter inner) : TextWriter
+    {
+        readonly System.Text.StringBuilder _line = new();
+        public List<string> Fails { get; } = [];
+        public override System.Text.Encoding Encoding => inner.Encoding;
+        public override void Write(char c)
+        {
+            inner.Write(c);
+            Keep(c);
+        }
+        public override void Write(string? s)
+        {
+            inner.Write(s);
+            foreach (char c in s ?? "") Keep(c);
+        }
+        void Keep(char c)
+        {
+            if (c == '\n') End();
+            else if (c != '\r') _line.Append(c);
+        }
+        public override void Flush()
+        {
+            if (_line.Length > 0) End();
+            inner.Flush();
+        }
+        void End()
+        {
+            var line = _line.ToString();
+            _line.Clear();
+            if (line.StartsWith("FAIL ", StringComparison.Ordinal)) Fails.Add(line[5..]);
+        }
     }
 
     static RoadProbe NewProbe(Ir ir, Placement pl, string objCfg)
