@@ -8,9 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 > [!WARNING]
-> **Delete your installed stages and build them again from the start.** Their names in the game's tables now start
-> with `AcrMg` (#433). Stages installed under the old names can clash with other stage mods. Your personal records
-> and times on them start fresh.
+> **Your installed stages are taken out of the game, and you install them again.** Their names in the game's tables
+> now start with `AcrMg` (#433), because the old ones can clash with other stage mods. When the app starts, it asks to
+> take the old ones out; nothing is installed until they are out. Then install each project's stages again in
+> 8 · Install. Your personal records and times on them start fresh.
 
 ### Added
 
@@ -19,12 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **⚠️ The stages' names in the game's tables start with `AcrMg`: delete the installed stages and build them again**
-  (#433): the stage `AcrMgCorsicaSS8`, its location `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
-  the same name clashed with ours. Stages installed before show as outdated in 8 · Install, "its name in the game's
-  menus now starts with AcrMg"; installing a project again takes out its old names. Personal records and times on
-  those stages start fresh, because the game keeps them by the stage's name. A project named like one of the game's
-  locations (e.g. "Wales") now has a location of its own beside the game's.
+- **The stages' names in the game's tables start with `AcrMg`** (#433): the stage `AcrMgCorsicaSS8`, its location
+  `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
+  the same name clashed with ours. Stages installed before keep the old names, so when the app starts (and when
+  8 · Install opens) it asks to take them all out of the game at once, every project's; the other stages stay
+  installed. Nothing is installed until they are out: the install would put them back beside the new ones. Then each
+  project installs its stages again; the Stage IRs need no new build. Personal records and times on those stages start
+  fresh, because the game keeps them by the stage's name. A project named like one of the game's locations (e.g.
+  "Wales") now has a location of its own beside the game's.
 
 ### Fixed
 
