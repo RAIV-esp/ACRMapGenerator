@@ -685,7 +685,12 @@ function roadLookSelect(surface, value, prefix = "") {
   const text = (k) => lookName(k, info.road_looks[k][kind][1]);
   const auto = looks.length ? (own ? t("map.look.autoOwn", { own: own.split(",")[0] }) : t("map.look.auto")) : "—";
   sel.append(el("option", { value: "", textContent: prefix + auto, title: own ? t("map.look.kindOwn", { kind, own }) : "" }));
-  for (const k of looks) sel.append(el("option", { value: k, textContent: prefix + text(k).replace(": ", " · "), title: text(k) }));
+  const option = (k) => el("option", { value: k, textContent: prefix + text(k).replace(": ", " · "), title: text(k) });
+  // the dirt roads (core/surfaces.py: dirt, dirt_...) apart from the gravel roads of the game's stages
+  const dirt = looks.filter((k) => /^dirt/.test(k));
+  const rest = looks.filter((k) => !dirt.includes(k)).map(option);
+  if (dirt.length) sel.append(el("optgroup", { label: t("map.look.group.gravel") }, ...rest), el("optgroup", { label: t("map.look.group.dirt") }, ...dirt.map(option)));
+  else sel.append(...rest);
   sel.value = looks.includes(value) ? value : "";
   sel.disabled = !looks.length;
   if (looks.length) sel.title = `${sel.value ? text(sel.value) : t("map.look.autoTitle", { kind: kind.toLowerCase(), own: ownText })}
