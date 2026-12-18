@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+> [!WARNING]
+> **Delete your installed stages and build them again from the start.** Their names in the game's tables now start
+> with `AcrMg` (#433). Stages installed under the old names can clash with other stage mods. Your personal records
+> and times on them start fresh.
+
 ### Added
 
 - **The stage's own start in the game's menu** (6 · Menu, #412): its latitude and longitude where the timing starts,
@@ -14,7 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **The stages' names in the game's tables start with `AcrMg`** (#433): the stage `AcrMgCorsicaSS8`, its location
+- **⚠️ The stages' names in the game's tables start with `AcrMg`: delete the installed stages and build them again**
+  (#433): the stage `AcrMgCorsicaSS8`, its location
   `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
   the same name clashed with ours. Stages installed before show as outdated in 8 · Install, "its name in the game's
   menus now starts with AcrMg"; installing a project again takes out its old names. Personal records and times on
