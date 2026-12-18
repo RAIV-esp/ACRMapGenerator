@@ -148,12 +148,19 @@ Vertices:
   4 m to 200 m, 16 m beyond. Stage IR (lighter, see below): 1 m to 15 m, 2 m to 60 m, 4 m to 200 m, 16 m beyond;
   a stage whose terrain would exceed 3 M triangles (a long one) takes 8 m from 60 to 200 m, and its log says so.
 
-The grid is global and tiles are 1024 m (a multiple of every spacing), so neighbouring tiles produce identical
-edge vertices and the mesh is crack-free. Normals of shared edge vertices are summed across tiles, so there are no
-shading seams. Each tile is Delaunay-triangulated, not with qhull's joggle (QJ): in a big tile that left gaps.
+All of it is one Delaunay triangulation, cut into 1024 m tiles afterwards: each triangle is whole in the tile its
+centre is in. So the mesh is crack-free, normals have no seams, and the road's edges, lines and ditches run on over a
+tile's edge (triangulated tile by tile, with vertices along the tiles' edges, they had a notch there). Not with qhull's
+joggle (QJ): in a big mesh that left gaps. The grid's plain squares are two triangles each without it, which halves the
+time and memory.
 Triangles are classified by centroid distance to the centreline: `road_<surface>` (per surface stretch), `verge`,
 `terrain`. Road found as an area takes the verge only where it goes on past its outer side (a side road's mouth, a
 widening), and never a lined ditch nor the 6 m beyond the road's edge behind one, side roads' mouths apart.
+The area is a mask of 0.5 m cells, so its edge would be a sawtooth. The mesh takes a smooth outline instead
+(`export/road_outline.py`): the mask, the route's road with it, averaged over 1.2 m, and the line where that is a half.
+The line is a row of vertices 0.75 m apart, the grid's and the verge's points next to it left out, and it ends on a
+vertex of the route's own edge. Corners come out round; patches and holes under 6 m² are left out.
+Past the line's two ends the rules for the verge and the ditches do not count, and there is no painted line or edge strip: the area alone is the road there.
 
 That area (the surface step) is what the LiDAR's ground intensity shows as bright as the road, joined to it, within 7 m
 of the line. Dry soil and rock can be as bright, so it must be level with the road too: more than 2.5 m from the line,

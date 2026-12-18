@@ -346,6 +346,7 @@ document.addEventListener("keydown", (e) => {
       return;
     }
     if (state.stepNo === STEP.notes) return notes.undoLast();
+    if (state.stepNo === STEP.replay) return replay.undoLast();
     if (drawing.on) return drawing.undoChange();
     if (isOn(() => edgeEdit.on)) return edgeEdit.undo();
     if (onTerrainStep() && !state.lineEdit) return terrain.undoLast();
@@ -357,7 +358,7 @@ document.addEventListener("keydown", (e) => {
     placeSearch.focus();
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6", "7"].includes(e.key)) {
+  if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6", "7", "8"].includes(e.key)) {
     e.preventDefault();
     setStep(+e.key);
     return;
@@ -409,6 +410,7 @@ document.addEventListener("keydown", (e) => {
     }
     return;
   }
+  if (state.stepNo === STEP.replay) return replay.key(e, k);
   if (onTerrainStep()) {
     // the line (L) and the road's edges (W) are edited here too, beside the roadside they decide
     if (k === " ") {
@@ -641,7 +643,7 @@ function stageSwatch(o) {
   return pick;
 }
 
-// badges: S / 1 / 2 / F, a STOP octagon, yellow surface tags (TS = TarmacSmooth, GF = GravelFine, ...)
+// badges: a flag (start), 1 / 2 (splits), a chequered flag (finish), STOP (pictures: style.css); yellow surface tags (TS = TarmacSmooth, GF = GravelFine, ...)
 function abbrev(name) {
   const caps = (name || "?").match(/[A-Z]/g);
   return caps ? caps.join("") : name.slice(0, 2);
@@ -651,12 +653,9 @@ function splitNumbers(marks) {
   return marks.map((m) => (m.timing === "split" ? ++n : null));
 }
 function badgeSpec(m, n) {
-  if (m.timing === "start") return { cls: "round", text: "S", bg: TIMING_COLORS.start, size: [24, 24] };
-  if (m.timing === "split") return { cls: "round", text: String(n || "·"), bg: TIMING_COLORS.split, size: [24, 24] };
-  if (m.timing === "finish") return { cls: "round", text: "F", bg: TIMING_COLORS.finish, size: [24, 24] };
-  if (m.timing === "stop") return { cls: "stop", text: "STOP", bg: null, size: [30, 30] };
+  if (m.timing) return { cls: `timing ${m.timing}`, text: m.timing === "split" ? String(n || "·") : "", size: [24, 24] };
   const text = abbrev(m.surface);
-  return { cls: "surface", text, bg: null, size: [Math.max(22, 10 + 8 * text.length), 18] };
+  return { cls: "surface", text, size: [Math.max(22, 10 + 8 * text.length), 18] };
 }
 // a surface as the lists show it: a road's with what it drives like, the game's stages that have it ("GravelHard · firm
 // gravel, as in Wales"); the others by name
@@ -711,7 +710,6 @@ function markTitle(m, k) {
 }
 function mapBadge(m, n, { osm = false, title = null, opacity = 1, draggable = false } = {}) {
   const b = badgeSpec(m, n);
-  const style = b.bg ? `background:${b.bg}` : "";
   return L.marker([m.lat, m.lon], {
     opacity,
     draggable,
@@ -719,7 +717,7 @@ function mapBadge(m, n, { osm = false, title = null, opacity = 1, draggable = fa
     zIndexOffset: m.timing ? 1000 : 0,
     icon: L.divIcon({
       className: "",
-      html: `<div class="badge ${b.cls}${osm ? " osm" : ""}" style="${style}">${b.text}</div>`,
+      html: `<div class="badge ${b.cls}${osm ? " osm" : ""}">${b.text}</div>`,
       iconSize: b.size,
       iconAnchor: [b.size[0] / 2, b.size[1] / 2],
     }),
@@ -727,9 +725,5 @@ function mapBadge(m, n, { osm = false, title = null, opacity = 1, draggable = fa
 }
 function treeBadge(m, n) {
   const b = badgeSpec(m, n);
-  return el("span", {
-    className: `tbadge ${b.cls === "round" ? "" : b.cls}`,
-    style: b.bg ? `background:${b.bg}` : "",
-    textContent: b.cls === "stop" ? "STOP" : b.text,
-  });
+  return el("span", { className: `tbadge ${b.cls}`, textContent: b.text });
 }

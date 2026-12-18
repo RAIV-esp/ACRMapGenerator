@@ -151,6 +151,8 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
         # fork extension: the spec's Marshals (gen-ir-spec.ps1 -Marshals): Hafren's marshals at the start and the stop zone, moved to this
         # road. Their levels are below the host level's path, so the relocation below takes them with it.
         if ($s.Marshals) { $sbArgs += @('--marshals-legacy', $legacy) }
+        # fork extension: the spec's ReplayCameras (gen-ir-spec.ps1 -ReplayCameras): the replay's TV cameras along this road (ReplayCameras.cs)
+        if ($s.ReplayCameras) { $sbArgs += @('--replay-cameras', '1') }
         # road look: the spec's VisualStyle (gen-ir-spec.ps1: gravel_fine for a mostly GravelFine stage), else by the menu
         # surface: [textured.<style>] in config/visuals.toml (e.g. Tarmac -> Alsace asphalt, gravel_fine -> Loutraki gravel)
         if ($s.VisualStyle) { $sbArgs += @('--visuals-style', ([string]$s.VisualStyle).ToLowerInvariant()) }
