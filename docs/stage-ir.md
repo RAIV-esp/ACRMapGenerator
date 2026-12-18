@@ -128,6 +128,7 @@ Summary for this producer:
 | `collision` + `collision.glb`, `surfaces[]` | physics ground; material names are surface codes mapped to `PM_*` | yes |
 | `location.name` | menu location: the text before the first comma ("Corsica, FR" → "Corsica") | `[location] name` as written (the country is `location.country`, shown by its flag); was `"<name>, <country>"` |
 | `location.country` | flag (ISO 3166 alpha-2) | yes |
+| `surface_mix` | two kinds or more: the menu's split for the stage and its location, and each sector's surface (the kind of most of it); one kind: every sector shows it | yes (an ACRMG extension) |
 | `surface_segments[]` | the longest `surface` picks the menu surface and the vanilla location copied for it; each stretch's `style` is the road look it is drawn in | yes (an ACRMG extension; `style` from `[route] look` and `[[route.surfaces]] look`) |
 | `sources.attribution[]` | the location's info-box text ("Corsica. Built from …") | from the manifest |
 | `sources.credit` | appended to the info box ("… Made with ACR Map Generator.") | yes |
@@ -137,7 +138,7 @@ Summary for this producer:
 | `pacenotes.tokens[]` | co-driver calls (format below); **without them the stage has no calls** | yes (from the centreline) |
 | `objects` + `render/objects.glb` | box colliders (`PM_WallMetalGuardrail`, `PM_WallRock`) and the drawn pieces: a template's `acr_render` {`mesh`, `material`, `transform`} is drawn with that game mesh and material (the guardrails: `SM_MetalGuardrailASimpleCenter`, `MI_MetalGuardrailA`; `materials`: one per slot of the mesh), an `acr_strip` {`texture`, `height_m`, `repeat_m`, `line`} as a band along a line (the rally day's tape, `render/rally_tape.dds`) or, with `acr_tape` {`poles`, `ties`, `material`, `tension`}, as the game's own tape between its poles, which the car breaks, the rest with game textures by wall class (`builder/config/visuals.toml` `object_<class>_texture`); the rally day's templates (`acrmg_rally_*`) have `on_road: true`: the builder keeps them where they are, on the road too; those with `knock_over: true` are loose props the car knocks over; the loose stones on gravel and along asphalt (`acrmg_pebblesmerge_*`, `acrmg_stones_and_pebbles_pack_*`) have `on_surface: true`: low decor that may lie on the road | with `[roadside]`, `[scenery]` or `[rally] enabled` |
 
-Ignored by the build (kept for ACRMG's own use): `structures`, `links`, `validation`, `surface_mix`, `land_cover` (the summary), `sources` beyond
+Ignored by the build (kept for ACRMG's own use): `structures`, `links`, `validation`, `land_cover` (the summary), `sources` beyond
 `attribution`, `location.id` / `surface` / `archive` / `route_index`.
 
 ### Pacenotes format
