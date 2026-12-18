@@ -9,6 +9,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- IR stages (fork extension): stage-build's check of the native ground's box UVs no longer fails over a sliver of ground far from the
+  stage's origin, where the rounding of its corners alone (1/32 cm at 3.5 km) is more than the check allows. Such
+  triangles are counted in its line.
 - IR stages (fork extension): a tree whose branches reach over the road was drawn as a bare orange post, its trunk's
   collider (#327). It is now drawn as the tree it is; its trunk still has to stand beside the road. Counted in the
   report's `trees_game_mesh_over_road`.
