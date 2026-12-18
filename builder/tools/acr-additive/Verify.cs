@@ -36,7 +36,7 @@ internal static class Verify
         using var van = Game.Open(new Opts { Game = o.Named["vanilla"], Usmap = o.Usmap });
         using var mod = Game.Open(o);
         var irRoot = o.Named.GetValueOrDefault("ir-root");   // stage display names come from the DR2 localisation in the IR (StageSpec.ResolveNames)
-        var specs = Directory.GetFiles(o.Named["spec"], "*.json").Select(p => StageSpec.Load(p, irRoot)).ToList();
+        var specs = Directory.GetFiles(o.Named["spec"], "*.json").OrderBy(x => x).Select(p => StageSpec.Load(p, irRoot)).ToList();   // as the registry: a location from its first spec
         // DT_TracksTextures / DT_TracksLocationsBackgrounds / DT_TracksLocationsLogos join the overridden tables only when stages or
         // new locations have generated images (append-only, like the others)
         var DbTables = Registry.AllTables(specs).Select(x => "/Game/Data/Database/Main/" + x.file).ToArray();
@@ -214,6 +214,9 @@ internal static class Verify
         string locationsTable, Action<bool, string> C)
     {
         var loc = Newtonsoft.Json.Linq.JObject.Parse(Rows(mod, locationsTable)[l.Row]);
+        // fork extension: the info box as the spec has it (the first spec of the location, as the registry wrote it)
+        var box = (string?)loc["HistoryAndTrivia"]?["CultureInvariantString"] ?? (string?)loc["HistoryAndTrivia"]?["SourceString"] ?? "";
+        C(box == (l.Description ?? ""), $"  location {l.Row}: info box {box.Length} characters" + (box == (l.Description ?? "") ? "" : $", not the spec's {(l.Description ?? "").Length}"));
         if (l.Country is not null)
             C((string)loc["Country"]!["Row"]! == l.Country && Rows(van, "/Game/Data/Database/Main/Common/DT_Countries").ContainsKey(l.Country),
               $"  location {l.Row}: Country -> {loc["Country"]!["Row"]} (vanilla row)");

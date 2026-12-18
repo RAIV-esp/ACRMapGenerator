@@ -7,6 +7,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Registry (fork extension): a warning when the specs of one new location differ in its name, description or country,
+  naming the stages; the first spec's is used, as before (#413).
+- `verify` (fork extension): a new location's info box (`HistoryAndTrivia`) is its spec's; specs are read in the
+  registry's order, so it is the same first spec (#413).
+
 ### Fixed
 
 - Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a

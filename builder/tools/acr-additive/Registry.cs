@@ -165,6 +165,7 @@ internal static class Registry
             }
         var vanillaKeys = t.ToDictionary(kv => kv.Key, kv => kv.Value.Rows.Select(r => r.Key).ToHashSet());
 
+        LocationAgreement(specs);
         // Create locations before stages so Template owners need not sort before Row-only peers.
         foreach (var s in specs)
             if (s.Location.Template is not null)
@@ -195,6 +196,23 @@ internal static class Registry
     {
         if (vanilla[table].Contains(key)) throw new InvalidOperationException($"{stageId}: row {key} already exists in vanilla DT {table}");
         if (t[table].Has(key)) throw new InvalidOperationException($"{stageId}: row {key} added twice to {table}");
+    }
+
+    /// (fork extension) A new location's row comes from the first of its specs (EnsureLocation): say when the others
+    /// would have it otherwise, as a stage installed again with a new info box while another of its location kept the old.
+    static void LocationAgreement(List<StageSpec> specs)
+    {
+        foreach (var g in specs.Where(s => s.Location.Template is not null).GroupBy(s => s.Location.Row))
+        {
+            var first = g.First();
+            foreach (var (field, of) in new (string, Func<StageSpec.LocationSpec, string?>)[]
+                     { ("Name", l => l.Name), ("Description", l => l.Description), ("Country", l => l.Country) })
+            {
+                var other = g.Skip(1).Where(s => of(s.Location) != of(first.Location)).Select(s => s.Id).ToList();
+                if (other.Count > 0)
+                    Console.WriteLine($"warning: location {g.Key}: {field} differs in {string.Join(", ", other)}; {first.Id}'s is used (install those stages again to match)");
+            }
+        }
     }
 
     /// Creates a DT_TracksLocations row from Location.Template when missing (idempotent across specs).
