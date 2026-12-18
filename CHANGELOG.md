@@ -12,6 +12,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The stage's own start in the game's menu** (6 · Menu, #412): its latitude and longitude where the timing starts,
   instead of a place in Wales on every stage. Install again to see it.
 
+### Changed
+
+- **The stages' names in the game's tables start with `AcrMg`** (#433): the stage `AcrMgCorsicaSS8`, its location
+  `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
+  the same name clashed with ours. Stages installed before show as outdated in 8 · Install, "its name in the game's
+  menus now starts with AcrMg"; installing a project again takes out its old names. Personal records and times on
+  those stages start fresh, because the game keeps them by the stage's name. A project named like one of the game's
+  locations (e.g. "Wales") now has a location of its own beside the game's.
+
 ### Fixed
 
 - **The menu's sectors of a tarmac or snow stage** showed gravel: each sector has the stage's surface now (6 · Menu, #411).
