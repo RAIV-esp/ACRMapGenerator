@@ -310,7 +310,7 @@ the finish.
 ### `[[variants]]` (optional, written by the app)
 
 Other ways to drive the stage, at most 3, listed beside it in the game's menu under the same stage: a shorter one, the
-other direction, or both (1 · Route, Variants). They share the stage's level: its ground, road and scenery are built once.
+other direction, or both (1 · Route, under the stage in the Stages list). They share the stage's level: its ground, road and scenery are built once.
 Each has its own timing, calls, length, menu map and elevation.
 
 ```toml

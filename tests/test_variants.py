@@ -114,8 +114,9 @@ def test_the_files_written(tmp_path):
     frame = stage_ir.Frame(float(CL[0, 0]), float(CL[0, 1]))
     ir = {"schema": "acrxs/stage-ir", "version": 2, "id": "t", "name": "T", "location": {}, "track_type": "point_to_point",
           "coordinates": {"frame": "f"}}  # fmt: skip
+    runs = st.surface_runs(0.0, float(S[-1]), CL[:, :2], S)
     drives = variants.place_variants(st, _road(), _main())
-    listed = variants.write_variants(st, tmp_path, ir, _main(), drives, frame, stage_ir.DEFAULT_SURFACES)
+    listed = variants.write_variants(st, tmp_path, ir, _main(), runs, drives, frame, stage_ir.DEFAULT_SURFACES)
     assert [(x["name"], x["label"], x["reverse"]) for x in listed] == [
         ("reverse", "Coast to hill", True),
         ("short_one", "Short one", False),
@@ -192,6 +193,9 @@ def test_the_app_writes_them_into_the_stage_file():
     assert "# kept" in text and text.index("[[variants]]") < text.index("[terrain]")
     again = _set(text, *got, {"reverse": True})
     assert [v["name"] for v in tomllib.loads(again)["variants"]] == ["reverse", "short", "reverse_2"]
+    turned = {"start": _pt(2000), "splits": [], "finish": _pt(1000), "turned_of": "short"}
+    back = tomllib.loads(_set(text, got[1], {"reverse": True, **turned}))["variants"][1]
+    assert back["name"] == "short_reverse" and "turned_of" not in back
     assert tomllib.loads(_set(again)) == tomllib.loads(base)  # none: the tables go
     assert _set(base) == base
 
@@ -222,7 +226,7 @@ def test_the_apps_view_places_them_as_the_build_does():
     )
     coords = [[_pt(m)["lon"], _pt(m)["lat"]] for m in range(0, 3001, 100)]
     marks = [{"timing": n, **_pt(m)} for n, m in (("start", 200), ("finish", 2700), ("stop", 2800))]
-    back, tight = view(st.config.variants, coords, marks, st.area.crs)
+    back, tight = view(st.config.variants, coords, marks, st.area.crs)["variants"]
     built = _placed('name = "reverse"\nreverse = true').sec
     assert back["length_m"] == pytest.approx(built.finish - built.start, abs=1)
     assert back["points"]["start"] == pytest.approx([_pt(2700)["lon"], _pt(2700)["lat"]], abs=1e-5)
@@ -331,3 +335,83 @@ def test_a_short_one_driven_the_same_way_has_the_full_stages_edits_under_its_own
     bp.change_variant_pacenote_edits("x_t", "short", [{"at": a["mid"], "severity": "2"}])
     over = next(x for x in builds.pacenote_view("x_t", "short")["calls"] if x.get("s0_m") == a["s0_m"])
     assert over["severity"] == "2" and over["edit_index"] == 0  # its own, over the full stage's
+
+
+def _view(*given, start=200.0, finish=2700.0, stop=None):
+    """core.variants.view on the 3 km line: each given is (reverse, {point: m along the route})."""
+    from pyproj import Transformer
+
+    from acr_map_generator.core import variants as cv
+    from acr_map_generator.core.stage import StageVariant
+
+    t = Transformer.from_crs("EPSG:25831", "EPSG:4326", always_xy=True)
+
+    def lonlat(m):
+        return [float(c) for c in t.transform(350000.0, 4560000.0 + m)]
+
+    def point(m):
+        return dict(zip(("lon", "lat"), lonlat(m)))
+
+    vs = [
+        StageVariant(name=f"v{i}", reverse=rev, **{n: [point(x) for x in m] if n == "splits" else point(m) for n, m in at.items()})
+        for i, (rev, at) in enumerate(given)
+    ]  # fmt: skip
+    main = {"start": start, "finish": finish, "stop": stop}
+    marks = [{"timing": n} | point(m) for n, m in main.items() if m is not None]
+    seen = cv.view(vs, [lonlat(m) for m in range(0, 3001, 10)], marks, "EPSG:25831")
+    assert seen["full_m"] == pytest.approx(finish - start, abs=0.5)
+    got = seen["variants"]
+    back = Transformer.from_crs("EPSG:4326", "EPSG:25831", always_xy=True)
+    for v in got:
+        t = v["turned"]
+        v["turned_m"] = [
+            back.transform(p["lon"], p["lat"])[1] - 4560000.0 for p in (t["start"], *t["splits"], t["finish"])
+        ]
+        v["limits_m"] = {n: [x * 3000 for x in r] for n, r in v["limits"].items()}
+    return got
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("stop", [None, 2800.0])
+@pytest.mark.parametrize("splits", [[], [1300.0, 1700.0]])
+def test_a_point_dragged_to_its_limit_can_be_built(reverse, stop, splits):
+    at = {"start": 2000.0, "finish": 1000.0} if reverse else {"start": 1000.0, "finish": 2000.0}
+    if splits:
+        at["splits"] = splits[::-1] if reverse else splits
+    (v,) = _view((reverse, at), stop=stop)
+    assert v["error"] is None and set(v["limits"]) == set(v["points"])
+    for n, ends in v["limits_m"].items():
+        assert ends[0] < ends[1]
+        for m in ends:
+            moved = dict(at)
+            if n.startswith("split"):
+                moved["splits"] = [m if i == int(n[6:]) - 1 else x for i, x in enumerate(at["splits"])]
+            else:
+                moved[n] = m
+            assert _view((reverse, moved), stop=stop)[0]["error"] is None, (n, m)
+
+
+def test_limits_reach_the_ends_of_the_road():
+    (v,) = _view((False, {"start": 1000.0, "finish": 2000.0}))
+    assert v["limits_m"]["start"] == pytest.approx([90, 1790], abs=1)  # 80 m of road before it, 200 m to the finish
+    assert v["limits_m"]["finish"] == pytest.approx(
+        [1210, 2700], abs=1
+    )  # the road is built 150 m past 2700: 140 after it
+    (v,) = _view((False, {"start": 2500.0, "finish": 1000.0}))
+    assert v["error"] and v["limits_m"]["start"] == pytest.approx([90, 790], abs=1)  # back to where it can be built
+    (v,) = _view((False, {"start": 1000.0, "finish": 200.0}))  # no place before that finish: along the whole road
+    assert v["error"] and v["limits_m"]["start"] == pytest.approx([90, 2700], abs=1)
+
+
+def test_the_same_part_the_other_way():
+    (v,) = _view((False, {"start": 1000.0, "finish": 2000.0, "splits": [1300.0, 1700.0]}))
+    assert v["turned_m"] == pytest.approx([2000, 1700, 1300, 1000], abs=0.5)
+    assert not v["has_turned"]
+    # one that starts near the road's beginning: turned, its finish needs more road after it
+    (v,) = _view((False, {"start": 90.0, "finish": 2000.0}))
+    assert v["turned_m"][-1] == pytest.approx(150, abs=0.5)
+    turned = {"start": v["turned_m"][0], "finish": v["turned_m"][-1]}
+    a, b = _view((False, {"start": 90.0, "finish": 2000.0}), (True, turned))
+    assert b["error"] is None and a["has_turned"] and b["has_turned"]
+    (v,) = _view((True, {}))
+    assert v["has_turned"]  # the stage itself

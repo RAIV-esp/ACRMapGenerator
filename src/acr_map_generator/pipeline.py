@@ -599,6 +599,7 @@ STEPS: list[Step] = [
                 "export/stage_ir.py",
                 "export/variants.py",
                 "core/variants.py",
+                "core/section.py",
                 "export/pacenotes.py",
                 "core/pacenote_words.py",
                 "process/surface.py",

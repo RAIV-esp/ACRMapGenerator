@@ -1308,8 +1308,8 @@ class Session:
 
     # --- other ways to drive the stage (GUI Route step): [[variants]] ---
     def variants(self, key: str) -> dict:
-        """The stage's variants on its line as it is now (core.variants.view): {"variants": [...], "most": how many it
-        may have, "file": it has a stage file to keep them in}."""
+        """The stage's variants on its line as it is now (core.variants.view): {"variants": [...], "full_m":
+        the full stage's length, "most": how many it may have, "file": it has a stage file to keep them in}."""
         from .core.crs import stage_crs
         from .core.variants import view
 
@@ -1319,8 +1319,7 @@ class Session:
         cfg = stage_mod.parse_stage_file(stage_mod.terrain_text(st.stage_id), stage_file_for(st.stage_id))
         o = self.outline(key)
         crs = cfg.terrain.crs or stage_crs(*o["trace"][0], cfg.location.country)
-        found = view(cfg.variants, o["trace"], o["marks"], crs) if cfg.variants else []
-        return {"variants": found, "most": stage_mod.MAX_VARIANTS, "file": True}
+        return view(cfg.variants, o["trace"], o["marks"], crs) | {"most": stage_mod.MAX_VARIANTS, "file": True}
 
     def set_variants(self, key: str, variants: list[dict]) -> dict:
         """The stage's variants, the whole list as edited in the app (core.variants.set_text), into its draft with the

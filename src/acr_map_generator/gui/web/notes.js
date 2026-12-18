@@ -330,7 +330,7 @@ notes.renameVersion = function (i, row) {
   field.focus();
   field.select();
 };
-// the stage's variants (1 · Route, Variants): each has calls of its own; the list picks whose are shown and changed. A
+// the stage's variants (1 · Route, under the stage): each has calls of its own; the list picks whose are shown and changed. A
 // variant driven the other way is not driven in 3D (the drive goes the full stage's way)
 notes.showVariants = function () {
   const v = notes.view || {};

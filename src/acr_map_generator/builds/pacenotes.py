@@ -34,7 +34,7 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
         SPECIAL_GRADES,
         modifier_words,
     )
-    from ..core.placement import PlacementError, place_timing
+    from ..core.placement import PlacementError, TimingPlan, place_timing
     from ..core.stage import PacenoteEdit
     from ..export import stage_ir as ir
     from ..export.pacenotes import make_pacenotes, road_grip
@@ -45,11 +45,13 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
         return {"stage_id": stage_id, "built": False}
     draft = pacenote_draft(stage_id)  # the edits not saved yet, when there are
     in_use = [PacenoteEdit.model_validate(e) for e in draft] if draft is not None else st.config.pacenotes.edits
-    crests = pacenote_crests(stage_id)
+    crests = pacenote_crests(stage_id, st)
     drives = [{"name": v.name, "title": v.title, "reverse": v.reverse} for v in st.config.variants]
+    # "variants": the stage's other ways to drive it ([[variants]]), each one's calls its own
+    built = {"stage_id": stage_id, "built": True, "variants": drives}
     mine = next((v for v in st.config.variants if v.name == variant), None)
     if variant and mine is None:
-        return {"stage_id": stage_id, "built": True, "variants": drives, "error": f"no variant {variant!r}"}
+        return {**built, "error": f"no variant {variant!r}"}
     feat = read_feature(path)
     cl = np.array(feat["geometry"]["coordinates"], dtype=float)
     n = len(cl)
@@ -58,13 +60,10 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
     try:
         plan = place_timing(st, cl[:, :2], s)
     except PlacementError as e:
-        return {"stage_id": stage_id, "built": True, "variants": drives, "error": str(e)}
+        return {**built, "error": str(e)}
     requested = plan.start if plan.start is not None else 0.0
     start, _ = ir.place_start(s, cl, hw, requested, plan.start is not None)
-    if plan.finish is not None:
-        finish = plan.finish
-    else:
-        finish = float(s[-1]) - ir.RUN_OUT if s[-1] - ir.RUN_OUT > requested + ir.RUN_OUT else float(s[-1])
+    finish = plan.finish if plan.finish is not None else ir.default_finish(float(s[-1]), requested)
     fwd = Transformer.from_crs("EPSG:4326", st.area.crs, always_xy=True)
     inv = Transformer.from_crs(st.area.crs, "EPSG:4326", always_xy=True)
     runs = st.surface_runs(0.0, float(s[-1]), cl[:, :2], s)
@@ -72,9 +71,10 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
     base = []  # a variant driven the same way: the full stage's edits, under its own (no index: not its own to change)
     if mine is not None:
         try:
-            cl, hw, s, at = _variant_drive(st, mine, cl, hw, s, plan, start, finish)
+            kept = ir.kept_road(float(s[-1]), start, finish, plan.start is not None, stop)
+            cl, hw, s, at = _variant_drive(st, mine, cl, hw, s, TimingPlan(start, [], finish, stop), kept)
         except PlacementError as e:
-            return {"stage_id": stage_id, "built": True, "variants": drives, "error": str(e)}
+            return {**built, "error": str(e)}
         start, finish, stop = at["start"], at["finish"], at.get("stop")
         if mine.reverse:
             from ..export.variants import reversed_runs
@@ -82,8 +82,7 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
             runs = reversed_runs(runs, float(s[-1]))
         else:
             base = [{**e.model_dump(exclude={"at"}), "xy": fwd.transform(*e.at)} for e in in_use]
-        drafts = variant_edits(stage_id)
-        in_use = [PacenoteEdit.model_validate(e) for e in drafts.get(mine.name, [])]
+        in_use = [PacenoteEdit.model_validate(e) for e in variant_edits(stage_id, st).get(mine.name, [])]
     edits = list(base)
     for k, e in enumerate(in_use):
         x, y = fwd.transform(*e.at)
@@ -132,8 +131,7 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
     surfaces = [{"from_m": round(r["from_m"], 1), "surface": r["surface"], "at": ll(r["from_m"])[0]} for r in runs]
     along = np.arange(0, s[-1], 4.0)
     return {
-        "stage_id": stage_id,
-        "built": True,
+        **built,
         "line": ll(along),
         "line_xz": xz(along),  # empty without a Stage IR
         # the timeline under the map: heights of those points (m) and where the stage starts and ends on it (m)
@@ -163,39 +161,19 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
         "crests": crests,  # crests and jumps among the automatic calls (not in calls edited before there were any)
         "versions": pacenote_versions(stage_id),  # the list: this one's name and place, and the others
         "unsaved": draft is not None,  # changes not saved yet (the draft): Save puts them in use
-        "variants": drives,  # the stage's other ways to drive it ([[variants]]): each one's calls are its own
         "variant": None if mine is None else {"name": mine.name, "title": mine.title, "reverse": mine.reverse},
     }
 
 
-def _variant_drive(st, v, cl, hw, s, plan, start: float, finish: float):
-    """A variant on the line the build uses (cl, hw, s; plan, start, finish: the full stage's on it): the line as the
-    variant is driven (turned round for the other direction), its half widths and metres, and its points along it
-    {start, split 1.., finish, stop?} as the build places them (core/variants.filled). PlacementError: they do not fit."""
-    from ..core.placement import PlacementError, TimingPlan, place_points
-    from ..core.variants import filled, problem
-    from ..export.stage_ir import kept_road
+def _variant_drive(st, v, cl, hw, s, main, built: tuple[float, float]):
+    """A variant on the line the build uses (cl, hw, s; main, built: the full stage's points and the road built, on it):
+    the line as the variant is driven (turned round for the other direction), its half widths and metres, and its points
+    along it {start, split 1.., finish, stop?} (core/variants.place)."""
+    from ..core.variants import place
 
-    length = float(s[-1])
     if v.reverse:
-        cl, hw = cl[::-1].copy(), hw[::-1].copy()
-        s = length - s[::-1]
-    named = [
-        ("start", v.start),
-        *((f"split {i + 1}", p) for i, p in enumerate(v.splits)),
-        ("finish", v.finish),
-        ("stop", v.stop),
-    ]
-    named = [(k, p) for k, p in named if p is not None]
-    placed = place_points(st, [(p.lon, p.lat) for _, p in named], cl[:, :2], s, what=f"variants.{v.name}")
-    s0, s1 = kept_road(length, start, finish, plan.start is not None, plan.stop)
-    room = (length - s1, length - s0) if v.reverse else (s0, s1)
-    at = filled(
-        dict(zip((k for k, _ in named), placed)), TimingPlan(start, [], finish, plan.stop), length, room, v.reverse
-    )
-    if wrong := problem(at, room, v.reverse):
-        raise PlacementError(f"{st.name}: variant {v.name}: {wrong}")
-    return cl, hw, s, at
+        cl, hw, s = cl[::-1].copy(), hw[::-1].copy(), s[-1] - s[::-1]
+    return cl, hw, s, place(st, v, cl[:, :2], s, main, built)
 
 
 def _ir_origin(st) -> tuple[float, float] | None:
@@ -266,13 +244,13 @@ def _crests_of(data: dict) -> bool:
     return PacenotesConfig.model_validate({k: data[k] for k in ("edits", "crests") if k in data}).crests
 
 
-def pacenote_crests(stage_id: str) -> bool:
+def pacenote_crests(stage_id: str, st=None) -> bool:
     """Whether the stage's automatic calls have crests and jumps: of the edits not saved yet when there are, else of
-    the ones in use (core/stage.py PacenotesConfig.crests)."""
+    the ones in use (core/stage.py PacenotesConfig.crests). st: the stage, when the caller has it loaded."""
     from ..core.stage import pacenotes_draft_path, read_pacenotes_file
 
     data = read_pacenotes_file(pacenotes_draft_path(stage_id))
-    return load_stage(stage_id).config.pacenotes.crests if data is None else _crests_of(data)
+    return (st or load_stage(stage_id)).config.pacenotes.crests if data is None else _crests_of(data)
 
 
 def _norm_edits(edits) -> list[dict]:
@@ -281,33 +259,33 @@ def _norm_edits(edits) -> list[dict]:
     return [PacenoteEdit.model_validate(e).model_dump() for e in edits or []]
 
 
-def variant_edits(stage_id: str) -> dict[str, list[dict]]:
+def variant_edits(stage_id: str, st=None) -> dict[str, list[dict]]:
     """Each variant's calls changed by hand ({name: edits}): of the edits not saved yet when there are, else the ones in use
-    (the pacenotes file's "variants", else the stage file's [[variants.pacenotes]])."""
+    (the pacenotes file's "variants", else the stage file's [[variants.pacenotes]]). st: the stage, when the caller has it
+    loaded."""
     from ..core.stage import pacenotes_draft_path, read_pacenotes_file
 
     data = read_pacenotes_file(pacenotes_draft_path(stage_id))
-    if data is not None:
-        return {str(k): _norm_edits(v) for k, v in (data.get("variants") or {}).items()}
-    return _saved_variant_edits(stage_id)
+    return _saved_variant_edits(st or load_stage(stage_id)) if data is None else _norm_variants(data.get("variants"))
 
 
-def _saved_variant_edits(stage_id: str) -> dict[str, list[dict]]:
-    return {v.name: [e.model_dump() for e in v.pacenotes] for v in load_stage(stage_id).config.variants}
+def _saved_variant_edits(st) -> dict[str, list[dict]]:
+    return {v.name: [e.model_dump() for e in v.pacenotes] for v in st.config.variants}
 
 
-def _norm_variants(variants: dict) -> dict[str, list[dict]]:
-    return {str(k): _norm_edits(v) for k, v in variants.items()}
+def _norm_variants(variants: dict | None) -> dict[str, list[dict]]:
+    return {str(k): _norm_edits(v) for k, v in (variants or {}).items()}
 
 
 def change_variant_pacenote_edits(stage_id: str, name: str, edits: list[dict]) -> Path | None:
     """A variant's calls changed in the app (the Pacenotes step showing it): into the edits not saved yet, as
     change_pacenote_edits; the full stage's edits, its versions and its crests stay as they are."""
-    if name not in {v.name for v in load_stage(stage_id).config.variants}:
+    st = load_stage(stage_id)
+    if name not in {v.name for v in st.config.variants}:
         raise ValueError(f"{stage_id}: no variant {name!r}")
     draft = pacenote_draft(stage_id)
-    full = draft if draft is not None else [e.model_dump() for e in load_stage(stage_id).config.pacenotes.edits]
-    return change_pacenote_edits(stage_id, full, variants={**variant_edits(stage_id), name: edits})
+    full = draft if draft is not None else [e.model_dump() for e in st.config.pacenotes.edits]
+    return change_pacenote_edits(stage_id, full, variants={**variant_edits(stage_id, st), name: edits}, st=st)
 
 
 def pacenote_draft(stage_id: str) -> list[dict] | None:
@@ -318,18 +296,19 @@ def pacenote_draft(stage_id: str) -> list[dict] | None:
     return None if data is None else data.get("edits", [])
 
 
-def change_pacenote_edits(stage_id: str, edits: list[dict], versions=KEEP, crests=KEEP, variants=KEEP) -> Path | None:
+def change_pacenote_edits(
+    stage_id: str, edits: list[dict], versions=KEEP, crests=KEEP, variants=KEEP, st=None
+) -> Path | None:
     """An edit in the app: into the edits not saved yet (the draft, <stage>.pacenotes.~draft.json), for the app's one
     Save (save_pacenote_drafts) to put in use. Back to the edits in use (Ctrl+Z): the draft goes, None. variants: each
-    variant's edits ({name: edits}, variant_edits)."""
-    from ..core.stage import load_stage
-
+    variant's edits ({name: edits}, variant_edits). st: the stage, when the caller has it loaded."""
+    st = st or load_stage(stage_id)
     versions = pacenote_versions(stage_id) if versions is KEEP else _norm_versions(versions)
-    crests = pacenote_crests(stage_id) if crests is KEEP else bool(crests)
-    variants = variant_edits(stage_id) if variants is KEEP else _norm_variants(variants)
-    saved = load_stage(stage_id).config.pacenotes
+    crests = pacenote_crests(stage_id, st) if crests is KEEP else bool(crests)
+    variants = variant_edits(stage_id, st) if variants is KEEP else _norm_variants(variants)
+    saved = st.config.pacenotes
     same = _norm_edits(edits) == _norm_edits(saved.edits) and crests == saved.crests
-    if same and versions == _saved_versions(stage_id) and variants == _saved_variant_edits(stage_id):
+    if same and versions == _saved_versions(stage_id) and variants == _saved_variant_edits(st):
         discard_pacenote_draft(stage_id)
         return None
     return set_pacenote_edits(stage_id, edits, draft=True, versions=versions, crests=crests, variants=variants)
@@ -356,15 +335,16 @@ def set_pacenote_edits(
     from ..core.stage import PacenoteEdit, pacenotes_draft_path, pacenotes_path, parse_stage_file, stage_path
     from ..process.route_import import replace_blocks
 
-    def rows_of(edits) -> str:
+    def rows_of(edits, indent: int = 2) -> str:
+        pad = " " * indent
         rows = []
         for e in [PacenoteEdit.model_validate(e) for e in edits]:
             d = {"at": [round(e.at[0], 7), round(e.at[1], 7)]}
             d.update({k: v for k, v in e.model_dump(exclude={"at"}).items() if v not in (None, False, [])})
             if not e.pre and any(w in PRE_WORDS for w in e.extras):  # a warning put after: read back as it is
                 d["pre"] = []
-            rows.append("    " + json.dumps(d, ensure_ascii=False))
-        return ("\n" + ",\n".join(rows) + "\n  ") if rows else ""
+            rows.append(f"{pad}  " + json.dumps(d, ensure_ascii=False))
+        return ("\n" + ",\n".join(rows) + f"\n{pad}") if rows else ""
 
     versions = pacenote_versions(stage_id) if versions is KEEP else _norm_versions(versions)
     crests = pacenote_crests(stage_id) if crests is KEEP else bool(crests)
@@ -393,13 +373,7 @@ def set_pacenote_edits(
     if variants:  # each variant's own (export/variants.py): not part of the versions
         text += (
             ',\n  "variants": {'
-            + ",".join(
-                f"\n    {json.dumps(k)}: ["
-                + rows_of(v).replace("\n    ", "\n      ").rstrip(" ")
-                + ("    " if v else "")
-                + "]"
-                for k, v in sorted(variants.items())
-            )
+            + ",".join(f"\n    {json.dumps(k)}: [{rows_of(v, 4)}]" for k, v in sorted(variants.items()))
             + "\n  }"
         )
     text += "\n}\n"

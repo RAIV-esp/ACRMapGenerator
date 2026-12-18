@@ -18,8 +18,8 @@ from pathlib import Path
 import numpy as np
 from pyproj import Transformer
 
-from ..core.placement import PlacementError, TimingPlan, place_points
-from ..core.variants import filled, problem
+from ..core.placement import TimingPlan
+from ..core.variants import as_driven, place
 
 DIR = "variants"  # in the Stage IR's folder: <name>/stage.json each
 BEFORE = 150.0  # m of road before the start line: the game's own car stands up to 127 m before it (Hafren South)
@@ -62,24 +62,9 @@ def place_variant(stage, road, main, variant) -> Drive:
 
     length = float(road.s[-1])
     mine = reversed_road(road) if variant.reverse else road
-    lo, hi = (length - main.s1, length - main.s0) if variant.reverse else (main.s0, main.s1)
-    who = f"{stage.name}: variant {variant.name}"
-    names, pts = [], []
-    for name, p in (
-        ("start", variant.start),
-        *((f"split {i + 1}", x) for i, x in enumerate(variant.splits)),
-        ("finish", variant.finish),
-        ("stop", variant.stop),
-    ):
-        if p is not None:
-            names.append(name)
-            pts.append((p.lon, p.lat))
-    at = dict(zip(names, place_points(stage, pts, mine.cl[:, :2], mine.s, what=f"variants.{variant.name}")))
-
-    plan = TimingPlan(main.start, [], main.finish, main.plan.stop)
-    at = filled({n: at[n] for n in names}, plan, length, (lo, hi), variant.reverse)
-    if wrong := problem(at, (lo, hi), variant.reverse):
-        raise PlacementError(f"{who}: {wrong}")
+    lo, hi = as_driven((main.s0, main.s1), length, variant.reverse)
+    main_plan = TimingPlan(main.start, [], main.finish, main.plan.stop)
+    at = place(stage, variant, mine.cl[:, :2], mine.s, main_plan, (main.s0, main.s1))
     splits = [m for n, m in at.items() if n.startswith("split")]
     start, finish, stop = at["start"], at["finish"], at.get("stop")
 
@@ -98,13 +83,16 @@ def place_variants(stage, road, main) -> list[Drive]:
     return [place_variant(stage, road, main, v) for v in stage.config.variants]
 
 
-def write_variants(stage, out: Path, ir: dict, full, drives: list[Drive], frame, codes: dict[str, str]) -> list[dict]:
+def write_variants(
+    stage, out: Path, ir: dict, full, runs: list[dict], drives: list[Drive], frame, codes: dict[str, str]
+) -> list[dict]:
     """Each variant's <out>/variants/<name>/stage.json; returns the main file's `variants` list. ir, full: the full stage's
-    stage.json and its part of the road (_Section); frame: its frame, every variant's too; codes: mesh material -> surface code."""
-    return [_write(stage, out, ir, full, d, frame, codes) for d in drives]
+    stage.json and its part of the road (_Section); runs: the stretches along the whole route; frame: its frame, every
+    variant's too; codes: mesh material -> surface code."""
+    return [_write(stage, out, ir, full, runs, d, frame, codes) for d in drives]
 
 
-def _write(stage, out: Path, ir: dict, full, d: Drive, frame, codes: dict[str, str]) -> dict:
+def _write(stage, out: Path, ir: dict, full, runs: list[dict], d: Drive, frame, codes: dict[str, str]) -> dict:
     from . import stage_ir as base
     from .pacenotes import make_pacenotes, road_grip
     from .pacenotes import summary as pacenote_summary
@@ -115,9 +103,6 @@ def _write(stage, out: Path, ir: dict, full, d: Drive, frame, codes: dict[str, s
     x, y = frame.to_stage(cl[:, 0], cl[:, 1])
     st = np.column_stack([x, y, cl[:, 2]])
     g = base._gates(road, sec, st)
-    # the stretches are the stage file's "from here on", said along the route: read there, then turned round
-    route = reversed_road(road) if v.reverse else road
-    runs = stage.surface_runs(0.0, length, route.cl[:, :2], route.s)
     if v.reverse:
         runs = reversed_runs(runs, length)
     edits = [*([] if v.reverse else stage.config.pacenotes.edits), *v.pacenotes]
@@ -133,12 +118,8 @@ def _write(stage, out: Path, ir: dict, full, d: Drive, frame, codes: dict[str, s
         grip=road_grip(runs, s),
         gentle=crests,
     )
-    mine = [
-        {**r, "from_m": max(r["from_m"], sec.s0), "to_m": min(r["to_m"], sec.s1)}
-        for r in runs
-        if r["to_m"] > sec.s0 and r["from_m"] < sec.s1
-    ]
-    menu = stage.menu_surface(base.timed_runs(mine, sec.start, sec.finish))
+    mine = base.cut_runs(runs, sec.s0, sec.s1)
+    menu = stage.menu_surface(base.cut_runs(mine, sec.start, sec.finish))
     lon, lat = Transformer.from_crs(stage.area.crs, "EPSG:4326", always_xy=True).transform(
         np.interp(sec.start, s, cl[:, 0]), np.interp(sec.start, s, cl[:, 1])
     )

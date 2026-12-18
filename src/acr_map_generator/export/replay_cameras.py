@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import struct
+from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property
 from pathlib import Path
 
@@ -607,17 +608,23 @@ def _save(folder: Path, out: dict) -> dict:
 def write_variants(p: Placer, hand: ReplayConfig) -> dict[str, dict]:
     """The cameras of the Stage IR's variants, each placed along its own road among what the full stage's (p) see, and
     written beside its stage.json. Those set by hand stand on every road they are beside."""
-    made = {}
-    for v in p.ir.get("variants") or []:
+    by_hand, sight = (
+        p.by_hand(hand),
+        p.cameras.sight,
+    )  # only read from here on: the variants are placed at the same time
+
+    def write_one(v: dict) -> dict:
         path = p.folder / v["file"]
         ir = json.loads(path.read_text(encoding="utf-8"))
         a, b = ir["variant"]["road_m"]
         n = max(2, round(abs(b - a)) + 1)
         ir["road_line"] = p.road.at(np.linspace(a, b, n)).tolist()  # (its file has the gates' points only)
-        made[v["name"]] = out = Cameras(_Road(ir), p.cameras.sight).place(*p.by_hand(hand))
-        out["by_hand"] = hand.model_dump(mode="json")
-        _save(path.parent, out)
-    return made
+        out = Cameras(_Road(ir), sight).place(*by_hand)
+        return _save(path.parent, out | {"by_hand": hand.model_dump(mode="json")})
+
+    listed = p.ir.get("variants") or []
+    with ThreadPoolExecutor(max(1, len(listed))) as pool:
+        return dict(zip([v["name"] for v in listed], pool.map(write_one, listed)))
 
 
 def _said(what: str, r: dict) -> str:
