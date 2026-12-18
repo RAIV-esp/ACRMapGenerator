@@ -7,6 +7,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
+  place of Hafren South's 52°27'N 3°41'W (spec `Variants[].Start` in degrees, written by `gen-ir-spec.ps1`; `MenuInfo.cs`).
+  `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,
+  else the template's stays, with a message; so does a start that is not a place (not finite, or past ±90 / ±180). `verify`
+  checks it. DR2-ported stages (`gen-stage-specs.ps1`) have no `Start` and keep the template's (#412).
+
 ### Fixed
 
 - Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a

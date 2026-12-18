@@ -120,6 +120,7 @@ internal static class Verify
             CheckLevel(mod, van, s, C, I);
             if (s.Menu is not null) CheckMenu(mod, van, mIndex, s, tr, vr, C, I);
             Weather.Check(s, tr, vr, Rows(van, DbTables[1]), Rows(van, DbTables[2]), C);   // fork extension: the region's weather (Weather.cs)
+            MenuInfo.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's own start location (MenuInfo.cs)
             if (s.Location.Surface is { } surface)
             {
                 var src = Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[MenuLocations.Surfaces[surface].variant]);

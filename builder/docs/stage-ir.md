@@ -375,7 +375,7 @@ ACRMapGenerator): which keys the build reads, which it ignores, and what it expe
 | `schema`, `version` | must be `"acrxs/stage-ir"`, `>= 2` (`scripts/gen-ir-spec.ps1` refuses anything else) |
 | `name` | track and stage name in the menu, as written (any Unicode) |
 | `length_m` | stage length in the menu (km) |
-| `coordinates` | the convention in "Coordinate convention"; `y` is used as **absolute elevation** for the menu's min / max / start elevation |
+| `coordinates` | the convention in "Coordinate convention"; `y` is used as **absolute elevation** for the menu's min / max / start elevation. **Fork extension:** `start_geo` {`lat`, `lon`} (WGS84) is the menu's start location (`StartLocation`) and the sky's place |
 | `centreline`, `gates`, `timing` | as above: placement, splines, start / splits / finish, respawn, menu maps and height profile |
 | `collision` + its `.glb` | physics ground. Mesh material names are the surface codes listed in `surfaces[]` |
 | `surfaces[]` | `code` -> `acr_physical_material` (an ACR `PM_*` name); `dr2` may be `null`. Any code works (none has to be in `config/surface-map.toml`, which only `stage-ir` reads): physics comes from `collision.meshes[].acr_asset_path`, which must be in DA_PhysMaterialsMappingCommon (else remapped to `--unregistered-ground`); e.g. ACRMapGenerator's `DitchConcrete` (`PM_SurfaceGravelHard`) and `GroundRock` (`PM_SurfaceRock`), drawn by `[textured] ground_look_<code>` (fork extension) |
