@@ -9,6 +9,7 @@
   - surface         : `location.surface` when the IR gives one, else the longest surface in `surface_segments`
                       (asphalt / tarmac / concrete / cobblestones -> Tarmac, snow / ice -> Snow, else Gravel)
   - length          : `length_m`
+  - start location  : `coordinates.start_geo` (the menu's StartLocation, fork extension)
   - menu images     : route map, track map and elevation profile drawn from the IR (elevations are absolute, ElevationOffset 0)
 
   The new location copies a vanilla location of the same surface (Tarmac: Alsace, Gravel: Wales, Snow: Livigno) and keeps
@@ -195,6 +196,10 @@ $spec = [ordered]@{
             'DT_PacenoteHafrenSouthForward' = "DT_Pacenote${Id}Forward"
         }
     }
+}
+# the menu's start location (fork extension, MenuInfo.cs): the IR's start_geo, at the timing start
+if ($irJson.coordinates.start_geo) {
+    $spec.Variants[0].Start = [ordered]@{ Latitude = [double]$irJson.coordinates.start_geo.lat; Longitude = [double]$irJson.coordinates.start_geo.lon }
 }
 if ($SkySection) { $spec.SkySection = $SkySection }
 elseif ($irJson.coordinates.start_geo) {
