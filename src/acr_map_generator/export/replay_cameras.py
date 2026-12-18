@@ -575,6 +575,16 @@ class Placer:
         return self.place(hand)
 
 
+def built_hand(folder: Path) -> dict | None:
+    """The cameras set by hand the Stage IR in `folder` has its cameras placed with ([replay] as the last build read
+    it), or None: no cameras written there yet."""
+    try:
+        out = json.loads((folder / FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return out.get("by_hand") if out.get("schema") == SCHEMA else None
+
+
 def write(folder: Path, hand: ReplayConfig | None = None) -> dict:
     """Places the cameras of the Stage IR in `folder` and writes them into it."""
     out = Placer(folder).place(hand or ReplayConfig())

@@ -707,6 +707,12 @@ off = [  # places where a camera was turned off: lon, lat
 At most 500 of each. The order does not matter: the cameras go along the road. On a stage without any camera left the
 replay keeps those of the game's stage it is built from.
 
+In the app, a change in 5 · Cameras is kept as the Terrain step's are: in the stage's Terrain draft at once (the top bar
+says unsaved), in the stage file on Save, and Build asks to save first. Under the cameras the panel says where the
+changes are on their way to the game: not saved yet; saved but not in the last build (the Stage IR's
+`replay/cameras.json` was placed with another `[replay]`; Build the cameras runs the `replay_cameras` step now, as
+7 · Build does); or in the last build, so that 8 · Install puts them in the game.
+
 ### `[native_ground]` (optional, off unless enabled)
 
 The ground in the game drawn with the game's own tiling textures instead of the aerial imagery (the app's

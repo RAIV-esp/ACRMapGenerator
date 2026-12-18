@@ -1324,10 +1324,18 @@ class Session:
 
     # --- the replay's cameras (GUI Cameras step): [replay] ---
     def replay_view(self, key: str) -> dict:
-        """The stage's replay cameras as the next build places them (builds.replay.replay_view)."""
+        """The stage's replay cameras as the next build places them (builds.replay.replay_view), and whether those set by
+        hand are saved (`saved`: the stage file has them, not only its Terrain draft)."""
         from .builds import replay_view
 
-        return replay_view(self._roadside_stage(key))
+        st = self._roadside_stage(key)
+        return self._replay_saved(st, replay_view(st))
+
+    @staticmethod
+    def _replay_saved(st, view: dict) -> dict:
+        if view.get("built"):
+            view["saved"] = view["by_hand"] == stage_mod.load_stage(st.name).config.replay.model_dump(mode="json")
+        return view
 
     def set_replay(self, key: str, hand: dict) -> dict:
         """The cameras set by hand, all of them as on the map ({cameras: [{at, over_road}], off: [[lon, lat]]}), into the
@@ -1345,7 +1353,7 @@ class Session:
                 f"No camera can stand there: at least {CLEAR_M:g} m from the road's edge, {BAND_M:g} m at most"
             )
         self._edit_stage_file(st.name, lambda text: set_text(text, new))
-        return view
+        return self._replay_saved(st, view)
 
     # --- trees and buildings from the LiDAR (GUI Terrain step): [scenery], kept like the roadside choices ---
     def scenery(self, key: str) -> dict:
