@@ -25,7 +25,7 @@ const boxes = {
   props: null, // roadside_view, built
   rally: null, // rally_view, enabled with objects
 };
-const onBoxStep = (n = state.stepNo) => onTerrainStep(n) || n === STEP.notes || n === STEP.build;
+const onBoxStep = (n = state.stepNo) => onTerrainStep(n) || n === STEP.notes || n === STEP.replay || n === STEP.build;
 
 // the stage's props and rally items as saved (Props changes them: read again on each step's stage), and the side roads
 // in Pacenotes (Route's preview: Terrain and Build read it themselves)
@@ -124,6 +124,7 @@ boxes.legend = function () {
   const n = state.stepNo;
   if (onTerrainStep(n)) terrain.legend();
   else if (n === STEP.notes) notes.legend();
+  else if (n === STEP.replay) replay.legend();
   else if (n === STEP.build) fillLegend();
   boxes.label3d();
 };
@@ -155,7 +156,7 @@ boxes.apply = function (name) {
   else if (n === STEP.notes && name === "surfaces") notes.draw(); // the map's, the list's and the timeline's
   else if (n === STEP.build && name === "surfaces") fillRoad();
   else if (n === STEP.build && name === "side") redrawJunctions();
-  if (n === STEP.notes || n === STEP.build || n === STEP.terrain) boxes.draw();
+  if (n === STEP.notes || n === STEP.replay || n === STEP.build || n === STEP.terrain) boxes.draw();
   if (typeof window.applyBoxes3d === "function") window.applyBoxes3d();
   boxes.legend(); // the same box in another row of the legend (Build's Stage IR road edges)
 };
@@ -188,7 +189,7 @@ boxes.drawTiming = function (layer) {
   for (const m of boxes.timing()) {
     const b = badgeSpec(m);
     const [w, h] = b.size;
-    const html = `<div class="badge ${b.cls}" style="height:${h}px;${b.bg ? `background:${b.bg}` : ""}">${b.text}</div><i style="height:${PIN_PX}px"></i>`;
+    const html = `<div class="badge ${b.cls}" style="height:${h}px">${b.text}</div><i style="height:${PIN_PX}px"></i>`;
     L.marker(onCentreLine(m), {
       icon: L.divIcon({ className: "timing-pin", html, iconSize: [w, h + PIN_PX], iconAnchor: [w / 2, h + PIN_PX] }),
       zIndexOffset: 1000,
@@ -204,7 +205,7 @@ boxes.draw = function () {
   const n = state.stepNo,
     o = state.stage;
   if (!o || boxes.label !== o.label || !onBoxStep(n)) return;
-  const away = n === STEP.notes || n === STEP.build; // not drawn by the step itself
+  const away = n === STEP.notes || n === STEP.replay || n === STEP.build; // not drawn by the step itself
   if (n === STEP.notes && boxOn("side")) {
     for (const r of boxes.sideRoads() || []) {
       const pts = r.coords.map(ll);

@@ -66,7 +66,7 @@ its licence and link, from `build/manifest.json`), then what to keep when sharin
 - **Build** writes it into the Stage IR: `<stage>/stage_ir/<IR id>/CREDITS.md`.
 - **Install** writes it again from the project as it is then, beside the stage's files:
   `zz_acrmg_s_<id>_P.CREDITS.md`, named like them, so it goes into the game's `~mods` with them, comes out with
-  them on Remove, and goes along when someone shares the files. 7 · Install opens it (Credits) or shows it in its
+  them on Remove, and goes along when someone shares the files. 8 · Install opens it (Credits) or shows it in its
   folder.
 
 The [terms of use](../TERMS.md) ask whoever distributes a stage to keep it with the stage.
