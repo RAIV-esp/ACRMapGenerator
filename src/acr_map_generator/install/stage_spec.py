@@ -335,4 +335,5 @@ def spec_args(
         args.append("-EdgePosts")
     if marshals:
         args.append("-Marshals")
+    args.append("-ReplayCameras")  # always: without it the replay's cameras stay beside the host level's road (#2)
     return args

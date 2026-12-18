@@ -346,6 +346,7 @@ document.addEventListener("keydown", (e) => {
       return;
     }
     if (state.stepNo === STEP.notes) return notes.undoLast();
+    if (state.stepNo === STEP.replay) return replay.undoLast();
     if (drawing.on) return drawing.undoChange();
     if (isOn(() => edgeEdit.on)) return edgeEdit.undo();
     if (onTerrainStep() && !state.lineEdit) return terrain.undoLast();
@@ -357,7 +358,7 @@ document.addEventListener("keydown", (e) => {
     placeSearch.focus();
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6", "7"].includes(e.key)) {
+  if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6", "7", "8"].includes(e.key)) {
     e.preventDefault();
     setStep(+e.key);
     return;
@@ -409,6 +410,7 @@ document.addEventListener("keydown", (e) => {
     }
     return;
   }
+  if (state.stepNo === STEP.replay) return replay.key(e, k);
   if (onTerrainStep()) {
     // the line (L) and the road's edges (W) are edited here too, beside the roadside they decide
     if (k === " ") {

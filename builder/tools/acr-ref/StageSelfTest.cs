@@ -31,6 +31,7 @@ internal static partial class StageSelfTest   // fork extension: partial (StageS
         }
 
         WheelEffectsTest(root, o.Usmap, Check);   // fork extension
+        ReplayCamerasTest(root, o.Usmap, Check);   // fork extension
         AppendTest(root, Check);   // fork extension (GameMeshInstances; StageSelfTest.Fork.cs)
 
         var baked = File.ReadAllBytes(Path.ChangeExtension(HostPaths.Resolve(root, HostPaths.Baked), ".uexp"));

@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **5 · Cameras**, a new step: the replay's cameras on the map, each with the road it films and, in red, where the car is out
+  of its sight. Drag one to move it, put it on the other side or at another height, or turn it off: the others are placed
+  again round it at once. Play takes the car along the stage, on the map or seen from the camera in use, zoomed as the game does.
+  What is set by hand is kept on Save (`[replay]` in the stage file); then Update in Build and in Install. Menu, Build and
+  Install are now 6, 7 and 8 (Ctrl+6 to Ctrl+8).
 - **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
   there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
   moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Calls
@@ -85,12 +90,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
+- **The replay's cameras** (#2): the cameras beside the road show the car along the whole stage, one about every 150 m,
+  following it and zooming with it. They stood where the game's Hafren South has its road, hundreds of metres away and under the
+  ground. Build places them where trees, houses, walls and banks leave the car in sight (a step of its own, `replay_cameras`,
+  some seconds; its log says on how much of the road). Update a stage in Build, then in Install, to get them; one only updated
+  in Install gets cameras placed by the ground alone. A camera stands 2 m from the road's edge as the builder measures it,
+  which on a widening is further than the edge's points: one 1.8 m from it there stopped the install ("1.8 to 5.0 m from the
+  road's edge"), and the game kept the stage as it was, with Hafren's cameras.
+- **Update after an update of the app** (8 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
-- **The game closed** (7 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
+- **The game closed** (8 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
   Until now the step had to be left and opened again.
-- **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
+- **Update and Install while a build runs** (8 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
   install. After the build the list of stages is read again.
 - **Crowd barriers and fences hung in the air** where the ground beside the road is shaped, up to 14 cm at the start:
   they stood on the land as it was before. They now stand on the ground as it is built, crowd barriers with both feet on
