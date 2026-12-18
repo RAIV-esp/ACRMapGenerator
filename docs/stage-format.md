@@ -266,7 +266,10 @@ The game has no road of dirt: the four dirt looks are Elatia's gravel road with 
 wheel tracks, the loose soil between and beside them, the outermost edge), and like every look they change only how the
 road is drawn: it drives as its surface (`GravelFine dirt` as `GravelFine`). A ditch of gravel beside one keeps its gravel.
 The dust and tyre marks are Greece's, with `dirt_dark` Wales' mud; the game has no red dust.
-Of Loutraki's loose stones (below) `dirt_stony` gets half and `dirt` about a seventh, `dirt_dark` and `dirt_red` none.
+Of Loutraki's loose stones (below) `dirt_stony` gets half and `dirt` about a seventh. On `dirt_dark` and `dirt_red` those pale
+patches look strewn on, so they get Hafren's single stones instead, 40 % of them (`DIRT_STONES`): Hafren's grey ones on the dark
+forest road, the same stones in Alsace's warmer material on the red clay. The game's stone materials are laid as they are, not
+tinted, so each soil takes the set whose colour sits best on it.
 
 A stretch without a look takes its kind's own (the builder's): Monte Carlo's asphalt; Loutraki's gravel for a stage
 that is mostly `GravelFine`, else Hafren's. Other surfaces (concrete, cobblestones, rock, grass, deep snow, ice) take
