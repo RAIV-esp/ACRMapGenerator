@@ -128,7 +128,7 @@ Summary for this producer:
 | `collision` + `collision.glb`, `surfaces[]` | physics ground; material names are surface codes mapped to `PM_*` | yes |
 | `location.name` | menu location: the text before the first comma ("Corsica, FR" → "Corsica") | `[location] name` as written (the country is `location.country`, shown by its flag); was `"<name>, <country>"` |
 | `location.country` | flag (ISO 3166 alpha-2) | yes |
-| `surface_mix` | two kinds or more: the menu's split for the stage and its location, and each sector's surface (the kind of most of it); one kind: every sector shows it | yes (an ACRMG extension) |
+| `surface_mix` | two kinds or more: the menu's split for the stage and its location, and each sector's surface (the kind of most of it); otherwise every sector shows the stage's surface (`location.surface`, else the longest `surface_segments`) | yes (an ACRMG extension) |
 | `surface_segments[]` | the longest `surface` picks the menu surface and the vanilla location copied for it; each stretch's `style` is the road look it is drawn in | yes (an ACRMG extension; `style` from `[route] look` and `[[route.surfaces]] look`) |
 | `sources.attribution[]` | the location's info-box text ("Corsica. Built from …") | from the manifest |
 | `sources.credit` | appended to the info box ("… Made with ACR Map Generator.") | yes |
