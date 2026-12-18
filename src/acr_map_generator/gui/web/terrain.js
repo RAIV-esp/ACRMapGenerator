@@ -376,7 +376,7 @@ terrain.renderSurfaces = function () {
   const p = terrain.preview;
   const list = $("terrain-surf-list");
   const can = !!p && !p.errors.length;
-  // the loose stones' amount, where the road has any (export/pebbles.py: every gravel, Alsace's asphalt)
+  // the loose stones' amount, where the road has any (export/pebbles.py: every gravel look, the dirt roads too, Alsace's asphalt)
   const stones = terrain.stretches().some((s) => (terrain.categoryOf(s.surface) === "Gravel" ? ["GravelFine", "GravelHard"].includes(s.surface) : /^alsace/.test(s.look || "")));
   $("terrain-stones").hidden = !can || !stones;
   $("terrain-stones-none").hidden = !can || stones;

@@ -194,7 +194,7 @@ function markMenu(at, title, pick, { current = null, look = null, onDelete = nul
   more.onchange = () => more.value && choose(more.value);
   row2.append(more);
   box.append(el("div", { className: "muted", textContent: title }), row1, row2);
-  // a surface change's look: which of the game's stages its stretch is drawn like (how it drives is its surface's)
+  // a surface change's look: the road its stretch is drawn as (how it drives is its surface's)
   if (look && looksOf(look.surface).length) {
     const sel = roadLookSelect(look.surface, look.value, t("route.menu.look")); // as the Terrain step's (view.js)
     sel.onchange = () => {
