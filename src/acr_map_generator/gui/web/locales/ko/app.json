@@ -28,7 +28,7 @@
   "steps.pacenotes": "페이스노트",
   "steps.pacenotes.title": "코드라이버의 콜: Fetch한 스테이지의 선에서 계산하고, 지도에서 고칩니다 (Ctrl+4)",
   "steps.cameras": "카메라",
-  "steps.cameras.title": "리플레이 때 길가에서 찍는 카메라: 차가 보이는 곳에 놓이며, 각 카메라의 자리와 찍는 구간을 봅니다 (Ctrl+5)",
+  "steps.cameras.title": "리플레이를 찍는 길가 카메라: 차가 보이는 곳에 놓이며, 카메라마다 서는 자리와 찍는 구간을 봅니다 (Ctrl+5)",
   "steps.menu": "메뉴",
   "steps.menu.title": "메뉴 이미지, 설명, 크레딧 (Ctrl+6)",
   "steps.build": "빌드",
