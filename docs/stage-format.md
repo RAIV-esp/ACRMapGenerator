@@ -746,7 +746,7 @@ style, with Greece's own soil, meadow and needles and Monte Carlo's needles; for
   this says, so turning it on or off needs only an install. A stage built before needs Fetch and Build once.
 - The app writes `land_cover = true` when it turns the game's textures on in a stage for the first time. A stage whose
   table was there before stays without, until it is ticked.
-- Where no source serves the stage (all but Estonia today) the box is struck through, its tooltip says why, and the key changes nothing: the builder
+- Where no source serves the stage (today all but [France and Estonia](data-sources.md#land-cover)) the box is struck through, its tooltip says why, and the key changes nothing: the builder
   warns that there is no map and draws the ground as without it.
 
 Install passes it to the builder (`gen-ir-spec.ps1 -NativeGround`, the builder's `config/native-ground.toml`,

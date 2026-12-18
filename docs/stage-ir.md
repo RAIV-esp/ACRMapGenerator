@@ -22,7 +22,7 @@ Output: `<project>/<stage>/stage_ir/<id>/` (in the stage's folder):
 | `CREDITS.md` | always: who made the stage, the tool, the design's licence and the open data, for people (not read by the builder; [licensing.md](licensing.md#creditsmd-the-credits-that-go-with-a-stage)) |
 | `render/vista.glb` | when the `vista` step has run |
 | `render/ground_bake/` | when the `imagery` step has run (the aerial photo on the ground) |
-| `render/land_cover/` | when the `ground_classes` step has made a map (only where a country's map is read: Estonia) |
+| `render/land_cover/` | when the `ground_classes` step has made a map (only where a country's map is read: France, Estonia) |
 | `render/objects.glb` | with `[roadside]` or `[scenery]`: one mesh per object template |
 | `render/facades.dds` | when a building is drawn with façades (`[scenery]`) |
 | `roadside.geojson` | with `[roadside]`: what was placed, for checking in a GIS or the app (not read by the builder) |
@@ -133,7 +133,7 @@ Summary for this producer:
 | `sources.credit` | appended to the info box ("… Made with ACR Map Generator.") | yes |
 | `render/vista.glb` | distant terrain ring | when the `vista` step ran |
 | `render/ground_bake/manifest.json` | ground colour tiles on the collision ground (fork extension) | when the `imagery` step ran |
-| `render/land_cover/manifest.json` | the open ground in a texture per class, with `[native_ground] land_cover` (fork extension) | where a land use source serves the stage (Estonia) |
+| `render/land_cover/manifest.json` | the open ground in a texture per class, with `[native_ground] land_cover` (fork extension) | where a land use source serves the stage (France, Estonia) |
 | `pacenotes.tokens[]` | co-driver calls (format below); **without them the stage has no calls** | yes (from the centreline) |
 | `objects` + `render/objects.glb` | box colliders (`PM_WallMetalGuardrail`, `PM_WallRock`) and the drawn pieces: a template's `acr_render` {`mesh`, `material`, `transform`} is drawn with that game mesh and material (the guardrails: `SM_MetalGuardrailASimpleCenter`, `MI_MetalGuardrailA`; `materials`: one per slot of the mesh), an `acr_strip` {`texture`, `height_m`, `repeat_m`, `line`} as a band along a line (the rally day's tape, `render/rally_tape.dds`) or, with `acr_tape` {`poles`, `ties`, `material`, `tension`}, as the game's own tape between its poles, which the car breaks, the rest with game textures by wall class (`builder/config/visuals.toml` `object_<class>_texture`); the rally day's templates (`acrmg_rally_*`) have `on_road: true`: the builder keeps them where they are, on the road too; those with `knock_over: true` are loose props the car knocks over; the loose stones on gravel and along asphalt (`acrmg_pebblesmerge_*`, `acrmg_stones_and_pebbles_pack_*`) have `on_surface: true`: low decor that may lie on the road | with `[roadside]`, `[scenery]` or `[rally] enabled` |
 

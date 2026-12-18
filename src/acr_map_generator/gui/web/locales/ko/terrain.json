@@ -288,7 +288,7 @@
   "terrain.ground.style.custom": "직접 고름 (고급)",
   "terrain.ground.cover": "밭, 초지, 숲을 지도대로",
   "terrain.ground.cover.title": "밭, 초지, 숲 바닥, 마당을 나라의 지형도에 있는 대로(지도의 토지 피복 보기에 나옴) 저마다 다른 게임 텍스처로 그립니다. 끄면 모두 한 가지 풀입니다. 둑, 가파른 면, 길섶은 그대로이고, 모습만 바뀝니다",
-  "terrain.ground.cover.none": "이 스테이지에는 쓸 수 없음: 이 나라의 토지 피복 자료가 아직 없습니다(지금은 에스토니아만).",
+  "terrain.ground.cover.none": "이 스테이지에는 쓸 수 없음: 이 나라의 토지 피복 지도는 앱이 아직 읽지 못합니다.",
   "terrain.ground.cover.build": "아직 스테이지에 없음: 필요하면 Fetch(1)한 뒤 빌드(7)하면 들어갑니다. 그다음 스테이지를 다시 설치하세요.",
   "terrain.ground.grass": "풀",
   "terrain.ground.grass.title": "트인 땅: 다른 것이 차지하지 않은 모든 곳",
