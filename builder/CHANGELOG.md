@@ -9,6 +9,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- IR stages (fork extension): on the ground levelled for the service park each of the ground's sections took its normals
+  from its own triangles only, so the light broke where two textures meet. They are joined across the sections now.
+  `stage-selftest` covers it.
 - `stage-build` (fork extension): its report was written before the checks and looked the same whether they passed or
   not. It now has `"checks"`: `{"done": false}` until they are done, then `"done": true` with the number of failures and
   the `FAIL` lines, written again after them (`StageBuild.cs`). The replay cameras' check names the rule and the cameras
