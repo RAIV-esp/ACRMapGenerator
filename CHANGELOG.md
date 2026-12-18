@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The location's info box in the game's menu** (6 · Menu, #413): the project's description, who made it, "Made with ACR
+  Map Generator" and the open data's credit, short (the full one stays in each stage's CREDITS.md). Until now it held
+  only the data's credit, and of one stage: the same text goes with every stage of the project now. A change to the
+  description or the author makes the installed stages out of date.
+
 ### Fixed
 
 - **The menu's sectors of a tarmac or snow stage** showed gravel: each sector has the stage's surface now (6 · Menu, #411).

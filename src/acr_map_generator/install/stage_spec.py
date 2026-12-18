@@ -36,16 +36,32 @@ def menu_name(location: dict) -> str:
     return (location.get("name") or location.get("id") or "").split(",")[0].strip()
 
 
-def spec_options(location: dict) -> dict:
+def spec_options(location: dict, stage_ids: list[str] | None = None) -> dict:
     """The spec options for a project, from its location: the menu row from its name, its country (the legal time
     of the sky's sun, sky_time_zone) and the game region whose weather its stages draw from (weather.region: its
-    [location] weather, else by its climate)."""
-    return {
+    [location] weather, else by its climate). With its stages (stage_ids, all of the project's): the location's info
+    box (credits.menu_text, from the project file and every stage's Stage IR), the same text in every stage's spec,
+    since the menu takes a location's text from one of them."""
+    out = {
         "location_row": _pascal(menu_name(location)),
         "country": (location.get("country") or "").upper(),
         "weather": weather.region(location),
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
     }
+    if stage_ids is not None and location.get("id"):
+        from ..core import credits
+        from ..core.stage import project_dir
+
+        irs = []
+        for sid in stage_ids:
+            try:
+                ir = ir_folder(sid)
+            except Exception:  # noqa: BLE001 - a stage file that does not load: its data is left out
+                ir = None
+            if ir is not None:
+                irs.append(ir)
+        out["description"] = credits.menu_text(project_dir(location["id"]), irs)
+    return out
 
 
 # --- the sky: the sun of the stage's own place (the builder's gen-ir-spec.ps1 writes the spec's Sky) ---
@@ -323,6 +339,10 @@ def spec_args(
     ]
     if options.get("location_row"):
         args += ["-LocationRow", options["location_row"]]
+    if options.get("description"):
+        args.append(
+            f"-Description:{options['description']}"
+        )  # one argument: a text starting with "-" is not a parameter
     if time_zone is not None:
         args.append(f"-SkyTimeZone:{time_zone:g}")  # one argument: a negative value is not read as a parameter
     if style:

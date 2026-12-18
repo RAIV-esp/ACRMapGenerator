@@ -4,6 +4,8 @@ people: Markdown that reads as plain text too (no tables)."""
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 from . import manifest
@@ -60,6 +62,75 @@ def _open_data(layers: dict) -> list[str]:
             )
         out.append(item)
     return out
+
+
+def short_attribution(text: str) -> str:
+    """An attribution as the game's info box gives it: names of the data and their makers, without links or the date
+    the data was fetched ("Elevation data 18.12.2026, Board (https://...)" -> "Elevation data, Board")."""
+    t = re.sub(r"\s*\(https?://[^)]*\)", "", text)
+    t = re.sub(r"\bhttps?://[^\s,;)]+", "", t)
+    t = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{4}\b", "", t)
+    t = re.sub(r"\s+([,;])", r"\1", t)
+    t = re.sub(r"[,;]\s*(?=\()", " ", t)  # a separator the date stood after: "BCAE 2; 17.12.2026 (Etalab 2.0)"
+    t = re.sub(r"[,;]\s*(?=[,;]|$)", "", t)
+    return re.sub(r"\s{2,}", " ", t).strip(" ,;")
+
+
+def _by_maker(items: list[str]) -> list[str]:
+    """Data of one maker named once: "Elevation data, Board" and "Orthophoto, Board" -> "Board: Elevation data,
+    Orthophoto", in the place of the first."""
+    makers: dict[str, list[str]] = {}
+    for s in items:
+        m = re.fullmatch(r"([^;©]+), ([^,;©]+)", s)
+        if m:
+            makers.setdefault(m.group(2), []).append(m.group(1))
+    out: list[str] = []
+    for s in items:
+        m = re.fullmatch(r"([^;©]+), ([^,;©]+)", s)
+        if m and len(makers[m.group(2)]) > 1:
+            joined = f"{m.group(2)}: {', '.join(makers[m.group(2)])}"
+            if joined not in out:
+                out.append(joined)
+        else:
+            out.append(s)
+    return out
+
+
+def ir_attributions(irs: list[Path]) -> list[str]:
+    """The Stage IRs' sources.attribution, each once, in the order they first come."""
+    out: list[str] = []
+    for ir in irs:
+        try:
+            d = json.loads((Path(ir) / "stage.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for a in (d.get("sources") or {}).get("attribution") or []:
+            if a and a not in out:
+                out.append(str(a))
+    return out
+
+
+def menu_text(project: Path, irs: list[Path]) -> str:
+    """The location's info box in the game's menu (DT_TracksLocations HistoryAndTrivia), one text for all its stages:
+    the project's description, who made it (as CREDITS.md: name, email, url), the tool, then the open data's credit
+    from its stages' Stage IRs, short (the full one is in CREDITS.md). One paragraph: the game's box is not known to
+    break lines."""
+    parts = []
+    meta = read_project_meta(project)
+    if meta.get("description"):
+        parts.append(meta["description"].strip().rstrip(".") + ".")
+    author = read_location_author(project)
+    if author.get("name"):
+        parts.append("Made by " + " — ".join(author[k] for k in ("name", "email", "url") if author.get(k)) + ".")
+    parts.append("Made with ACR Map Generator.")
+    data = []
+    for a in ir_attributions(irs):
+        s = short_attribution(a)
+        if s and s not in data:
+            data.append(s)
+    if data:
+        parts.append("Data: " + "; ".join(_by_maker(data)) + ".")
+    return " ".join(parts)
 
 
 def stage_credits(stage: Stage, files: str | None = None) -> str:

@@ -267,6 +267,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                 loc = s.get("Location") or {}
                 if options.get("location_row") and loc.get("Row") != options["location_row"]:
                     why.append("the location row changed")
+                if options.get("description") and loc.get("Description") != options["description"]:
+                    why.append("the menu's info box changed")
                 if (s.get("VisualStyle") or None) != style or (s.get("VisualStyles") or None) != styles:
                     why.append("the road's look changed")
                 if not error and not ntt.spec_matches(s, native):
