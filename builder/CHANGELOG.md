@@ -9,6 +9,20 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- IR stages (fork extension): on the ground levelled for the service park each of the ground's sections took its normals
+  from its own triangles only, so the light broke where two textures meet. They are joined across the sections now.
+  `stage-selftest` covers it.
+- `stage-build` (fork extension): its report was written before the checks and looked the same whether they passed or
+  not. It now has `"checks"`: `{"done": false}` until they are done, then `"done": true` with the number of failures and
+  the `FAIL` lines, written again after them (`StageBuild.cs`). The replay cameras' check names the rule and the cameras
+  off it when it fails: `replay cameras: 1.8 to 5.0 m from the road's edge (needs 1.9 to 60 m: camera 5 at 1.8 m, from
+  620 m)`.
+- IR stages (fork extension): the replay's TV cameras stand beside the stage's road (#2; spec `ReplayCameras`,
+  `gen-ir-spec.ps1 -ReplayCameras`, `ReplayCameras.cs`). They were Hafren's, left where they were: hundreds of metres
+  from the road and below the ground, the last one for all of the road after 5.5 km. Now they stand where the IR's
+  `replay/cameras.json` has them (docs/stage-ir.md), or without that file one about every 150 m, placed as the game's own are, by the
+  ground alone. They follow the car and zoom with it. `stage-selftest` and `stage-check` cover it; one from the file can
+  stand up to 60 m from the road's edge (set by hand in the app).
 - IR stages (fork extension): a tree whose branches reach over the road was drawn as a bare orange post, its trunk's
   collider (#327). It is now drawn as the tree it is; its trunk still has to stand beside the road. Counted in the
   report's `trees_game_mesh_over_road`.
@@ -44,6 +58,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the gates 10 m apart (`RoadUv.cs`). In a hairpin the wheel lines turned in one or two sharp corners, up to 108 degrees;
   they now run round it. A side road has its own plain UVs from the road's edge on, without stray triangles of the road's.
   Without `road_line` nothing changes.
+- IR stages (fork extension): dirt roads, the styles `gravel_dirt`, `gravel_dirt_stony`, `gravel_dirt_dark` and `gravel_dirt_red`
+  (`RoadSoil.cs`, `[textured.gravel_dirt*]` in `config/visuals.toml`): a copy of Elatia's road material with three of the game's
+  soil textures in its layers, their relief and their tints; the worn edge takes it too. `mods/additive/build.ps1` takes the
+  template from the installed game. `report.json` `road_soil`; `stage-check` reads the materials back, and `stage-selftest` the four styles.
+  A gravel ditch beside one (ACRMapGenerator's `DitchDirt`, `DitchDirtStony`, `DitchDirtDark`, `DitchDirtRed`) is drawn in the soil of
+  the road's sides (`ground_look_DitchDirt*`, `[textured.ditch_dirt*]` for its worn outer edge) instead of Wales' grey gravel.
 - IR stages (fork extension): the dust, the dirt thrown up and the tyre marks of the region the road's gravel is from
   (`WheelEffects.cs`; `wheel_particles`, `skid_material`, `skid_gravel_row` in `config/visuals.toml`). The host's level is
   Hafren South, so Greece's light gravel threw up Wales' dark mud (#345). With `gravel_fine` or `gravel_elatia` the level's
