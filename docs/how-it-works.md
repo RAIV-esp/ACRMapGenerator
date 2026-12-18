@@ -148,9 +148,11 @@ Vertices:
   4 m to 200 m, 16 m beyond. Stage IR (lighter, see below): 1 m to 15 m, 2 m to 60 m, 4 m to 200 m, 16 m beyond;
   a stage whose terrain would exceed 3 M triangles (a long one) takes 8 m from 60 to 200 m, and its log says so.
 
-The grid is global and tiles are 1024 m (a multiple of every spacing), so neighbouring tiles produce identical
-edge vertices and the mesh is crack-free. Normals of shared edge vertices are summed across tiles, so there are no
-shading seams. Each tile is Delaunay-triangulated, not with qhull's joggle (QJ): in a big tile that left gaps.
+All of it is one Delaunay triangulation, cut into 1024 m tiles afterwards: each triangle is whole in the tile its
+centre is in. So the mesh is crack-free, normals have no seams, and the road's edges, lines and ditches run on over a
+tile's edge (triangulated tile by tile, with vertices along the tiles' edges, they had a notch there). Not with qhull's
+joggle (QJ): in a big mesh that left gaps. The grid's plain squares are two triangles each without it, which halves the
+time and memory.
 Triangles are classified by centroid distance to the centreline: `road_<surface>` (per surface stretch), `verge`,
 `terrain`. Road found as an area takes the verge only where it goes on past its outer side (a side road's mouth, a
 widening), and never a lined ditch nor the 6 m beyond the road's edge behind one, side roads' mouths apart.

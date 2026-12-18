@@ -107,6 +107,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Crowd barriers and fences hung in the air** where the ground beside the road is shaped, up to 14 cm at the start:
   they stood on the land as it was before. They now stand on the ground as it is built, crowd barriers with both feet on
   it. Build the stage again.
+- **Notches in the road's edge** at some places along a stage, up to 0.7 m deep: wherever the road crossed into the next
+  1024 m square of the ground, its edge, the gravel strip and ditch beside it and the painted lines had a step, and the
+  ground at the edge a small bump. They now run on as elsewhere. Build the stage again.
 - **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
   parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
   road now has its measured width. A stage gets it at its next Build.

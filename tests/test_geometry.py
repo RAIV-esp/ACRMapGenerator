@@ -46,20 +46,24 @@ def tiles(dtm):
 
 
 def test_tiles_share_edge_vertices(tiles):
+    """Where two tiles meet, every side of a triangle of one is a side of the other's: same points, same normals."""
     ts, _ = tiles
-    by_key = {(t.ix, t.iy): t.positions for t in ts}
-    checked = 0
-    for (ix, iy), v in by_key.items():
-        for dx, dy in ((1, 0), (0, 1)):
-            w = by_key.get((ix + dx, iy + dy))
-            if w is None:
-                continue
-            ax, line = (0, (ix + 1) * TILE) if dx else (1, (iy + 1) * TILE)
-            a = {tuple(np.round(p, 3)) for p in v[np.isclose(v[:, ax], line)]}
-            b = {tuple(np.round(p, 3)) for p in w[np.isclose(w[:, ax], line)]}
-            assert a == b, f"crack between tiles {(ix, iy)} and {(ix + dx, iy + dy)}"
-            checked += 1
-    assert checked > 0
+    sides, normal, tile_of = {}, {}, {}
+    for i, t in enumerate(ts):
+        p = list(map(tuple, np.round(t.positions, 3).tolist()))
+        for tri in np.vstack([v for v in t.materials.values() if len(v)]).tolist():
+            assert np.floor(t.positions[tri].mean(axis=0)[:2] / TILE).tolist() == [t.ix, t.iy]
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                k = tuple(sorted((p[tri[a]], p[tri[b]])))
+                sides[k] = sides.get(k, 0) + 1
+                tile_of.setdefault(k, set()).add(i)
+        for q, n in zip(p, t.normals):
+            assert np.allclose(normal.setdefault(q, n), n)
+    assert sum(len(v) == 2 for v in tile_of.values()) > 100
+    q = np.array([k for k, n in sides.items() if n == 1])[:, :, :2]
+    lo, hi = (f([f(t.positions[:, :2], axis=0) for t in ts], axis=0) for f in (np.min, np.max))
+    assert ((q == lo).all(axis=1) | (q == hi).all(axis=1)).any(axis=1).all(), "a crack between tiles"
+    assert max(sides.values()) == 2
 
 
 def test_faces_point_up_and_road_is_tagged(tiles):
