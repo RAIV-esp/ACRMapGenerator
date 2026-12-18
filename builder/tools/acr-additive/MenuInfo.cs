@@ -14,6 +14,10 @@ internal static class MenuInfo
 
     public static long ToGeo(double degrees) => (long)Math.Round(degrees * GeoScale);
 
+    /// A start the registry writes: finite, latitude within ±90 and longitude within ±180.
+    public static bool Valid(StageSpec.GeoSpec g) =>
+        double.IsFinite(g.Latitude) && double.IsFinite(g.Longitude) && Math.Abs(g.Latitude) <= 90 && Math.Abs(g.Longitude) <= 180;
+
     /// GeoCoordinates as an unversioned struct: a zero coordinate is a zero slot, the others int64 LE.
     public static byte[] Geo(long lat, long lon)
     {
@@ -50,7 +54,9 @@ internal static class MenuInfo
             try
             {
                 var v = vars[row].Values.FirstOrDefault(x => x.Index == idx);
-                ok = v is { Zero: false } && ReadGeo(v.Bytes) is var (lat, lon) && Geo(lat, lon).AsSpan().SequenceEqual(v.Bytes);
+                // the round trip proves two 8-byte slots; plausible degrees x 360000 rule out a double read as an int64
+                ok = v is { Zero: false } && ReadGeo(v.Bytes) is var (lat, lon) && (lat, lon) != (0, 0)
+                     && Math.Abs(lat) <= 90 * GeoScale && Math.Abs(lon) <= 180 * GeoScale && Geo(lat, lon).AsSpan().SequenceEqual(v.Bytes);
             }
             catch (Exception) { ok = false; }
             if (!ok) { Console.WriteLine($"menu start: the encoding does not match the game's own ({row}); start locations kept as the template's"); return false; }
@@ -62,9 +68,14 @@ internal static class MenuInfo
     public static void Apply(IEnumerable<StageSpec> specs, Dictionary<string, DbTable> t, Schema schema)
     {
         var with = specs.SelectMany(s => s.Variants.Where(v => v.Start is not null).Select(v => (s, v))).ToList();
+        foreach (var (_, v) in with.Where(x => !Valid(x.v.Start!)))
+            Console.WriteLine($"  menu {v.Row}: start {v.Start!.Latitude}, {v.Start.Longitude} is not a place; the template's kept");
+        with = with.Where(x => Valid(x.v.Start!)).ToList();
         if (with.Count == 0) return;
         var vars = t["TracksVariants"];
-        int idx = schema.IndexOf("DBTrackVariant", "StartLocation");
+        int idx;
+        try { idx = schema.IndexOf("DBTrackVariant", "StartLocation"); }
+        catch (KeyNotFoundException) { Console.WriteLine("menu start: no StartLocation in the mappings; start locations kept as the template's"); return; }
         if (!SelfCheck(with.Select(x => x.v.Template), vars, idx)) return;
         foreach (var (s, v) in with)
         {
@@ -83,7 +94,7 @@ internal static class MenuInfo
                 json is null ? null : JObject.Parse(json)["StartLocation"] is JObject g ? ((long?)g["Latitude"] ?? 0, (long?)g["Longitude"] ?? 0) : (0, 0);
             var got = Of(variants.GetValueOrDefault(v.Row));
             var want = (ToGeo(v.Start!.Latitude), ToGeo(v.Start.Longitude));
-            bool own = got == want, asTemplate = !own && got is not null && got == Of(vanVariants.GetValueOrDefault(v.Template));
+            bool own = Valid(v.Start) && got == want, asTemplate = !own && got is not null && got == Of(vanVariants.GetValueOrDefault(v.Template));
             C(own || asTemplate, $"  {v.Row}: start {got?.Item1} / {got?.Item2} (want {want.Item1} / {want.Item2})" +
               (asTemplate ? " (the template's: left by the registry, see its message)" : ""));
         }
