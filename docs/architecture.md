@@ -109,7 +109,8 @@ src/acr_map_generator/
                    arguments), needs.py (what the builder needs), status.py (what is installed; out of date when its
                    Stage IR's content is not the one built, or the builder's is not, acr/install/ir-content/; lost when
                    its Stage IR is gone),
-                   jobs.py (InstallJob: the builder's scripts one after the other)
+                   jobs.py (InstallJob: the builder's scripts one after the other; a failed one says why, from the
+                   builder's FAIL lines or its error: failure_reasons)
   job.py           Job, the background job BuildJob and InstallJob share (state, step, cancel, snapshot)
   session.py       a project (or a route file being imported) turned into stage files (stages, outlines, per-stage preview data, write),
                    shared by the CLI and the GUI; analyses and OSM roads cached per stage

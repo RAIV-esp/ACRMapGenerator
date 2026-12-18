@@ -97,6 +97,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   in Install gets cameras placed by the ground alone. A camera stands 2 m from the road's edge as the builder measures it,
   which on a widening is further than the edge's points: one 1.8 m from it there stopped the install ("1.8 to 5.0 m from the
   road's edge"), and the game kept the stage as it was, with Hafren's cameras.
+- **A failed install says why** (8 · Install). When the builder stopped a stage, the app said only "build failed (exit
+  code 1)", and the builder's report, written before its checks, looked like a good build. Now the message and a line
+  under the stage's row give the builder's own words, e.g. "SS1: not installed — replay cameras: 1.8 to 5.0 m from the
+  road's edge (needs 1.9 to 60 m: camera 5 at 1.8 m, from 620 m)", and say that the game still has the stage as
+  installed before (or that nothing went into the game). The log keeps all of the builder's output.
 - **Update after an update of the app** (8 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
