@@ -9,7 +9,9 @@ namespace AcrAdditive;
 ///   - the variant's SurfaceTypes (the stage card's split), as Elatia's {Gravel 85, Tarmac 15};
 ///   - each of its sectors' SurfaceType: the kind of most of that sector;
 ///   - a new location's SurfaceTypesData (the location's info box): its stages' split weighted by their length.
-/// A stage of one kind, or without surface_mix (DR2 stages), keeps the vanilla surface stage's values as before.
+/// A stage of one kind keeps the vanilla surface stage's split, but its sectors get its kind: without this they kept
+/// the clone template's (Hafren South's Gravel) also on a Tarmac or Snow stage. A stage without a Location.Surface
+/// (DR2 stages) keeps the template's values as before.
 /// The bytes are checked first against the game's own mixed rows (Elatia's variant, Greece's location): when they do
 /// not encode the same way the values are left as they were, with a message.
 internal static class MenuSurfaces
@@ -116,6 +118,49 @@ internal static class MenuSurfaces
         return ms.ToArray();
     }
 
+    /// Each sector's SurfaceType row (TArray<FTrackSector>), null for a sector that has none serialized.
+    public static string?[] SectorKindsOf(byte[] bytes, DbTable vars, Schema schema, CUE4Parse.MappingsProvider.PropertyType arrayType)
+    {
+        int p = 0;
+        int n = BinaryPrimitives.ReadInt32LittleEndian(bytes); p += 4;
+        var st = arrayType.InnerType!.StructType!;
+        int typeIdx = schema.IndexOf(st, "SurfaceType");
+        var kinds = new string?[n];
+        for (int i = 0; i < n; i++)
+            foreach (var slot in AcrRef.Unv.ReadHeader(bytes, ref p))
+            {
+                if (slot.Zero) continue;
+                int at = p;
+                schema.SkipProperty(bytes, ref p, schema.Property(st, slot.Index), vars.Package);
+                if (slot.Index == typeIdx) kinds[i] = vars.ReadDbRef(bytes, ref at).row;
+            }
+        return kinds;
+    }
+
+    /// Does SectorSurfaces give back the game's own sectors (the surface stages', Hafren South's...) byte for byte when it
+    /// writes the kinds they have? A round trip, so a mod whose copy of the tables wins does not break it.
+    public static bool SectorSelfCheck(Dictionary<string, DbTable> t, Schema schema)
+    {
+        var vars = t["TracksVariants"];
+        int idx = schema.IndexOf("DBTrackVariant", "Sectors");
+        var type = schema.Property("DBTrackVariant", idx);
+        var rows = MenuLocations.Surfaces.Values.Select(x => x.variant).Append("WelesS4HafrenSouthFullForward").Distinct().Where(vars.Has).ToList();
+        if (rows.Count == 0) { Console.WriteLine("menu sectors: no vanilla rows to check the encoding against; sectors kept as the template's"); return false; }
+        foreach (var row in rows)
+        {
+            var b = vars[row].Get(idx).Bytes;
+            bool ok;
+            try
+            {
+                var kinds = SectorKindsOf(b, vars, schema, type);
+                ok = kinds.All(k => k is not null) && SectorSurfaces(b, kinds!, vars, schema, type).AsSpan().SequenceEqual(b);
+            }
+            catch (InvalidDataException) { ok = false; }
+            if (!ok) { Console.WriteLine($"menu sectors: the encoding does not match the game's own ({row}); sectors kept as the template's"); return false; }
+        }
+        return true;
+    }
+
     /// Do SurfaceTypes and SurfaceTypesData encode the game's own mixed rows as they are? (Elatia's variant, Greece's location)
     public static bool SelfCheck(Dictionary<string, DbTable> t, Schema schema)
     {
@@ -136,6 +181,7 @@ internal static class MenuSurfaces
     /// location with a mixed stage.
     public static void Apply(List<StageSpec> specs, Dictionary<string, DbTable> t, Schema schema, string? irRoot)
     {
+        OneKindSectors(specs, t, schema, irRoot);
         var mixed = specs.Where(s => Mix(s.StageJson(irRoot)) is not null).ToList();
         if (mixed.Count == 0 || !SelfCheck(t, schema)) return;
         var vars = t["TracksVariants"];
@@ -172,6 +218,29 @@ internal static class MenuSurfaces
             Console.WriteLine($"  location {g.Key}: surfaces {string.Join(", ", split.Select(x => $"{x.kind} {100 * x.fraction:0}%"))}");
         }
     }
+
+    /// A stage of one kind (Location.Surface, no mixed surface_mix): every sector's SurfaceType is that kind.
+    static void OneKindSectors(List<StageSpec> specs, Dictionary<string, DbTable> t, Schema schema, string? irRoot)
+    {
+        var one = specs.Where(s => s.Location.Surface is not null && Mix(s.StageJson(irRoot)) is null).ToList();
+        if (one.Count == 0 || !SectorSelfCheck(t, schema)) return;
+        var vars = t["TracksVariants"];
+        int idx = schema.IndexOf("DBTrackVariant", "Sectors");
+        var type = schema.Property("DBTrackVariant", idx);
+        foreach (var s in one)
+            foreach (var v in s.Variants)
+            {
+                var r = vars[v.Row];
+                var b = r.Get(idx).Bytes;
+                int n = BinaryPrimitives.ReadInt32LittleEndian(b);
+                r.Set(idx, SectorSurfaces(b, Enumerable.Repeat(s.Location.Surface!, n).ToArray(), vars, schema, type));
+                Console.WriteLine($"  menu {s.Id}: sectors {s.Location.Surface} x {n}");
+            }
+    }
+
+    /// verify: each sector's SurfaceType row ({Table, Row}), in order.
+    public static List<string?> SectorRows(JObject variant) =>
+        ((JArray?)variant["Sectors"] ?? []).Select(x => (string?)x["SurfaceType"]?["Row"]).ToList();
 
     /// verify: the variant's SurfaceTypes as the registry writes it ({Key: {Table, Row}, Value}), null for a stage of one kind.
     public static JArray? ExpectedSurfaceTypes(string? stageJson) =>

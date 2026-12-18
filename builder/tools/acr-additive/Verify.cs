@@ -133,6 +133,14 @@ internal static class Verify
                     C(MenuLocations.VariantSurfaceFields.All(f => Newtonsoft.Json.Linq.JToken.DeepEquals(j[f], asSplit && f == "SurfaceTypes" ? split : src[f])),
                       $"  {v.Row}: {surface} surfaces / tyres as {MenuLocations.Surfaces[surface].variant} ({j["TireCompounds"]?["Row"]})" +
                       (asSplit ? $", split {j["SurfaceTypes"]?.ToString(Formatting.None)}" : split is not null ? ", split left out by the registry (the template's)" : ""));
+                    // fork extension: the sectors' surfaces. One kind: all of it (MenuSurfaces.OneKindSectors). Mixed: kinds of
+                    // the split, or the template's when the registry left the split out
+                    var sk = MenuSurfaces.SectorRows(j);
+                    var tk = MenuSurfaces.SectorRows(Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[v.Template]));
+                    var kinds = split?.Select(x => (string?)x["Key"]?["Row"]).ToHashSet();
+                    bool sectorsOk = kinds is null ? sk.All(k => k == surface)
+                        : asSplit ? sk.All(k => kinds.Contains(k)) : sk.All(k => tk.Contains(k));
+                    C(sectorsOk, $"  {v.Row}: sectors {string.Join(", ", sk)}");
                 }
             }
         }
