@@ -284,7 +284,13 @@ internal static class ReplayCameras
           "replay cameras: from the start of the road on, one after the other; those left over after its end");
         var clear = used.Select(c => edges.Query(c.at.X, c.at.Y).clearance / 100).ToList();
         double farthest = report["from_ir"]!.GetValue<bool>() ? FarthestM : 15;   // one set by hand can be well away
-        C(clear.All(c => c >= ClearM - 0.1 && c < farthest), $"replay cameras: {clear.Min():0.0} to {clear.Max():0.0} m from the road's edge");
+        // a failure names the rule and the cameras off it, by their number from the start (as the app's 5 · Cameras counts
+        // them) and where along the road they take over (the app shows the line: install/jobs.py)
+        var off = clear.Select((c, i) => (c, i)).Where(x => x.c < ClearM - 0.1 || x.c >= farthest).ToList();
+        string which = off.Count == 0 ? "" : $" (needs {ClearM - 0.1:0.0} to {farthest:0} m: "
+            + string.Join(", ", off.Take(3).Select(x => $"camera {x.i + 1} at {x.c:0.0} m, from {used[x.i].from / 100:0} m"))
+            + (off.Count > 3 ? $" and {off.Count - 3} more" : "") + ")";
+        C(off.Count == 0, $"replay cameras: {clear.Min():0.0} to {clear.Max():0.0} m from the road's edge{which}");
         return fail;
     }
 

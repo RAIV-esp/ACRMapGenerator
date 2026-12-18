@@ -83,6 +83,7 @@
   "install.row.remove": "제거",
   "install.row.remove.title": "{{stage}}을(를) 게임에서 뺍니다(다른 스테이지는 그대로)",
   "install.row.remove.confirm": "{{stage}}을(를) 게임에서 뺄까요? 다른 스테이지는 설치된 채로 남습니다.",
+  "install.row.failed": "✗ 지난 설치 실패: {{reasons}}.",
   "install.credits": "크레딧",
   "install.credits.title": "스테이지의 CREDITS.md 열기({{where}}): 만든 사람, 도구, 디자인의 라이선스, 오픈 데이터. 스테이지 파일을 공유할 때 함께 두세요",
   "install.credits.folder.title": "CREDITS.md를 폴더에서 보기({{where}})",
@@ -119,6 +120,9 @@
   "install.status.done": "{{what}} ({{seconds}} s)",
   "install.status.doneError": "{{what}} ({{seconds}} s): {{error}}",
   "install.error.seeLog": "{{error}} (빌더의 출력은 로그에)",
+  "install.failed.stage": "{{stage}}: 설치 실패 — {{reasons}}.",
+  "install.failed.kept": "게임에는 전에 설치한 것이 그대로 있습니다.",
+  "install.failed.notIn": "게임에는 들어가지 않았습니다.",
   "install.narrow": "출발점의 도로 폭이 {{width}} m입니다: 4.5 m보다 좁으면 게임이 스테이지를 시작하지 못할 수 있습니다. 경로(W)에서 넓히거나 출발점을 옮긴 뒤 업데이트하세요.",
   "install.narrow.confirm": "출발점의 도로 폭이 4.5 m보다 좁습니다:\n{{lines}}\n\n게임이 이 스테이지들을 시작하지 못할 수 있습니다. 그래도 설치할까요?"
 }

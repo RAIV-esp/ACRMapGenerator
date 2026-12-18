@@ -9,6 +9,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `stage-build` (fork extension): its report was written before the checks and looked the same whether they passed or
+  not. It now has `"checks"`: `{"done": false}` until they are done, then `"done": true` with the number of failures and
+  the `FAIL` lines, written again after them (`StageBuild.cs`). The replay cameras' check names the rule and the cameras
+  off it when it fails: `replay cameras: 1.8 to 5.0 m from the road's edge (needs 1.9 to 60 m: camera 5 at 1.8 m, from
+  620 m)`.
 - IR stages (fork extension): the replay's TV cameras stand beside the stage's road (#2; spec `ReplayCameras`,
   `gen-ir-spec.ps1 -ReplayCameras`, `ReplayCameras.cs`). They were Hafren's, left where they were: hundreds of metres
   from the road and below the ground, the last one for all of the road after 5.5 km. Now they stand where the IR's
