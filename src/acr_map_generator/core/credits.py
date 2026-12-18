@@ -4,7 +4,6 @@ people: Markdown that reads as plain text too (no tables)."""
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -76,19 +75,26 @@ def short_attribution(text: str) -> str:
     return re.sub(r"\s{2,}", " ", t).strip(" ,;")
 
 
+_LICENCE = re.compile(r"(?i)\b(cc|odbl|etalab|licen[cs]e|ogl|public domain)\b")
+
+
 def _by_maker(items: list[str]) -> list[str]:
     """Data of one maker named once: "Elevation data, Board" and "Orthophoto, Board" -> "Board: Elevation data,
-    Orthophoto", in the place of the first."""
+    Orthophoto", in the place of the first. A last part that reads as a licence ("© ICGC, CC BY 4.0") is no maker."""
+
+    def split(s: str) -> tuple[str, str] | None:
+        m = re.fullmatch(r"([^;©]+), ([^,;©]+)", s)
+        return (m.group(1), m.group(2)) if m and not _LICENCE.search(m.group(2)) else None
+
     makers: dict[str, list[str]] = {}
     for s in items:
-        m = re.fullmatch(r"([^;©]+), ([^,;©]+)", s)
-        if m:
-            makers.setdefault(m.group(2), []).append(m.group(1))
+        if dm := split(s):
+            makers.setdefault(dm[1], []).append(dm[0])
     out: list[str] = []
     for s in items:
-        m = re.fullmatch(r"([^;©]+), ([^,;©]+)", s)
-        if m and len(makers[m.group(2)]) > 1:
-            joined = f"{m.group(2)}: {', '.join(makers[m.group(2)])}"
+        dm = split(s)
+        if dm and len(makers[dm[1]]) > 1:
+            joined = f"{dm[1]}: {', '.join(makers[dm[1]])}"
             if joined not in out:
                 out.append(joined)
         else:
@@ -96,41 +102,28 @@ def _by_maker(items: list[str]) -> list[str]:
     return out
 
 
-def ir_attributions(irs: list[Path]) -> list[str]:
-    """The Stage IRs' sources.attribution, each once, in the order they first come."""
-    out: list[str] = []
-    for ir in irs:
-        try:
-            d = json.loads((Path(ir) / "stage.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for a in (d.get("sources") or {}).get("attribution") or []:
-            if a and a not in out:
-                out.append(str(a))
-    return out
-
-
-def menu_text(project: Path, irs: list[Path]) -> str:
+def menu_text(project: Path, attributions: list[str]) -> str:
     """The location's info box in the game's menu (DT_TracksLocations HistoryAndTrivia), one text for all its stages:
     the project's description, who made it (as CREDITS.md: name, email, url), the tool, then the open data's credit
-    from its stages' Stage IRs, short (the full one is in CREDITS.md). One paragraph: the game's box is not known to
-    break lines."""
+    (attributions: its stages' Stage IRs' sources.attribution), short and sorted, so the stages' order changes nothing
+    (the full credit is in CREDITS.md). One paragraph: the game's box is not known to break lines."""
+
+    def sentence(s: str) -> str:
+        s = " ".join(s.split())
+        return s if not s or s[-1] in ".!?…" else s + "."
+
     parts = []
     meta = read_project_meta(project)
     if meta.get("description"):
-        parts.append(meta["description"].strip().rstrip(".") + ".")
+        parts.append(sentence(meta["description"]))
     author = read_location_author(project)
     if author.get("name"):
-        parts.append("Made by " + " — ".join(author[k] for k in ("name", "email", "url") if author.get(k)) + ".")
-    parts.append("Made with ACR Map Generator.")
-    data = []
-    for a in ir_attributions(irs):
-        s = short_attribution(a)
-        if s and s not in data:
-            data.append(s)
+        parts.append(sentence("Made by " + " — ".join(author[k] for k in ("name", "email", "url") if author.get(k))))
+    parts.append(sentence(manifest.TOOL_CREDIT))
+    data = sorted({s for s in (short_attribution(str(a)) for a in attributions if a) if s})
     if data:
         parts.append("Data: " + "; ".join(_by_maker(data)) + ".")
-    return " ".join(parts)
+    return " ".join(p for p in parts if p)
 
 
 def stage_credits(stage: Stage, files: str | None = None) -> str:

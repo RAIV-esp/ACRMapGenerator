@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   only the data's credit, and of one stage: the same text goes with every stage of the project now. A change to the
   description or the author makes the installed stages out of date.
 
+### Changed
+
+- **After updating, every installed stage shows out of date** ("the menu's info box changed"): install them again to
+  give their location the new info box (#413).
+
 ### Fixed
 
 - **The menu's sectors of a tarmac or snow stage** showed gravel: each sector has the stage's surface now (6 · Menu, #411).

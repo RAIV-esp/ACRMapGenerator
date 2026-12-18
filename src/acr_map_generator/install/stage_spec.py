@@ -52,15 +52,15 @@ def spec_options(location: dict, stage_ids: list[str] | None = None) -> dict:
         from ..core import credits
         from ..core.stage import project_dir
 
-        irs = []
+        attributions: list[str] = []
         for sid in stage_ids:
             try:
                 ir = ir_folder(sid)
             except Exception:  # noqa: BLE001 - a stage file that does not load: its data is left out
                 ir = None
-            if ir is not None:
-                irs.append(ir)
-        out["description"] = credits.menu_text(project_dir(location["id"]), irs)
+            head = ir_head(ir) if ir is not None else None
+            attributions += (head or {}).get("attribution") or []
+        out["description"] = credits.menu_text(project_dir(location["id"]), attributions)
     return out
 
 
@@ -72,7 +72,7 @@ SKY_DAY = 15  # the builder's sky date: 15 July 2025, 15 January south of the eq
 @functools.lru_cache(maxsize=64)
 def _ir_head(path: str, mtime: float) -> dict:
     """What install needs of a Stage IR's stage.json (read once per version of the file): its name, length, location,
-    menu surface and start."""
+    menu surface, start and data credit."""
     from ..core.stage import CATEGORY
 
     d = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -102,6 +102,7 @@ def _ir_head(path: str, mtime: float) -> dict:
         "country": loc.get("country") or "",
         "surface": loc.get("surface") or "",
         "start_geo": (d.get("coordinates") or {}).get("start_geo"),
+        "attribution": [str(a) for a in (d.get("sources") or {}).get("attribution") or [] if a],  # the info box
         # the road's narrowest width 30 m either side of the start line (export/stage_ir.py start_check)
         "start_width_m": ((d.get("validation") or {}).get("start_line") or {}).get("width_m"),
     }
@@ -116,7 +117,7 @@ def start_min_width() -> float:
 
 
 def ir_head(ir: Path) -> dict | None:
-    """The Stage IR's name, length, location, menu surface and start; None when it cannot be read."""
+    """The Stage IR's name, length, location, menu surface, start and data credit; None when it cannot be read."""
     f = Path(ir) / "stage.json"
     try:
         return _ir_head(str(f), f.stat().st_mtime)

@@ -191,7 +191,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     - "installed": installed from the Stage IR as it is, with these options;
     - "outdated": installed, but the Stage IR was built again since, the project's name changed, its spec has no sky
       of its own place (installed before the sky followed the stage), a new container was built and not installed
-      (an install whose last step failed), or the builder has changed since (an update of the app)."""
+      (an install whose last step failed), the menu's info box changed (the project's description, its author or its
+      stages' data credit), or the builder has changed since (an update of the app)."""
     work, game = folders.work_dir(), folders.game_dir()
     state = read_state(work) if work else {}
     ids = set(state.get("ids") or [])

@@ -175,28 +175,28 @@ def test_the_info_box_takes_short_credits():
 def test_the_info_box_names_the_project_its_author_the_tool_and_the_data(tmp_path):
     project = tmp_path / "vissi"
     project.mkdir()
-    irs = []
-    for i, attr in enumerate(
-        [
-            ["Elevation data 18.12.2026, Board (https://b.ee/l)", "Orthophoto 18.12.2026, Board (https://b.ee/l)"],
-            ["Orthophoto 17.12.2026, Board (https://b.ee/l)", "© OpenStreetMap contributors (ODbL)"],
-        ]
-    ):
-        ir = tmp_path / f"ir{i}"
-        ir.mkdir()
-        (ir / "stage.json").write_text(json.dumps({"sources": {"attribution": attr}}), encoding="utf-8")
-        irs.append(ir)
-    # no project file: the tool and the data only, each maker once, a date of another download changes nothing
-    assert credits.menu_text(project, irs) == (
-        "Made with ACR Map Generator. Data: Board: Elevation data, Orthophoto; © OpenStreetMap contributors (ODbL)."
+    attr = [
+        "Orthophoto 17.12.2026, Board (https://b.ee/l)",
+        "© OpenStreetMap contributors (ODbL)",
+        "Elevation data 18.12.2026, Board (https://b.ee/l)",
+        "Orthophoto 18.12.2026, Board (https://b.ee/l)",
+    ]
+    # no project file: the tool and the data only, each maker once, sorted (the stages' order changes nothing), a
+    # date of another download changes nothing
+    assert (
+        credits.menu_text(project, attr)
+        == credits.menu_text(project, attr[::-1])
+        == (
+            "Made with ACR Map Generator. Data: Board: Elevation data, Orthophoto; © OpenStreetMap contributors (ODbL)."
+        )
     )
     stage_mod.location_file(project).write_text(
         '[location]\nname = "Vissi"\n[author]\nname = "A. Maker"\nemail = "a@example.org"\n'
-        '[project]\ndescription = "Forest roads"\n',
+        '[project]\ndescription = """Forest roads\nof the south!"""\n',
         encoding="utf-8",
     )
-    text = credits.menu_text(project, irs[:1] + [tmp_path / "gone"])  # a stage without an IR: left out
-    assert text == (
-        "Forest roads. Made by A. Maker — a@example.org. Made with ACR Map Generator. "
-        "Data: Board: Elevation data, Orthophoto."
+    text = credits.menu_text(project, attr[2:] + ["ICGC orthophoto, CC BY 4.0", "ICGC elevation, CC BY 4.0"])
+    assert text == (  # one line, its own end kept; a licence is no maker
+        "Forest roads of the south! Made by A. Maker — a@example.org. Made with ACR Map Generator. "
+        "Data: Board: Elevation data, Orthophoto; ICGC elevation, CC BY 4.0; ICGC orthophoto, CC BY 4.0."
     )
