@@ -18,11 +18,14 @@ everything the app fetches and builds from it, is in that folder.
 ```
                       you                                  the app
  1 Route      draw the line, its marks ───── Fetch ───► data around the line, centre line measured on it
- 2 Pacenotes  change, add, remove calls ◄──────────────  calls computed from the centre line
- 3 Menu       images, descriptions, credits
- 4 Terrain    road surfaces and look, guardrails, ditches, walls
- 5 Build                                     ─────────► Stage IR: ground, scenery, road, gates, calls, menu
- 6 Install                                   ─────────► the builder makes the ACR mod from the Stage IR
+ 2 Terrain    surfaces and their look,  ◄──────────────  roadside, trees and buildings found in the data
+              roadside runs
+ 3 Props      move, add, remove props   ◄──────────────  guardrails, rally-day signs, tape, spectators placed by rules
+ 4 Pacenotes  change, add, remove calls ◄──────────────  calls computed from the centre line
+ 5 Cameras    move, lock, turn off      ◄──────────────  replay cameras placed where they see the car
+ 6 Menu       images, descriptions, credits
+ 7 Build                                     ─────────► Stage IR: ground, scenery, road, gates, calls, cameras, menu
+ 8 Install                                   ─────────► the builder makes the ACR mod from the Stage IR
 ```
 
 - **What is yours** is small (the route files, the stage files, your pacenote changes, images): keep it, share it.
