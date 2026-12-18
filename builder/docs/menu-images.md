@@ -25,7 +25,7 @@ Every image field of a track / variant / location row is a `DBReference {Table, 
 
 All are UI textures: TEXTUREGROUP_UI, sRGB, NeverStream, inline mips (one, except the T_Rally* logos, which have a full chain).
 Numbers on the info panel come from the variant row: `Length` (km), `Elevation` (Vector2D min / max m), `ElevationAtStart`,
-`Sectors[] {Length km, SurfaceType, DegradationLevel}`, `DifficultyLevel`, `SurfaceTypes`, `StartLocation` (lat / long x 360000; left as the template's).
+`Sectors[] {Length km, SurfaceType, DegradationLevel}`, `DifficultyLevel`, `SurfaceTypes`, `StartLocation` (`GeoCoordinates`, int64 lat / long in degrees x 360000; fork extension: an IR stage's own start, spec `Variants[].Start`, `MenuInfo.cs`).
 
 ## What the build does (`menu_images = true`, set for every stage in `config/stages.toml`)
 
