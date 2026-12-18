@@ -19,20 +19,19 @@ internal static class MenuSurfaces
 {
     static readonly string[] Kinds = ["Gravel", "Tarmac", "Snow"];   // rows of DT_SurfaceTypes
 
-    /// The Stage IR's surface_mix as (kind, %) by share, largest first; null unless it has two kinds or more.
-    public static List<(string kind, double pct)>? Mix(string? stageJson)
+    /// The Stage IR's surface_mix as (kind, %) by share, largest first; null unless it has two kinds or more (atLeast).
+    public static List<(string kind, double pct)>? Mix(string? stageJson, int atLeast = 2)
     {
         if (stageJson is null || !File.Exists(stageJson)) return null;
         if (IrJson.Load(stageJson)["surface_mix"] is not JObject mix) return null;
         var list = mix.Properties().Where(p => Kinds.Contains(p.Name) && (double)p.Value > 0)
             .Select(p => (kind: p.Name, pct: (double)p.Value)).OrderByDescending(x => x.pct).ToList();
-        return list.Count > 1 ? list : null;
+        return list.Count >= atLeast ? list : null;
     }
 
     /// A variant's split, of one kind too, when the stage is mixed; null otherwise (the template's is right).
     static List<(string kind, double pct)>? Of(StageSpec s, StageSpec.VariantSpec v, string? irRoot) =>
-        Mix(s.StageJson(irRoot)) is null ? null
-        : Mix(s.VariantJson(v, irRoot)) ?? Share(s.VariantJson(v, irRoot))!.Value.mix.Where(x => x.pct > 0).ToList();
+        Mix(s.StageJson(irRoot)) is null ? null : Mix(s.VariantJson(v, irRoot), atLeast: 1);
 
     /// The stage's length (m) and every kind's % of it (surface_mix), for a location's split; null without surface_mix.
     public static (double length, List<(string kind, double pct)> mix)? Share(string? stageJson)

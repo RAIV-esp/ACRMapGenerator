@@ -185,10 +185,13 @@ if (@($irJson.variants | ? { $_ }).Count) {
     if ($irJson.variants.Count -ge $layers.Count) { throw "$($irJson.variants.Count) variants besides the full stage: at most $($layers.Count - 1)" }
     $variants[0].DataLayers = @($layers[0])
     foreach ($v in $irJson.variants) {
-        $variants += [ordered]@{
+        $row = [ordered]@{
             Row = "${Id}_$($v.name)"; Template = "WelesS4HafrenSouthFull$(if ($v.reverse) { 'Reverse' } else { 'Forward' })"
             Length = [math]::Round([double]$v.length_m / 1000, 3); DataLayers = @($layers[$variants.Count]); Ir = $v.name
         }
+        $geo = (Get-Content (Join-Path $irDir $v.file) -Raw -Encoding utf8 | ConvertFrom-Json).coordinates.start_geo   # its own start
+        if ($geo) { $row.Start = [ordered]@{ Latitude = [double]$geo.lat; Longitude = [double]$geo.lon } }
+        $variants += $row
     }
 }
 
@@ -216,10 +219,6 @@ $spec = [ordered]@{
 # the menu's start location (fork extension, MenuInfo.cs): the IR's start_geo, at the timing start
 if ($irJson.coordinates.start_geo) {
     $spec.Variants[0].Start = [ordered]@{ Latitude = [double]$irJson.coordinates.start_geo.lat; Longitude = [double]$irJson.coordinates.start_geo.lon }
-}
-foreach ($v in @($irJson.variants | ? { $_ })) {   # each variant's own
-    $geo = (Get-Content (Join-Path $irDir $v.file) -Raw -Encoding utf8 | ConvertFrom-Json).coordinates.start_geo
-    if ($geo) { ($spec.Variants | ? { $_.Ir -eq $v.name }).Start = [ordered]@{ Latitude = [double]$geo.lat; Longitude = [double]$geo.lon } }
 }
 if ($SkySection) { $spec.SkySection = $SkySection }
 elseif ($irJson.coordinates.start_geo) {

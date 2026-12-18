@@ -389,9 +389,7 @@ internal static class Marshals
         int level = Level(pkg);
         var actors = Scenery.LevelActors(pkg).ToDictionary(a => pkg.ExportName(a.actor), a => a);
         var must = wanted.Select(m => actors[m!["actor"]!.GetValue<string>()].actor).ToArray();
-        var (at, count) = RaceSectors.ActorList(pkg, level, must, pkg.ExportCount);
-        var listed = Enumerable.Range(0, count).Select(k => BitConverter.ToInt32(pkg.GetExportData(level), at + 4 + 4 * k)).Where(v => v > 0).Select(v => v - 1).ToList();
-        var strange = listed.Except(must).Select(pkg.ExportClass).Where(c => c is not ("WorldSettings" or "SplineEventTrigger")).ToList();
+        var strange = RaceSectors.Actors(pkg, level, must).Except(must).Select(pkg.ExportClass).Where(c => c is not ("WorldSettings" or "SplineEventTrigger")).ToList();
         int placed = wanted.Count(m =>
         {
             int body = actors[m!["actor"]!.GetValue<string>()].comps.Single(c => pkg.ExportName(c) == "BodySkeletalMesh");

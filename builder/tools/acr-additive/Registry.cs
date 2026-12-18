@@ -374,7 +374,7 @@ internal static class Registry
         foreach (var v in s.Variants)
         {
             var r = vars[v.Row];
-            var route = new StageRoute(v.Ir is null ? stageJson : s.VariantJson(v, irRoot)!);   // fork extension: each variant's own
+            var route = new StageRoute(s.VariantJson(v, irRoot)!);   // fork extension: each variant's own
             if (m.Images)
             {
                 r.Set(I("DBTrackVariant", "MapSmall"), vars.DbRef("TracksTextures", Menu.TextureRow(s.Id, v.Kind("MapSmall"))));

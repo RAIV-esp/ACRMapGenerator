@@ -1,8 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json.Nodes;
-using CUE4Parse.MappingsProvider;
-using CUE4Parse.MappingsProvider.Usmap;
 using static AcrRef.Splines;
 
 namespace AcrRef;
@@ -82,7 +80,7 @@ internal static class Variants
             if (Gates is { Count: > 0 })
             {
                 var rep = GatesReport!["by_reference"]!.DeepClone().AsObject();
-                foreach (var (k, v) in Gates.Write(cell, Mappings(usmap))) rep[k] = v?.DeepClone();
+                foreach (var (k, v) in Gates.Write(cell, ReplayCameras.Mappings(usmap))) rep[k] = v?.DeepClone();
                 report["gantries"] = rep;
             }
             if (Full) return;
@@ -116,10 +114,6 @@ internal static class Variants
         if (i < 0) throw new InvalidDataException($"{pkg.PackageName}: no name {from}");
         pkg.RenameName(i, to);
     }
-
-    static TypeMappings? _mappings;
-    static TypeMappings Mappings(string usmap) =>
-        _mappings ??= new FileUsmapTypeMappingsProvider(usmap, StringComparer.OrdinalIgnoreCase).MappingsForGame ?? throw new InvalidDataException("the variants need the usmap (--usmap)");
 
     /// The full stage and its variants; null: a stage without variants, built as ever.
     public static List<Drive>? Load(StageBuild.Ir main)
@@ -260,18 +254,15 @@ internal static class Variants
     public static List<int> BeforeVisuals(LegacyPackage cell, Options o)
     {
         int level = Marshals.Level(cell), splines = Enumerable.Range(0, cell.ExportCount).Single(e => cell.ExportClass(e) == "SplinesActor");
-        var (at, n) = RaceSectors.ActorList(cell, level, [splines], cell.ExportCount);
-        var d = cell.GetExportData(level);
-        var gameplay = Enumerable.Range(0, n).Select(k => BitConverter.ToInt32(d, at + 4 + 4 * k)).Where(v => v > 0).Select(v => v - 1)
-            .Where(a => cell.ExportClass(a) != "WorldSettings").ToList();
-        GameMeshInstances.AddStageActor(cell, Mappings(o.Usmap));
+        var gameplay = RaceSectors.Actors(cell, level, [splines]).Where(a => cell.ExportClass(a) != "WorldSettings").ToList();
+        GameMeshInstances.AddStageActor(cell, ReplayCameras.Mappings(o.Usmap));
         return gameplay;
     }
 
     /// Saves the cell with the visuals as the shared level.
     public static void SaveShared(LegacyPackage cell, List<int> gameplay, string outRoot, string usmap)
     {
-        Marshals.AsLevel(cell, SharedName, HostCell, Mappings(usmap));
+        Marshals.AsLevel(cell, SharedName, HostCell, ReplayCameras.Mappings(usmap));
         Marshals.RemoveActors(cell, gameplay);
         cell.SaveTo(Path.Combine(outRoot, SharedLevel + ".umap"));
     }
@@ -328,8 +319,6 @@ internal static class Variants
     {
         int level = Marshals.Level(pkg);
         var stage = Enumerable.Range(0, pkg.ExportCount).Single(e => pkg.ExportName(e) == GameMeshInstances.StageActor && pkg.ExportClass(e) == "Actor");
-        var (at, n) = RaceSectors.ActorList(pkg, level, [stage], pkg.ExportCount);
-        var d = pkg.GetExportData(level);
-        return [.. Enumerable.Range(0, n).Select(k => BitConverter.ToInt32(d, at + 4 + 4 * k)).Where(v => v > 0).Select(v => v - 1)];
+        return RaceSectors.Actors(pkg, level, [stage]);
     }
 }
