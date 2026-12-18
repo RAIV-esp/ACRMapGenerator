@@ -137,6 +137,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   closing it could leave their right side empty. They are drawn again at their new width.
 - **Route's lists line up**: the distances and surface tags of Surfaces and Timing have the size of those of Checks, in one
   column with them, and in Checks the distance stands closer to its marker.
+- **The stage package export** (`[export.package]`) stopped with "'tuple' object has no attribute 'round'" since the
+  road's two edges can be drawn by hand. It is written again, with the road's whole width at each point.
 
 ## [0.9.2] - 2026-12-16
 
