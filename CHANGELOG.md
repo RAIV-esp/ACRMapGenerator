@@ -90,6 +90,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Where the camera changes are** (5 · Cameras): the panel says whether the changes made there are not saved yet,
+  saved but not in the last build, or in it, and so what is left to do to see them in the game (Save, Build, Install).
+  Until now only the status line said it, once, and a change could look as if it were in the game when the stage had not
+  been built since. Build the cameras, under the cameras, places them in the Stage IR now, as Build does.
 - **The replay's cameras** (#2): the cameras beside the road show the car along the whole stage, one about every 150 m,
   following it and zooming with it. They stood where the game's Hafren South has its road, hundreds of metres away and under the
   ground. Build places them where trees, houses, walls and banks leave the car in sight (a step of its own, `replay_cameras`,
