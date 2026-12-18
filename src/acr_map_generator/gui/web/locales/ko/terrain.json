@@ -18,7 +18,7 @@
   "terrain.roadside.hint": "지도에 있는 것이 빌드됩니다. 지도의 도구로 추가하고, 끝을 끌어 옮기고, 오른쪽 클릭으로 지웁니다.",
   "terrain.advanced": "고급 설정",
   "terrain.adv.ditches": "배수로",
-  "terrain.adv.ditchFinish.title": "게임에서 배수로의 마감(배수로마다 따로 정하지 않았을 때, 배수로 클릭): 콘크리트, 자갈, 또는 흙을 판 것(맨흙, 옆 지면처럼 주행)",
+  "terrain.adv.ditchFinish.title": "게임에서 배수로의 마감(배수로마다 따로 정하지 않았을 때, 배수로 클릭): 콘크리트, 자갈(흙길 옆에서는 그 흙으로 그림), 또는 흙을 판 것(맨흙, 옆 지면처럼 주행)",
   "terrain.lining": "마감",
   "terrain.finish.concrete": "콘크리트",
   "terrain.finish.gravel": "자갈",

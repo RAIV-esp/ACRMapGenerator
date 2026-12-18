@@ -18,7 +18,7 @@
   "terrain.roadside.hint": "What is on the map is built. Add one with the map's tools; drag an end to move it, right-click to remove it.",
   "terrain.advanced": "Advanced settings",
   "terrain.adv.ditches": "Ditches",
-  "terrain.adv.ditchFinish.title": "What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel, or dug in the earth (bare soil, driving as the ground beside it)",
+  "terrain.adv.ditchFinish.title": "What the ditches are lined with in the game, unless one has its own (click a ditch): concrete, gravel (beside a dirt road: in its soil), or dug in the earth (bare soil, driving as the ground beside it)",
   "terrain.lining": "Lining",
   "terrain.finish.concrete": "Concrete",
   "terrain.finish.gravel": "Gravel",
