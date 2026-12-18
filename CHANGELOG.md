@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **The stage's own start in the game's menu** (6 · Menu, #412): its latitude and longitude where the timing starts,
   instead of a place in Wales on every stage. Install again to see it.
+- **The project's name in the licence notes** (README, TERMS.md, docs/licensing.md): the code licences don't cover
+  the name "ACR Map Generator" or its logo, so a modified version you distribute uses a different name.
 
 ### Fixed
 
