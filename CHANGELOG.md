@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-19
+
 > [!WARNING]
 > **Your installed stages are taken out of the game, and you install them again.** Their names in the game's tables
 > now start with `AcrMg` (#433), because the old ones can clash with other stage mods. When the app starts, it asks to
