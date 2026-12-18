@@ -143,7 +143,8 @@ internal static class Registry
         var legacy = o.Named["legacy"];
         var outRoot = o.Named["out"];
         var irRoot = o.Named.GetValueOrDefault("ir-root");
-        var specs = o.Positional.SelectMany(p => Directory.Exists(p) ? Directory.GetFiles(p, "*.json").OrderBy(x => x).ToArray() : new[] { p })
+        var specs = o.Positional.SelectMany(p => Directory.Exists(p) ? Directory.GetFiles(p, "*.json") : new[] { p })
+            .OrderBy(x => x, StringComparer.Ordinal)   // as verify: a location from its first spec, whatever the culture
             .Select(p => StageSpec.Load(p, irRoot)).ToList();
         if (specs.Count == 0) throw new ArgumentException("no stage specs");
         foreach (var s in specs)
@@ -205,12 +206,13 @@ internal static class Registry
         foreach (var g in specs.Where(s => s.Location.Template is not null).GroupBy(s => s.Location.Row))
         {
             var first = g.First();
+            // as EnsureLocation reads them: no name is the row's, no text is none, a country only where both have one
             foreach (var (field, of) in new (string, Func<StageSpec.LocationSpec, string?>)[]
-                     { ("Name", l => l.Name), ("Description", l => l.Description), ("Country", l => l.Country) })
+                     { ("Name", l => l.Name ?? l.Row), ("Description", l => l.Description ?? ""), ("Country", l => l.Country) })
             {
-                var other = g.Skip(1).Where(s => of(s.Location) != of(first.Location)).Select(s => s.Id).ToList();
+                var other = g.Skip(1).Where(s => of(s.Location) is { } v && of(first.Location) is { } f && v != f).Select(s => s.Id).ToList();
                 if (other.Count > 0)
-                    Console.WriteLine($"warning: location {g.Key}: {field} differs in {string.Join(", ", other)}; {first.Id}'s is used (install those stages again to match)");
+                    Console.WriteLine($"warning: location {g.Key}: {field} differs in {string.Join(", ", other)}; {first.Id}'s is used (install every stage of the location again to match)");
             }
         }
     }

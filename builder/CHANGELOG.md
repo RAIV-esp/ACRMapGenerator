@@ -11,8 +11,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Registry (fork extension): a warning when the specs of one new location differ in its name, description or country,
   naming the stages; the first spec's is used, as before (#413).
-- `verify` (fork extension): a new location's info box (`HistoryAndTrivia`) is its spec's; specs are read in the
-  registry's order, so it is the same first spec (#413).
+- `verify` (fork extension): a new location's info box (`HistoryAndTrivia`) is the text of one of its specs (#413).
+
+### Changed
+
+- Registry: the specs are read in ordinal order of their paths, the whole list, not each folder's in the culture's
+  order, so which spec of a location comes first does not depend on the machine (#413).
 
 ### Fixed
 
