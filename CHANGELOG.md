@@ -101,6 +101,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Light seams on the service park's pad** (8 · Install): where two of the ground's textures meet on the levelled pad
+  and the slope round it, the light broke along the line between them. Update the stage in Install to get it.
 - **The false holes in the terrain data are filled** (2 · Terrain). Catalonia's LiDAR terrain (ICGC) has points far under the ground:
   single cells over 700 m down and, on Perafort SS8, a shaft 10 m wide and 130 m deep 24 m from the road, where the
   aerial photo shows whole ground. They were built as they were, in what is seen and in what the car hits. A hole closed
