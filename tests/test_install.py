@@ -1,4 +1,4 @@
-"""7 · Install (install/): names, spec options, what is installed, and the job that runs the builder. No PowerShell,
+"""8 · Install (install/): names, spec options, what is installed, and the job that runs the builder. No PowerShell,
 builder or game: the commands run here are Python."""
 
 import json
@@ -72,6 +72,7 @@ def test_spec_arguments(tmp_path, monkeypatch):
     args = install.spec_args(Path("ir"), "X", {"weather": "Greece"})
     assert args[args.index("-Weather") + 1] == "Greece"
     assert "-EdgePosts" not in args  # off by default
+    assert "-ReplayCameras" in args  # always (#2)
     assert "-EdgePosts" in install.spec_args(Path("ir"), "X", {"edge_posts": True})
 
 
@@ -638,6 +639,9 @@ def test_a_mixed_road_gets_each_kinds_look(tmp_path):
     assert install.road_styles(mixed, "greece") == "Gravel=gravel_fine"  # one look for every kind it has
     fine = _ir_of(tmp_path / "fine", "Tarmac", [("TarmacSmooth", 6000), ("GravelFine", 2000)])
     assert install.road_styles(fine) == "Gravel=gravel_fine"  # auto, mostly GravelFine: Loutraki's
+    assert install.road_styles(mixed, {"Gravel": "dirt_red"}) == "Gravel=gravel_dirt_red"
+    hard = _ir_of(tmp_path / "hard", "Gravel", [("GravelHard", 6000)])
+    assert install.road_style(hard, {"Gravel": "dirt"}) == "gravel_dirt"
     snowy = _ir_of(tmp_path / "snowy", "Gravel", [("GravelHard", 6000), ("SnowSweden", 1000), ("TarmacSmooth", 500)])
     assert install.road_styles(snowy, {"Snow": "vargasen"}) == "Snow=snow_vargasen,Tarmac=tarmac"
     one = _ir_of(tmp_path / "one", "Tarmac", [("TarmacSmooth", 7000)])
@@ -746,6 +750,7 @@ def test_the_road_look_from_the_stretches(tmp_path):
     )
     assert install.road_style(ir) == "gravel_elatia"
     assert install.road_style(ir, {"Gravel": "wales"}) == "gravel_elatia"  # the stretches decide
+    assert [(x["look"], x["style"]) for x in install.looks_used(ir)][0] == ("elatia", "gravel_elatia")
     assert install.road_styles(ir, {"Tarmac": "montecarlo"}) == "Tarmac=tarmac"  # the kind's own, for none set
 
 

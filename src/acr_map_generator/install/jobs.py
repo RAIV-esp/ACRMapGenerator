@@ -67,7 +67,7 @@ def lost_ir(work: Path, keep: set[str]) -> str | None:
     return (
         "the install also takes the stages already installed, and the Stage IR of "
         + "; ".join(f"{s['id']} (its Stage IR was in {s['ir']})" for s in lost)
-        + " is gone: install it again from its project where it is now, or take it out of the game (7 · Install, "
+        + " is gone: install it again from its project where it is now, or take it out of the game (8 · Install, "
         "Take out of the game)"
     )
 

@@ -18,6 +18,17 @@ internal static partial class StageSelfTest
         check(problem is null, "ground under what the car knocks over: on the road its prop stands on, over or under a bridge" + (problem is null ? "" : $": {problem}"));
     }
 
+    /// The dirt roads' materials (RoadSoil.cs), with --visuals <config/visuals.toml>; without the templates (a legacy root
+    /// extracted before them) nothing to do.
+    static void RoadSoilTest(string root, Options o, Action<bool, string> check)
+    {
+        if (o.Named.GetValueOrDefault("visuals") is not { } visuals) return;
+        var cfg = Toml.Load(visuals);
+        var missing = new[] { "soil_mic_template", "edge_road_mic_template" }.Select(k => cfg.Str("dr2_textures", k)).FirstOrDefault(t => !File.Exists(Path.Combine(root, "acr", "Content", t["/Game/".Length..] + ".uasset")));
+        if (missing is null) RoadSoil.SelfTest(root, visuals, check);
+        else Console.WriteLine($"SKIP road looks: no {missing} in {root}");
+    }
+
     /// Another region's dust and tyre marks put into the host's level (WheelEffects.cs); without the level (a root of the four
     /// packages above only) nothing to do.
     static void WheelEffectsTest(string root, string usmap, Action<bool, string> check)
@@ -26,6 +37,13 @@ internal static partial class StageSelfTest
         if (!File.Exists(level)) return;
         var problem = WheelEffects.SelfTest(level, usmap);
         check(problem is null, "wheel effects: Greece's set put into the host's level reads back, every other export as it was" + (problem is null ? "" : $": {problem}"));
+    }
+
+    /// The replay's cameras: their values written back as they were, more of them added to the actor (ReplayCameras.cs).
+    static void ReplayCamerasTest(string root, string usmap, Action<bool, string> check)
+    {
+        var problem = ReplayCameras.SelfTest(HostPaths.Resolve(root, HostPaths.Cell), usmap);
+        check(problem is null, "replay cameras: the host's values written back are its bytes; a list grown to 80 reads back, the host's own as they were" + (problem is null ? "" : $": {problem}"));
     }
 
     /// GameMeshInstances: appending exports to the host cell. One export (a copy of the SplinesActor's

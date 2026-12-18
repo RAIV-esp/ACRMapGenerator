@@ -1,4 +1,4 @@
-// 7 · Install: each stage's ACR mod built from its Stage IR with the bundled builder and installed in the game, next
+// 8 · Install: each stage's ACR mod built from its Stage IR with the bundled builder and installed in the game, next
 // to the other stage mods (install/). The page shows what the builder needs and, per stage, whether it is
 // installed; the builder runs in the background (install_status), its output in the log.
 "use strict";
@@ -174,9 +174,9 @@ function renderLostStages(lost) {
 function roadLookPick(o, s) {
   if (s.looks && s.looks.length) {
     const short = (text) => text.split(":")[0];
-    const all = s.looks.map((x) => `${x.text} (${x.km.toFixed(1)} km)`).join("\n");
+    const all = s.looks.map((x) => `${lookName(x.look, x.text)} (${x.km.toFixed(1)} km)`).join("\n");
     return el("span", {
-      textContent: s.looks.map((x) => short(x.text)).join(", "),
+      textContent: s.looks.map((x) => short(lookName(x.look, x.text))).join(", "),
       title: t("install.look.stretches.title", { all }),
     });
   }
@@ -185,12 +185,12 @@ function roadLookPick(o, s) {
   if (!ofSurface.length) return el("span", { className: "muted", textContent: s.surface ? "—" : "" });
   const short = (text) => text.split(":")[0];
   const styled = ofSurface.find(([, by]) => by[s.surface][0] === s.road_style); // what auto picks (gravel by its surface)
-  const auto = s.road_look === "auto" && styled ? short(styled[1][s.surface][1]) : ((inst.states.road_auto || {})[s.surface] || t("install.look.builders")).split(",")[0];
+  const auto = s.road_look === "auto" && styled ? short(lookName(styled[0], styled[1][s.surface][1])) : ((inst.states.road_auto || {})[s.surface] || t("install.look.builders")).split(",")[0];
   const pick = el(
     "select",
     { title: t("install.look.pick.title", { surface: s.surface, auto: (inst.states.road_auto || {})[s.surface] || "" }) },
     el("option", { value: "auto", textContent: t("install.look.auto", { look: auto }) }),
-    ...ofSurface.map(([value, by]) => el("option", { value, textContent: short(by[s.surface][1]), title: by[s.surface][1] }))
+    ...ofSurface.map(([value, by]) => el("option", { value, textContent: short(lookName(value, by[s.surface][1])), title: lookName(value, by[s.surface][1]) }))
   );
   pick.value = s.road_look || "auto";
   pick.onclick = (e) => e.stopPropagation(); // not a row click
