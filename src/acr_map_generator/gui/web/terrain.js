@@ -363,7 +363,7 @@ terrain.surfacePick = function (value) {
   const road = all.filter((s) => s.looks && s.looks.length);
   const other = all.filter((s) => !(s.looks && s.looks.length));
   const about = (s) => t(`terrain.surf.about.${s.name}`, { defaultValue: (s.looks && s.looks.length) || s.category === "Snow" ? s.category : t("terrain.surf.about.other") });
-  const group = (label, list) => el("optgroup", { label }, ...list.map((s) => el("option", { value: s.name, textContent: s.name, title: about(s) })));
+  const group = (label, list) => el("optgroup", { label }, ...list.map((s) => el("option", { value: s.name, textContent: surfaceLabel(s.name), title: about(s) })));
   sel.append(group(t("terrain.surf.group.road"), road), group(t("terrain.surf.group.other"), other));
   sel.value = value;
   const now = all.find((s) => s.name === value);

@@ -36,6 +36,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   warmer colour on red dirt. A gravel ditch beside one is drawn in its soil, not in grey gravel. A look changes only how
   the road is seen: it drives as the gravel it is set on. Choose it in the look menu beside the surface, under Dirt (in a
   route file: `GravelFine dirt`, `dirt_stony`, `dirt_dark` or `dirt_red`), then Build and Update the stage.
+- **The surface lists say what each surface drives like** (1 · Route, 2 · Terrain, side roads): "GravelHard · firm gravel, as
+  in Wales", "GravelFine · loose gravel, a little less grip, as in Greece". The surface is the physics; the look beside it
+  only changes what is seen, and the two columns now say so: Physics and Look only.
 - **Loose stones on gravel roads and along asphalt**, as many and of the sizes the game's own stages have. On gravel in
   Greece's two looks (`greece`, `elatia`): patches of small stones, many along the road's sides and few in the middle. On
   gravel in Wales' look (`wales`): single stones along the sides and in a ridge between the wheel tracks. Along

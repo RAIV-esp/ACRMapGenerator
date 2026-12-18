@@ -132,7 +132,7 @@ ROAD_LOOKS: dict[str, dict[str, tuple[str, str]]] = {
         "Gravel": ("gravel_fine", "Greece (Loutraki): light, loose gravel"),
     },
     "wales": {"Gravel": ("gravel_hard", "Wales (Hafren): dark, wet gravel")},
-    "elatia": {"Gravel": ("gravel_elatia", "Elatia: light, dry gravel")},
+    "elatia": {"Gravel": ("gravel_elatia", "Greece (Elatia): light, dry gravel")},
     # dirt roads: none of the game's stages has one; the builder puts the game's soils on a gravel road (RoadSoil.cs)
     "dirt": {"Gravel": ("gravel_dirt", "Dirt: light, packed soil")},
     "dirt_stony": {"Gravel": ("gravel_dirt_stony", "Stony dirt: soil mixed with small stones")},
