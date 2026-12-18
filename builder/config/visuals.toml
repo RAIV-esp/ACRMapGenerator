@@ -246,6 +246,21 @@ ground_concrete_texture = "/Game/Environments/MonteCarloShared/TileableMaterials
 ground_concrete_tile_m = 2
 ground_gravel_texture = "/Game/Environments/WalesShared/TerrainTextures/T_GravelOnSoil_00_BC"   # 2048 DXT1 sRGB, not VT
 ground_gravel_tile_m = 2
+# a gravel ditch beside a dirt road (ACRMapGenerator's DitchDirt*, physics PM_SurfaceGravelHard as DitchGravel): Wales' grey
+# gravel stands out beside the soil, so it is drawn in the soil of the road's loose middle and sides (its look's
+# soil_texture_2 below), one repeat in 2 m as there; the lining has no tint, so it is darker than the road, as a ditch is
+ground_look_DitchDirt = "dirt"
+ground_look_DitchDirtStony = "dirt_stony"
+ground_look_DitchDirtDark = "dirt_dark"
+ground_look_DitchDirtRed = "dirt_red"
+ground_dirt_texture = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+ground_dirt_tile_m = 2
+ground_dirt_stony_texture = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+ground_dirt_stony_tile_m = 2
+ground_dirt_dark_texture = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+ground_dirt_dark_tile_m = 2
+ground_dirt_red_texture = "/Game/Environments/AlsaceShared/TerrainTextures/T_DryMudGroundVbigfc2lw_C"
+ground_dirt_red_tile_m = 2
 # an unlined ditch dug in the soil (DitchEarth, physics PM_SurfaceGrass): Greece's trampled soil, the native ground's dirt
 ground_earth_texture = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"   # 2048 DXT1 sRGB, not VT
 ground_earth_tile_m = 3
@@ -364,6 +379,66 @@ road_edge_ragged_m = 0.15
 # where the ditch begins and ends (RoadEdges.Ends.cs) its gravel narrows over ditch_end_m to a tip on the road's edge, about as its depth
 # fades, on a line uneven by up to ditch_end_ragged_m; on a short ditch over at most ditch_end_share of its length at either end.
 # What is beyond that line is drawn as the ground around the ditch. 0: cut off square. An end at a side road or at another lining stays as it is.
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
+[textured.ditch_dirt]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
+[textured.ditch_dirt_stony]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_stony_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
+[textured.ditch_dirt_dark]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_dark_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
+ditch_end_m = 5.5
+ditch_end_share = 0.4
+ditch_end_ragged_m = 0.2
+road_color = [0, 0, 0, 0]
+
+[textured.ditch_dirt_red]
+# a gravel ditch beside a dirt road, in its soil (ground_dirt_red_texture): its outer edge worn into the bank as ditch_gravel's
+road_edge_ground = "/Game/Environments/AlsaceShared/TerrainTextures/T_DryMudGroundVbigfc2lw_C"
+road_edge_ground_tile_m = 2
+road_edge_ground_tint = [0.75, 0.75, 0.75]
+road_edge_inset_m = 0.3
+road_edge_width_m = 0.9
+road_edge_rim_m = 0
+road_edge_wander_m = 0.15
+road_edge_ragged_m = 0.15
 ditch_end_m = 5.5
 ditch_end_share = 0.4
 ditch_end_ragged_m = 0.2

@@ -69,6 +69,11 @@ OTHER_MESH_MATERIALS = {
     "terrain": ("GRS+", "PM_SurfaceGrass"),
     "ditch_concrete": ("DitchConcrete", "PM_SurfaceGravelHard"),
     "ditch_gravel": ("DitchGravel", "PM_SurfaceGravelHard"),
+    # ... beside a dirt road (DIRT_DITCHES): drawn in that road's soil (the builder's ground_look_DitchDirt*), drives as gravel
+    "ditch_dirt": ("DitchDirt", "PM_SurfaceGravelHard"),
+    "ditch_dirt_stony": ("DitchDirtStony", "PM_SurfaceGravelHard"),
+    "ditch_dirt_dark": ("DitchDirtDark", "PM_SurfaceGravelHard"),
+    "ditch_dirt_red": ("DitchDirtRed", "PM_SurfaceGravelHard"),
     # an unlined ditch dug in the soil: drawn as bare soil (the builder's ground_look_DitchEarth), drives as the ground
     # beside it (grass: soft)
     "ditch_earth": ("DitchEarth", "PM_SurfaceGrass"),
@@ -84,6 +89,16 @@ OTHER_MESH_MATERIALS = {
     "verge_edge": ("VergeEdge", "PM_SurfaceGravelHard"),
     # the painted lines on a tarmac road ([road_lines]: export/road_lines.py), drawn as paint (ground_look_RoadLine)
     "road_line": ("RoadLine", "PM_SurfaceTarmacSmooth"),
+}
+
+
+# A gravel-lined ditch beside a dirt road (the builder's style of its stretch -> the ditch's terrain mesh material,
+# export/roadside.py Plan.verge_look): the soil of the road, not Wales' grey gravel, which stands out beside it
+DIRT_DITCHES = {
+    "gravel_dirt": "ditch_dirt",
+    "gravel_dirt_stony": "ditch_dirt_stony",
+    "gravel_dirt_dark": "ditch_dirt_dark",
+    "gravel_dirt_red": "ditch_dirt_red",
 }
 
 
