@@ -51,6 +51,8 @@ src/acr_map_generator/
     terrain/icgc_met.py          ICGC LiDAR terrain model of Catalonia (50 cm, 1 m, 5 m: one COG each)
     pointcloud/icgc_lidar.py     ICGC LiDAR Territorial 2021-2023 (25 pts/m², classified LAZ per 1 km sheet, downloaded whole)
     landcover/icgc_mcsc.py       ICGC Cobertes del Sòl 2024 (1 m land cover COG): the kind of tree ([scenery])
+    landuse/wfs.py               what the land use providers read from a WFS share: pages, a second try, layers at once
+    landuse/france_ign.py        BD TOPO, BD CARTO, farm parcels (RPG), BD Forêt, wetlands (BCAE 2) from IGN's Géoplateforme WFS
     landuse/estonia_etak.py      Estonian Topographic Database (ETAK, WFS): outlines of fields, meadows, forest, yards, wetland
     terrain/copernicus_dem.py    Copernicus DEM GLO-30 (30 m, surface model), anywhere: the fallback
     roads/overpass.py            OSM roads via Overpass
@@ -78,6 +80,7 @@ src/acr_map_generator/
     centreline.py  LiDAR road centreline, width, crossfall, bridges
   export/
     terrain_mesh.py  road-adaptive, tiled, crack-free terrain mesh
+    road_outline.py  the smooth outline of the road found as an area (side roads, widenings), for the terrain mesh
     banks.py         the ground beside the road averaged along it (BankGround), and where the mesh takes rows along a bank
     stage_ir.py      Stage IR (stage.json, collision.glb), sections, start rule
     vista.py         distant scenery mesh
@@ -160,7 +163,9 @@ To add a provider:
      served as web map tiles needs no module: a row in `sources/imagery/aerials.py` (see
      [data-sources.md](data-sources.md#aerial-imagery)).
    - land use (`LandUseProvider`): `features(bbox, crs)`, the outlines as the source has them, and `classify(feature)`,
-     the class of one (`core/land_cover.py`; `FIELD` for arable land: the photo tells green from ripe). Not the kind
+     the class of one (`core/land_cover.py`; `FIELD` for arable land: the photo tells green from ripe; `VINEYARD`). Where the
+     source's areas overlap, `level(feature)` says which lie on top. A WFS needs the layers and their classes only
+     (`sources/landuse/wfs.py`, [data-sources.md](data-sources.md#adding-a-country)). Not the kind
      `landcover`: that is a raster of codes the scenery step tells a tree's kind by, and a provider added there would
      make every scenery of its country out of date.
 2. Call `register(...)` at module level and import the module in `sources/<kind>/__init__.py`.
@@ -240,7 +245,7 @@ breaking changes. The deprecated `acr-map-generator/stage` files are refused wit
 | surface | terrain, route, junctions, corridor, pointcloud | road surface as an area (0.5 m mask tiles): grown from the route and side roads over the ground intensity, where the ground is level with the road; a band along the line where there are few ground points, or where the ground 8-16 m off is as bright as the road too (gravel between fields) |
 | vista | reach | 25 m DTM ~5 km around the route |
 | imagery | reach | aerial imagery around the route |
-| landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (Estonia: ETAK), by 4 km squares; a server that fails leaves a warning and the squares not there, asked for again by the next Fetch (a build leaves them) |
+| landuse | reach | outlines of fields, meadows, forest, yards and wetland around the route (France: BD TOPO, RPG; Estonia: ETAK), by 4 km squares; a server that fails leaves a warning and the squares not there, asked for again by the next Fetch (a build leaves them) |
 | ground_classes | reach, landuse, imagery | a class per 1 m cell within 280 m of the route (256 m tiles); a field's is told by the aerial photo. The app's map shows it, the Stage IR holds it (`render/land_cover`) |
 | centreline | terrain, route, corridor, canopy, pointcloud | the line every 2 m with heights, width, crossfall, bridges from LiDAR; the LiDAR search as a suggestion |
 | scenery | centreline, pointcloud, junctions | trees and buildings within `[scenery] max_distance_m` of the road from a classified point cloud (only with `[scenery]` enabled and a point cloud provider): tree tops, heights, crowns and kinds (land cover), building footprints, grass, shrub and stone samples and bare-rock masks (`cover.json`, `rock_*.npz`); `build/scenery/` |

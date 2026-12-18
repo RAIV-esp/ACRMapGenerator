@@ -252,15 +252,26 @@ of every surface, as read from the game: wiki page
 #### Road looks
 
 How a stretch is drawn is separate from how it drives: each stretch of `TarmacSmooth`, `GravelHard`, `GravelFine` or
-`SnowSweden` can take a `look`, the road of one of the game's own stages for its surface's kind (the table is
+`SnowSweden` can take a `look` for its surface's kind: the road of one of the game's own stages, or a dirt road (the table is
 `ROAD_LOOKS` in `core/surfaces.py`). In the route file it is a word after the surface (`GravelHard wales`); in the app,
-Terrain's surface stretches and Route's surface placemarks have a look menu beside the surface's.
+Terrain's surface stretches and Route's surface placemarks have a look menu beside the surface's. For gravel the menu lists the
+game's gravel roads under Gravel and the dirt roads under Dirt.
 
 | Kind | `look` |
 |---|---|
 | Tarmac | `montecarlo`, `alsace`, `alsace_dark`, `greece` (Elatia's asphalt) |
-| Gravel | `wales` (Hafren's), `greece` (Loutraki's), `elatia` |
+| Gravel | `wales` (Hafren's), `greece` (Loutraki's), `elatia`; dirt roads: `dirt` (light, packed soil), `dirt_stony` (soil mixed with small stones), `dirt_dark` (a brown forest road), `dirt_red` (red-brown clay) |
 | Snow | `vargasen` |
+
+The game has no road of dirt: the four dirt looks are Elatia's gravel road with the game's own soils in its layers (the
+wheel tracks, the loose soil between and beside them, the outermost edge), and like every look they change only how the
+road is drawn: it drives as its surface (`GravelFine dirt` as `GravelFine`). A gravel ditch beside one is drawn in the road's soil
+(that of its loose middle and sides) instead of Wales' grey gravel, and drives as gravel still; concrete and earth ditches stay as they are.
+The dust and tyre marks are Greece's, with `dirt_dark` Wales' mud; the game has no red dust.
+Of Loutraki's loose stones (below) `dirt_stony` gets half and `dirt` about a seventh. On `dirt_dark` and `dirt_red` those pale
+patches look strewn on, so they get Hafren's single stones instead, 40 % of them (`DIRT_STONES`): Hafren's grey ones on the dark
+forest road, the same stones in Alsace's warmer material on the red clay. The game's stone materials are laid as they are, not
+tinted, so each soil takes the set whose colour sits best on it.
 
 A stretch without a look takes its kind's own (the builder's): Monte Carlo's asphalt; Loutraki's gravel for a stage
 that is mostly `GravelFine`, else Hafren's. Other surfaces (concrete, cobblestones, rock, grass, deep snow, ice) take
@@ -451,7 +462,7 @@ stand beside the road there, on ground kept level for 1 m beyond the edge (as un
 By the rules, side-road mouths are left open and short runs are dropped. Placed runs keep the shapes: a ditch's
 depth (unless the run sets its own) and a wall's height still come from the terrain where they are. A lined ditch's
 verge triangles have their own surface codes in `collision.glb` (`DitchConcreteHard`: `PM_SurfaceTarmacSmooth`, or
-`DitchConcrete` with `ditch_concrete_hard = false`, and `DitchGravel`: `PM_SurfaceGravelHard`, as the verge's; `DitchEarth`, dug in the soil: `PM_SurfaceGrass`, as the ground
+`DitchConcrete` with `ditch_concrete_hard = false`, and `DitchGravel`: `PM_SurfaceGravelHard`, as the verge's, beside a dirt road `DitchDirt`, `DitchDirtStony`, `DitchDirtDark` or `DitchDirtRed` with the same physics; `DitchEarth`, dug in the soil: `PM_SurfaceGrass`, as the ground
 beside it) so
 that the builder draws them with the lining's texture. The edge strip's (`VergeEdge`, `PM_SurfaceGravelHard`) is
 drawn in gravel; a lined ditch keeps its lining there. The pieces go in the IR's `objects`
@@ -741,7 +752,7 @@ style, with Greece's own soil, meadow and needles and Monte Carlo's needles; for
   this says, so turning it on or off needs only an install. A stage built before needs Fetch and Build once.
 - The app writes `land_cover = true` when it turns the game's textures on in a stage for the first time. A stage whose
   table was there before stays without, until it is ticked.
-- Where no source serves the stage (all but Estonia today) the box is struck through, its tooltip says why, and the key changes nothing: the builder
+- Where no source serves the stage (today all but [France and Estonia](data-sources.md#land-cover)) the box is struck through, its tooltip says why, and the key changes nothing: the builder
   warns that there is no map and draws the ground as without it.
 
 Install passes it to the builder (`gen-ir-spec.ps1 -NativeGround`, the builder's `config/native-ground.toml`,
