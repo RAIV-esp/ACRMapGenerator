@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
 ### Added
 
 - **5 · Cameras**, a new step: the replay's cameras on the map, each with the road it films and, in red, where the car is out
@@ -25,10 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Versions of a stage's pacenotes** (4 · Pacenotes): a list above the calls. Generate new makes one with every call as
   the app finds it on the road, Copy this one starts from the calls in use; a click changes between them, on the map, in
   3D and while driving. Each is changed on its own and has its own name; all are saved, and Build uses the one in use.
+  An older app (0.9) that saves the pacenotes keeps only the one in use: the others are lost.
 - **Pacenotes' 3D view plays the stage** (4 · Pacenotes, 3D): the bar of Drive is there too, a car runs along the road
   with the calls shown and read, and the view goes along with it, turned and zoomed with the mouse as you like. Going
   between Map, 3D and Drive, it plays on from where it is. The 3D view of the other steps stays without it.
-
 - **Dirt roads: four new looks for a gravel road** (1 · Route, 2 · Terrain): light packed dirt, dirt mixed with small
   stones, a dark brown forest road and red-brown clay, for the whole stage or a stretch of it. The game has no dirt road of
   its own; these are drawn with its soil textures. Each has loose stones that suit it, fewer than gravel (Loose stones
@@ -45,7 +47,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   asphalt in Alsace's two looks (`alsace`, `alsace_dark`): single stones where the asphalt ends, for long stretches on
   both sides. To drive over, nothing to hit. A stage with such a road gets them at its next Build.
   Loose stones (2 · Terrain, under Road surfaces) sets how many: 100 % as the game, up to twice that, or none.
-
 - **Fields, meadows and forest in the game's ground, in France and Estonia** (2 · Terrain, Ground look, #360): with the game's own
   textures, each field, meadow, forest floor, yard and bog has a texture of its own, where one grass covered all. A tick
   box turns it on and off, "Fields, meadows and forest as on the map". It is on for a stage whose ground is set to the
