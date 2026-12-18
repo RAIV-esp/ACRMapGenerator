@@ -152,6 +152,27 @@ def installed_with(work: Path, log: Callable[[str], None]) -> list[Path]:
     return out
 
 
+def old_named(work: Path | None = None) -> list[str]:
+    """The ACR ids of the stages the app built before every id started with AcrMg (folders.ROW_PREFIX; 0.10.0 and
+    before): specs in specs_dir of the app's own (their Level under /Game/AcrMg/, folders.CONTENT_ROOT) whose Id does
+    not. Their rows can clash with another stage tool's, and every install would put them in the game again beside the
+    new ones, so they are taken out before anything is installed (#433). A spec that does not load, or that is not of
+    the app's (written by hand with the builder), is not one."""
+    work = work or folders.work_dir()
+    if work is None or not folders.specs_dir(work).is_dir():
+        return []
+    old = []
+    for f in sorted(folders.specs_dir(work).glob("*.json")):
+        try:
+            spec = json.loads(f.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        acr, level = str(spec.get("Id") or ""), str(spec.get("Level") or "")
+        if acr and level.startswith(f"/Game/{folders.CONTENT_ROOT}/") and not acr.startswith(folders.ROW_PREFIX):
+            old.append(acr)
+    return old
+
+
 def lost_stages(work: Path | None = None, keep: set[str] = frozenset()) -> list[dict]:
     """The stages installed whose Stage IR is gone (the stage or its project deleted or moved): {id, ir}, its ACR id and
     where its Stage IR was. `keep`: the ACR ids (lowercase) not looked at."""
@@ -184,20 +205,6 @@ def menu_location(location: dict, options: dict, rows: dict) -> dict:
     }
 
 
-RENAMED = "its name in the game's menus now starts with AcrMg: install it again (its personal records start fresh)"
-
-
-def _installed_old(location_id: str, sid: str, work: Path | None, ids: set, mods: Path | None) -> str | None:
-    """The stage's old ACR id (stage_spec.old_acr_id) when it is installed under it: in the install record, its
-    container in ~mods and its spec still there."""
-    if work is None or mods is None:
-        return None
-    old = stage_spec.installed_old_id(location_id, sid, work)
-    if old is None or old not in ids or not folders.container(old, mods).is_file():
-        return None
-    return old
-
-
 def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict) -> dict:
     """Per stage (label, stage id): its ACR id, its Stage IR and whether it is installed:
     - "no_ir": no Stage IR yet (7 · Build makes it);
@@ -205,8 +212,7 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     - "installed": installed from the Stage IR as it is, with these options;
     - "outdated": installed, but the Stage IR was built again since, the project's name changed, its spec has no sky
       of its own place (installed before the sky followed the stage), a new container was built and not installed
-      (an install whose last step failed), or the builder has changed since (an update of the app); or installed
-      under its name from before the AcrMg prefix (installed_acr: that id, why: RENAMED)."""
+      (an install whose last step failed), or the builder has changed since (an update of the app)."""
     work, game = folders.work_dir(), folders.game_dir()
     state = read_state(work) if work else {}
     ids = set(state.get("ids") or [])
@@ -305,13 +311,6 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                 why.append("its spec is gone")
             if why:
                 row["state"], row["why"] = "outdated", why
-        elif (old := _installed_old(location_id, sid, work, ids, mods)) is not None:
-            # installed under its name from before the AcrMg prefix (0.10.0): it still plays, under its old rows
-            row["installed_acr"] = old  # its CREDITS.md in ~mods (open_credits)
-            row["installed_at"] = folders.container(old, mods).stat().st_mtime
-            if folders.credits_file(old, mods).is_file():
-                row["credits"] = True
-            row["state"], row["why"] = "outdated", [RENAMED]
         else:
             row["state"] = "none" if ir else "no_ir"
         out[label] = row

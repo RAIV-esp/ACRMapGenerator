@@ -38,25 +38,6 @@ def location_row(location: dict) -> str:
     return folders.ROW_PREFIX + name if name else ""
 
 
-def old_acr_id(location_id: str, stage_id: str) -> str:
-    """The stage's ACR id as versions up to 0.10.0 named it, before the AcrMg prefix ("Amg" only before a digit): a
-    stage still installed under it is moved to its new id (acr_id) when its project is installed again."""
-    new = acr_id(location_id, stage_id)[len(folders.ROW_PREFIX) :]
-    return new if new[:1].isalpha() else "Amg" + new
-
-
-def installed_old_id(location_id: str, stage_id: str, work: Path | None = None) -> str | None:
-    """The stage's old ACR id (old_acr_id) when it is still built under it: its spec is in specs_dir. None otherwise,
-    and when no work folder is chosen."""
-    work = work or folders.work_dir()
-    if work is None:
-        return None
-    old = old_acr_id(location_id, stage_id)
-    if old == acr_id(location_id, stage_id):
-        return None
-    return old if (folders.specs_dir(work) / f"{old.lower()}.json").is_file() else None
-
-
 def menu_name(location: dict) -> str:
     """The location's name in the game's menu: up to the first comma, as gen-ir-spec.ps1 takes it."""
     return (location.get("name") or location.get("id") or "").split(",")[0].strip()

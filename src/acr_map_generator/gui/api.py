@@ -1182,20 +1182,7 @@ class Api:
             if ir is None:
                 raise RuntimeError(f"{st.label}: no Stage IR yet: build it first (7 · Build)")
             todo.append((st.stage_id, ir, install.acr_id(loc["id"], st.stage_id)))
-        # the project's stages still installed under their names from before the AcrMg prefix (0.10.0): all of them
-        # move now, so the game never lists the old location row beside the new one
-        replaces = []
-        for st in s.stages:
-            old = install.installed_old_id(loc["id"], st.stage_id)
-            if old is None:
-                continue
-            replaces.append(old)
-            ir = install.ir_folder(st.stage_id)
-            if ir is not None and all(t[0] != st.stage_id for t in todo):
-                todo.append((st.stage_id, ir, install.acr_id(loc["id"], st.stage_id)))
-        self._install = install.install_job(
-            todo, install.spec_options(loc), log=s.log.append, replaces=replaces
-        ).start()
+        self._install = install.install_job(todo, install.spec_options(loc), log=s.log.append).start()
         return self._install.snapshot()
 
     @_safe
@@ -1207,13 +1194,7 @@ class Api:
         if self._session is None:
             raise RuntimeError("open a project first")
         s = self._session
-        ids = []
-        for k in keys:
-            sid = s.stage(k).stage_id
-            ids.append(install.acr_id(s.location["id"], sid))
-            old = install.installed_old_id(s.location["id"], sid)  # still installed under its name from 0.10.0
-            if old is not None:
-                ids.append(old)
+        ids = [install.acr_id(s.location["id"], s.stage(k).stage_id) for k in keys]
         self._install = install.uninstall_job(ids, log=s.log.append).start()
         return self._install.snapshot()
 
@@ -1228,6 +1209,30 @@ class Api:
         other = [i for i in ids if i not in lost]
         if other or not ids:
             raise RuntimeError(f"not a stage whose Stage IR is gone: {', '.join(other) or 'none given'}")
+        self._install = install.uninstall_job(ids, log=self._log()).start()
+        return self._install.snapshot()
+
+    def old_named_stages(self) -> dict | None:
+        """The stages the app installed before every id started with AcrMg (install.old_named), asked about when the
+        app starts: {"ids": their ACR ids}. None when there are none: nothing is installed again until they are out."""
+        from .. import install
+
+        try:
+            ids = install.old_named()
+        except Exception:  # noqa: BLE001 - a work folder that cannot be read: the install says why
+            return None
+        return {"ids": ids} if ids else None
+
+    @_safe
+    def remove_old_named(self) -> dict:
+        """Take every stage installed before the AcrMg prefix out of the game (install.old_named), in one uninstall:
+        the other stages stay installed. Each project installs its own again under the new names."""
+        from .. import install
+
+        self._busy()
+        ids = install.old_named()
+        if not ids:
+            raise RuntimeError("no stage installed before the AcrMg names")
         self._install = install.uninstall_job(ids, log=self._log()).start()
         return self._install.snapshot()
 
