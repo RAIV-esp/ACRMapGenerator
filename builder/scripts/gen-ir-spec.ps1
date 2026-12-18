@@ -174,6 +174,22 @@ else { $loc.GenLogo = $true; $loc.LogoColors = $LogoColors }
 if ($Country) { $loc.Country = $Country }
 $loc.Surface = $Surface
 
+# fork extension: the IR's variants (a shorter one, the other direction), rows of their own under the same track. Each loads one
+# of Hafren South's four data layers, where stage-build puts its gameplay cell (tools/acr-ref/Variants.cs, Slots: the same order);
+# a stage without variants keeps the template's layers
+$variants = @([ordered]@{ Row = "${Id}FullForward"; Template = 'WelesS4HafrenSouthFullForward'; Length = $km })
+if (@($irJson.variants | ? { $_ }).Count) {
+    $layers = @('HafrenSouthFullForwardGameplayActors', 'HafrenSouthFullReverseGameplayActors', 'HafrenSouthFullForwardRallyProps', 'HafrenSouthFullReverseRallyProps')
+    if ($irJson.variants.Count -ge $layers.Count) { throw "$($irJson.variants.Count) variants besides the full stage: at most $($layers.Count - 1)" }
+    $variants[0].DataLayers = @($layers[0])
+    foreach ($v in $irJson.variants) {
+        $variants += [ordered]@{
+            Row = "${Id}_$($v.name)"; Template = "WelesS4HafrenSouthFull$(if ($v.reverse) { 'Reverse' } else { 'Forward' })"
+            Length = [math]::Round([double]$v.length_m / 1000, 3); DataLayers = @($layers[$variants.Count]); Ir = $v.name
+        }
+    }
+}
+
 $spec = [ordered]@{
     Id       = $Id
     IrDir    = $irDir
@@ -181,7 +197,7 @@ $spec = [ordered]@{
     Location = $loc
     # Track.Name / Variants[].Name / StageName: left empty, acr-additive reads them from the IR's `name`
     Track    = [ordered]@{ Template = 'WalesS4HafrenSouth' }
-    Variants = @([ordered]@{ Row = "${Id}FullForward"; Template = 'WelesS4HafrenSouthFullForward'; Length = $km })
+    Variants = $variants
     Clone    = [ordered]@{
         Packages = [ordered]@{
             '/Game/Levels/WalesS4HafrenSouth' = "/Game/$ContentRoot/Stages/$Id/$Id"

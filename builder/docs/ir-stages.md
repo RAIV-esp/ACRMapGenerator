@@ -186,6 +186,30 @@ Then the usual overlay, relocate, menu images and registry. `-Verify` re-reads e
 Output: `work\acr\additive\dist\<prefix>_s_<id>_P.*` per stage and `<prefix>_registry_P.*`.
 `-Prefix` overrides `$env:ACRXS_PREFIX` (default `zz_acrxs`).
 
+### Variants
+
+Fork extension. A Stage IR can list other ways to drive the stage (`variants` in `stage.json`, a `variants/<name>/stage.json` each), at most 3.
+`gen-ir-spec.ps1` writes a spec variant for each after the full stage's (`Ir` is its name, `<Id>_<name>` its row), and they all end up
+in one level under one track:
+
+- **What is driven** is each variant's own. Hafren South's level has four non-spatial cells, each loaded by one data layer. Each drive
+  takes one, in the order of `Slots` (`tools/acr-ref/Variants.cs`), for its splines, sectors, triggers, respawn walls and
+  gantries, and its row in `DT_TracksVariants` names that layer alone. Its pace notes are a table of its own, `DT_Pacenote_<name>`.
+- **What is seen** is shared, in a level that is always loaded (`StageVisuals`, held by the actor `AcrMgStage`): the road, the ground and the
+  objects. Without variants it all stays in the gameplay cell, as before.
+- **Hafren's other cells** go to a layer no variant loads: the fourth slot's while it is free, else one that does not exist
+  (`DataLayer_AcrMgNone`).
+- **The menu** has a route map, an elevation profile, sectors and surfaces per variant.
+
+- **Marshals** (`-Marshals`) stand at each drive's own start and finish. Hafren's two groups are moved to each drive's road, and each
+  group is saved as one of Hafren's cells, none of which the stage loads. Hafren's cells are loaded by distance to their square of its
+  grid, which a longer stage lies mostly outside of, so the cell is taken off it: it goes to the grid's top level, not spatially
+  loaded, with the drive's data layer alone, as the gameplay cells are. The report has each group's cell (`marshals.drives`).
+
+The service park stays at the full stage's start. stage-build checks every variant as it checks the
+full stage; `-Verify` follows each menu row to its data layer, its cell and its pace notes, and its marshals' cells, which no other drive loads. Write the spec again
+when the IR's variants change: the registry refuses one that does not match.
+
 ## 3. Install
 
 ```powershell

@@ -7,6 +7,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- IR stages (fork extension): a stage's variants (the Stage IR's `variants`: shorter, the other direction), up to 3 beside the full
+  stage, in one level and under one track (`docs/ir-stages.md`, Variants). A stage without them is built byte for byte as
+  before. A spec variant's `DataLayers` are written as the game lays them out: until now they did not read back.
+  With `-Marshals`, each drive has its own at its start and finish, in one of Hafren's cells loaded by that drive's
+  layer alone, wherever on the stage it is (`Marshals.BuildDrives`, `Variants.Unspatial`); stage-build and `-Verify` check it.
+
 ### Fixed
 
 - IR stages (fork extension): stage-build's check of the native ground's box UVs no longer fails over a sliver of ground far from the
