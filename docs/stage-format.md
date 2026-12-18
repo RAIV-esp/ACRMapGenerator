@@ -74,7 +74,7 @@ name = "Yi donghoon"
 email = "icq4ever@gmail.com"       # optional
 url = "https://studio42.kr"        # optional
 
-[install]                          # optional, the app's Install (7)
+[install]                          # optional, the app's Install (8)
 edge_posts = true                  # the builder's white posts along both road edges, a check of the road's width
                                    # (not real posts); default: none
 ```
@@ -403,7 +403,7 @@ Advanced settings set `ditch_finish`, `ditch_concrete_hard`, `guardrail_bend_rad
 `loose_stones_pct`. A choice made before the stage has
 a stage file is written with it. The Terrain step's changes wait for Save in `<stage>.terrain.~draft.toml` beside the
 stage file (the build does not read it); Save puts its `[roadside]`, `[road_lines]`, `[scenery]`, `[native_ground]`,
-`[planting]` and `[rally]` into the stage file.
+`[planting]`, `[rally]` and `[replay]` into the stage file.
 There, each kind's Place by terrain places that kind by the rules (keeping clear of the other kinds as placed: a ditch
 leaves a guardrail's shoulder alone, a parapet a guardrail's place) and writes where they go as `runs`, replacing that
 kind's runs and keeping the others'; on the map they are then moved (an end dragged along the road), added (the map's tools: Terrain's Roadside, Props' sets) or
@@ -618,7 +618,7 @@ objects = [
 | radio_every_m | 2000 | a radio point at least this often, 500 to 10000 m (RFEDA: 2 km) |
 | max_spectators | 150 | at most this many spectators, in groups of 4 to 15; 0 to 1000, 0: none. Fewer where there is no safe place |
 | seed | 1 | where the groups of spectators go (the same seed, the same places); 0 to 999999 |
-| marshals | false | a prototype: the game's own marshals (Hafren South's 14) at the start and at the stop zone, moved to this road by the builder (`gen-ir-spec.ps1 -Marshals`, `builder/docs/ir-stages.md`), with `enabled`. Put in at the install, not in the Stage IR: a change needs installing again (7 · Install shows it), not building |
+| marshals | false | a prototype: the game's own marshals (Hafren South's 14) at the start and at the stop zone, moved to this road by the builder (`gen-ir-spec.ps1 -Marshals`, `builder/docs/ir-stages.md`), with `enabled`. Put in at the install, not in the Stage IR: a change needs installing again (8 · Install shows it), not building |
 | objects | none | everything placed, at most 5000: the app writes the list, by the rules when asked to and as changed on the map, and the build uses it as it is |
 
 An object has `at` (lon, lat) and `heading` (degrees clockwise from north: where a sign is read from, a vehicle's nose, a
@@ -682,11 +682,35 @@ trees = [  # at: lon, lat; kind: conifer or broadleaf; height: 2 to 40 m
 At most 5000. Each is drawn with a tree of `[scenery]`'s `palette` (by the stage's country without one) of about that
 height, solid as the others.
 
+### `[replay]` (optional)
+
+The replay's TV cameras set by hand (5 · Cameras). Without the table the build places them all, where they see the car
+(`export/replay_cameras.py`). With it, those here stay as they are and the rest are placed round them again at each build.
+
+```toml
+[replay]
+cameras = [  # at: lon, lat; over_road: m from the road there up to the lens (0.5 to 30)
+  { at = [1.1107143, 41.2464437], over_road = 6.00 },
+]
+off = [  # places where a camera was turned off: lon, lat
+  [1.1118805, 41.2466044],
+]
+```
+
+- `cameras`: each stands there and films the part of the road round it that suits it (up to 260 m; more where no other
+  camera can). The build leaves out, and says so in its log, one nearer than 2 m to the road's edge (as the builder measures
+  it, builder/docs/stage-ir.md) or further than 60 m from the road; the app does not take it. One under the ground is put 0.5 m over it.
+- `off`: no camera is placed within 75 m of road of it, so those before and after film that road. A camera of `cameras`
+  can still stand there.
+
+At most 500 of each. The order does not matter: the cameras go along the road. On a stage without any camera left the
+replay keeps those of the game's stage it is built from.
+
 ### `[native_ground]` (optional, off unless enabled)
 
 The ground in the game drawn with the game's own tiling textures instead of the aerial imagery (the app's
 2 · Terrain, Ground look; `native_terrain_texturing.py`). Only the look: heights, triangles and what the car drives on
-stay the same, so a change needs no new build, only installing the stage again (7 · Install says it is out of date).
+stay the same, so a change needs no new build, only installing the stage again (8 · Install says it is out of date).
 
 The app shows one choice: the aerial photo (`enabled = false`), or the game's textures in a regional style, Wales (the
 defaults), Alsace, Monte Carlo or Greece. A style sets `grass`, `dirt`,

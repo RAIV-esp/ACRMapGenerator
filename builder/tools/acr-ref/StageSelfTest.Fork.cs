@@ -39,6 +39,13 @@ internal static partial class StageSelfTest
         check(problem is null, "wheel effects: Greece's set put into the host's level reads back, every other export as it was" + (problem is null ? "" : $": {problem}"));
     }
 
+    /// The replay's cameras: their values written back as they were, more of them added to the actor (ReplayCameras.cs).
+    static void ReplayCamerasTest(string root, string usmap, Action<bool, string> check)
+    {
+        var problem = ReplayCameras.SelfTest(HostPaths.Resolve(root, HostPaths.Cell), usmap);
+        check(problem is null, "replay cameras: the host's values written back are its bytes; a list grown to 80 reads back, the host's own as they were" + (problem is null ? "" : $": {problem}"));
+    }
+
     /// GameMeshInstances: appending exports to the host cell. One export (a copy of the SplinesActor's
     /// Root, under a new name, with a new import) is appended and made a dependency of the actor; the saved package
     /// reloads with every original export's entry fields and data unchanged, the new export and both dependency lists

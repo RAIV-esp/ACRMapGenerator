@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **5 · Cameras**, a new step: the replay's cameras on the map, each with the road it films and, in red, where the car is out
+  of its sight. Drag one to move it, put it on the other side or at another height, or turn it off: the others are placed
+  again round it at once. Play takes the car along the stage, on the map or seen from the camera in use, zoomed as the game does.
+  What is set by hand is kept on Save (`[replay]` in the stage file); then Update in Build and in Install. Menu, Build and
+  Install are now 6, 7 and 8 (Ctrl+6 to Ctrl+8).
 - **Crests and jumps in the automatic calls** (4 · Pacenotes): found from the road's heights and the speed a car has
   there, "right 4, over crest" in a corner and "crest", "jump, maybe" or "jump" on a straight. They can be changed,
   moved and removed as any call; words chosen by hand stay, and nothing is added near a crest called by hand. Calls
@@ -49,11 +54,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The start, splits, finish and stop on the map** have the icons of a rally's stage maps: a flag on green, the splits'
+  numbers on white, a chequered flag and STOP on red, all of one size (the stop was larger than the finish beside it).
 - **The game's ground without hard lines** (Install, for a stage in the game's own textures): fields, meadows, forest floor and
   banks run into each other over some metres instead of ending at a line, with patches of grass in them, and are as bright as on
   the game's own stages: the grass about a third darker than before, not pale and shiny. Rock and the verge still end at a line.
   Driving is the same. Install again to get it. It is heavier on the graphics card: if the game runs slower, untick "Textures run into
   each other" in Advanced settings (`mixed = false` in the stage file) and install again.
+- **Export KML is made to be shared** (Google My Maps, Google Earth): it writes a KMZ with the icons of a rally's stage
+  maps (a flag on green, a chequered flag and STOP on red, the splits' numbers), and no longer the surface tags. Every
+  stage is a thick orange line, whatever its colour in the app; its description and its start's tell the stage's name,
+  length, surfaces and author (name, email, site), and the map's description lists all the stages. A stage with no
+  splits of its own shows the two the build gives it, at 1/3 and 2/3. A plain `.kml` can still be chosen, with Google's
+  pins in place of the badges. A project made from the file takes its surfaces from OpenStreetMap: to pass on a project
+  whole, use Export this project (Settings).
 - **Ground look: one list** (2 · Terrain, #340): the aerial photo, or the game's own textures in a regional style. Wales, Alsace,
   Monte Carlo or Greece sets the grass, banks, steep faces and verge together; the one for the stage's country is marked. The single
   textures, their size, the slopes, patches and seed are in Advanced settings, now right below it. Stages already set up keep their look.
@@ -81,16 +95,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **Update after an update of the app** (7 · Install): the step did not see that the builder had changed, and a stage had to
+- **The replay's cameras** (#2): the cameras beside the road show the car along the whole stage, one about every 150 m,
+  following it and zooming with it. They stood where the game's Hafren South has its road, hundreds of metres away and under the
+  ground. Build places them where trees, houses, walls and banks leave the car in sight (a step of its own, `replay_cameras`,
+  some seconds; its log says on how much of the road). Update a stage in Build, then in Install, to get them; one only updated
+  in Install gets cameras placed by the ground alone. A camera stands 2 m from the road's edge as the builder measures it,
+  which on a widening is further than the edge's points: one 1.8 m from it there stopped the install ("1.8 to 5.0 m from the
+  road's edge"), and the game kept the stage as it was, with Hafren's cameras.
+- **Update after an update of the app** (8 · Install): the step did not see that the builder had changed, and a stage had to
   be removed and installed again to get what is new in it. Such a stage is now out of date, "the builder was updated",
   with Update on its row. The first time, that is every stage installed before this version; those left as they are still run.
-- **The game closed** (7 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
+- **The game closed** (8 · Install): the page sees the game open or close by itself, within seconds, and the buttons with it.
   Until now the step had to be left and opened again.
-- **Update and Install while a build runs** (7 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
+- **Update and Install while a build runs** (8 · Install) looked ready, but only gave an error: they wait, as do Build and Fetch during an
   install. After the build the list of stages is read again.
 - **Crowd barriers and fences hung in the air** where the ground beside the road is shaped, up to 14 cm at the start:
   they stood on the land as it was before. They now stand on the ground as it is built, crowd barriers with both feet on
   it. Build the stage again.
+- **Notches in the road's edge** at some places along a stage, up to 0.7 m deep: wherever the road crossed into the next
+  1024 m square of the ground, its edge, the gravel strip and ditch beside it and the painted lines had a step, and the
+  ground at the edge a small bump. They now run on as elsewhere. Build the stage again.
+- **Jagged edges of side roads, junctions and widenings**: they went in steps of half a metre to a metre. Now they are
+  smooth lines, round where a side road meets the stage's road. And where the road goes on before the start of the line or past its
+  end, there is no piece of verge or ditch across it any more. A stage gets them at its next Build.
 - **Gravel far wider than the road**: where fields are as bright as the road to the LiDAR (all of a stage in Estonia,
   parts of others on gravel), the ground up to 7 m either side of the road's middle was taken for road, with a jagged edge. There the
   road now has its measured width. A stage gets it at its next Build.

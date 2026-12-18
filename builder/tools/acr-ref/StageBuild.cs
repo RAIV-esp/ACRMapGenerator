@@ -794,6 +794,9 @@ internal static class StageBuild
         r["actors"] = actors;
         r["dr2_centre_length_m"] = newLine.Length / 100;
         foreach (var a in actors) Console.WriteLine($"  {a}");
+        // fork extension (spec ReplayCameras, #2): the replay's TV cameras along this road (ReplayCameras.cs)
+        if (o.Named.GetValueOrDefault("replay-cameras") == "1")
+            r["replay_cameras"] = ReplayCameras.Place(cell, ReplayCameras.Mappings(o.Usmap), ir, pl, newLine, road, outRoot, cm => PolyToSpline(cm) * 100);
         cell.SaveTo(Path.Combine(outRoot, HostPaths.Cell + Path.GetExtension(path)));
 
         double sm(double cm) => Math.Clamp(cm, minS, maxS) / 100;
@@ -1059,6 +1062,7 @@ internal static class StageBuild
         C(missLine == 0, $"ground raycast every <=1 m along the centreline: {samples} samples, {missLine} without ground (max |dy| to the chord {maxLine * 100:0.#} cm)");
 
         var cell = new LegacyPackage(HostPaths.Resolve(root, HostPaths.Cell));
+        if (report["cell"]?["replay_cameras"] is { } cameras) failures += ReplayCameras.Check(cell, cameras, Road(ir, pl), new Options().Usmap, w);   // fork extension
         var cs = Splines.SplitComponent(cell.GetExportData(cell.FindExport("CenterSpline", "DMSplineComponent"))).Curves;
         double len = cs.Reparam.Points[^1].InVal / 100;
         double polyLen = 0;
