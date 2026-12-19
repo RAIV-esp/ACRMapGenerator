@@ -1067,6 +1067,28 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .menu-field { display: contents; }
 .menu-text { white-space: normal; }
 .menu-template { color: var(--muted); font-style: italic; cursor: help; }
+/* 7 · Menu's own pictures (pictures.js): the image with a frame per slot, dragged and zoomed; the slots beside it */
+.pic-block { margin: 14px 0 6px; }
+.pic-block h4 { font-size: 13px; margin: 0 0 2px; }
+.pic-choose { border: 1px dashed var(--line); padding: 14px 22px; margin: 4px 0; }
+.pic-editor { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 6px; }
+.pic-main { flex: 0 1 560px; min-width: 260px; }
+.pic-stage { position: relative; overflow: hidden; cursor: grab; touch-action: none; user-select: none; line-height: 0;
+  background: #111; border-radius: 4px; }
+.pic-stage.dragging { cursor: grabbing; }
+.pic-stage img { width: 100%; display: block; pointer-events: none; }
+.pic-stage.pic-tile { max-width: 560px; }
+.pic-frame { position: absolute; border: 2px solid; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .28); pointer-events: none; }
+.pic-frame + .pic-frame { box-shadow: none; }
+.pic-frame span { position: absolute; left: 0; top: 0; font-size: 11px; line-height: 1.4; padding: 0 4px; color: #111; }
+/* the art's three labels apart: the banner's at its bottom left, the lobby picture's at its top right */
+.pic-frame.pic-banner span { top: auto; bottom: 0; }
+.pic-frame.pic-lobby span { left: auto; right: 0; }
+.pic-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.pic-tools input[type=range] { width: 140px; vertical-align: middle; }
+.pic-shots { display: flex; flex-direction: column; gap: 8px; }
+.pic-shots figure { margin: 0; }
+.pic-shots canvas { display: block; border: 2px solid; border-radius: 2px; background: #111; }
 .menu-table tbody tr { cursor: default; }
 .menu-table tbody tr:hover { background: none; }
 .menu-table td { vertical-align: top; }

@@ -9,7 +9,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import logo_style, weather
+from .. import logo_style, menu_pictures, weather
 from .. import native_terrain_texturing as ntt
 from . import folders, stage_spec
 
@@ -348,6 +348,12 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                 marshals = stage_spec.marshals(sid)
             except Exception:  # noqa: BLE001 - as road_look
                 pass
+        art = None  # the stage's own art and its placement (menu_pictures.for_stage); None: not known
+        if not error:
+            try:
+                art = menu_pictures.for_stage(sid)
+            except Exception:  # noqa: BLE001 - as road_look
+                pass
         style = stage_spec.road_style(ir, look) if ir is not None else None
         styles = stage_spec.road_styles(ir, look) if ir is not None else None
         # road_look: the look of the IR's surface (an IR from before the looks per stretch), road_looks: every kind's;
@@ -417,6 +423,12 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     why.append("the edge posts changed")
                 if marshals is not None and bool(s.get("Marshals")) != marshals:  # a spec without: none
                     why.append("the marshals changed")
+                if art is not None and menu_pictures.spec_changed(s.get("Menu") or {}, "art", *art):
+                    why.append("the stage's menu picture changed")
+                if "tile_png" in options and loc.get("Template") and not loc.get("Tile"):  # a location of the app's
+                    tile = Path(options["tile_png"]) if options["tile_png"] else None
+                    if menu_pictures.spec_changed(loc, "tile", tile, options.get("tile") or {}):
+                        why.append("the location's tile changed")
                 if "Sky" not in s:  # a country's sky section or the host's: before the sky followed the stage
                     why.append("the sky now follows the stage's place")
                 if "ServicePark" not in s:  # built before the service park stood at the start of the road

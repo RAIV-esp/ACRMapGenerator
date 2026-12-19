@@ -77,8 +77,9 @@ def install_style(location: dict) -> str:
 
 
 def location_keys(project: Path) -> dict:
-    """The project file's [location] keys of the logo and the rally plates (logo_*, plate_*), as they are written."""
-    return {k: v for k, v in _location(project).items() if k.startswith(("logo_", "plate_"))}
+    """The project file's [location] keys of the logo, the rally plates and the own tile's crop (logo_*, plate_*,
+    tile_*: menu_pictures.py), as they are written."""
+    return {k: v for k, v in _location(project).items() if k.startswith(("logo_", "plate_", "tile_"))}
 
 
 def write_own_used(project: Path, used: bool) -> bool:

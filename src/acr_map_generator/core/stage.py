@@ -152,6 +152,11 @@ class LocationInfo(_Strict):
     plate_text_colour: Literal["white", "black"] = "white"
     plate_text_y: float = Field(default=0.0, ge=-150.0, le=150.0)
     plate_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    # an own tile.png, the main menu's portrait card (menu_pictures.py): its crop made smaller by tile_zoom and centred on
+    # tile_x, tile_y (shares of the image's width and height)
+    tile_zoom: float = Field(default=1.0, ge=1.0, le=8.0)
+    tile_x: float = Field(default=0.5, ge=0.0, le=1.0)
+    tile_y: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
 class StageInfo(_Strict):
@@ -608,6 +613,9 @@ class InstallConfig(_Strict):
     # left out: the builder's own); the same values in 2 · Terrain and 8 · Install. The build draws each stretch of the
     # road with its surface kind's look (install.road_style, road_styles).
     road_look: dict[Category, RoadLook] = {}
+    # where the stage's own art (<stage>.art.png) is cropped for the menu's backdrop, banner and lobby picture
+    # (menu_pictures.py): { zoom = 1.5, x = 0.7, y = 0.3 }, the keys that are not the default (1, 0.5, 0.5)
+    art: dict[Literal["zoom", "x", "y"], float] = {}
 
     @field_validator("road_look", mode="before")
     @classmethod

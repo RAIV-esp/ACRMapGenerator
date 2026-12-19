@@ -1,8 +1,9 @@
 # Menu images
 
 The images a stage shows in the game's menus. The format follows what the acr-extrastages fork will read from a
-Stage IR (`menu/logo.png`, `menu/tile.png`, `menu/art.png`). Status: **planned.** The builder implements them after the
-first in-game test of the IR mode. Until then it uses a generated logo plate and the template location's pictures.
+Stage IR (`menu/logo.png`, `menu/tile.png`, `menu/art.png`). The logo, the tile and the stage art are all used: chosen
+and placed in 7 · Menu (below). Without them the builder uses a generated logo plate and the template location's
+pictures.
 
 ## What belongs to what
 
@@ -16,8 +17,9 @@ no files.
 | **tile** | location | portrait card on the main menu | 406 × 737, PNG | key art for the area |
 | **art** | stage | stage backdrop 1325 × 922, variant banner 1720 × 448, lobby thumbnail 170 × 100, all cropped from one image | at least 1920 × 1080, landscape PNG | keep the subject centred; no text or logos near the edges |
 
-Any size is accepted. The builder cover-crops each image (centred, aspect kept) to its targets, so leave margins.
-Use 8-bit RGB or RGBA PNG, under 1 MB each.
+Any size is accepted. Each slot is the largest crop of its shape, moved and made smaller as 7 · Menu places it
+(below), so leave margins. The app keeps a chosen tile or art as an 8-bit RGB PNG of at most 3840 px on its longer
+side; transparent parts become black, as the game's pictures are opaque.
 
 ## What 7 · Menu shows
 
@@ -31,8 +33,37 @@ Install does. It is read only; a stage not built yet says it is measured at Buil
   sectors (every split when there are three or more, else the splits nearest a third and two thirds) with the length
   and the surface of most of each, its surface split and its elevation.
 - **The template's values** are in grey italics: the difficulties (Hafren South's 7 for a stage; Alsace's 5, Wales' 6
-  or Livigno's 3 for the location, by its surface), the average road width (4.5 m) and the backdrop, banner, lobby picture and tile
-  (Wales'). The route map, the track map and the elevation are drawn from the route.
+  or Livigno's 3 for the location, by its surface), the average road width (4.5 m) and, until the project gives its
+  own, the backdrop, banner, lobby picture and tile (Wales'). The route map, the track map and the elevation are drawn
+  from the route.
+
+## Your own tile and stage pictures
+
+Under the stages, 7 · Menu has a place for the **location tile** and one for each **stage picture**. **+ Choose an
+image…** takes a PNG, JPG, WebP, SVG, BMP, GIF or TIFF of any size (an SVG is drawn 2400 px on its longer side first)
+and keeps it in the project: the tile as `tile.png`, a stage's picture as `<stage>/<stage>.art.png`.
+
+The image is shown with a frame for each slot the game cuts from it: the tile (406 × 737), or the stage's backdrop
+(1325 × 922), banner (1720 × 448) and lobby picture (170 × 100). Each frame is the largest crop of its shape; drag to
+move the frames together, and the wheel or the slider zooms in (up to 8 times). Beside it, each slot is drawn as the
+game will show it. **Reset** puts the frames back centred and largest, **Another image…** replaces the image and
+**Remove** takes it away: the template's pictures are used again.
+
+Where the frames are is kept only when not the default: the tile's in the project file, a stage's in its stage file.
+
+```toml
+[location]            # the project file
+tile_zoom = 1.3       # the tile's crop made smaller by this (1 to 8)
+tile_x = 0.6          # its centre, a share of the image's width (0.5: the middle)
+tile_y = 0.4          # likewise, of its height
+
+[install]             # a stage file
+art = { zoom = 1.5, x = 0.7, y = 0.3 }  # the stage picture's crops, as the tile's
+```
+
+Install passes the images and their placement to the builder itself (`gen-ir-spec.ps1 -TilePng`, `-ArtPng`), so a
+new picture needs no new Build; installed stages show as out of date until installed again. An image in `local/`
+(below) wins over the project's: 7 · Menu says so, and it is taken away there by hand.
 
 ## Where the files live
 
@@ -47,11 +78,12 @@ Install does. It is read only; a stage not built yet says it is measured at Buil
 They sit in the stage's project ([projects.md](projects.md)); a shared project in `examples/<location>/` has the
 same layout.
 
-The Stage IR export copies them into `menu/` in each IR folder (implemented). The builder reads `menu/logo.png`
-today; tile and art come later. stage.json `menu` records each file's origin. Stages that share a location ship the same logo and
+The Stage IR export copies them into `menu/` in each IR folder, and the builder reads all three from there when it
+is run on its own (`gen-ir-spec.ps1`); the app's Install passes the project's files instead, so they are never older
+than the project. stage.json `menu` records each file's origin. Stages that share a location ship the same logo and
 tile. When a file is missing:
-- **art**: ACR Map Generator renders one from the stage's terrain (a lit 3D view of the road, later with aerial
-  imagery), so every stage has artwork.
+- **art**: the template's backdrop, banner and lobby picture (Hafren South's). Later: one drawn from the stage's
+  terrain.
 - **logo / tile**: the builder's defaults (generated "RALLY <location>" plate, the template location's tile).
 
 ## The generated logo's style

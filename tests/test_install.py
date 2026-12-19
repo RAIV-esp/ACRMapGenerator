@@ -41,6 +41,8 @@ def test_spec_options_from_the_location():
         "plate_border": True,  # the door's rally plate banner with its border
         "plate_options": "style=charcoal-gold",  # how an own plate.png is drawn: in the logo's style
         "edge_posts": False,  # the builder's check of the road's width: off unless the project file asks
+        "tile": {"zoom": 1.0, "x": 0.5, "y": 0.5},  # an own tile.png's crop: the largest, centred
+        "tile_png": None,  # no project folder for it: the template's tile
     }
     assert install.spec_options({"id": "x", "name": "X", "edge_posts": True})["edge_posts"] is True
     assert install.spec_options({"id": "x", "name": "X", "plate_border": False})["plate_border"] is False
