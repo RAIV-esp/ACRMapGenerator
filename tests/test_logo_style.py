@@ -214,7 +214,10 @@ def test_an_own_logo_kept_as_a_template_and_used_for_another_location(tmp_path, 
     }  # fmt: skip
     logo_style.apply_template(b, "my-club")
     assert (b / "logo.png").read_bytes() == b"\x89PNG\r\n\x1a\nimage"
-    assert logo_style.read(b) == "navy-white" and logo_style.read_frame(b) == logo_style.read_frame(a)
+    assert (
+        logo_style.info(b)["frame_style"] == "navy-white" and logo_style.info(b)["own_used"]
+    )  # its frame, not the tiles' style
+    assert logo_style.read(b) == logo_style.DEFAULT and logo_style.read_frame(b) == logo_style.read_frame(a)
     for bad in ("../vissi", "nope", ""):
         with pytest.raises((ValueError, FileNotFoundError)):
             logo_style.apply_template(b, bad)
@@ -246,3 +249,27 @@ def test_the_rally_plates_are_drawn_as_the_builder_draws_them():
         got = logo_style.plate_previews(builder, "MAARITSA KÜLA", "navy-white", border)
         sizes = {k: Image.open(BytesIO(base64.b64decode(v.split(",")[1]))).size for k, v in got.items()}
         assert sizes == {"round": (800, 352), "wide": (800, 240)}
+
+
+def test_a_style_picked_over_an_own_logo_keeps_the_image_and_its_frame(tmp_path):
+    from acr_map_generator.install import stage_spec
+
+    project = tmp_path / "p"
+    project.mkdir()
+    f = stage_mod.location_file(project)
+    f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n', encoding="utf-8")
+    (project / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\nimage")
+    assert logo_style.write_frame_style(project, "maroon-white")
+    i = logo_style.info(project)
+    assert i["own_used"] and i["frame_style"] == "maroon-white" and i["choice"] == logo_style.DEFAULT
+    loc = logo_style.location_keys(project)
+    assert stage_spec.spec_options({"id": "p", "name": "P", **loc})["logo_style"] == "maroon-white"  # the frame's
+    logo_style.write(project, "green-gold")
+    assert logo_style.write_own_used(project, False)  # the tile picked over the image
+    i = logo_style.info(project)
+    assert not i["own_used"] and i["own"] and i["frame_style"] == "maroon-white"
+    opts = stage_spec.spec_options({"id": "p", "name": "P", **logo_style.location_keys(project)})
+    assert opts["logo_style"] == "green-gold" and opts["logo_own"] is False
+    stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes them
+    assert logo_style.remove_own(project) and "logo_own" not in f.read_text(encoding="utf-8")
+    assert "logo_frame_style" not in f.read_text(encoding="utf-8")

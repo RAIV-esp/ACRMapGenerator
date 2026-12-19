@@ -34,7 +34,7 @@
   "menu.logo.ownRemoveConfirm": "Remove your own logo (the project's logo.png)? The style picked here is used again.",
   "menu.logo.ownSet": "Your own logo is kept in the project's folder. Install again in {{step}} to see it in the game.",
   "menu.logo.ownRemoved": "Your own logo was removed: the style is used again. Install again in {{step}} to see it in the game.",
-  "menu.logo.ownFrame": "Put it in the plate (its frame is the style picked)",
+  "menu.logo.ownFrame": "Put it in the plate",
   "menu.logo.ownTag": "With the ACRMG band",
   "menu.logo.ownFrameSet": "Logo changed. Install again in {{step}} to see it in the game.",
   "menu.logo.zoom": "Zoom",
@@ -63,5 +63,6 @@
   "menu.plate.heading": "Rally plates on the cars",
   "menu.plate.intro": "The location's banner on the car's door, beside the race number, and its round sticker: the logo's style with RALLY and the location's name, drawn by Install. An own logo does not change them.",
   "menu.plate.border": "Border in the style's rim colour",
-  "menu.plate.set": "Door plate changed. Install again in {{step}} to see it in the game."
+  "menu.plate.set": "Door plate changed. Install again in {{step}} to see it in the game.",
+  "menu.logo.frameColour": "Frame"
 }

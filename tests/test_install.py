@@ -27,6 +27,7 @@ def test_spec_options_from_the_location():
         "country": "ES",
         "weather": "Greece",  # auto: by the Mediterranean
         "logo_style": "charcoal-gold",  # the generated logo's, by default
+        "logo_own": True,  # an own logo.png used when there is one
         "logo_frame": True,  # an own logo.png in the plate, by default
         "logo_tag": True,  # with its ACRMG band
         "logo_zoom": 1.0,  # covering the plate
@@ -886,6 +887,7 @@ def test_a_stage_installed_without_or_with_other_rally_plates_is_out_of_date(bui
     assert "the rally plates' style changed" in got  # an own logo fitted as it is: the plates still follow the style
     args = install.spec_args(builder / "ir", "AcrMgX", {"plate_border": False})
     assert "-PlateNoBorder" in args and "-PlateNoBorder" not in install.spec_args(builder / "ir", "AcrMgX", {})
+    assert "-NoOwnLogo" in install.spec_args(builder / "ir", "AcrMgX", {"logo_own": False})  # a style over the image
 
 
 def test_the_edge_posts_are_kept_in_the_project_file(tmp_path):

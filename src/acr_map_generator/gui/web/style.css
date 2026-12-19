@@ -1107,6 +1107,9 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .logo-preview .move-tools .deg { width: 5em; }
 .logo-preview .opts select { font: inherit; }
 .logo-preview .move-tools .break { flex-basis: 100%; height: 0; }
+.logo-preview .move-tools .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.logo-preview .move-tools .swatch { width: 28px; height: 22px; padding: 0; border: 4px solid; border-radius: 6px; cursor: pointer; outline-offset: 2px; }
+.logo-preview .move-tools .swatch.on { outline: 2px solid var(--accent); }
 .logo-preview .move-tools input[type=color] { width: 40px; height: 26px; padding: 0 2px; }
 .logo-preview .opts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: #e8e8e8; font-size: 13px; }
 .logo-preview .opts .check { display: flex; align-items: center; gap: 6px; }

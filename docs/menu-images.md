@@ -62,7 +62,7 @@ TIFF, any size. The app keeps it as the project's `logo.png` (written as PNG; an
 side) and shows it as the builder will draw it:
 
 - **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
-  under the frame of the style picked (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
+  under the frame picked in **Frame** below the preview, one swatch per style (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
   keeps the band at the bottom of the plate. In the large preview, drag the image to move it, zoom it with the
   wheel or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider (it stops at 0°;
   the box beside it takes an exact angle). A larger image
@@ -90,14 +90,16 @@ logo_text_colour = "black"  # white (the default) or black
 logo_text_y = -20.0 # the text moved down, pixels of the 800 x 352 plate (up when negative)
 ```
 
-**Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
+Clicking a style's tile uses that style's generated plate instead; the image stays in the project, with its frame and
+options, and clicking its tile uses it again (`logo_own = false` while a style is used over it; the frame is
+`logo_frame_style`). **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
 until installed again.
 
 A `logo.png` in `local/` (below) wins over the project's: 6 · Menu says so, and it is taken away by hand.
 
 ### My templates
 
-**Save as my template…** over the large preview keeps the image, the style picked and how it is shown (every option
+**Save as my template…** over the large preview keeps the image, its frame and how it is shown (every option
 above) under a name, to use again for other locations. Templates are the app's, not a project's: they are kept in
 `logo-templates/<name>/` in the app data folder (`logo.png`, `template.json` and `preview.png`, the menu's logo as it
 was saved) and listed after the styles in every project. Clicking one copies its image into the project as

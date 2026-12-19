@@ -277,7 +277,7 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     ids = set(state.get("ids") or [])
     mods = folders.mods_dir(game) if game else None
     builder = builder_content()
-    own_logo = _own_logo(location_id)
+    own_logo = _own_logo(location_id) if options.get("logo_own", True) else None  # a style picked over it
     out = {}
     for label, sid in stages:
         acr = stage_spec.acr_id(location_id, sid)

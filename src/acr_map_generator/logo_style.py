@@ -55,6 +55,44 @@ def style(location: dict) -> str:
     return check(location.get("logo_style") or DEFAULT)
 
 
+def own_used(location: dict) -> bool:
+    """Whether an own logo.png, if there is one, is used: [location] logo_own is false when a style was picked over it
+    (the image is kept, Install passes -NoOwnLogo)."""
+    return location.get("logo_own", True) is not False
+
+
+def frame_style(location: dict) -> str:
+    """The style whose frame an own logo is put in: [location] logo_frame_style (picked in the image's editor, apart
+    from the style tiles), else the logo's style."""
+    fs = location.get("logo_frame_style")
+    return fs if fs in STYLES else style(location)
+
+
+def install_style(location: dict) -> str:
+    """The style Install passes (-LogoStyle): the frame's while an own logo is used in the plate, else the logo's. The
+    car's rally plates follow it."""
+    if own_used(location) and location.get("logo_frame", True) is not False and location.get("logo_frame_style"):
+        return frame_style(location)
+    return style(location)
+
+
+def location_keys(project: Path) -> dict:
+    """The project file's [location] keys of the logo and the rally plates (logo_*, plate_*), as they are written."""
+    return {k: v for k, v in _location(project).items() if k.startswith(("logo_", "plate_"))}
+
+
+def write_own_used(project: Path, used: bool) -> bool:
+    """Use the own logo.png (the key goes) or the style picked over it (logo_own = false); True when the file changed."""
+    line = None if used else "logo_own = false  # a style picked over the own logo.png, which is kept\n"
+    return _set(project, {"logo_own": line})
+
+
+def write_frame_style(project: Path, choice: str) -> bool:
+    """Keep the own logo's frame style in the project file's [location] (logo_frame_style); True when it changed."""
+    choice = check(choice)
+    return _set(project, {"logo_frame_style": f'logo_frame_style = "{choice}"  # the frame the own logo is put in\n'})
+
+
 ZOOM_MIN = 0.1  # the image in the plate at least this share of covering it (smaller: the background around it)
 ZOOM_MAX = 8.0  # and at most this much larger
 TEXT_Y_MAX = 150.0  # the text moved up or down at most these pixels of the 800x352 plate
@@ -255,14 +293,18 @@ def info(project: Path | None) -> dict:
     own = own_logo(project) if project is not None else None
     opts = read_frame(project) if project is not None else frame_options({})
     where = None if own is None else ("project" if own.parent == project else "local")
+    loc = _location(project) if project is not None else {}
+    fstyle = frame_style({**loc, "logo_style": choice})
     return {
         "choice": choice,
+        "own_used": own is not None and own_used(loc),
+        "frame_style": fstyle,
         "default": DEFAULT,
         "error": error,
         "styles": STYLES,
         "own": str(own) if own else None,
         "own_where": where,
-        "own_key": own_key(own, choice, opts) if own else None,
+        "own_key": own_key(own, fstyle, opts) if own else None,
         "plate_border": plate_border(_location(project)) if project is not None else True,
         **opts,
     }
@@ -313,7 +355,9 @@ def save_own_png(project: Path, data_url: str) -> Path:
 
 
 def remove_own(project: Path) -> bool:
-    """Take the project's own logo.png away (the styles are used again); True when there was one."""
+    """Take the project's own logo.png away (the styles are used again, its frame style and logo_own go); True when
+    there was one."""
+    _set(project, {"logo_own": None, "logo_frame_style": None})
     p = project / "logo.png"
     if p.is_file():
         p.unlink()
@@ -434,8 +478,7 @@ def save_template(project: Path, name: str, preview: str | None = None) -> str:
     own = own_logo(project)
     if own is None:
         raise FileNotFoundError("no own logo to keep: choose an image first")
-    choice = read(project)
-    choice = choice if choice in STYLES else DEFAULT
+    choice = frame_style(_location(project) | {"logo_style": read(project) if read(project) in STYLES else DEFAULT})
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "template"
     root = templates_dir()
     root.mkdir(parents=True, exist_ok=True)
@@ -482,7 +525,8 @@ def apply_template(project: Path, tid: str) -> None:
     spec = json.loads((d / "template.json").read_text(encoding="utf-8"))
     style = spec.get("style") if spec.get("style") in STYLES else DEFAULT
     o = frame_options({f"logo_{k}": v for k, v in spec.items() if k not in ("name", "style")})
-    write(project, style)
+    write_frame_style(project, style)
+    write_own_used(project, True)
     write_frame(project, o["frame"], o["tag"], o["zoom"], o["x"], o["y"], o["background"], o["rotate"], o["text"],
                 o["text_colour"], o["text_y"])  # fmt: skip
     tmp = project / "logo.png.part"

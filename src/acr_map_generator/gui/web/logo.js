@@ -35,8 +35,8 @@ logo.render = function () {
   const have = logo.previews && logo.previews.name === name ? logo.previews.previews : null;
   if (!have && !logo.loading && !logo.error && state.stepNo === STEP.menu) logo.load(); // PowerShell: only when shown
   const ownPic = info.own && logo.own && logo.own.key === info.own_key ? logo.own.preview : null;
-  const framed = !!info.own && info.frame; // the styles pick the plate's frame; not used when it is fitted as it is
-  const layersKey = info.own ? `${info.own_key.split("|")[0]}|${info.choice}|${name}` : "";
+  const framed = !!info.own_used && info.frame; // an own image in use, put in the plate of its frame style
+  const layersKey = info.own ? `${info.own_key.split("|")[0]}|${info.frame_style}|${name}` : "";
   const layers = framed && logo.layers && logo.layers.key === layersKey ? logo.layers : null;
   if (framed && !layers && !logo.layersLoading && state.stepNo === STEP.menu) logo.loadLayers();
   if (info.own && !ownPic && !logo.ownLoading && !logo.error && state.stepNo === STEP.menu) logo.loadOwn();
@@ -91,15 +91,15 @@ logo.render = function () {
       el("div", { className: "big" + (edit ? " editing" : "") }, edit ? edit.canvas : ownImg(), ...acts),
       ...(edit ? [edit.tools] : []),
       el("div", { className: "small-row" }, ownImg(), el("span", { textContent: t("menu.logo.menuSize") })),
-      el("div", { className: "caption", textContent: `${t("menu.logo.ownName")} · ${t("menu.logo.picked")}` + (framed ? ` · ${label(info.choice)}` : "") }),
+      el("div", { className: "caption", textContent: t("menu.logo.ownName") + (info.own_used ? ` · ${t("menu.logo.picked")}` : "") + (framed ? ` · ${label(info.frame_style)}` : "") }),
       opts,
       el("p", { className: "muted small", textContent: info.own })
     );
   };
+  const inUse = (key) => !info.own_used && key === info.choice; // a style is not in use while the own image is
   const show = (key) => {
-    if (framed) return showOwn(); // the style is the plate's frame: the own logo shows it
-    preview.classList.toggle("dim", !!info.own); // a style is not used while there is an own logo fitted as it is
-    const tags = [key === info.choice ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
+    preview.classList.remove("dim");
+    const tags = [inUse(key) ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
     preview.replaceChildren(
       el("div", { className: "big" }, pic(key)),
       el("div", { className: "small-row" }, pic(key), el("span", { textContent: t("menu.logo.menuSize") })),
@@ -118,10 +118,10 @@ logo.render = function () {
   };
   const rows = Object.keys(info.styles).map((key) => {
     // a thumbnail only; its name (and in use, default) on hover
-    const tags = [key === info.choice ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
+    const tags = [inUse(key) ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
     const b = el(
       "button",
-      { type: "button", className: "logo-row" + (info.choice === key ? " on" : ""), title: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : ""), "aria-label": label(key) },
+      { type: "button", className: "logo-row" + (inUse(key) ? " on" : ""), title: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : ""), "aria-label": label(key) },
       el("span", { className: "logo-thumb" }, pic(key))
     );
     b.onmouseenter = () => show(key);
@@ -131,11 +131,10 @@ logo.render = function () {
   });
   // the own image: its tile when there is one (in use), else a tile to choose one
   const ownTile = info.own
-    ? el("button", { type: "button", className: "logo-row own on", title: `${t("menu.logo.ownName")} · ${t("menu.logo.picked")}` }, el("span", { className: "logo-thumb" }, ownImg()))
+    ? el("button", { type: "button", className: "logo-row own" + (info.own_used ? " on" : ""), title: t("menu.logo.ownName") + (info.own_used ? ` · ${t("menu.logo.picked")}` : "") }, el("span", { className: "logo-thumb" }, ownImg()))
     : el("button", { type: "button", className: "logo-row own add", title: t("menu.logo.ownHint") }, el("span", { className: "logo-thumb" }, plateOutline(), el("span", { className: "add-label", textContent: t("menu.logo.ownChoose") })));
   ownTile.onmouseenter = ownTile.onfocus = () => (info.own ? showOwn() : show(info.choice));
-  ownTile.onclick = () => (info.own ? showOwn() : logo.chooseOwn());
-  if (info.own && !framed) for (const r of rows) r.classList.add("dim");
+  ownTile.onclick = () => (!info.own ? logo.chooseOwn() : info.own_used ? showOwn() : logo.useOwn());
   const tplRows = (logo.templates || []).map((tp) => {
     const b = el(
       "button",
@@ -149,7 +148,7 @@ logo.render = function () {
     return el("span", { className: "logo-tpl" }, b, del);
   });
   const list = el("div", { className: "logo-list" }, ...rows, ...tplRows, ownTile);
-  const rest = () => (info.own ? showOwn() : show(info.choice));
+  const rest = () => (info.own_used ? showOwn() : show(info.choice));
   list.onmouseleave = rest;
   rest();
   box.replaceChildren(
@@ -212,7 +211,7 @@ logo.load = async function () {
 };
 
 logo.set = async function (key) {
-  if (logoInfo().choice === key) return;
+  if (logoInfo().choice === key && !logoInfo().own_used) return; // a style over the own image: picked even when the same
   try {
     const r = await api("set_logo_style", key);
     state.file = r.file;
@@ -367,6 +366,15 @@ function logoEditor(info, L) {
     save(true);
   };
   colour.addEventListener("input", () => (plate.disabled = false));
+  // the frame: one swatch per style (its plate in its rim), apart from the style tiles
+  const swatches = Object.keys(info.styles).map((key) => {
+    const c = (L.colours || {})[key] || {};
+    const b = el("button", { type: "button", className: "swatch" + (key === info.frame_style ? " on" : ""), title: t(`menu.logo.style.${key}`), "aria-label": t(`menu.logo.style.${key}`) });
+    b.style.background = c.plate || "#444";
+    b.style.borderColor = c.rim || "#fff";
+    b.onclick = () => key !== info.frame_style && logo.setFrameStyle(key);
+    return b;
+  });
   const tools = el(
     "div",
     { className: "move-tools" },
@@ -385,7 +393,10 @@ function logoEditor(info, L) {
     el("span", { className: "break" }),
     el("span", { textContent: t("menu.logo.background") }),
     colour,
-    plate
+    plate,
+    el("span", { className: "break" }),
+    el("span", { textContent: t("menu.logo.frameColour") }),
+    el("span", { className: "swatches" }, ...swatches)
   );
   draw();
   return { canvas, tools };
@@ -409,6 +420,30 @@ function plateText(ctx, name, colour, dy) {
   ctx.fillText(name, 0, 0);
   ctx.restore();
 }
+
+// the own image used again over the style picked, and the frame it is put in (apart from the style tiles)
+logo.useOwn = async function () {
+  try {
+    const r = await api("use_own_logo");
+    state.file = r.file;
+    logo.render();
+    setStatus(t("menu.logo.ownSet", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+logo.setFrameStyle = async function (key) {
+  try {
+    const r = await api("set_frame_style", key);
+    state.file = r.file;
+    logo.error = "";
+    logo.render();
+    setStatus(t("menu.logo.ownFrameSet", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
 
 logo.loadLayers = async function () {
   logo.layersLoading = true;
@@ -451,7 +486,7 @@ logo.loadLayers = async function () {
           }
         }
       mctx.putImageData(d, 0, 0);
-      logo.layers = { key: r.key, name: r.name, plate: r.plate, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+      logo.layers = { key: r.key, name: r.name, plate: r.plate, colours: r.colours, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
     } else logo.layers = null;
   } catch (e) {
     logo.error = e.message;
