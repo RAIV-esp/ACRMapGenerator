@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The location's logo in the game's menu**, when you give none of your own, is a new rally plate: charcoal with a gold
+  rim, a map behind "RALLY" and the location's name in white (#424). A long name is made narrower, never smaller. One
+  squeezed below 80% of its width gets a warning in the install's log, suggesting a `logo.png` of your own. Install
+  again to see it.
 - **Credit in videos, streams and pictures** (TERMS.md, #449): when you publish a video, a stream or pictures of a
   stage made with an official build, write "Made with ACR Map Generator" with the repository's link and the open
   data's attribution from the stage's CREDITS.md in the description. README and docs/licensing.md say the same, and
