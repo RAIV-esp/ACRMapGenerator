@@ -7,6 +7,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Menu (fork extension, `MenuDifficulty.cs`): an IR stage's own difficulty. `gen-ir-spec.ps1` passes the Stage IR's
+  `difficulty.level` (1-10) as the variant's `DifficultyLevel`, instead of Hafren South's 7; a new location's
+  `DifficultyLevelData` is the mean of its stages' rounded half up, in its Easy / Medium / Hard band, instead of the
+  surface template's. Round-trip self-checks against the templates' own values; `verify` checks the levels, the
+  location's value and band, and the bands against the game's `DT_TracksDifficultiesRanges`.
+
 ### Changed
 
 - Menu (fork extension): the generated location logo is a new rally-plate banner: a charcoal plate with a gold rim, a

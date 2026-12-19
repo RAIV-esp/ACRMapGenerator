@@ -76,6 +76,7 @@ comes from `stage.json` and can be overridden:
 | `-LogoRotate` | with `-LogoFrame`: the image turned clockwise about its centre, in degrees (default 0), spec `Location.LogoRotate` |
 | `-LogoBackground` | with `-LogoFrame`: the colour (#rrggbb) behind the image's transparent parts, spec `Location.LogoBackground`; default the style's plate colour (`assets/rally-plate/styles.json`) |
 | `-LogoOffsetX`, `-LogoOffsetY` | with `-LogoFrame`: the image's centre moved right / down by a share of the inside's width / height (default 0), spec `Location.LogoOffsetX` / `LogoOffsetY`; held (by the turned image's bounding box) so that a larger image still covers the inside and a smaller one stays inside it |
+| (difficulty) | from `difficulty.level` (1-10, the app's estimate from the pacenotes): spec `Variants[0].DifficultyLevel`, the menu's `DifficultyLevel`; a new location's `DifficultyLevelData` is the mean of its stages' (fork extension, `MenuDifficulty.cs`); none in the IR: the template's |
 | (start location) | always from `coordinates.start_geo`: spec `Variants[0].Start` {`Latitude`, `Longitude`} in degrees, the menu's `StartLocation` (fork extension, `MenuInfo.cs`); none in the IR: the template's |
 | `-SkySection` | a `config/sky.toml` section; default: the sun of the stage's own place, from `coordinates.start_geo` (spec `Sky`: a local summer afternoon; none in the IR: the host sky as shipped) |
 | `-SkyTimeZone` | that sun's UTC offset in force there on its date (ACRMG passes the legal one); default: the longitude's hour |

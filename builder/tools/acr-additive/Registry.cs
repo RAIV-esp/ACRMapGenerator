@@ -69,6 +69,7 @@ internal sealed class StageSpec
         public float? Length;              // km, menu only (the HUD uses the route spline)
         public List<string>? DataLayers;   // DT_DataLayers rows; default: the template's
         public GeoSpec? Start;             // fork extension: the stage's start in degrees, the menu's StartLocation (MenuInfo.cs); null = the template's
+        public int? DifficultyLevel;       // fork extension: the menu's difficulty 1-10 (MenuDifficulty.cs); null = the template's (Hafren South 7)
     }
 
     public sealed class GeoSpec
@@ -185,6 +186,7 @@ internal static class Registry
         MenuSurfaces.Apply(specs, t, schema, irRoot);   // fork extension: the sectors' surfaces and a mixed stage's split (MenuSurfaces.cs)
         Weather.Apply(specs, t, schema);                // fork extension: the weather of the stage's region (Weather.cs)
         MenuInfo.Apply(specs, t, schema);               // fork extension: the stage's own start location (MenuInfo.cs)
+        MenuDifficulty.Apply(specs, t, schema);         // fork extension: the stage's and its new location's difficulty (MenuDifficulty.cs)
 
         foreach (var (table, file, _) in tables)
         {

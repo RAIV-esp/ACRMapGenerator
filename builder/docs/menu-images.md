@@ -25,7 +25,7 @@ Every image field of a track / variant / location row is a `DBReference {Table, 
 
 All are UI textures: TEXTUREGROUP_UI, sRGB, NeverStream, inline mips (one, except the T_Rally* logos, which have a full chain).
 Numbers on the info panel come from the variant row: `Length` (km), `Elevation` (Vector2D min / max m), `ElevationAtStart`,
-`Sectors[] {Length km, SurfaceType, DegradationLevel}`, `DifficultyLevel`, `SurfaceTypes`, `StartLocation` (`GeoCoordinates`, int64 lat / long in degrees x 360000; fork extension: an IR stage's own start, spec `Variants[].Start`, `MenuInfo.cs`; DR2-ported stages, `gen-stage-specs.ps1`, have no `Start` and keep Hafren South's 52°27'N 3°41'W).
+`Sectors[] {Length km, SurfaceType, DegradationLevel}`, `DifficultyLevel` (fork extension: an IR stage's own, spec `Variants[].DifficultyLevel`, `MenuDifficulty.cs`), `SurfaceTypes`, `StartLocation` (`GeoCoordinates`, int64 lat / long in degrees x 360000; fork extension: an IR stage's own start, spec `Variants[].Start`, `MenuInfo.cs`; DR2-ported stages, `gen-stage-specs.ps1`, have no `Start` and keep Hafren South's 52°27'N 3°41'W).
 
 ## What the build does (`menu_images = true`, set for every stage in `config/stages.toml`)
 
@@ -103,7 +103,13 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     its Background, then the border, the ACRMG tab `assets/rally-plate/wide-tab-<style>.png` unless Tag is false, and
     "RALLY" with the name when Text is on). The launcher
     does not write them yet. Background: the notes repo's `devnote/research/rally-plates/README.md`.
-  - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).
+  - `description` -> HistoryAndTrivia (info-box text).
+  - Difficulty (fork extension, `MenuDifficulty.cs`): a variant with `DifficultyLevel` (1-10; `gen-ir-spec.ps1` takes
+    the IR's `difficulty.level`) gets it; a new location gets `DifficultyLevelData` {Value, Range}: the mean of its
+    variants' levels rounded half up, in the `DT_TracksDifficultiesRanges` band that holds it (Easy 1-3, Medium 4-7,
+    Hard 8-10), the rule that gives all six of the game's locations. Without any: the template's (Hafren South 7;
+    Wales 6, Alsace 5 or Livigno 3 Medium / Easy). The encoding is checked first by a round trip of the templates' own
+    values; `verify` checks each variant's level, each new location's value and band, and the bands against the game's.
 - `verify`: DT_TracksTextures / Backgrounds / Logos keep every vanilla row identical; each stage texture row resolves to a Texture2D of the
   expected format / size in exactly that stage's container and not in vanilla; the track / variant fields point at them (or at the template's
   when there is no art); sectors add up to the stage length; variant surface fields equal the vanilla surface variant's. Per new location:
