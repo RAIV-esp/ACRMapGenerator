@@ -81,7 +81,7 @@ const NOTE_PRE = { Caution: "!", Brake: sup("BR"), HeavyBrake: sup("HvBR"), Hand
 const NOTE_WORD = {
   KeepLeft: "KpL", KeepRight: "KpR", KeepMiddle: "KpM", KeepIn: "KpIn", KeepOut: "KpOut", Caution: "!", DontCut: "DC",
   Brake: "BR", HeavyBrake: "HvBR", Handbrake: "HBR", SlowDown: "SD", Slippery: "Slpy", Hidden: "HID", Blind: "BLD", Late: "LT",
-  Early: "ERL", Immediate: "IMM", FlatOut: "FL", BadCamber: "-CMB",
+  Early: "ERL", Immediate: "IMM", FlatOut: "FLO", BadCamber: "-CMB",
   Hole: "HL", Holes: "HL", Pothole1: "HL", Pothole2: "HL", Potholes1: "HL", Potholes2: "HL", Rough: "RGH", Loose: "LSE",
   Wet: "WET", Mud: "MUD", Ford: "FORD", Inside: "IN", Outside: "OUT", Plus: "+", Minus: "−", Ruts: "RUTS", WaterSplash: "SPL",
   Gravel: "GRV", Asphalt: "TAR", Snow: "SNW", Ice: "ICE", SnowAndIce: "SNW ICE", Concrete: "CON", Pavement: "PAV", Cobbles: "COB",
