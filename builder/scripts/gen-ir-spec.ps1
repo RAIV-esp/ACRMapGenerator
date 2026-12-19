@@ -33,7 +33,7 @@ param(
     [string]$Tile,                              # vanilla DT_TracksLocationsBackgrounds row (default: the template's)
     [string]$Logo,                              # vanilla DT_TracksLocationsLogos row (default: a generated plate)
     [string]$LogoPng,                           # own logo image, any size (default: <IR>/menu/logo.png when it exists); fitted by scripts/location-logo-png.ps1
-    [string]$LogoColors = '#1F3A93,#FFFFFF',    # generated plate: "<plate>,<stripe>,..."
+    [string]$LogoColors = '#1F3A93,#FFFFFF',    # no longer used (the generated plate has one look); kept so old calls still work
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
     [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, gravel_dirt, gravel_dirt_stony, gravel_dirt_dark, gravel_dirt_red (dirt roads), snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
