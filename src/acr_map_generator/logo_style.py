@@ -9,7 +9,8 @@ larger or smaller, moved and turned: logo_rotate; written only when not 1, 0, 0,
 one, the style's plate colour). Install passes them to the builder (gen-ir-spec.ps1 -LogoStyle, -LogoFrame,
 -LogoNoTag, -LogoZoom, -LogoOffsetX, -LogoOffsetY, -LogoBackground), and logo_text, logo_text_colour ("RALLY" and the
 location's name over it, white or black: -LogoText, -LogoTextColour) and logo_text_y (the text moved down by pixels
-of the plate: -LogoTextOffsetY).
+of the plate: -LogoTextOffsetY). An own logo and these choices can be kept as one of "my templates" in the app's
+data folder, to use for other locations (save_template, apply_template).
 """
 
 from __future__ import annotations
@@ -369,3 +370,97 @@ def previews(builder: Path, name: str) -> dict[str, str]:
             for s in STYLES
             if (out / f"{s}.png").is_file()
         }
+
+
+# "My templates": an own logo kept with how it is shown, to use again for other locations. Kept in the app's data
+# folder (core.paths.app_data_dir), not in a project: logo-templates/<id>/ holds logo.png, template.json (its name,
+# the style and the frame options) and preview.png (the menu's logo as it was saved, with that location's name).
+TEMPLATE_NAME_MAX = 60
+
+
+def templates_dir() -> Path:
+    from .core.paths import app_data_dir
+
+    return app_data_dir() / "logo-templates"
+
+
+def _template(tid: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", tid or ""):
+        raise ValueError(f"logo template {tid!r}: no such template")
+    d = templates_dir() / tid
+    if not (d / "template.json").is_file():
+        raise FileNotFoundError(f"logo template {tid!r}: no such template")
+    return d
+
+
+def save_template(project: Path, name: str, preview: str | None = None) -> str:
+    """The project's own logo, its style and frame options kept as a template named so (preview: the menu's logo of
+    it, a PNG data URL, if the app has it drawn); its id."""
+    name = " ".join(str(name).split())[:TEMPLATE_NAME_MAX]
+    if not name:
+        raise ValueError("a template needs a name")
+    own = own_logo(project)
+    if own is None:
+        raise FileNotFoundError("no own logo to keep: choose an image first")
+    choice = read(project)
+    choice = choice if choice in STYLES else DEFAULT
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "template"
+    root = templates_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    tid, n = slug, 2
+    while (root / tid).exists():
+        tid, n = f"{slug}-{n}", n + 1
+    d = root / tid
+    d.mkdir()
+    (d / "logo.png").write_bytes(own.read_bytes())
+    if preview:
+        head, _, body = preview.partition(",")
+        data = base64.b64decode(body, validate=True) if head == "data:image/png;base64" else b""
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            (d / "preview.png").write_bytes(data)
+    spec = {"name": name, "style": choice, **read_frame(project)}
+    (d / "template.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return tid
+
+
+def list_templates() -> list[dict]:
+    """The templates kept, by name: {id, name, style, preview (a PNG data URL or None), and the frame options}. One
+    that cannot be read is left out."""
+    root = templates_dir()
+    out = []
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
+        try:
+            spec = json.loads((d / "template.json").read_text(encoding="utf-8"))
+            if not (d / "logo.png").is_file():
+                continue
+            style = spec.get("style") if spec.get("style") in STYLES else DEFAULT
+            opts = frame_options({f"logo_{k}": v for k, v in spec.items() if k not in ("name", "style")})
+        except (OSError, ValueError, AttributeError):
+            continue
+        pv = d / "preview.png"
+        preview = "data:image/png;base64," + base64.b64encode(pv.read_bytes()).decode("ascii") if pv.is_file() else None
+        out.append({"id": d.name, "name": str(spec.get("name") or d.name), "style": style, "preview": preview, **opts})
+    return sorted(out, key=lambda t: t["name"].casefold())
+
+
+def apply_template(project: Path, tid: str) -> None:
+    """A template used for the project: its image becomes the project's logo.png, its style and frame options the
+    project file's."""
+    d = _template(tid)
+    spec = json.loads((d / "template.json").read_text(encoding="utf-8"))
+    style = spec.get("style") if spec.get("style") in STYLES else DEFAULT
+    o = frame_options({f"logo_{k}": v for k, v in spec.items() if k not in ("name", "style")})
+    write(project, style)
+    write_frame(project, o["frame"], o["tag"], o["zoom"], o["x"], o["y"], o["background"], o["rotate"], o["text"],
+                o["text_colour"], o["text_y"])  # fmt: skip
+    tmp = project / "logo.png.part"
+    tmp.write_bytes((d / "logo.png").read_bytes())
+    tmp.replace(project / "logo.png")
+
+
+def delete_template(tid: str) -> None:
+    """A template taken away."""
+    d = _template(tid)
+    for p in d.iterdir():
+        p.unlink()
+    d.rmdir()

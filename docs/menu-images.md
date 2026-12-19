@@ -95,6 +95,16 @@ until installed again.
 
 A `logo.png` in `local/` (below) wins over the project's: 6 · Menu says so, and it is taken away by hand.
 
+### My templates
+
+**Save as my template…** over the large preview keeps the image, the style picked and how it is shown (every option
+above) under a name, to use again for other locations. Templates are the app's, not a project's: they are kept in
+`logo-templates/<name>/` in the app data folder (`logo.png`, `template.json` and `preview.png`, the menu's logo as it
+was saved) and listed after the styles in every project. Clicking one copies its image into the project as
+`logo.png` and writes its style and options into the project file, in place of an own image already there; it can be
+moved and changed from there as any own image. The **×** on a template's tile deletes it; projects that used it keep
+their `logo.png`.
+
 ## Local-only images
 
 Images you may use privately but not publish, such as an event's real rally plate with its organiser and

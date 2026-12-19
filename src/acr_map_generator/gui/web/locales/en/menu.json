@@ -49,5 +49,15 @@
   "menu.logo.textWhite": "White text",
   "menu.logo.textBlack": "Black text",
   "menu.logo.rotateExact": "The angle in degrees",
-  "menu.logo.textY": "Text up / down"
+  "menu.logo.textY": "Text up / down",
+  "menu.logo.templateSave": "Save as my template…",
+  "menu.logo.templateName": "A name for this template (your image, the style and these options, to use for other locations):",
+  "menu.logo.templateSaved": "Saved as your template “{{name}}”. It is in the list for every project.",
+  "menu.logo.templateMine": "My template",
+  "menu.logo.templateApply": "Use the template “{{name}}” for this location? Its image is copied into the project as logo.png{{replace}}.",
+  "menu.logo.templateReplace": ", in place of your own image here",
+  "menu.logo.templateApplied": "The template “{{name}}” is used. Install again in {{step}} to see it in the game.",
+  "menu.logo.templateDelete": "Delete this template",
+  "menu.logo.templateDeleteConfirm": "Delete the template “{{name}}”? Projects that used it keep their logo.png.",
+  "menu.logo.templateDeleted": "The template “{{name}}” was deleted."
 }

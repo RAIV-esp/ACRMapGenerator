@@ -1085,6 +1085,11 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .logo-row.add:hover .plate-outline path { stroke: var(--accent); }
 .logo-row.add:hover .logo-thumb { color: inherit; }
 .logo-row.add .add-label { position: relative; padding-top: 8%; }
+.logo-tpl { position: relative; display: flex; }
+.logo-tpl .logo-row { width: 100%; }
+.logo-tpl .tpl-del { position: absolute; top: 2px; right: 2px; display: none; width: 20px; height: 20px; padding: 0; font: inherit; line-height: 18px; color: #fff; background: rgba(0,0,0,.6); border: 0; border-radius: 50%; cursor: pointer; }
+.logo-tpl:hover .tpl-del, .logo-tpl .tpl-del:focus { display: block; }
+.logo-tpl .tpl-del:hover { background: #b3261e; }
 .logo-preview p { margin: 0; color: #a9abb0; word-break: break-all; }
 .logo-preview .big { position: relative; }
 .logo-preview .acts { position: absolute; top: 0; right: 0; display: flex; gap: 8px; }

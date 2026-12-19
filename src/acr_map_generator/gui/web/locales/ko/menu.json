@@ -49,5 +49,15 @@
   "menu.logo.textWhite": "흰 글자",
   "menu.logo.textBlack": "검은 글자",
   "menu.logo.rotateExact": "각도 (도)",
-  "menu.logo.textY": "글자 위/아래"
+  "menu.logo.textY": "글자 위/아래",
+  "menu.logo.templateSave": "내 템플릿으로 저장…",
+  "menu.logo.templateName": "이 템플릿의 이름 (이미지, 스타일, 지금 옵션을 다른 장소에도 쓸 수 있게 저장합니다):",
+  "menu.logo.templateSaved": "내 템플릿 “{{name}}”(으)로 저장했습니다. 모든 프로젝트의 목록에 나옵니다.",
+  "menu.logo.templateMine": "내 템플릿",
+  "menu.logo.templateApply": "템플릿 “{{name}}”을(를) 이 장소에 쓸까요? 이미지가 프로젝트에 logo.png로 복사됩니다{{replace}}.",
+  "menu.logo.templateReplace": " (지금 넣은 이미지 대신)",
+  "menu.logo.templateApplied": "템플릿 “{{name}}”을(를) 썼습니다. {{step}}에서 다시 설치하면 게임에 나옵니다.",
+  "menu.logo.templateDelete": "이 템플릿 지우기",
+  "menu.logo.templateDeleteConfirm": "템플릿 “{{name}}”을(를) 지울까요? 이미 쓴 프로젝트의 logo.png는 그대로 남습니다.",
+  "menu.logo.templateDeleted": "템플릿 “{{name}}”을(를) 지웠습니다."
 }

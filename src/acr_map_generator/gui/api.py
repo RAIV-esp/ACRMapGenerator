@@ -899,6 +899,36 @@ class Api:
         return {"file": self._file_info()}
 
     @_safe
+    def save_logo_template(self, name: str, preview: str | None = None) -> dict:
+        """The location's own logo and how it is shown kept as one of "my templates", for other locations
+        (logo_style.save_template); every template."""
+        from ..core import stage as stage_mod
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        tid = logo_style.save_template(project, name, preview)
+        return {"id": tid, "templates": logo_style.list_templates()}
+
+    @_safe
+    def logo_templates(self) -> list[dict]:
+        """The logo templates kept (logo_style.list_templates)."""
+        return logo_style.list_templates()
+
+    @_safe
+    def apply_logo_template(self, tid: str) -> dict:
+        """A logo template used for this location: its image becomes the project's logo.png, its style and options the
+        project file's (Install again)."""
+        logo_style.apply_template(self._logo_project(), tid)
+        return {"file": self._file_info()}
+
+    @_safe
+    def delete_logo_template(self, tid: str) -> list[dict]:
+        """A logo template taken away; every template left."""
+        logo_style.delete_template(tid)
+        return logo_style.list_templates()
+
+    @_safe
     def own_logo_preview(self) -> dict:
         """The location's own logo as the builder makes the menu's logo of it, with the project's style and frame options
         (logo_style.own_preview)."""

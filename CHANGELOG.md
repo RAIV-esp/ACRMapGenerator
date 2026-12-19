@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   is. The preview shows it as the game
   will, and Remove goes back to the generated plate. Install marks the installed stages out of date when the logo or
   how it is shown changes (#424).
+- **6 · Menu: your own logo kept as a template.** Save as my template… keeps the image, the style and how it is
+  shown under a name; it is listed after the styles in every project, used for a location with a click and deleted
+  from its tile (#424).
 
 ### Changed
 

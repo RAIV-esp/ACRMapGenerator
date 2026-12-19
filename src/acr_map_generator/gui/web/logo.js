@@ -2,7 +2,8 @@
 // style shown with the location's name as the builder draws it (logo_previews, PowerShell). An image of the user's
 // own, kept as the project's logo.png (choose_own_logo), is used instead: put in the plate of the style (with or without
 // the ACRMG band) or fitted as it is (set_logo_frame). Its tile ends the list (a dashed plate to choose one) and the
-// preview shows it as the builder draws it (own_logo_preview).
+// preview shows it as the builder draws it (own_logo_preview). It can be kept, with its style and options, as one of
+// "my templates" (save_logo_template), listed after the styles in every project and used with a click.
 "use strict";
 
 const logo = {
@@ -15,6 +16,8 @@ const logo = {
   layersLoading: false,
   view: null, // {zoom, x, y} being moved, until saved (the project file's otherwise)
   saveTimer: 0,
+  templates: null, // [{id, name, style, preview, ...frame options}]: "my templates", the app's, not the project's
+  templatesLoading: false,
 };
 
 function logoInfo() {
@@ -63,13 +66,15 @@ logo.render = function () {
   };
   const showOwn = () => {
     const acts = [];
+    const keep = el("button", { type: "button", textContent: t("menu.logo.templateSave") });
+    keep.onclick = () => logo.saveTemplate(ownPic);
     if (info.own_where === "project") {
       const again = el("button", { type: "button", textContent: t("menu.logo.ownAgain") });
       again.onclick = () => logo.chooseOwn();
       const rm = el("button", { type: "button", textContent: t("menu.logo.ownRemove") });
       rm.onclick = () => logo.removeOwn();
-      acts.push(el("div", { className: "acts" }, again, rm)); // over the large preview
-    }
+      acts.push(el("div", { className: "acts" }, keep, again, rm)); // over the large preview
+    } else acts.push(el("div", { className: "acts" }, keep));
     const opts = el(
       "div",
       { className: "opts" },
@@ -99,6 +104,16 @@ logo.render = function () {
       el("div", { className: "caption", textContent: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : "") })
     );
   };
+  if (!logo.templates && !logo.templatesLoading && state.stepNo === STEP.menu) logo.loadTemplates();
+  const showTemplate = (tp) => {
+    preview.classList.remove("dim");
+    const img = () => (tp.preview ? el("img", { src: tp.preview, alt: tp.name }) : el("span", { className: "muted small", textContent: tp.name }));
+    preview.replaceChildren(
+      el("div", { className: "big" }, img()),
+      el("div", { className: "small-row" }, img(), el("span", { textContent: t("menu.logo.menuSize") })),
+      el("div", { className: "caption", textContent: `${tp.name} · ${t("menu.logo.templateMine")}` + (tp.frame ? ` · ${label(tp.style)}` : "") })
+    );
+  };
   const rows = Object.keys(info.styles).map((key) => {
     // a thumbnail only; its name (and in use, default) on hover
     const tags = [key === info.choice ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
@@ -119,7 +134,19 @@ logo.render = function () {
   ownTile.onmouseenter = ownTile.onfocus = () => (info.own ? showOwn() : show(info.choice));
   ownTile.onclick = () => (info.own ? showOwn() : logo.chooseOwn());
   if (info.own && !framed) for (const r of rows) r.classList.add("dim");
-  const list = el("div", { className: "logo-list" }, ...rows, ownTile);
+  const tplRows = (logo.templates || []).map((tp) => {
+    const b = el(
+      "button",
+      { type: "button", className: "logo-row", title: `${tp.name} · ${t("menu.logo.templateMine")}`, "aria-label": tp.name },
+      el("span", { className: "logo-thumb" }, tp.preview ? el("img", { src: tp.preview, alt: tp.name }) : el("span", { className: "muted small", textContent: tp.name }))
+    );
+    b.onmouseenter = b.onfocus = () => showTemplate(tp);
+    b.onclick = () => logo.applyTemplate(tp);
+    const del = el("button", { type: "button", className: "tpl-del", title: t("menu.logo.templateDelete"), "aria-label": t("menu.logo.templateDelete"), textContent: "×" });
+    del.onclick = () => logo.deleteTemplate(tp);
+    return el("span", { className: "logo-tpl" }, b, del);
+  });
+  const list = el("div", { className: "logo-list" }, ...rows, ...tplRows, ownTile);
   const rest = () => (info.own ? showOwn() : show(info.choice));
   list.onmouseleave = rest;
   rest();
@@ -476,6 +503,60 @@ logo.removeOwn = async function () {
     logo.view = null;
     logo.render();
     setStatus(t("menu.logo.ownRemoved", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+logo.loadTemplates = async function () {
+  logo.templatesLoading = true;
+  try {
+    logo.templates = await api("logo_templates");
+  } catch (e) {
+    logo.templates = [];
+    logo.error = e.message;
+  }
+  logo.templatesLoading = false;
+  logo.render();
+};
+
+// the own logo as it is shown now (its preview, if drawn) kept as a template, under a name asked for
+logo.saveTemplate = async function (preview) {
+  const name = (prompt(t("menu.logo.templateName"), (state.file.location && state.file.location.name ? state.file.location.name.split(",")[0].trim() : "")) || "").trim();
+  if (!name) return;
+  try {
+    const r = await api("save_logo_template", name, preview || null);
+    logo.templates = r.templates;
+    logo.render();
+    setStatus(t("menu.logo.templateSaved", { name }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+logo.applyTemplate = async function (tp) {
+  const info = logoInfo();
+  if (info.own_where === "local") return reportError(t("menu.logo.ownLocal", { file: info.own }));
+  if (!confirm(t("menu.logo.templateApply", { name: tp.name, replace: info.own ? t("menu.logo.templateReplace") : "" }))) return;
+  try {
+    const r = await api("apply_logo_template", tp.id);
+    state.file = r.file;
+    logo.own = null;
+    logo.view = null; // as the template has it
+    logo.error = "";
+    logo.render();
+    setStatus(t("menu.logo.templateApplied", { name: tp.name, step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+logo.deleteTemplate = async function (tp) {
+  if (!confirm(t("menu.logo.templateDeleteConfirm", { name: tp.name }))) return;
+  try {
+    logo.templates = await api("delete_logo_template", tp.id);
+    logo.render();
+    setStatus(t("menu.logo.templateDeleted", { name: tp.name }));
   } catch (e) {
     reportError(e.message);
   }

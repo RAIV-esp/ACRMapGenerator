@@ -1,5 +1,6 @@
 """The style of a location's generated menu logo (logo_style.py), kept in the project file's [location]."""
 
+import base64
 import shutil
 import tomllib
 from pathlib import Path
@@ -183,3 +184,40 @@ def test_install_passes_how_an_own_logo_is_shown(tmp_path, monkeypatch):
 def test_install_passes_the_style_to_the_builder():
     options = stage_spec.spec_options({"id": "vissi", "name": "Vissi", "country": "EE", "logo_style": "slate-white"})
     assert options["logo_style"] == "slate-white"
+
+
+def test_an_own_logo_kept_as_a_template_and_used_for_another_location(tmp_path, monkeypatch):
+    monkeypatch.setenv("ACRMG_HOME", str(tmp_path / "home"))
+    a, b = tmp_path / "vissi", tmp_path / "otepaa"
+    for p in (a, b):
+        p.mkdir()
+        stage_mod.location_file(p).write_text(
+            f'[location]\nid = "{p.name}"\nname = "X"\ncountry = "EE"\n', encoding="utf-8"
+        )
+    assert logo_style.list_templates() == []
+    with pytest.raises(FileNotFoundError):
+        logo_style.save_template(a, "Mine")  # no own logo yet
+    (a / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\nimage")
+    logo_style.write(a, "navy-white")
+    logo_style.write_frame(a, True, False, 1.5, 0.1, 0, "#ffaa00", 12, True, "black", -20)
+    with pytest.raises(ValueError):
+        logo_style.save_template(a, "  ")
+    pv = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\npreview").decode()
+    assert logo_style.save_template(a, "My  club!", pv) == "my-club"
+    assert logo_style.save_template(a, "My club!") == "my-club-2"  # the same name: another id
+    t1, t2 = logo_style.list_templates()
+    assert (t1["id"], t1["name"], t1["style"], t1["preview"]) == ("my-club", "My club!", "navy-white", pv)
+    assert t2["preview"] is None
+    assert {k: t1[k] for k in ("tag", "zoom", "x", "background", "rotate", "text", "text_colour", "text_y")} == {
+        "tag": False, "zoom": 1.5, "x": 0.1, "background": "#ffaa00", "rotate": 12.0, "text": True,
+        "text_colour": "black", "text_y": -20.0,
+    }  # fmt: skip
+    logo_style.apply_template(b, "my-club")
+    assert (b / "logo.png").read_bytes() == b"\x89PNG\r\n\x1a\nimage"
+    assert logo_style.read(b) == "navy-white" and logo_style.read_frame(b) == logo_style.read_frame(a)
+    for bad in ("../vissi", "nope", ""):
+        with pytest.raises((ValueError, FileNotFoundError)):
+            logo_style.apply_template(b, bad)
+    logo_style.delete_template("my-club")
+    assert [t["id"] for t in logo_style.list_templates()] == ["my-club-2"]
+    assert (b / "logo.png").is_file()  # a project that used it keeps its logo
