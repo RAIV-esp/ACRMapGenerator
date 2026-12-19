@@ -1,5 +1,5 @@
 """What the game's menu will carry for a project, worked out from its Stage IRs as the builder works it out at install
-(6 · Menu shows it, read only, #414). Each value says whether it is the stage's own or still the template's:
+(7 · Menu shows it, read only, #414). Each value says whether it is the stage's own or still the template's:
 
 - the location (gen-ir-spec.ps1): its name up to the first comma, its country's flag, its surface split (MenuSurfaces.cs:
   its stages' surface_mix weighted by their length), the info box's text (gen-ir-spec's default Description: the first
