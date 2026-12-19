@@ -25,7 +25,7 @@ modelled on rally-maps.com stage pages (see [From the deprecated format](#from-t
 | `[timing] finish` | `RaceSectorN`: flying finish |
 | `[timing] stop` | `BC_EndSequenceTrigger`: stop zone, stop marshal, post-race camera |
 | `route.surface`, `[[route.surfaces]]` | physical materials `PM_SurfaceTarmacSmooth`, `PM_SurfaceGravelHard`, `PM_SurfaceGravelFine` |
-| (computed) | `Length`, `Elevation`, `ElevationAtStart`, `StartLocation` (the timing start), the surface mix and the `Sectors[]`; `AverageRoadWidness` stays the template's (#418) |
+| (computed) | `Length`, `Elevation`, `ElevationAtStart`, `StartLocation` (the timing start), the surface mix, the `Sectors[]` and the `DifficultyLevel` (estimated from the pacenotes, #415); `AverageRoadWidness` stays the template's (#418) |
 
 Values ACR shows in the menu are measured at build time from the LiDAR road, not typed in.
 

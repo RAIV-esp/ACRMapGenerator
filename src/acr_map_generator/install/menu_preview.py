@@ -3,12 +3,14 @@
 
 - the location (gen-ir-spec.ps1): its name up to the first comma, its country's flag, its surface split (MenuSurfaces.cs:
   its stages' surface_mix weighted by their length), the info box's text (gen-ir-spec's default Description: the first
-  stage's place and its sources' attribution, then the credit; with Install's text, credits.menu_text, that one) and its difficulty, the template's (Alsace, Wales or
+  stage's place and its sources' attribution, then the credit; with Install's text, credits.menu_text, that one) and
+  its difficulty: the mean of its stages' rounded half up (MenuDifficulty.cs), else the template's (Alsace, Wales or
   Livigno by its surface);
 - each stage: its name, its length (km, 3 places), its start as the game writes it (coordinates.start_geo, MenuInfo.cs),
   its sectors (StageRoute.SectorEnds in MenuArt.cs, km to 0.1 as Registry.AddMenu) with the kind of most of each
   (MenuSurfaces.SectorKinds), its surface split (surface_mix, two kinds or more; else 100 % of its surface), its
-  elevation (the route's heights, ElevationOffset 0) and, from the template (Hafren South), its difficulty and road width;
+  elevation (the route's heights, ElevationOffset 0), its difficulty (the Stage IR's estimate, export/difficulty.py; an
+  older IR without one: Hafren South's) and, from the template (Hafren South), its road width;
 - the pictures: the route map, the track map and the elevation drawn from the route; the location's tile and each
   stage's backdrop, banner and lobby picture from the project's own pictures (menu_pictures.py, #457), else the
   template's (Wales).
@@ -19,11 +21,11 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from functools import lru_cache
 from pathlib import Path
 
 from .. import menu_pictures
+from ..export import difficulty
 from . import stage_spec
 
 KINDS = ("Gravel", "Tarmac", "Snow")  # DT_SurfaceTypes' rows (MenuSurfaces.Kinds)
@@ -40,13 +42,7 @@ TEMPLATE_PICTURES = ("backdrop", "banner", "lobby", "tile")  # the template's (W
 ART_PICTURES = ("backdrop", "banner", "lobby")  # cropped from a stage's own art
 
 
-def kind_of(surface: str) -> str:
-    """The kind of an ACR physical material name, as MenuSurfaces.KindOf (gen-ir-spec.ps1) reads it."""
-    if re.search(r"(?i)asphalt|tarmac|concrete|cobble|paved", surface):
-        return "Tarmac"
-    if re.search(r"(?i)snow|ice", surface):
-        return "Snow"
-    return "Gravel"
+kind_of = difficulty.kind_of  # MenuSurfaces.KindOf
 
 
 def sector_ends(ir: dict) -> list[float]:
@@ -172,6 +168,8 @@ def _stage(path: str, mtime: float) -> dict:
     out["sectors"] = [
         {"km": round((end - (ends[i - 1] if i else 0.0)) / 1000, 1), "kind": kinds[i]} for i, end in enumerate(ends)
     ]
+    diff = d.get("difficulty")
+    out["estimate"] = diff if isinstance(diff, dict) and diff.get("level") is not None else None
     return out
 
 
@@ -247,7 +245,16 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
             old = stage_spec.renamed(sid, menu["name"])
             if old:  # built before the stage was renamed: the stage's name, not one the project no longer has
                 row["built_name"], row["name"] = old, stage_spec.stage_name(sid)
-            row["difficulty"] = {"own": False, "level": STAGE_DIFFICULTY, "template": STAGE_TEMPLATE}
+            est = row.pop("estimate", None)
+            if est:  # the Stage IR's estimate from its pacenotes, with its inputs (gen-ir-spec.ps1 passes it)
+                row["difficulty"] = {"own": True, **est}
+            else:  # an IR built before the estimate: the template's until Build makes it again
+                row["difficulty"] = {
+                    "own": False,
+                    "level": STAGE_DIFFICULTY,
+                    "template": STAGE_TEMPLATE,
+                    "old_ir": True,
+                }
             row["road_width"] = {"own": False, "m": TEMPLATE_ROAD_WIDTH_M, "template": STAGE_TEMPLATE}
         else:
             row["no_ir"] = True
@@ -271,8 +278,13 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
         "template": LOCATION_TEMPLATE.get(surface, "Wales") if first else "",
     }
     if first:
-        level, band = LOCATION_DIFFICULTY[loc["template"]]
-        loc["difficulty"] = {"own": False, "level": level, "band": band, "template": loc["template"]}
+        own = [r["difficulty"]["level"] for r in built if r["difficulty"]["own"]]
+        if own:  # the mean of its stages' that have one (MenuDifficulty.cs)
+            level = difficulty.location_level(own)
+            loc["difficulty"] = {"own": True, "level": level, "band": difficulty.band(level), "of": own}
+        else:
+            level, band = LOCATION_DIFFICULTY[loc["template"]]
+            loc["difficulty"] = {"own": False, "level": level, "band": band, "template": loc["template"]}
     for r in rows:  # the values the location row needs only
         r.pop("mix", None)
         r.pop("length_m", None)

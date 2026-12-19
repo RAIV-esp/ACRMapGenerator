@@ -10,6 +10,7 @@
                       (asphalt / tarmac / concrete / cobblestones -> Tarmac, snow / ice -> Snow, else Gravel)
   - length          : `length_m`
   - start location  : `coordinates.start_geo` (the menu's StartLocation, fork extension)
+  - difficulty      : `difficulty.level` (1-10, the menu's DifficultyLevel, fork extension; its location's is the mean of its stages')
   - menu images     : route map, track map and elevation profile drawn from the IR (elevations are absolute, ElevationOffset 0)
 
   The new location copies a vanilla location of the same surface (Tarmac: Alsace, Gravel: Wales, Snow: Livigno) and keeps
@@ -284,6 +285,12 @@ $spec = [ordered]@{
 # the menu's start location (fork extension, MenuInfo.cs): the IR's start_geo, at the timing start
 if ($irJson.coordinates.start_geo) {
     $spec.Variants[0].Start = [ordered]@{ Latitude = [double]$irJson.coordinates.start_geo.lat; Longitude = [double]$irJson.coordinates.start_geo.lon }
+}
+# the menu's difficulty (fork extension, MenuDifficulty.cs): the IR's estimate from its pacenotes; without one, Hafren's 7
+if ($irJson.difficulty -and $null -ne $irJson.difficulty.level) {
+    $level = [int]$irJson.difficulty.level
+    if ($level -lt 1 -or $level -gt 10) { throw "difficulty.level must be 1-10: $level" }
+    $spec.Variants[0].DifficultyLevel = $level
 }
 if ($SkySection) { $spec.SkySection = $SkySection }
 elseif ($irJson.coordinates.start_geo) {

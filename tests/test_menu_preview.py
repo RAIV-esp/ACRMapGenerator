@@ -120,7 +120,8 @@ def test_the_preview_marks_the_templates_values_and_stages_not_built(tmp_path, m
     assert loc["split"] == [{"kind": "Gravel", "pct": 87.5}, {"kind": "Tarmac", "pct": 12.5}] and loc["split_own"]
     s1, s2, s3 = out["stages"]
     assert s1["acr_id"] == "AcrMgTSS1" and s1["split_own"] and not s2["split_own"]
-    assert s1["difficulty"] == {"own": False, "level": 7, "template": "Hafren South"}
+    # IRs built before the estimate: the templates'
+    assert s1["difficulty"] == {"own": False, "level": 7, "template": "Hafren South", "old_ir": True}
     assert loc["difficulty"] == {"own": False, "level": 6, "band": "Medium", "template": "Wales"}
     assert s1["road_width"]["m"] == 4.5
     assert s3["no_ir"] and "sectors" not in s3
@@ -133,6 +134,24 @@ def test_no_stage_built_gives_the_location_without_values(monkeypatch):
     out = mp.preview([("SS1", "t_ss1")], {"id": "t", "name": "T"}, {})
     assert out["location"]["description"] == "" and out["location"]["split"] == []
     assert out["stages"][0]["no_ir"]
+
+
+def test_the_irs_estimates_and_their_mean_for_the_location(tmp_path, monkeypatch):
+    a, b = _ir(), _ir()
+    a["difficulty"] = {"level": 8, "band": "Hard", "tight_per_km": 3.7}
+    b["difficulty"] = {"level": 6, "band": "Medium"}
+    folders = {
+        "t_ss1": _write(tmp_path, a, "a"),
+        "t_ss2": _write(tmp_path, b, "b"),
+        "t_ss3": _write(tmp_path, _ir(), "c"),
+    }
+    monkeypatch.setattr(install.stage_spec, "ir_folder", lambda sid: folders[sid])
+    out = mp.preview([("SS1", "t_ss1"), ("SS2", "t_ss2"), ("SS3", "t_ss3")], {"id": "t", "name": "T"}, {})
+    s1, _, s3 = out["stages"]
+    assert s1["difficulty"] == {"own": True, "level": 8, "band": "Hard", "tight_per_km": 3.7}
+    assert s3["difficulty"]["old_ir"] and "estimate" not in s1
+    # the mean of the stages that have one, rounded half up: 7
+    assert out["location"]["difficulty"] == {"own": True, "level": 7, "band": "Medium", "of": [8, 6]}
 
 
 def test_the_info_box_is_installs_text_when_there_is_one(tmp_path, monkeypatch):

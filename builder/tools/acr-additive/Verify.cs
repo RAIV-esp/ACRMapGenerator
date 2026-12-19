@@ -121,6 +121,7 @@ internal static class Verify
             if (s.Menu is not null) CheckMenu(mod, van, mIndex, s, tr, vr, C, I);
             Weather.Check(s, tr, vr, Rows(van, DbTables[1]), Rows(van, DbTables[2]), C);   // fork extension: the region's weather (Weather.cs)
             MenuInfo.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's own start location (MenuInfo.cs)
+            MenuDifficulty.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's difficulty (MenuDifficulty.cs)
             if (s.Location.Surface is { } surface)
             {
                 var src = Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[MenuLocations.Surfaces[surface].variant]);
@@ -149,7 +150,14 @@ internal static class Verify
             }
         }
         foreach (var l in newLocations)
+        {
             CheckLocation(mod, van, mIndex, l, specs.Where(s => s.Location.Row == l.Row).Select(s => s.Location.Description ?? "").ToHashSet(), DbTables[3], C);
+            // fork extension: its difficulty, the mean of its stages' (MenuDifficulty.cs)
+            var vanLocs = Rows(van, DbTables[3]);
+            MenuDifficulty.CheckLocation(l, specs, Newtonsoft.Json.Linq.JObject.Parse(Rows(mod, DbTables[3])[l.Row]),
+                l.Template is not null && vanLocs.TryGetValue(l.Template, out var tl) ? Newtonsoft.Json.Linq.JObject.Parse(tl) : null,
+                Rows(van, "/Game/Data/Database/Main/TrackSelection/DT_TracksDifficultiesRanges"), C);
+        }
 
         if (o.Named.TryGetValue("out", out var outFile)) File.WriteAllLines(outFile, log.Append(fails == 0 ? "ALL PASS" : $"{fails} FAILED"));
         Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED");

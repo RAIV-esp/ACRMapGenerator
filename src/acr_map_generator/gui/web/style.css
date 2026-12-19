@@ -1067,6 +1067,7 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .menu-field { display: contents; }
 .menu-text { white-space: normal; }
 .menu-template { color: var(--muted); font-style: italic; cursor: help; }
+.menu-estimate { cursor: help; }
 /* 7 · Menu's own pictures (pictures.js): the image with a frame per slot, dragged and zoomed; the slots beside it */
 .pic-block { margin: 14px 0 6px; }
 .pic-unsaved { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; padding: 6px 10px;
