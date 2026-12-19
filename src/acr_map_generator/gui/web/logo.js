@@ -31,7 +31,7 @@ logo.render = function () {
   if (!have && !logo.loading && !logo.error && state.stepNo === STEP.menu) logo.load(); // PowerShell: only when shown
   const ownPic = info.own && logo.own && logo.own.key === info.own_key ? logo.own.preview : null;
   const framed = !!info.own && info.frame; // the styles pick the plate's frame; not used when it is fitted as it is
-  const layersKey = info.own ? `${info.own_key.split("|")[0]}|${info.choice}` : "";
+  const layersKey = info.own ? `${info.own_key.split("|")[0]}|${info.choice}|${name}` : "";
   const layers = framed && logo.layers && logo.layers.key === layersKey ? logo.layers : null;
   if (framed && !layers && !logo.layersLoading && state.stepNo === STEP.menu) logo.loadLayers();
   if (info.own && !ownPic && !logo.ownLoading && !logo.error && state.stepNo === STEP.menu) logo.loadOwn();
@@ -51,6 +51,16 @@ logo.render = function () {
     box.onchange = () => change(box.checked);
     return el("label", { className: "check" + (disabled ? " muted" : "") }, box, el("span", { textContent: label }));
   };
+  const textColour = (info) => {
+    const sel = el(
+      "select",
+      { disabled: !info.frame || !info.text, title: t("menu.logo.ownTextColour") },
+      el("option", { value: "white", textContent: t("menu.logo.textWhite"), selected: info.text_colour !== "black" }),
+      el("option", { value: "black", textContent: t("menu.logo.textBlack"), selected: info.text_colour === "black" })
+    );
+    sel.onchange = () => logo.setFrame({ text_colour: sel.value });
+    return sel;
+  };
   const showOwn = () => {
     const acts = [];
     if (info.own_where === "project") {
@@ -64,7 +74,9 @@ logo.render = function () {
       "div",
       { className: "opts" },
       check(t("menu.logo.ownFrame"), info.frame, false, (on) => logo.setFrame({ frame: on })),
-      check(t("menu.logo.ownTag"), info.tag, !info.frame, (on) => logo.setFrame({ tag: on }))
+      check(t("menu.logo.ownTag"), info.tag, !info.frame, (on) => logo.setFrame({ tag: on })),
+      check(t("menu.logo.ownText"), info.text, !info.frame, (on) => logo.setFrame({ text: on })),
+      textColour(info)
     );
     preview.classList.remove("dim");
     const edit = framed && layers ? logoEditor(info, layers) : null; // move and zoom it in the plate
@@ -205,9 +217,10 @@ function logoEditor(info, L) {
     ctx.drawImage(off, 0, 0);
     ctx.drawImage(L.frame, 0, 0);
     if (info.tag) ctx.drawImage(L.band, 0, 0);
+    if (info.text) plateText(ctx, L.name, info.text_colour);
     zoom.value = String(Math.log2(v.zoom));
     turn.value = String(v.rotate);
-    turnText.textContent = `${Math.round(v.rotate)}°`;
+    if (document.activeElement !== turnText) turnText.value = String(Math.round(v.rotate * 10) / 10);
   };
   const save = (now) => {
     clearTimeout(logo.saveTimer);
@@ -246,12 +259,16 @@ function logoEditor(info, L) {
     save(false);
   };
   const turn = el("input", { type: "range", min: "-180", max: "180", step: "1", value: String(v.rotate) });
-  const turnText = el("span", { className: "deg" });
-  turn.oninput = () => {
-    v.rotate = Number(turn.value);
+  const turnText = el("input", { type: "number", min: "-180", max: "180", step: "0.5", className: "deg", title: t("menu.logo.rotateExact") });
+  const setTurn = (deg, snap) => {
+    deg = ((((Number(deg) || 0) + 180) % 360) + 360) % 360 - 180;
+    if (snap && Math.abs(deg) <= 3) deg = 0; // the slider stops at 0
+    v.rotate = deg;
     draw();
     save(false);
   };
+  turn.oninput = () => setTurn(turn.value, true);
+  turnText.onchange = () => setTurn(turnText.value, false);
   const reset = el("button", { type: "button", textContent: t("menu.logo.moveReset") });
   reset.onclick = () => {
     Object.assign(v, { zoom: 1, x: 0, y: 0, rotate: 0 });
@@ -284,6 +301,7 @@ function logoEditor(info, L) {
     el("span", { textContent: t("menu.logo.rotate") }),
     turn,
     turnText,
+    el("span", { textContent: "°" }),
     el("span", { className: "break" }),
     el("span", { textContent: t("menu.logo.background") }),
     colour,
@@ -291,6 +309,24 @@ function logoEditor(info, L) {
   );
   draw();
   return { canvas, tools };
+}
+
+// "RALLY" over the name on the 800x352 plate as scripts/rally-plate-text.ps1 writes them (Barlow Bold, the same
+// sizes and baselines, a long name squeezed); white with a soft shadow, or black
+function plateText(ctx, name, colour) {
+  ctx.save();
+  ctx.fillStyle = colour === "black" ? "#000" : "#fff";
+  if (colour !== "black") Object.assign(ctx, { shadowColor: "rgba(0,0,0,.5)", shadowOffsetY: 4, shadowBlur: 8 });
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = "bold 56px AcrmgBarlow";
+  ctx.fillText("RALLY", 400, 120);
+  ctx.font = "bold 120px AcrmgBarlow";
+  const w = ctx.measureText(name).width;
+  ctx.translate(400, 241);
+  if (w > 667) ctx.scale(667 / w, 1);
+  ctx.fillText(name, 0, 0);
+  ctx.restore();
 }
 
 logo.loadLayers = async function () {
@@ -306,6 +342,10 @@ logo.loadLayers = async function () {
           im.src = src;
         });
       const [image, frame, band, maskPng] = await Promise.all([load(r.image), load(r.frame), load(r.band), load(r.mask)]);
+      if (![...document.fonts].some((f) => f.family === "AcrmgBarlow")) {
+        const font = new FontFace("AcrmgBarlow", `url(${r.font})`, { weight: "bold" });
+        document.fonts.add(await font.load());
+      }
       // the mask's white as alpha, and the box it fills (as the builder finds it: red over 8)
       const mask = document.createElement("canvas");
       mask.width = maskPng.width;
@@ -330,7 +370,7 @@ logo.loadLayers = async function () {
           }
         }
       mctx.putImageData(d, 0, 0);
-      logo.layers = { key: r.key, plate: r.plate, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+      logo.layers = { key: r.key, name: r.name, plate: r.plate, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
     } else logo.layers = null;
   } catch (e) {
     logo.error = e.message;
@@ -342,9 +382,21 @@ logo.loadLayers = async function () {
 // changes to how the own logo is shown, over the project file's (and what is being moved, logo.view)
 logo.setFrame = async function (changes) {
   const info = logoInfo();
-  const o = { frame: info.frame, tag: info.tag, zoom: info.zoom, x: info.x, y: info.y, rotate: info.rotate, background: info.background, ...(logo.view || {}), ...changes };
+  const o = {
+    frame: info.frame,
+    tag: info.tag,
+    zoom: info.zoom,
+    x: info.x,
+    y: info.y,
+    rotate: info.rotate,
+    background: info.background,
+    text: info.text,
+    text_colour: info.text_colour,
+    ...(logo.view || {}),
+    ...changes,
+  };
   try {
-    const r = await api("set_logo_frame", o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate);
+    const r = await api("set_logo_frame", o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate, o.text, o.text_colour);
     logo.saveTimer = 0;
     state.file = r.file;
     logo.render();

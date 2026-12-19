@@ -64,10 +64,12 @@ side) and shows it as the builder will draw it:
 - **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
   under the frame of the style picked (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
   keeps the band at the bottom of the plate. In the large preview, drag the image to move it, zoom it with the
-  wheel or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider. A larger image
+  wheel or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider (it stops at 0°;
+  the box beside it takes an exact angle). A larger image
   always covers the plate and a smaller one stays inside it. **Background** is the colour around a smaller image and
   behind transparent parts (**Plate colour**: the style's). **Reset** puts the image back, centred, covering the
-  plate, unturned.
+  plate, unturned. **Write RALLY and the name** puts the generated logo's text over it, in white (with its shadow) or
+  black.
 - Off: the image is fitted into the menu's 485 × 218 logo as it is (`scripts/location-logo-png.ps1`: a white
   background touching the border is cleared, the rest cropped to what is drawn and scaled to fit), for an image that
   is a logo already. The styles are not used.
@@ -83,6 +85,8 @@ logo_x = -0.25      # its centre moved right, by a share of the plate's inside w
 logo_y = 0.1        # its centre moved down, by a share of the inside's height
 logo_rotate = -12.0 # turned clockwise, in degrees (anticlockwise when negative)
 logo_background = "#ffffff"  # behind it (default: the style's plate colour)
+logo_text = true    # "RALLY" and the location's name over it
+logo_text_colour = "black"  # white (the default) or black
 ```
 
 **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date

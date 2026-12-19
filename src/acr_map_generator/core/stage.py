@@ -134,6 +134,8 @@ class LocationInfo(_Strict):
     logo_x: float = 0.0
     logo_y: float = 0.0
     logo_rotate: float = Field(default=0.0, ge=-180.0, le=180.0)  # degrees, clockwise
+    logo_text: bool = False  # "RALLY" and the location's name written over it, as on the generated logo
+    logo_text_colour: Literal["white", "black"] = "white"
     logo_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 

@@ -836,6 +836,8 @@ class Api:
         y: float = 0.0,
         background: str | None = None,
         rotate: float = 0.0,
+        text: bool = False,
+        text_colour: str = "white",
     ) -> dict:
         """How the location's own logo is shown (logo_style.write_frame): put in the plate or fitted as it is, with or
         without the plate's ACRMG band, zoomed and moved in it, over a colour (None: the style's plate colour);
@@ -849,6 +851,8 @@ class Api:
             float(y),
             background or None,
             float(rotate),
+            bool(text),
+            text_colour,
         )
         return {"file": self._file_info()}
 
@@ -908,7 +912,10 @@ class Api:
         choice = logo_style.read(project)
         choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT  # as info() shows it
         opts = logo_style.read_frame(project)
-        preview = logo_style.own_preview(folders.BUILDER, own, choice, **opts)
+        from ..install import stage_spec
+
+        name = stage_spec.menu_name(self._session.location)
+        preview = logo_style.own_preview(folders.BUILDER, own, choice, **opts, name=name)
         return {"path": str(own), "key": logo_style.own_key(own, choice, opts), "preview": preview}
 
     @_safe
@@ -926,7 +933,11 @@ class Api:
             return {"image": None}
         choice = logo_style.read(project)
         choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT
-        return {"key": f"{own.stat().st_mtime}|{choice}", **logo_style.frame_layers(folders.BUILDER, own, choice)}
+        from ..install import stage_spec
+
+        layers = logo_style.frame_layers(folders.BUILDER, own, choice)
+        name = stage_spec.menu_name(self._session.location).upper()
+        return {"key": f"{own.stat().st_mtime}|{choice}|{name}", "name": name, **layers}
 
     @_safe
     def logo_previews(self) -> dict:

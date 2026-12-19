@@ -14,8 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it in the game. A location with a `logo.png` of its own keeps showing that (#424).
 - **6 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, SVG, BMP, GIF or TIFF) from the
   dashed plate at the end of the styles: it is kept in the project's folder as `logo.png` and put in the rally plate,
-  framed by the style picked, with or without the ACRMG band. Drag it to move it, zoom it in or out, turn it and pick
-  the colour behind it; or, unticked, fit it as it is. The preview shows it as the game
+  framed by the style picked, with or without the ACRMG band. Drag it to move it, zoom it in or out, turn it, pick
+  the colour behind it and write "RALLY" and the location's name over it in white or black; or, unticked, fit it as it
+  is. The preview shows it as the game
   will, and Remove goes back to the generated plate. Install marks the installed stages out of date when the logo or
   how it is shown changes (#424).
 

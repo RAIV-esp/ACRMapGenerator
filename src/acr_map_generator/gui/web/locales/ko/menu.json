@@ -43,5 +43,10 @@
   "menu.logo.background": "배경색",
   "menu.logo.backgroundPlate": "판 색으로",
   "menu.logo.svgError": "SVG를 그리지 못했습니다.",
-  "menu.logo.rotate": "회전"
+  "menu.logo.rotate": "회전",
+  "menu.logo.ownText": "RALLY와 이름 쓰기",
+  "menu.logo.ownTextColour": "글자 색",
+  "menu.logo.textWhite": "흰 글자",
+  "menu.logo.textBlack": "검은 글자",
+  "menu.logo.rotateExact": "각도 (도)"
 }

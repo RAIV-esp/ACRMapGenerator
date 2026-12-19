@@ -43,5 +43,10 @@
   "menu.logo.background": "Background",
   "menu.logo.backgroundPlate": "Plate colour",
   "menu.logo.svgError": "The SVG could not be drawn.",
-  "menu.logo.rotate": "Turn"
+  "menu.logo.rotate": "Turn",
+  "menu.logo.ownText": "Write RALLY and the name",
+  "menu.logo.ownTextColour": "The text's colour",
+  "menu.logo.textWhite": "White text",
+  "menu.logo.textBlack": "Black text",
+  "menu.logo.rotateExact": "The angle in degrees"
 }

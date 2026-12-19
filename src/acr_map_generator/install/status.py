@@ -243,6 +243,11 @@ def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bo
                 return True
             if (loc.get("LogoBackground") or "").lower() != (options.get("logo_background") or ""):
                 return True
+            text = bool(options.get("logo_text"))
+            if bool(loc.get("LogoText")) != text or (
+                text and loc.get("LogoTextColour", "white") != options.get("logo_text_colour", "white")
+            ):
+                return True
             for spec, key, default in (
                 ("LogoZoom", "logo_zoom", 1),
                 ("LogoOffsetX", "logo_x", 0),

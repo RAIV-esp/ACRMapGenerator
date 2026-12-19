@@ -7,7 +7,8 @@ The choices are the project's, saved in its file's [location]: logo_style (witho
 logo_tag (written only when false; both on by default), and logo_zoom, logo_x, logo_y (the image in the plate made
 larger or smaller, moved and turned: logo_rotate; written only when not 1, 0, 0, 0), and logo_background (#rrggbb behind its transparent parts; without
 one, the style's plate colour). Install passes them to the builder (gen-ir-spec.ps1 -LogoStyle, -LogoFrame,
--LogoNoTag, -LogoZoom, -LogoOffsetX, -LogoOffsetY, -LogoBackground).
+-LogoNoTag, -LogoZoom, -LogoOffsetX, -LogoOffsetY, -LogoBackground), and logo_text, logo_text_colour ("RALLY" and the
+location's name over it, white or black: -LogoText, -LogoTextColour).
 """
 
 from __future__ import annotations
@@ -68,7 +69,8 @@ def frame_options(location: dict) -> dict:
     """How an own logo is shown: frame (put in the plate) and tag (with its ACRMG band), from [location] logo_frame
     and logo_tag, both on without them; zoom (ZOOM_MIN to ZOOM_MAX, 1: covering the plate), x and y (the centre moved by a share of the plate's
     inside), from logo_zoom, logo_x and logo_y; rotate (degrees, clockwise), from logo_rotate; background (#rrggbb, None: the style's plate colour), from
-    logo_background."""
+    logo_background; text ("RALLY" and the name over it) and text_colour (white or black), from logo_text and
+    logo_text_colour."""
     bg = location.get("logo_background")
     return {
         "frame": location.get("logo_frame", True) is not False,
@@ -78,6 +80,8 @@ def frame_options(location: dict) -> dict:
         "y": _num(location.get("logo_y", 0), 0.0, -OFFSET_MAX, OFFSET_MAX),
         "rotate": _num(location.get("logo_rotate", 0), 0.0, -180.0, 180.0),
         "background": bg.lower() if isinstance(bg, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", bg) else None,
+        "text": location.get("logo_text") is True,
+        "text_colour": "black" if location.get("logo_text_colour") == "black" else "white",
     }
 
 
@@ -123,11 +127,15 @@ def write_frame(
     y: float = 0.0,
     background: str | None = None,
     rotate: float = 0.0,
+    text: bool = False,
+    text_colour: str = "white",
 ) -> bool:
     """Keep frame_options in the project file's [location] (on, 1, 0 and None: the key goes); True when the file
     changed. A background that is not #rrggbb is refused."""
     if background and not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
         raise ValueError(f"logo background {background!r}: #rrggbb")
+    if text_colour not in ("white", "black"):
+        raise ValueError(f"logo text colour {text_colour!r}: white or black")
     o = frame_options({"logo_zoom": zoom, "logo_x": x, "logo_y": y, "logo_rotate": rotate})
     zoom, x, y, rotate = round(o["zoom"], 4), round(o["x"], 4), round(o["y"], 4), round(o["rotate"], 2)
     return _set(
@@ -148,6 +156,10 @@ def write_frame(
             "logo_background": None
             if not background
             else f'logo_background = "{background.lower()}"  # behind the own logo\'s transparent parts\n',
+            "logo_text": "logo_text = true  # RALLY and the location's name over the own logo\n" if text else None,
+            "logo_text_colour": 'logo_text_colour = "black"  # the text over the own logo\n'
+            if text and text_colour == "black"
+            else None,
         },
     )
 
@@ -217,7 +229,7 @@ def info(project: Path | None) -> dict:
 
 def own_key(own: Path, choice: str, opts: dict) -> str:
     """What the own logo's preview is drawn from: the image's time, the style and the frame options."""
-    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}|{opts['zoom']}|{opts['x']}|{opts['y']}|{opts['rotate']}|{opts['background']}"
+    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}|{opts['zoom']}|{opts['x']}|{opts['y']}|{opts['rotate']}|{opts['background']}|{opts['text']}|{opts['text_colour']}"
 
 
 def _pwsh(args: list[str], what: str) -> None:
@@ -267,7 +279,7 @@ def remove_own(project: Path) -> bool:
     return False
 
 
-def own_preview(
+def own_preview(  # noqa: PLR0913 - every way the own logo is shown
     builder: Path,
     own: Path,
     style: str = DEFAULT,
@@ -278,6 +290,9 @@ def own_preview(
     y: float = 0.0,
     background: str | None = None,
     rotate: float = 0.0,
+    text: bool = False,
+    text_colour: str = "white",
+    name: str = "",
 ) -> str:
     """The own logo as the builder makes the menu's 485x218 logo of it: put in the plate of the style
     (scripts/location-logo-frame.ps1) or fitted as it is (scripts/location-logo-png.ps1). A PNG data URL."""
@@ -289,6 +304,7 @@ def own_preview(
             args += ["-Zoom", repr(float(zoom)), "-OffsetX", repr(float(x)), "-OffsetY", repr(float(y))]
             args += ["-Background", background] if background else []
             args += [f"-Rotate:{float(rotate)!r}"]  # one argument: a negative value is not read as a parameter
+            args += ["-Text", name.upper(), "-TextColour", text_colour] if text and name else []
         else:
             args = ["-File", str(builder / "scripts" / "location-logo-png.ps1")]
         _pwsh([*args, "-In", str(own), "-Out", str(out)], "drawing the logo")
@@ -312,6 +328,7 @@ def frame_layers(builder: Path, own: Path, style: str) -> dict:
         "band": url(assets / f"band-{style}.png"),
         "mask": url(assets / "frame-mask.png"),
         "plate": plate_colour(builder, style),
+        "font": url(assets / "Barlow-Bold.ttf", "font").replace("data:image/font", "data:font/ttf"),
     }
 
 

@@ -1094,7 +1094,8 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .logo-preview .move-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; color: #e8e8e8; font-size: 13px; }
 .logo-preview .move-tools input[type=range] { width: 200px; }
 .logo-preview .move-tools .muted { color: #a9abb0; }
-.logo-preview .move-tools .deg { min-width: 3em; }
+.logo-preview .move-tools .deg { width: 5em; }
+.logo-preview .opts select { font: inherit; }
 .logo-preview .move-tools .break { flex-basis: 100%; height: 0; }
 .logo-preview .move-tools input[type=color] { width: 40px; height: 26px; padding: 0 2px; }
 .logo-preview .opts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: #e8e8e8; font-size: 13px; }

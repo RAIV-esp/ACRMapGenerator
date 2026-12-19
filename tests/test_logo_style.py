@@ -79,7 +79,7 @@ def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
         {"frame": False},
         {"style": "navy-white", "tag": False},
         {"zoom": 2.0, "x": -0.3, "y": 0.1},
-        {"zoom": 0.3, "rotate": 25.0, "background": "#ffffff"},
+        {"zoom": 0.3, "rotate": 25.0, "background": "#ffffff", "text": True, "text_colour": "black", "name": "Vissi"},
     ):
         assert logo_style.own_preview(builder, dst, **opts).startswith("data:image/png;base64,")
 
@@ -90,9 +90,19 @@ def test_how_an_own_logo_is_shown_is_kept_in_the_project_file(tmp_path):
     f = stage_mod.location_file(project)
     f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n\n[install]\nedge_posts = true\n', encoding="utf-8")
     before = f.read_text(encoding="utf-8")
-    on = {"frame": True, "tag": True, "zoom": 1.0, "x": 0.0, "y": 0.0, "rotate": 0.0, "background": None}
+    on = {
+        "frame": True,
+        "tag": True,
+        "zoom": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "rotate": 0.0,
+        "background": None,
+        "text": False,
+        "text_colour": "white",
+    }
     assert logo_style.read_frame(project) == on
-    assert logo_style.write_frame(project, True, False, 1.5, -0.25, 0.123456, "#FFAA00", -30)
+    assert logo_style.write_frame(project, True, False, 1.5, -0.25, 0.123456, "#FFAA00", -30, True, "black")
     assert logo_style.read_frame(project) == {
         **on,
         "tag": False,
@@ -100,6 +110,8 @@ def test_how_an_own_logo_is_shown_is_kept_in_the_project_file(tmp_path):
         "x": -0.25,
         "y": 0.1235,
         "rotate": -30.0,
+        "text": True,
+        "text_colour": "black",
         "background": "#ffaa00",
     }
     stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes them
