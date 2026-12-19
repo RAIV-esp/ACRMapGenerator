@@ -1,7 +1,9 @@
 // 6 · Menu: what the game's menu will carry for the open project, read only (menu_preview, install/menu_preview.py).
 // The location (its name, flag, surface split and info box text), then its logo (logo.js), then each stage (name,
 // length, start, sectors, surface split, elevation) and the pictures. A value that still comes from the template the
-// builder copies (difficulty, road width, the menu's pictures until #457) is marked as the template's.
+// builder copies (road width, the menu's pictures until #457; the difficulty of a Stage IR built before its estimate) is
+// marked as the template's. A stage's difficulty is estimated from its pacenotes (export/difficulty.py): ±1, its inputs in
+// the tooltip; the location's is the mean of its stages'.
 "use strict";
 
 const menuView = {
@@ -32,6 +34,25 @@ menuView.enter = async function () {
 // a value the template gives, not the stage: muted, with the template's name in its tooltip
 function menuTemplate(text, template) {
   return el("span", { className: "menu-template", title: t("menu.preview.templateTitle", { template }), textContent: text });
+}
+
+// a stage's difficulty: its estimate (inputs in the tooltip), or the template's for a Stage IR built before it
+function menuStageLevel(d) {
+  if (!d.own) {
+    return el("span", {}, menuTemplate(t("menu.preview.level", { level: d.level, template: d.template }), d.template), d.old_ir ? el("div", { className: "muted small", textContent: t("menu.preview.buildAgain") }) : "");
+  }
+  const band = t(`menu.preview.band.${d.band}`);
+  const inputs = t("menu.preview.inputs", { tight: d.tight_per_km, corners: d.corners_per_km, width: d.width_m != null ? d.width_m : "—", snow: Math.round(d.snow_share * 100), changes: d.changes });
+  return el("span", { className: "menu-estimate", title: `${inputs}\n${t("menu.preview.inferred")}`, textContent: t("menu.preview.estimate", { level: d.level, band }) });
+}
+
+// the location's: the mean of its stages' estimates, or its template's
+function menuLocationLevel(loc) {
+  const d = loc.difficulty;
+  if (!d) return el("span", { className: "muted", textContent: "—" });
+  const band = t(`menu.preview.band.${d.band}`);
+  if (!d.own) return menuTemplate(t("menu.preview.levelBand", { level: d.level, band, template: loc.template }), loc.template);
+  return el("span", { title: t("menu.preview.locationOf", { list: d.of.join(", ") }), textContent: t("menu.preview.levelMean", { level: d.level, band }) });
 }
 
 function menuSplit(split) {
@@ -73,7 +94,7 @@ menuView.render = function () {
         t("menu.preview.surface"),
         !built ? el("span", { className: "muted", textContent: t("menu.preview.atBuild") }) : loc.split_own ? menuSplit(loc.split) : menuTemplate(t("menu.preview.templates", { template: loc.template }), loc.template)
       ),
-      field(t("menu.preview.difficulty"), loc.difficulty ? menuTemplate(t("menu.preview.levelBand", { level: loc.difficulty.level, band: t(`menu.preview.band.${loc.difficulty.band}`), template: loc.template }), loc.template) : el("span", { className: "muted", textContent: "—" })),
+      field(t("menu.preview.difficulty"), menuLocationLevel(loc)),
       field(
         t("menu.preview.infoBox"),
         built ? el("span", { className: "menu-text", textContent: loc.description }) : el("span", { className: "muted", textContent: t("menu.preview.atBuild") })
@@ -100,7 +121,7 @@ menuView.render = function () {
       el("td", {}, ...sectors),
       el("td", {}, split),
       el("td", { textContent: elev }),
-      el("td", {}, menuTemplate(t("menu.preview.level", { level: s.difficulty.level, template: s.difficulty.template }), s.difficulty.template))
+      el("td", {}, menuStageLevel(s.difficulty))
     );
   });
   const width = d.stages.find((s) => s.road_width);

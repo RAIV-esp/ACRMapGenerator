@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **A difficulty of the stage's own in the game's menu.** Build estimates it (1-10) from the stage's pacenotes: tight
+  corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
+  game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 6 · Menu
+  shows it, with its inputs; stages built before keep the template's 7 until built again (Build, then Install) (#415).
 - **6 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
   shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
   it in the game. A location with a `logo.png` of its own keeps showing that (#424).

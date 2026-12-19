@@ -1067,6 +1067,7 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .menu-field { display: contents; }
 .menu-text { white-space: normal; }
 .menu-template { color: var(--muted); font-style: italic; cursor: help; }
+.menu-estimate { cursor: help; }
 .menu-table tbody tr { cursor: default; }
 .menu-table tbody tr:hover { background: none; }
 .menu-table td { vertical-align: top; }

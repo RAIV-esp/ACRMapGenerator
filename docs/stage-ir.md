@@ -75,6 +75,11 @@ Extensions:
   takes the longest `surface` for the menu and draws each stretch's road in its `style` (`RoadLooks.cs`).
 - `surface_mix`: percent of the timed length per ACR menu category, e.g. `{"Tarmac": 76, "Gravel": 24}`.
 - `location.surface`: the menu category (`[location] surface`, or the longest one).
+- `difficulty`: the menu's difficulty, estimated from the pacenotes (`export/difficulty.py`, #415): `level` 1-10 and
+  its `band` (Easy 1-3, Medium 4-7, Hard 8-10), with its inputs `tight_per_km` (calls of severity 1 and 2, hairpins,
+  open hairpins, squares), `corners_per_km`, `snow_share`, `changes` (surface kind changes) and `width_m` (the median
+  gate width); `inferred` names the terms not yet checked against the game's gravel or snow stages. Fitted on the
+  game's own stages: seven of nine exact, all within one step. null without pacenotes.
 - `validation`: max grade between gates, steep steps (> 20%), start-line grade and width, CCW ratio.
   `ground_height_at_gates` is fixed (the gates and the road deck come from the same profile, so it has nothing to
   measure). `validation.start_line.width_m` is read by the app's Install step: it warns when the start is narrower
@@ -132,6 +137,7 @@ Summary for this producer:
 | `location.country` | flag (ISO 3166 alpha-2) | yes |
 | `surface_mix` | two kinds or more: the menu's split for the stage and its location, and each sector's surface (the kind of most of it); otherwise every sector shows the stage's surface (`location.surface`, else the longest `surface_segments`) | yes (an ACRMG extension) |
 | `surface_segments[]` | the longest `surface` picks the menu surface and the vanilla location copied for it; each stretch's `style` is the road look it is drawn in | yes (an ACRMG extension; `style` from `[route] look` and `[[route.surfaces]] look`) |
+| `difficulty.level` | the stage's menu difficulty (`DifficultyLevel`); a new location's is the mean of its stages' rounded half up, in its band (fork extension, `MenuDifficulty.cs`). Without it: Hafren South's 7, and the location's template's | yes (an ACRMG extension) |
 | `sources.attribution[]` | the location's info-box text ("Corsica. Built from …") | from the manifest |
 | `sources.credit` | appended to the info box ("… Made with ACR Map Generator.") | yes |
 | `render/vista.glb` | distant terrain ring | when the `vista` step ran |

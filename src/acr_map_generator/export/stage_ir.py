@@ -34,7 +34,7 @@ from ..core.raster import load_terrain
 from ..core.stage import Stage, ir_dir
 from ..core.surfaces import SURFACES, code_materials, look_style, mesh_codes
 from ..process.scenery import rock_at as rock_at_of
-from . import menu_images
+from . import difficulty, menu_images
 from .banks import BankGround, bank_rows
 from .gltf import write_glb
 from .ground_bake import write_ground_bake
@@ -866,6 +866,8 @@ def export_stage_ir(
             "requested_start_m": sec.requested,
         },
     }
+    # extension: the menu's difficulty, estimated from the pacenotes, with its inputs (export/difficulty.py, #415)
+    ir["difficulty"] = difficulty.of(ir)
     (out / "stage.json").write_text(json.dumps(ir, ensure_ascii=False), encoding="utf-8")
     credits.write(stage, out / credits.FILE)  # who made it, the tool, the design's licence, the open data
 

@@ -26,12 +26,18 @@ Install does. It is read only; a stage not built yet says it is measured at Buil
 
 - **The location:** its name (up to the first comma), its country's flag, its surface split (its stages' split weighted
   by their length), the info box's text (the first stage's place, its data's attribution and "Made with ACR Map
-  Generator") and its difficulty.
+  Generator") and its difficulty (the mean of its stages', rounded half up as the game's own locations are).
 - **Each stage:** its name, its length (km, three places), its start as the game writes it (`52°27'N 3°41'W`), its
   sectors (every split when there are three or more, else the splits nearest a third and two thirds) with the length
-  and the surface of most of each, its surface split and its elevation.
-- **The template's values** are in grey italics: the difficulties (Hafren South's 7 for a stage; Alsace's 5, Wales' 6
-  or Livigno's 3 for the location, by its surface), the average road width (4.5 m) and the backdrop, banner, lobby picture and tile
+  and the surface of most of each, its surface split, its elevation and its difficulty.
+- **The difficulty** (1-10) is estimated from the stage's pacenotes when Build makes its Stage IR: tight corners
+  (severity 1 and 2, hairpins, squares) and corners per km, more on snow, on a road whose surface changes and on a road
+  narrower than 4 m. Fitted on the game's own stages, it gives seven of nine exact and all within one step, so it is
+  shown as an estimate (±1), its inputs in the tooltip. The game sets its own per track, by hand, the same for a short
+  and a long stage, so length plays no part. The snow, surface change and width terms are not yet checked against the
+  game's gravel or snow stages.
+- **The template's values** are in grey italics: the difficulty of a stage whose Stage IR was built before the
+  estimate (Hafren South's 7; its location Alsace's 5, Wales' 6 or Livigno's 3, by its surface), the average road width (4.5 m) and the backdrop, banner, lobby picture and tile
   (Wales'). The route map, the track map and the elevation are drawn from the route.
 
 ## Where the files live
