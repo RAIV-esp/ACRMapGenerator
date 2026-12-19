@@ -13,8 +13,77 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Map Generator" and the open data's credit, short (the full one stays in each stage's CREDITS.md). Until now it held
   only the data's credit, and of one stage: the same text goes with every stage of the project now. A change to the
   description or the author makes the installed stages out of date.
+- **6 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
+  shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
+  it in the game. A location with a `logo.png` of its own keeps showing that (#424).
+- **6 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, SVG, BMP, GIF or TIFF) from the
+  dashed plate at the end of the styles: it is kept in the project's folder as `logo.png` and put in the rally plate,
+  in a frame of any style's colours, with or without the ACRMG band. Clicking a style's tile uses that style instead and keeps the image for later. Drag it to move it, zoom it in or out, turn it, pick
+  the colour behind it and write "RALLY" and the location's name over it in white or black; or, unticked, fit it as it
+  is. The preview shows it as the game
+  will, and Remove goes back to the generated plate. Install marks the installed stages out of date when the logo or
+  how it is shown changes (#424).
+- **6 · Menu: your own logo kept as a template.** Save as my template… keeps the image, the style and how it is
+  shown under a name; it is listed after the styles in every project, used for a location with a click and deleted
+  from its tile (#424).
+- **Rally plates on the cars.** Your location's banner now sits beside the race number on the car's door, and its
+  round sticker on the car, instead of an empty plate: the logo's style with RALLY and the location's name. 6 · Menu
+  shows the door plate and has its border on or off. Install again to see it in the game (#424).
+- **6 · Menu: your own image on the car's door banner.** The door banner can have an image of your own, apart from
+  the logo: moved, zoomed and turned on the door plate's picture as the logo is, with the ACRMG band, RALLY and the
+  name in white or black, a background and the frame's colours to pick. The round sticker is the location logo as it
+  is, your own logo too. Install again to see it in the game (#424).
+- **6 · Menu: what the game's menu will show.** The step lists, read only, what the menu will carry for the project,
+  worked out from the Stage IRs as Install does: the location's name, flag, surface split and info box text, and for
+  each stage its length, start, sectors with their length and surface, surface split and elevation. The values that
+  still come from the template the builder copies (the difficulties, the road width, the menu's pictures) are marked
+  as the template's. A stage not built yet is measured at Build (#414).
+- **Barbed wire net** (3 · Props, Road lines, #441): the game's field fence from its Saverne stage, square wire netting
+  with one barbed strand on top, 1.2 m high, in 4 m panels on squared wooden posts, placed by hand along the road
+  like the wire and wooden fences. Stage file: `kind = "barbed_net"` runs.
+- **Barbed wire fence** (3 · Props, Side props, Road lines, #441): the game's own barbed wire, three wires strung along the road
+  between crooked branches or wooden posts (Poles, on its card), each leaning its own way, as far from the road's edge
+  as you set. With the game's meshes placed by reference (the default) it is the game's breakable wire, and the car
+  knocks it down with its posts; otherwise it is a single wire on the posts.
+- **A link to Assetto Corsa Rally's licence agreement (EULA)** in TERMS.md and docs/licensing.md: the game's own terms govern whether and
+  how stage mods may be distributed.
+
+### Changed
+
+- **The location's logo in the game's menu**, when you give none of your own, is a new rally plate: charcoal with a gold
+  rim, a map behind "RALLY" and the location's name in white (#424). A long name is made narrower, never smaller. One
+  squeezed below 80% of its width gets a warning in the install's log, suggesting a `logo.png` of your own. Install
+  again to see it.
+- **Credit in videos, streams and pictures** (TERMS.md, #449): when you publish a video, a stream or pictures of a
+  stage made with an official build, write "Made with ACR Map Generator" with the repository's link and the open
+  data's attribution from the stage's CREDITS.md in the description. README and docs/licensing.md say the same, and
+  each stage's CREDITS.md says it under "Sharing this stage" (Build or Install again to update it).
+
+## [0.10.1] - 2026-12-19
+
+> [!WARNING]
+> **Your installed stages are taken out of the game, and you install them again.** Their names in the game's tables
+> now start with `AcrMg` (#433), because the old ones can clash with other stage mods. When the app starts, it asks to
+> take the old ones out; nothing is installed until they are out. Then install each project's stages again in
+> 8 · Install. Your personal records and times on them start fresh.
+
+### Added
+
 - **The stage's own start in the game's menu** (6 · Menu, #412): its latitude and longitude where the timing starts,
   instead of a place in Wales on every stage. Install again to see it.
+- **The project's name in the licence notes** (README, TERMS.md, docs/licensing.md): the code licences don't cover
+  the name "ACR Map Generator" or its logo, so a modified version you distribute uses a different name.
+
+### Changed
+
+- **The stages' names in the game's tables start with `AcrMg`** (#433): the stage `AcrMgCorsicaSS8`, its location
+  `AcrMgCorsica`. A row name is a table's key, so a stage or location of another stage tool (or the game's own) with
+  the same name clashed with ours. Stages installed before keep the old names, so when the app starts (and when
+  8 · Install opens) it asks to take them all out of the game at once, every project's; the other stages stay
+  installed. Nothing is installed until they are out: the install would put them back beside the new ones. Then each
+  project installs its stages again; the Stage IRs need no new build. Personal records and times on those stages start
+  fresh, because the game keeps them by the stage's name. A project named like one of the game's locations (e.g.
+  "Wales") now has a location of its own beside the game's.
 
 ### Changed
 

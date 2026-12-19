@@ -343,6 +343,7 @@ function showLocation() {
   $("author-url").value = a.url || "";
   renderLicence();
   renderWeather(); // weather.js
+  logo.render(); // logo.js
   locMeta();
   $("location-edit").hidden = false;
 }

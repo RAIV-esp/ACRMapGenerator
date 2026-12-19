@@ -10,7 +10,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from .. import weather
+from .. import logo_style, weather
 from . import folders
 
 # --- names ---
@@ -23,12 +23,19 @@ def _pascal(text: str) -> str:
 
 
 def acr_id(location_id: str, stage_id: str) -> str:
-    """The stage's ACR row and package name: the location's and the stage's names in PascalCase, a stage named like a
-    special stage in capitals ("perafort", "perafort_ss1" -> PerafortSS1). Letters and digits, starting with a letter."""
+    """The stage's ACR row and package name: AcrMg (folders.ROW_PREFIX), then the location's and the stage's names in
+    PascalCase, a stage named like a special stage in capitals ("perafort", "perafort_ss1" -> AcrMgPerafortSS1)."""
     rest = stage_id[len(location_id) + 1 :] if stage_id.startswith(location_id + "_") else stage_id
     tail = rest.upper() if re.fullmatch(r"[A-Za-z]{1,4}\d+", rest) else _pascal(rest)
-    out = _pascal(location_id) + tail
-    return out if out[:1].isalpha() else "Amg" + out
+    return folders.ROW_PREFIX + _pascal(location_id) + tail
+
+
+def location_row(location: dict) -> str:
+    """The location's row in the game's menu tables: AcrMg and its menu name in PascalCase ("Corsica" ->
+    AcrMgCorsica); "" when the name has no letter or digit to keep, so gen-ir-spec.ps1 stops rather than every such
+    project sharing one row."""
+    name = _pascal(menu_name(location))
+    return folders.ROW_PREFIX + name if name else ""
 
 
 def menu_name(location: dict) -> str:
@@ -43,9 +50,17 @@ def spec_options(location: dict, stage_ids: list[str] | None = None) -> dict:
     box (credits.menu_text, from the project file and every stage's Stage IR), the same text in every stage's spec,
     since the menu takes a location's text from one of them."""
     out = {
-        "location_row": _pascal(menu_name(location)),
+        "location_row": location_row(location),
         "country": (location.get("country") or "").upper(),
         "weather": weather.region(location),
+        "logo_style": logo_style.install_style(location),  # the generated logo's, or an own logo's frame
+        "logo_own": logo_style.own_used(location),  # an own logo.png used ([location] logo_own)
+        # an own logo.png put in the plate ([location] logo_frame), with its ACRMG band (logo_tag)
+        **{f"logo_{k}": v for k, v in logo_style.frame_options(location).items()},  # and zoomed and moved in it
+        "plate_border": logo_style.plate_border(
+            location
+        ),  # the door's rally plate banner's border ([location] plate_border)
+        **{f"{p}_options": logo_style.part_args(location, p) for p in logo_style.PARTS},  # own images of the plates
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
     }
     if stage_ids is not None and location.get("id"):
@@ -354,6 +369,32 @@ def spec_args(
         args += ["-NativeGround", native]
     if options.get("weather"):
         args += ["-Weather", options["weather"]]
+    if options.get("logo_style"):
+        args += ["-LogoStyle", options["logo_style"]]
+    if not options.get("logo_own", True):
+        args.append("-NoOwnLogo")  # a style picked over the own logo.png
+    if options.get("logo_frame", True):  # used only with an own logo
+        args += ["-LogoFrame"] + ([] if options.get("logo_tag", True) else ["-LogoNoTag"])
+        if options.get("logo_text"):
+            args += ["-LogoText", "-LogoTextColour", options.get("logo_text_colour") or "white"]
+            if options.get("logo_text_y"):
+                args.append(f"-LogoTextOffsetY:{float(options['logo_text_y'])!r}")
+        if options.get("logo_background"):
+            args += ["-LogoBackground", options["logo_background"]]
+        moves = (
+            ("logo_zoom", "-LogoZoom", 1),
+            ("logo_x", "-LogoOffsetX", 0),
+            ("logo_y", "-LogoOffsetY", 0),
+            ("logo_rotate", "-LogoRotate", 0),
+        )
+        for key, arg, default in moves:
+            if options.get(key, default) != default:  # one argument: a negative value is not read as a parameter
+                args.append(f"{arg}:{float(options[key])!r}")
+    if not options.get("plate_border", True):
+        args.append("-PlateNoBorder")
+    for part, arg in (("plate", "-PlateOptions"),):
+        if options.get(f"{part}_options"):  # used only with the project's <part>.png, in the Stage IR's menu/
+            args += [arg, options[f"{part}_options"]]
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:

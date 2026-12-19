@@ -44,10 +44,12 @@ $env:ACRXS_CONTENT_ROOT = 'AcrMg'
 ## 1. Spec from the IR
 
 ```powershell
-pwsh -File scripts\gen-ir-spec.ps1 -Ir <IR folder> -Id AmgMurNoc01
+pwsh -File scripts\gen-ir-spec.ps1 -Ir <IR folder> -Id AcrMgCorsicaSS8 -LocationRow AcrMgCorsica
 ```
 
-Writes `work\acr\specs-ir\<id>.json`. `-Id` is the stage's row and package name (letters and digits). Everything else
+Writes `work\acr\specs-ir\<id>.json`. `-Id` is the stage's row and package name (letters and digits). Start it, and the location row, with a name of your
+tool's own (ACRMG: `AcrMg`): a row name is a table's key, so another stage mod's row of the same name clashes with yours
+(see [other-mods.md](other-mods.md#row-names)). Everything else
 comes from `stage.json` and can be overridden:
 
 | option | default |
@@ -59,7 +61,21 @@ comes from `stage.json` and can be overridden:
 | `-Template` | the vanilla location of that surface: Wales / Alsace / Livigno (its tile and info-box data) |
 | `-Description` | "<location.name>. Built from <sources.attribution>." (ACRMapGenerator passes its own: the project's description, its author, its credit and the data's). Specs of one location that differ in it, its name or country: a warning, and the first spec's is used (fork extension) |
 | `-Tile`, `-Logo` | a vanilla tile / logo row; default: the template's tile and a generated "RALLY <location>" plate |
-| `-LogoColors` | plate colours, `"<plate>,<stripe>,..."` |
+| `-LogoColors` | no longer used (the generated plate's look is `-LogoStyle`); kept so old calls still work |
+| `-LogoStyle` | the generated plate's style, spec `Location.LogoStyle`: `assets/rally-plate/banner-round-<style>.png` (charcoal-gold, green-gold, navy-white, petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white, orange-white); default charcoal-gold. With `-LogoFrame` also the frame's |
+| `-LogoFrame` | an own logo (`-LogoPng` or `<IR>/menu/logo.png`) is put in the rally plate of `-LogoStyle`, spec `Location.LogoFrame` (`scripts/location-logo-frame.ps1`): it covers the plate's inside, centred, under the style's frame. Without it the image is fitted as it is (`scripts/location-logo-png.ps1`) |
+| `-LogoNoTag` | with `-LogoFrame`: the plate without its ACRMG band, spec `Location.LogoTag` false |
+| `-NoOwnLogo` | the generated plate even when the IR has an own logo (`<IR>/menu/logo.png`): a style picked over it in the app |
+| `-NoPlates` | no rally plate banners on the cars. By default the spec has `Location.Plates`: the location's round sticker and the door's wide banner, in `-LogoStyle` (`scripts/rally-plates.ps1`, `DT_StickersTrackLogos`) |
+| `-PlatePng` | an own image on the door's wide banner (default `<IR>/menu/plate.png` when it exists), spec `Location.Plate`; with `-PlateOptions` "tag=true;style=<style>;zoom=1;x=0;y=0;rotate=0;background=#rrggbb;text=false;text_colour=white;text_y=0" (any of them) (`scripts/plate-wide.ps1`). The round sticker is the location's menu logo |
+| `-PlateNoBorder` | the door's wide banner without its border in the style's rim colour, spec `Location.PlateBorder` false |
+| `-LogoZoom` | with `-LogoFrame`: the image's size, 1 (the default) covering the plate's inside, 0.1 to 8; smaller shows the background around it. Spec `Location.LogoZoom` |
+| `-LogoText` | with `-LogoFrame`: "RALLY" and the location name written over the image as the generated logo has them (`scripts/rally-plate-text.ps1`), spec `Location.LogoText` |
+| `-LogoTextOffsetY` | with `-LogoText`: the text moved down by pixels of the 800x352 plate, up when negative (default 0), spec `Location.LogoTextOffsetY` |
+| `-LogoTextColour` | with `-LogoText`: `white` (the default, with a soft shadow) or `black`, spec `Location.LogoTextColour` |
+| `-LogoRotate` | with `-LogoFrame`: the image turned clockwise about its centre, in degrees (default 0), spec `Location.LogoRotate` |
+| `-LogoBackground` | with `-LogoFrame`: the colour (#rrggbb) behind the image's transparent parts, spec `Location.LogoBackground`; default the style's plate colour (`assets/rally-plate/styles.json`) |
+| `-LogoOffsetX`, `-LogoOffsetY` | with `-LogoFrame`: the image's centre moved right / down by a share of the inside's width / height (default 0), spec `Location.LogoOffsetX` / `LogoOffsetY`; held (by the turned image's bounding box) so that a larger image still covers the inside and a smaller one stays inside it |
 | (start location) | always from `coordinates.start_geo`: spec `Variants[0].Start` {`Latitude`, `Longitude`} in degrees, the menu's `StartLocation` (fork extension, `MenuInfo.cs`); none in the IR: the template's |
 | `-SkySection` | a `config/sky.toml` section; default: the sun of the stage's own place, from `coordinates.start_geo` (spec `Sky`: a local summer afternoon; none in the IR: the host sky as shipped) |
 | `-SkyTimeZone` | that sun's UTC offset in force there on its date (ACRMG passes the legal one); default: the longitude's hour |
@@ -70,7 +86,8 @@ comes from `stage.json` and can be overridden:
 | `-ReplayCameras` | the replay's TV cameras beside this road (spec `ReplayCameras`; ACRMG always passes it); default: Hafren's, left beside Hafren's road |
 | `-NoMenuImages` | keep the template's track map / route map / height profile |
 
-Stages of the same location share its row: give them the same location name (or `-LocationRow`).
+Stages of the same location share its row: give them the same location name (or `-LocationRow`). A row that is
+already in the game's table (e.g. `Wales`) is not added again: the stage joins that location.
 
 ## 2. Build
 

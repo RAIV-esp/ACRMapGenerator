@@ -9,8 +9,8 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from .. import logo_style, weather
 from .. import native_terrain_texturing as ntt
-from .. import weather
 from . import folders, stage_spec
 
 
@@ -152,6 +152,29 @@ def installed_with(work: Path, log: Callable[[str], None]) -> list[Path]:
     return out
 
 
+def old_named(work: Path | None = None) -> list[str]:
+    """The ACR ids of the stages the app built before every id started with AcrMg (folders.ROW_PREFIX; 0.10.0 and
+    before): specs in specs_dir of the app's own (their Level under /Game/AcrMg/, folders.CONTENT_ROOT) whose Id or
+    location row does not (an old Id may start with AcrMg by chance: location "acr", stage "mg_x"). Their rows can clash with another stage tool's, and every install would put them in the game again beside the
+    new ones, so they are taken out before anything is installed (#433). A spec that does not load, or that is not of
+    the app's (written by hand with the builder), is not one."""
+    work = work or folders.work_dir()
+    if work is None or not folders.specs_dir(work).is_dir():
+        return []
+    old = []
+    for f in sorted(folders.specs_dir(work).glob("*.json")):
+        try:
+            spec = json.loads(f.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        acr, level = str(spec.get("Id") or ""), str(spec.get("Level") or "")
+        row = str((spec.get("Location") or {}).get("Row") or "")
+        ours = acr and level.startswith(f"/Game/{folders.CONTENT_ROOT}/")
+        if ours and not (acr.startswith(folders.ROW_PREFIX) and row.startswith(folders.ROW_PREFIX)):
+            old.append(acr)
+    return old
+
+
 def lost_stages(work: Path | None = None, keep: set[str] = frozenset()) -> list[dict]:
     """The stages installed whose Stage IR is gone (the stage or its project deleted or moved): {id, ir}, its ACR id and
     where its Stage IR was. `keep`: the ACR ids (lowercase) not looked at."""
@@ -181,7 +204,93 @@ def menu_location(location: dict, options: dict, rows: dict) -> dict:
         "country": options.get("country") or "",
         "surfaces": sorted({r["surface"] for r in rows.values() if r.get("surface")}),
         "weather": options.get("weather") or "",
+        "logo_style": options.get("logo_style") or "",
     }
+
+
+def _own_logo(location_id: str) -> Path | None:
+    """The location's own logo.png (logo_style.own_logo), None without one or without a saved project."""
+    from ..core import stage as stage_mod
+
+    try:
+        project = stage_mod.project_dir(location_id)
+    except Exception:  # noqa: BLE001 - no project folder for this id: no own logo
+        return None
+    return logo_style.own_logo(project) if stage_mod.is_project(project) else None
+
+
+def _part_files(location_id: str) -> dict[str, Path | None]:
+    """The project's own images of the car's plates (logo_style.part_file), None each without one."""
+    from ..core import stage as stage_mod
+
+    try:
+        project = stage_mod.project_dir(location_id)
+    except Exception:  # noqa: BLE001 - no project folder for this id
+        return dict.fromkeys(logo_style.PARTS)
+    ok = stage_mod.is_project(project)
+    return {p: logo_style.part_file(project, p) if ok else None for p in logo_style.PARTS}
+
+
+def part_changed(loc: dict, part: str, own: Path | None, args: str) -> bool:
+    """Whether the installed spec's Location.Plate shows another image than the project's own
+    <part>.png (None: the style's banner), or shows it another way (args: spec_options' <part>_options)."""
+    got = loc.get(part.capitalize()) or {}
+    if own is None:
+        return bool(got.get("Png"))
+    if not got.get("Png"):
+        return True
+    have = {k: v for k, v in got.items() if k != "Png"}
+    if have != logo_style.part_spec(args):
+        return True
+    try:
+        return Path(got["Png"]).read_bytes() != own.read_bytes()
+    except OSError:
+        return True
+
+
+def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bool:
+    """Whether the installed spec's Location shows another logo than the location's own logo.png (own, None: the
+    generated plate): one put in or taken away since, another image (the spec's LogoPng is the Stage IR's copy), or
+    shown another way (options: spec_options' logo_frame, logo_tag, logo_style, logo_zoom, logo_x, logo_y and
+    logo_background)."""
+    if loc.get("Logo"):  # a vanilla logo row, given by hand: not the app's
+        return False
+    png = loc.get("LogoPng")
+    if own is None:
+        return bool(png)
+    if not png:
+        return True
+    if options is not None:
+        frame = bool(options.get("logo_frame", True))
+        if bool(loc.get("LogoFrame")) != frame:
+            return True
+        if frame:
+            tag = loc.get("LogoTag", True) is not False
+            if tag != bool(options.get("logo_tag", True)):
+                return True
+            if (loc.get("LogoStyle") or logo_style.DEFAULT) != (options.get("logo_style") or logo_style.DEFAULT):
+                return True
+            if (loc.get("LogoBackground") or "").lower() != (options.get("logo_background") or ""):
+                return True
+            text = bool(options.get("logo_text"))
+            if bool(loc.get("LogoText")) != text or (
+                text and loc.get("LogoTextColour", "white") != options.get("logo_text_colour", "white")
+            ):
+                return True
+            if text and abs(float(loc.get("LogoTextOffsetY", 0)) - float(options.get("logo_text_y", 0))) > 1e-6:
+                return True
+            for spec, key, default in (
+                ("LogoZoom", "logo_zoom", 1),
+                ("LogoOffsetX", "logo_x", 0),
+                ("LogoRotate", "logo_rotate", 0),
+                ("LogoOffsetY", "logo_y", 0),
+            ):
+                if abs(float(loc.get(spec, default)) - float(options.get(key, default))) > 1e-6:
+                    return True
+    try:
+        return Path(png).read_bytes() != own.read_bytes()
+    except OSError:
+        return True
 
 
 def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict) -> dict:
@@ -198,6 +307,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     ids = set(state.get("ids") or [])
     mods = folders.mods_dir(game) if game else None
     builder = builder_content()
+    own_logo = _own_logo(location_id) if options.get("logo_own", True) else None  # a style picked over it
+    part_files = _part_files(location_id)
     out = {}
     for label, sid in stages:
         acr = stage_spec.acr_id(location_id, sid)
@@ -276,6 +387,29 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     why.append("the ground's look changed")
                 if options.get("weather") and (s.get("Weather") or weather.TEMPLATE) != options["weather"]:
                     why.append("the weather changed")
+                if (
+                    loc.get("GenLogo")
+                    and options.get("logo_style")
+                    and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]
+                ):
+                    why.append("the logo's style changed")
+                if logo_changed(loc, own_logo, options):
+                    why.append("the logo changed")
+                if loc.get("Template") and not loc.get("Logo"):  # a location of the app's: the cars' rally plates
+                    if not loc.get("Plates"):
+                        why.append("the cars now carry the location's rally plates")
+                    elif (loc.get("PlateBorder", True) is not False) != bool(options.get("plate_border", True)):
+                        why.append("the door plate's border changed")
+                    elif any(
+                        part_changed(loc, p, part_files[p], options.get(f"{p}_options", "")) for p in logo_style.PARTS
+                    ):
+                        why.append("the rally plates' images changed")
+                    elif (
+                        options.get("logo_style")
+                        and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]
+                        and "the logo's style changed" not in why
+                    ):
+                        why.append("the rally plates' style changed")
                 if "EdgePosts" not in s:  # built before the edge posts were off by default: it has them
                     if not options.get("edge_posts"):
                         why.append("the edge posts are now off unless asked for")

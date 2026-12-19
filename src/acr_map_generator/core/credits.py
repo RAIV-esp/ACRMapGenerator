@@ -180,6 +180,7 @@ def stage_credits(stage: Stage, files: str | None = None) -> str:
         f"- {keep}",
         '- Where you publish the stage, keep the credits above: the tool ("Made with ACR Map Generator" and its link),'
         " the open data and the stage's author.",
+        "- In a video, a stream or pictures of the stage, write the tool and the open data above in the description.",
         "- Free to share. Selling needs permission first.",
         f"- Terms of use: {TERMS_URL}",
     ]

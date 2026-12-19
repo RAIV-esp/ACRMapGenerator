@@ -1,0 +1,245 @@
+"""What the game's menu will carry for a project, worked out from its Stage IRs as the builder works it out at install
+(6 · Menu shows it, read only, #414). Each value says whether it is the stage's own or still the template's:
+
+- the location (gen-ir-spec.ps1): its name up to the first comma, its country's flag, its surface split (MenuSurfaces.cs:
+  its stages' surface_mix weighted by their length), the info box's text (gen-ir-spec's default Description: the first
+  stage's place and its sources' attribution, then the credit) and its difficulty, the template's (Alsace, Wales or
+  Livigno by its surface);
+- each stage: its name, its length (km, 3 places), its start as the game writes it (coordinates.start_geo, MenuInfo.cs),
+  its sectors (StageRoute.SectorEnds in MenuArt.cs, km to 0.1 as Registry.AddMenu) with the kind of most of each
+  (MenuSurfaces.SectorKinds), its surface split (surface_mix, two kinds or more; else 100 % of its surface), its
+  elevation (the route's heights, ElevationOffset 0) and, from the template (Hafren South), its difficulty and road width;
+- the pictures: the route map, the track map and the elevation drawn from the route; the backdrop, the banner, the lobby
+  picture and the location's tile the template's (Wales), until the app makes them (#457).
+
+The builder is the reference: a change there is a change here (tests/test_menu_preview.py)."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from functools import lru_cache
+from pathlib import Path
+
+from . import stage_spec
+
+KINDS = ("Gravel", "Tarmac", "Snow")  # DT_SurfaceTypes' rows (MenuSurfaces.Kinds)
+LOCATION_TEMPLATE = {"Tarmac": "Alsace", "Gravel": "Wales", "Snow": "Livigno"}  # gen-ir-spec.ps1 -Template by surface
+# the templates' difficulties in the game (DT_TracksLocations DifficultyLevelData, DT_TracksVariants DifficultyLevel; #415)
+LOCATION_DIFFICULTY = {"Alsace": (5, "Medium"), "Wales": (6, "Medium"), "Livigno": (3, "Easy")}
+STAGE_DIFFICULTY = 7  # Hafren South's
+STAGE_TEMPLATE = (
+    "Hafren South"  # gen-ir-spec.ps1 Track.Template WalesS4HafrenSouth: its variant's difficulty, road width
+)
+TEMPLATE_ROAD_WIDTH_M = 4.5  # Hafren South's AverageRoadWidness (stage_spec.start_min_width)
+GENERATED_PICTURES = ("route_map", "track_map", "elevation")  # MenuArt.cs, from the route
+TEMPLATE_PICTURES = ("backdrop", "banner", "lobby", "tile")  # the template's (Wales) until #457
+
+
+def kind_of(surface: str) -> str:
+    """The kind of an ACR physical material name, as MenuSurfaces.KindOf (gen-ir-spec.ps1) reads it."""
+    if re.search(r"(?i)asphalt|tarmac|concrete|cobble|paved", surface):
+        return "Tarmac"
+    if re.search(r"(?i)snow|ice", surface):
+        return "Snow"
+    return "Gravel"
+
+
+def sector_ends(ir: dict) -> list[float]:
+    """The race sectors' ends in metres from the start line, the last the route's length (StageRoute.SectorEnds): with
+    three splits or more, every split; else the split nearest 1/3 and 2/3 of the stage (gates at 1/3 and 2/3 without
+    splits)."""
+    gd = [float(g["distance"]) for g in ir["gates"]]
+    timing = ir["timing"]
+    g0 = next(int(t["gate"]) for t in timing if t["type"] == "start")
+    g1 = next(int(t["gate"]) for t in timing if t["type"] == "finish")
+    s0 = gd[g0]
+    length = gd[g1] - s0
+    splits = [int(t["gate"]) for t in timing if t["type"] == "time"]
+    if len(splits) >= 3:
+        return [gd[g] - s0 for g in splits] + [length]
+
+    def near(frac: float) -> int:
+        if not splits:
+            return int(round(g0 + frac * (g1 - g0)))  # C# Math.Round: to even, as Python's round
+        return min(splits, key=lambda g: abs(gd[g] - s0 - frac * length))
+
+    a, b = near(1 / 3), near(2 / 3)
+    if b == a:
+        b = splits[-1] if len(splits) > 1 else int(round(g0 + 2 / 3 * (g1 - g0)))
+    return [gd[a] - s0, gd[b] - s0, length]
+
+
+def sector_kinds(ir: dict, ends: list[float], fallback: str) -> list[str]:
+    """Each sector's kind: the one of most of it (MenuSurfaces.SectorKinds), fallback where no stretch covers it."""
+    segs = [
+        (float(s["from_start_m"]), float(s["to_start_m"]), kind_of(str(s.get("surface") or "")))
+        for s in ir.get("surface_segments") or []
+        if "from_start_m" in s and "to_start_m" in s
+    ]
+    out = []
+    for i, end in enumerate(ends):
+        start = 0.0 if i == 0 else ends[i - 1]
+        metres: dict[str, float] = {}
+        for a, b, kind in segs:
+            metres[kind] = metres.get(kind, 0.0) + max(0.0, min(end, b) - max(start, a))
+        best = [(m, k) for k, m in metres.items() if m > 0]
+        out.append(max(best, key=lambda x: x[0])[1] if best else fallback)
+    return out
+
+
+def surface_split(ir: dict, surface: str) -> tuple[list[dict], bool]:
+    """The stage card's split [{kind, pct}], largest first, and whether it is the stage's own: its surface_mix with two
+    kinds or more (MenuSurfaces.Mix); else the vanilla surface stage's 100 % of its surface."""
+    mix = ir.get("surface_mix")
+    if isinstance(mix, dict):
+        rows = [(k, float(v)) for k, v in mix.items() if k in KINDS and float(v) > 0]
+        if len(rows) > 1:
+            rows.sort(key=lambda x: -x[1])
+            return [{"kind": k, "pct": round(p, 1)} for k, p in rows], True
+    return ([{"kind": surface, "pct": 100.0}] if surface else []), False
+
+
+def start_text(geo: dict | None) -> str:
+    """The start as the game's menu writes it: degrees and whole minutes, 52°27'N 3°41'W; "" without one."""
+    if not geo or geo.get("lat") is None or geo.get("lon") is None:
+        return ""
+
+    def part(v: float, pos: str, neg: str) -> str:
+        a = abs(float(v))
+        d = int(a)
+        m = int(math.floor((a - d) * 60 + 1e-6))  # 33.9 is 33.8999…: still 54
+        return f"{d}°{m:02d}'{pos if v >= 0 else neg}"
+
+    return f"{part(geo['lat'], 'N', 'S')} {part(geo['lon'], 'E', 'W')}"
+
+
+def description(ir: dict) -> str:
+    """The location's info box text as gen-ir-spec.ps1 writes it without -Description: "<place>. Built from
+    <attribution>." and the credit."""
+    loc = ir.get("location") or {}
+    full = str(loc.get("name") or ir.get("name") or "")
+    src = ir.get("sources") or {}
+    attr = [str(a) for a in src.get("attribution") or [] if a]
+    text = f"{full}. Built from {', '.join(attr)}." if attr else f"{full}."
+    credit = str(src.get("credit") or "")
+    if credit:
+        text += f" {credit.rstrip('.')}."
+    return text
+
+
+def elevation(ir: dict) -> dict | None:
+    """The route's heights from the start line to the finish (StageRoute: ElevationOffset 0): min, max and at the start."""
+    try:
+        cl = ir["centreline"]
+        timing = ir["timing"]
+        g0 = next(int(t["gate"]) for t in timing if t["type"] == "start")
+        g1 = next(int(t["gate"]) for t in timing if t["type"] == "finish")
+        ys = [float(p[1]) for p in cl[g0 : g1 + 1]]
+    except (KeyError, IndexError, StopIteration, TypeError, ValueError):
+        return None
+    if not ys:
+        return None
+    return {"min": round(min(ys)), "max": round(max(ys)), "start": round(ys[0])}
+
+
+@lru_cache(maxsize=32)
+def _stage(path: str, mtime: float) -> dict:
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    surface = str((d.get("location") or {}).get("surface") or "")
+    out: dict = {
+        "name": d.get("name") or "",
+        "surface": surface,
+        "length_km": round(float(d["length_m"]) / 1000, 3) if d.get("length_m") is not None else None,
+        "length_m": float(d["length_m"]) if d.get("length_m") is not None else None,
+        "start": start_text((d.get("coordinates") or {}).get("start_geo")),
+        "description": description(d),
+        "elevation": elevation(d),
+    }
+    split, own = surface_split(d, surface)
+    out["split"], out["split_own"] = split, own
+    mix = d.get("surface_mix")
+    out["mix"] = {k: float(v) for k, v in mix.items() if k in KINDS} if isinstance(mix, dict) else None
+    try:
+        ends = sector_ends(d)
+    except (KeyError, IndexError, StopIteration, TypeError, ValueError):
+        ends = []
+    kinds = sector_kinds(d, ends, surface or "Gravel") if ends else []
+    out["sectors"] = [
+        {"km": round((end - (ends[i - 1] if i else 0.0)) / 1000, 1), "kind": kinds[i]} for i, end in enumerate(ends)
+    ]
+    return out
+
+
+def stage_menu(ir: Path) -> dict | None:
+    """What the menu shows of one stage, from its Stage IR folder; None when its stage.json cannot be read."""
+    f = Path(ir) / "stage.json"
+    try:
+        return dict(_stage(str(f), f.stat().st_mtime))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def location_split(stages: list[dict]) -> list[dict] | None:
+    """The location's info box split [{kind, pct}]: its stages' surface_mix weighted by their length
+    (MenuSurfaces.Share); None without any (the template's)."""
+    total: dict[str, float] = {}
+    weight = 0.0
+    for s in stages:
+        if not s.get("mix") or not s.get("length_m"):
+            continue
+        weight += s["length_m"]
+        for k, pct in s["mix"].items():
+            total[k] = total.get(k, 0.0) + pct * s["length_m"]
+    if weight <= 0:
+        return None
+    rows = sorted(((k, v / weight) for k, v in total.items() if v > 0), key=lambda x: -x[1])
+    return [{"kind": k, "pct": round(p, 1)} for k, p in rows]
+
+
+def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dict:
+    """The menu for a project's stages [(label, stage id)] under its location (options: stage_spec.spec_options):
+    {location, stages, pictures}. A stage without a Stage IR has only its label: measured at Build."""
+    rows = []
+    for label, sid in stages:
+        row: dict = {"label": label, "stage_id": sid, "acr_id": stage_spec.acr_id(location["id"], sid)}
+        try:
+            ir = stage_spec.ir_folder(sid)
+        except Exception as e:  # noqa: BLE001 - a stage file that does not load: shown, the others still are
+            row["error"] = str(e)
+            ir = None
+        menu = stage_menu(ir) if ir is not None else None
+        if menu:
+            row.update(menu)
+            row["difficulty"] = {"own": False, "level": STAGE_DIFFICULTY, "template": STAGE_TEMPLATE}
+            row["road_width"] = {"own": False, "m": TEMPLATE_ROAD_WIDTH_M, "template": STAGE_TEMPLATE}
+        else:
+            row["no_ir"] = True
+        rows.append(row)
+    built = [r for r in rows if not r.get("no_ir")]
+    first = built[0] if built else None
+    surface = first["surface"] if first else ""
+    split = location_split(built)
+    loc = {
+        "name": stage_spec.menu_name(location),
+        "country": options.get("country") or "",
+        "row": options.get("location_row") or "",
+        "surface": surface,
+        "split": split or [],
+        "split_own": split is not None,
+        "description": first["description"] if first else "",
+        "template": LOCATION_TEMPLATE.get(surface, "Wales") if first else "",
+    }
+    if first:
+        level, band = LOCATION_DIFFICULTY[loc["template"]]
+        loc["difficulty"] = {"own": False, "level": level, "band": band, "template": loc["template"]}
+    for r in rows:  # the values the location row needs only
+        r.pop("mix", None)
+        r.pop("length_m", None)
+        r.pop("description", None)
+    return {
+        "location": loc,
+        "stages": rows,
+        "pictures": {"generated": list(GENERATED_PICTURES), "template": list(TEMPLATE_PICTURES), "issue": 457},
+    }

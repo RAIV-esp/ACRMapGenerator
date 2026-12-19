@@ -250,6 +250,34 @@ internal static class Verify
             else ok = false;
             C(ok, $"  location {l.Row}.{img.Field} -> {img.Table}[{got}] -> {asset} in {string.Join(",", owners)}: {what}");
         }
+        // the car's rally plates (Location.Plates): the DT_StickersTrackLogos row (MenuLocations.PlateRow) -> our round / wide textures
+        var plates = generated.Where(i => MenuLocations.Plates.Contains(i)).ToList();
+        if (plates.Count > 0)
+        {
+            var stickers = Rows(mod, "/Game/Data/Database/Main/" + MenuLocations.Round.File);
+            foreach (var key in new[] { MenuLocations.PlateRow(l) })
+            {
+                var row = stickers.TryGetValue(key, out var js) ? Newtonsoft.Json.Linq.JObject.Parse(js) : null;
+                foreach (var img in plates)
+                {
+                    var cell = row?[img.Field];
+                    var asset = cell is Newtonsoft.Json.Linq.JObject co ? (string?)co["AssetPathName"] : (string?)cell;
+                    var pkg = MenuLocations.Package(l, img.Kind);
+                    var owners = mIndex.TryGetValue(FPackageId.FromName(pkg).id, out var o) ? o.Select(x => x.Container).ToList() : [];
+                    string what = "missing";
+                    bool ok = asset == MenuLocations.ObjectPath(l, img.Kind) && owners.Count == 1
+                              && owners[0].StartsWith(Prefix + "_registry", StringComparison.OrdinalIgnoreCase) && !van.TryGetGameFile(pkg + ".uasset", out _);
+                    if (ok && mod.TryLoadPackage(pkg + ".uasset", out var p) && p.GetExports().OfType<UTexture2D>().SingleOrDefault() is { } t2d)
+                    {
+                        var pd = t2d.PlatformData;
+                        what = $"{pd.PixelFormat} {pd.SizeX}x{pd.SizeY}";
+                        ok = pd.PixelFormat.ToString() == "PF_B8G8R8A8" && pd.SizeX == img.W && pd.SizeY == img.H;
+                    }
+                    else ok = false;
+                    C(ok, $"  location {l.Row} plate: {img.Table}[{key}].{img.Field} -> {asset} in {string.Join(",", owners)}: {what}");
+                }
+            }
+        }
         if (l.Surface is { } surface)
         {
             var src = Newtonsoft.Json.Linq.JObject.Parse(Rows(van, locationsTable)[MenuLocations.Surfaces[surface].location]);

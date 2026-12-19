@@ -125,6 +125,33 @@ class LocationInfo(_Strict):
     country: str = Field(pattern=r"^[A-Z]{2}$")  # ISO 3166-1 alpha-2
     surface: Category | None = None  # menu category; default: the longer of Gravel / Tarmac along the route
     weather: str = "auto"  # the game region whose weather the stages draw from (weather.py); auto: by the climate
+    logo_style: str = "charcoal-gold"  # the generated menu logo's style (logo_style.py)
+    # an own logo.png (logo_style.py): put in the plate, with its ACRMG band, its size (1: covering the plate) and centre
+    # moved by a share of the plate's inside, over a colour (None: the style's plate colour)
+    logo_frame: bool = True
+    logo_tag: bool = True
+    logo_zoom: float = Field(default=1.0, ge=0.1, le=8.0)
+    logo_x: float = 0.0
+    logo_y: float = 0.0
+    logo_rotate: float = Field(default=0.0, ge=-180.0, le=180.0)  # degrees, clockwise
+    logo_text: bool = False  # "RALLY" and the location's name written over it, as on the generated logo
+    logo_text_colour: Literal["white", "black"] = "white"
+    logo_text_y: float = Field(default=0.0, ge=-150.0, le=150.0)  # the text moved down, pixels of the 800x352 plate
+    logo_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    logo_own: bool = True  # an own logo.png used; false: a style picked over it, the image kept
+    logo_frame_style: str | None = None  # the frame the own logo is put in (default: logo_style)
+    plate_border: bool = True  # the door's rally plate banner with its border in the style's rim colour (logo_style.py)
+    # an own plate.png as the door's wide banner (logo_style.py PARTS): as the own logo's keys, and the style of its frame
+    plate_tag: bool = True
+    plate_style: str | None = None
+    plate_zoom: float = Field(default=1.0, ge=0.1, le=8.0)
+    plate_x: float = 0.0
+    plate_y: float = 0.0
+    plate_rotate: float = Field(default=0.0, ge=-180.0, le=180.0)
+    plate_text: bool = False
+    plate_text_colour: Literal["white", "black"] = "white"
+    plate_text_y: float = Field(default=0.0, ge=-150.0, le=150.0)
+    plate_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class StageInfo(_Strict):
@@ -375,8 +402,10 @@ ROADSIDE_KINDS = (
     "rockface",
     "wire_fence",
     "wooden_fence",
+    "barbed_net",
     "crowd_barrier_line",
     "tape_line",
+    "barbed_wire",
 )
 
 
@@ -387,11 +416,12 @@ class RoadsideRun(_Strict):
     """One placed stretch of a roadside kind on one side of the road (left / right of the line's direction), from one
     point of the line to another (lon, lat; projected onto the centre line at build)."""
 
-    # wire_fence, wooden_fence, crowd_barrier_line: the game's pieces in a line, placed by hand only (export/roadside.py LINE_PROPS)
-    # tape_line: the rally day's tape on its poles along the road, by hand only too
+    # wire_fence, wooden_fence, barbed_net, crowd_barrier_line: the game's pieces in a line, placed by hand only (export/roadside.py LINE_PROPS)
+    # tape_line: the rally day's tape on its poles along the road, by hand only too; barbed_wire: the game's barbed wire
+    # on branches or wooden posts, as the tape
     kind: Literal[
-        "ditch", "guardrail", "parapet", "wall", "rockface", "wire_fence", "wooden_fence", "crowd_barrier_line",
-        "tape_line",
+        "ditch", "guardrail", "parapet", "wall", "rockface", "wire_fence", "wooden_fence", "barbed_net",
+        "crowd_barrier_line", "tape_line", "barbed_wire",
     ]  # fmt: skip
     side: Literal["left", "right"]
     start: tuple[float, float]
@@ -401,15 +431,18 @@ class RoadsideRun(_Strict):
     depth_m: float | None = Field(default=None, ge=0.05, le=1.0)
     finish: Literal["concrete", "gravel", "earth"] | None = None
 
-    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence or the tape, 1.5 m the crowd
-    # barrier); the tape 0 to TAPE_MOST, the others from 0.5
+    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence, the tape or the barbed
+    # wire, 1.5 m the crowd barrier); the tape 0 to TAPE_MOST, the others from 0.5
     offset_m: float | None = Field(default=None, ge=0.0, le=10.0)
     color: Literal["red", "green"] | None = None  # the tape only: all of it this (None: red and white)
+    poles: Literal["branch", "post"] | None = None  # the barbed wire only: what it is strung on (None: branches)
 
     @model_validator(mode="after")
     def _how_far(self):
         if self.color is not None and self.kind != "tape_line":
             raise ValueError(f"{self.kind} has no color: only tape_line")
+        if self.poles is not None and self.kind != "barbed_wire":
+            raise ValueError(f"{self.kind} has no poles: only barbed_wire")
         if self.offset_m is not None:
             if self.kind == "tape_line":
                 self.offset_m = min(self.offset_m, TAPE_MOST)
@@ -1260,7 +1293,9 @@ def roadside_block(rs: dict) -> str:
             ends = ", ".join(f"{k} = [{r[k][0]:.7f}, {r[k][1]:.7f}]" for k in ("start", "end"))
             # a ditch's own depth and lining, a line's own distance from the road, when set
             extra = "".join(
-                f", {k} = {lit(r[k])}" for k in ("depth_m", "finish", "offset_m", "color") if r.get(k) is not None
+                f", {k} = {lit(r[k])}"
+                for k in ("depth_m", "finish", "offset_m", "color", "poles")
+                if r.get(k) is not None
             )
             block += f'  {{ kind = "{r["kind"]}", side = "{r["side"]}", {ends}{extra} }},\n'
         block += "]\n" if runs else ""

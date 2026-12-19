@@ -40,7 +40,7 @@ them into the game in eight steps:
 | **3. Props** | Guardrails and fences, and the rally event's items: signs, tape, barriers, marshals and spectators, placed by safety rules; trees planted by hand |
 | **4. Pacenotes** | Pacenotes suggested from the road: edit them yourself, and check them by driving the stage in 2D or 3D |
 | **5. Cameras** | The replay's cameras beside the road, placed where they see the car: move one, put it on the other side or higher, turn it off, and watch the stage from them |
-| **6. Menu** | Images and texts for the game's menu (coming later) |
+| **6. Menu** | The location's logo and the cars' rally plates, and what the game's menu will show: each stage's length, start, sectors and surfaces |
 | **7. Build** | Makes each stage's **Stage IR** (the stage as data) |
 | **8. Install** | Builds the stage mod from the Stage IR with your own installed copy of Assetto Corsa Rally, and installs it next to other stage mods |
 
@@ -59,7 +59,7 @@ and satellite imagery elsewhere. All of it: [docs/data-sources.md](docs/data-sou
 ## Status
 
 Still in development, but tested all the way, from drawing a Route on the map to driving the stage in the game. The
-Menu step is still to come, and each release improves how the stages look.<br/>
+menu's own pictures are still to come, and each release improves how the stages look.<br/>
 For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [roadmap](docs/roadmap.md).
 
 ## Credit and licences
@@ -70,6 +70,9 @@ For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [road
   (download page, release notes or description) you name ACR Map Generator with a link here. Removing the credit is
   not allowed: a stage without it breaks the terms and ends your right to use the official builds. Free
   distribution needs nothing more. Selling needs permission first: ask in an issue.
+- **Credit the tool and the data in videos too.** When you publish a video, a stream or pictures of a stage, write
+  "Made with ACR Map Generator" with a link here, and the open data's attribution from the stage's CREDITS.md, in
+  the description.
 - **Credit the open data too.** Their licences require it; it is not optional. Each stage's `build/manifest.json`
   lists what it needs, e.g. **© IGN – LiDAR HD (Etalab 2.0)** and **© OpenStreetMap contributors (ODbL)**.
 - **Each stage's CREDITS.md** holds all of these credits (who made it, the tool, the design's licence, the open
@@ -195,11 +198,14 @@ $env:ACR_GAME_DIR = '<ACR dir>'
 $env:ACRXS_WORK   = '<folder on the game drive>'
 $env:ACR_USMAP    = "$env:ACRXS_WORK\mappings\<build>.usmap"
 cd builder
-pwsh -File scripts\gen-ir-spec.ps1 -Ir <project>\<stage>\stage_ir\<id> -Id <AcrId> -ContentRoot AcrMg   # spec from the IR
+pwsh -File scripts\gen-ir-spec.ps1 -Ir <project>\<stage>\stage_ir\<id> -Id AcrMg<Name> -LocationRow AcrMg<Location> -ContentRoot AcrMg   # spec from the IR
 pwsh -File mods\additive\build.ps1 -Stages $env:ACRXS_WORK\acr\specs-ir -Prefix zz_acrmg -Verify      # build
 pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg                                             # install (game closed)
 pwsh -File scripts\install-ir-stages.ps1 -Prefix zz_acrmg -Check                                      # still current?
 ```
+
+Start the stage id and the location row with `AcrMg`, as the app does: the app takes a spec under `/Game/AcrMg`
+without it for one of its own stages from before the prefix, and asks to take it out (#433).
 
 Stages from this tool are packed as `zz_acrmg_*` under `/Game/AcrMg`. Menu name, location, country flag, surface,
 length, logo and the route/elevation images come from the IR's `stage.json`. Install stacks ACRMG's menu tables on
@@ -237,5 +243,6 @@ folder, never in the repository ([docs/menu-images.md](docs/menu-images.md)).
 - Code and docs: MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
 - `builder/`: ACR Extra Stages (cherrymcgerry), MIT OR Apache-2.0, under its own licence files in `builder/`.
 - Stage definitions (project files, stage files and routes, `examples/`): [CC BY-SA 4.0](locations/LICENSE).
-- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form must credit the tool; selling needs permission first.
+- The name "ACR Map Generator" and its logo: not covered by the code licences. A modified version you distribute must use a different name, and may say it is based on ACR Map Generator.
+- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form, and a video, stream or pictures of one, must credit the tool; selling needs permission first.
 - Stages built with this tool also carry their source data licences. See [docs/licensing.md](docs/licensing.md). Following them, and the game's terms, is the responsibility of whoever distributes a stage ([terms of use](TERMS.md#your-responsibility)).

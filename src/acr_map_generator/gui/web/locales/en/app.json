@@ -30,7 +30,7 @@
   "steps.cameras": "Cameras",
   "steps.cameras.title": "The replay's cameras beside the road: where each one stands and what it films, placed where they see the car (Ctrl+5)",
   "steps.menu": "Menu",
-  "steps.menu.title": "Menu images, descriptions and credits (Ctrl+6)",
+  "steps.menu.title": "The location's logo, the rally plates and what the game's menu will show (Ctrl+6)",
   "steps.build": "Build",
   "steps.build.title": "The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+7)",
   "steps.install": "Install",

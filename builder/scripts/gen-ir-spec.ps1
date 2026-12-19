@@ -33,7 +33,23 @@ param(
     [string]$Tile,                              # vanilla DT_TracksLocationsBackgrounds row (default: the template's)
     [string]$Logo,                              # vanilla DT_TracksLocationsLogos row (default: a generated plate)
     [string]$LogoPng,                           # own logo image, any size (default: <IR>/menu/logo.png when it exists); fitted by scripts/location-logo-png.ps1
-    [string]$LogoColors = '#1F3A93,#FFFFFF',    # generated plate: "<plate>,<stripe>,..."
+    [switch]$NoOwnLogo,                         # the generated plate even when the IR has an own logo (<IR>/menu/logo.png): a style picked over it
+    [string]$LogoColors = '#1F3A93,#FFFFFF',    # no longer used (the generated plate's look is -LogoStyle); kept so old calls still work
+    [string]$LogoStyle,                         # the generated plate's style: assets/rally-plate/banner-round-<style>.png (default: charcoal-gold); also the frame's of -LogoFrame
+    [switch]$LogoFrame,                         # an own logo (-LogoPng) is put in the plate of -LogoStyle (scripts/location-logo-frame.ps1), not fitted as it is
+    [switch]$LogoNoTag,                         # with -LogoFrame: without the plate's ACRMG band
+    [double]$LogoZoom = 1,                      # with -LogoFrame: the image's size, 1 covering the plate (0.1 to 8; smaller shows the background)
+    [double]$LogoOffsetX = 0,                   # with -LogoFrame: the image's centre moved by a share of the plate's inside (right)
+    [double]$LogoOffsetY = 0,                   # with -LogoFrame: likewise (down)
+    [double]$LogoRotate = 0,                    # with -LogoFrame: the image turned clockwise, in degrees
+    [switch]$LogoText,                          # with -LogoFrame: "RALLY" and the location name written over the image
+    [ValidateSet('white', 'black')][string]$LogoTextColour = 'white',  # with -LogoText: the text's colour
+    [double]$LogoTextOffsetY = 0,               # with -LogoText: the text moved down by pixels of the 800x352 plate (up when negative)
+    [string]$LogoBackground,                    # with -LogoFrame: #rrggbb behind the image's transparent parts (default: the style's plate colour)
+    [switch]$NoPlates,                          # no rally plate banners on the cars (by default the location's round sticker and the door's wide banner, scripts/rally-plates.ps1)
+    [switch]$PlateNoBorder,                     # the door's wide banner without its border in the style's rim colour
+    [string]$PlatePng,                          # an own image on the door's wide banner (default: <IR>/menu/plate.png when it exists)
+    [string]$PlateOptions,                      # how: "tag=true;style=<style>;zoom=1;x=0;y=0;rotate=0;background=#rrggbb;text=false;text_colour=white;text_y=0" (spec Location.Plate)
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
     [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, gravel_dirt, gravel_dirt_stony, gravel_dirt_dark, gravel_dirt_red (dirt roads), snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
@@ -169,10 +185,60 @@ if (-not $Description) {
 $km = [math]::Round([double]$irJson.length_m / 1000, 3)
 $loc = [ordered]@{ Row = $LocationRow; Template = $Template; Name = $LocationName; Description = $Description }
 if ($Tile) { $loc.Tile = $Tile }
-if (-not $LogoPng -and (Test-Path (Join-Path $irDir 'menu\logo.png'))) { $LogoPng = Join-Path $irDir 'menu\logo.png' }
+if (-not $LogoPng -and -not $NoOwnLogo -and (Test-Path (Join-Path $irDir 'menu\logo.png'))) { $LogoPng = Join-Path $irDir 'menu\logo.png' }
 if ($Logo) { $loc.Logo = $Logo }
-elseif ($LogoPng) { $loc.LogoPng = (Resolve-Path $LogoPng).Path }
-else { $loc.GenLogo = $true; $loc.LogoColors = $LogoColors }
+else {
+    if ($LogoStyle -and -not (Test-Path (Join-Path $PSScriptRoot "..\assets\rally-plate\banner-round-$LogoStyle.png"))) { throw "-LogoStyle ${LogoStyle}: no assets/rally-plate/banner-round-$LogoStyle.png" }
+    if ($LogoPng) {
+        $loc.LogoPng = (Resolve-Path $LogoPng).Path
+        if ($LogoFrame) {
+            $loc.LogoFrame = $true; $loc.LogoTag = -not $LogoNoTag
+            if ($LogoZoom -ne 1) { $loc.LogoZoom = $LogoZoom }
+            if ($LogoOffsetX -ne 0) { $loc.LogoOffsetX = $LogoOffsetX }
+            if ($LogoOffsetY -ne 0) { $loc.LogoOffsetY = $LogoOffsetY }
+            if ($LogoRotate -ne 0) { $loc.LogoRotate = $LogoRotate }
+            if ($LogoText) {
+                $loc.LogoText = $true; $loc.LogoTextColour = $LogoTextColour
+                if ($LogoTextOffsetY -ne 0) { $loc.LogoTextOffsetY = $LogoTextOffsetY }
+            }
+            if ($LogoBackground) {
+                if ($LogoBackground -notmatch '^#[0-9a-fA-F]{6}$') { throw "-LogoBackground ${LogoBackground}: #rrggbb" }
+                $loc.LogoBackground = $LogoBackground
+            }
+            if ($LogoStyle) { $loc.LogoStyle = $LogoStyle }
+        }
+    }
+    else {
+        $loc.GenLogo = $true; $loc.LogoColors = $LogoColors
+        if ($LogoStyle) { $loc.LogoStyle = $LogoStyle }
+    }
+}
+# an own image's options, "key=value;..." -> the spec's object (scripts/rally-plates.ps1)
+function PlateImage([string]$png, [string]$options, [string]$what) {
+    $o = [ordered]@{ Png = (Resolve-Path $png).Path }
+    $names = @{ tag = 'Tag'; style = 'Style'; zoom = 'Zoom'; x = 'OffsetX'; y = 'OffsetY'; rotate = 'Rotate'
+        background = 'Background'; text = 'Text'; text_colour = 'TextColour'; text_y = 'TextOffsetY' }
+    foreach ($kv in @($options -split ';' | ? { $_.Trim() })) {
+        $k, $v = $kv -split '=', 2
+        $k = $k.Trim(); $v = "$v".Trim()
+        if (-not $names.ContainsKey($k)) { throw "-${what}Options: unknown key '$k' (one of $($names.Keys -join ', '))" }
+        $o[$names[$k]] = switch ($k) {
+            { $_ -in 'tag', 'text' } { $v -eq 'true' }
+            { $_ -in 'zoom', 'x', 'y', 'rotate', 'text_y' } { [double]::Parse($v, [Globalization.CultureInfo]::InvariantCulture) }
+            'style' { if (-not (Test-Path (Join-Path $PSScriptRoot "..\assets\rally-plate\banner-round-$v.png"))) { throw "-${what}Options style ${v}: no such style" }; $v }
+            'background' { if ($v -notmatch '^#[0-9a-fA-F]{6}$') { throw "-${what}Options background ${v}: #rrggbb" }; $v }
+            'text_colour' { if ($v -notin 'white', 'black') { throw "-${what}Options text_colour ${v}: white or black" }; $v }
+        }
+    }
+    $o
+}
+if (-not $NoPlates) {
+    $loc.Plates = $true
+    if ($PlateNoBorder) { $loc.PlateBorder = $false }
+    if (-not $PlatePng -and (Test-Path (Join-Path $irDir 'menu\plate.png'))) { $PlatePng = Join-Path $irDir 'menu\plate.png' }
+    if ($PlatePng) { $loc.Plate = PlateImage $PlatePng $PlateOptions 'Plate' }
+    if (-not $Logo -and $LogoStyle -and -not $loc.LogoStyle) { $loc.LogoStyle = $LogoStyle }   # the plates follow the style
+}
 if ($Country) { $loc.Country = $Country }
 $loc.Surface = $Surface
 
