@@ -39,6 +39,22 @@ tile. When a file is missing:
   imagery), so every stage has artwork.
 - **logo / tile**: the builder's defaults (generated "RALLY <location>" plate, the template location's tile).
 
+## The generated logo's style
+
+Without a `logo.png`, the builder draws the location's logo: a rally plate with "RALLY" and the location's name.
+6 · Menu shows it in each of its ten styles, drawn with the location's name as the builder will (it needs PowerShell
+7, as Install does), and keeps the one picked in the project file:
+
+```toml
+[location]
+logo_style = "petrol-white"  # charcoal-gold (the default), green-gold, navy-white, petrol-white, burgundy-gold,
+                             # charcoal-orange, purple-gold, brown-gold, slate-white, orange-white
+```
+
+Install passes it to the builder (`gen-ir-spec.ps1 -LogoStyle`); installed stages are out of date until installed
+again. With a `logo.png` of its own the location shows that, and 6 · Menu says so. A long name is made narrower to fit,
+never smaller; one squeezed below 80% of its width gets a warning in the install's log.
+
 ## Local-only images
 
 Images you may use privately but not publish, such as an event's real rally plate with its organiser and

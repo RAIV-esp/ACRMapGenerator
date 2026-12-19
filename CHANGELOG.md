@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **6 · Menu: the location logo's style.** Pick one of ten styles for the location's logo in the game's menus, each
+  shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
+  it in the game. A location with a `logo.png` of its own keeps showing that (#424).
+
 ### Changed
 
 - **The location's logo in the game's menu**, when you give none of your own, is a new rally plate: charcoal with a gold

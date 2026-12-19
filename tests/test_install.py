@@ -26,6 +26,7 @@ def test_spec_options_from_the_location():
         "location_row": "AcrMgPerafort",
         "country": "ES",
         "weather": "Greece",  # auto: by the Mediterranean
+        "logo_style": "charcoal-gold",  # the generated logo's, by default
         "edge_posts": False,  # the builder's check of the road's width: off unless the project file asks
     }
     assert install.spec_options({"id": "x", "name": "X", "edge_posts": True})["edge_posts"] is True
@@ -648,6 +649,7 @@ def test_what_the_menu_shows(builder):
         "country": "ES",
         "surfaces": ["Tarmac"],
         "weather": "Greece",
+        "logo_style": "charcoal-gold",
     }
     assert rows["SS1"]["weather"] == "Greece"
 

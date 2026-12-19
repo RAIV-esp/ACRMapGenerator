@@ -8,7 +8,7 @@ import time
 import traceback
 from pathlib import Path
 
-from .. import weather
+from .. import logo_style, weather
 from ..core.stage import ADVANCED_RANGES, load_stage, stage_exists
 from ..core.surfaces import ROAD_AUTO, ROAD_LOOKS, SURFACES, looks_for
 from ..session import Session
@@ -520,6 +520,7 @@ class Api:
             "licence": stage_mod.read_project_licence(project) if stage_mod.is_project(project) else "",
             "licences": list(stage_mod.LICENCES),
             "weather": weather.info(self._weather_location()),
+            "logo": logo_style.info(project if stage_mod.is_project(project) else None),
             "stages": [
                 {
                     "label": st.label,
@@ -782,7 +783,12 @@ class Api:
 
         loc = self._session.location
         project = stage_mod.project_dir(loc["id"])
-        return {**loc, "weather": weather.read(project), "edge_posts": stage_mod.read_edge_posts(project)}
+        return {
+            **loc,
+            "weather": weather.read(project),
+            "logo_style": logo_style.read(project),
+            "edge_posts": stage_mod.read_edge_posts(project),
+        }
 
     @_safe
     def set_weather(self, choice: str) -> dict:
@@ -800,6 +806,36 @@ class Api:
             raise RuntimeError("save the project first (Ctrl+S): the weather is kept in its project file")
         weather.write(project, choice)
         return {"file": self._file_info()}
+
+    @_safe
+    def set_logo_style(self, choice: str) -> dict:
+        """The style of the location's generated menu logo (logo_style.py), written into its project file at once, as
+        the weather; installed stages are out of date until installed again."""
+        from ..core import stage as stage_mod
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        if self._install and self._install.running:
+            raise RuntimeError("an install is running: change it once it is done")
+        project = stage_mod.project_dir(self._session.location["id"])
+        if not stage_mod.is_project(project):
+            raise RuntimeError("save the project first (Ctrl+S): the logo's style is kept in its project file")
+        logo_style.write(project, choice)
+        return {"file": self._file_info()}
+
+    @_safe
+    def logo_previews(self) -> dict:
+        """Each logo style with the location's menu name, drawn by the builder as Install would (logo_style.previews):
+        {name, previews: style -> PNG data URL}. Kept for the name until it changes."""
+        from ..install import folders, stage_spec
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        name = stage_spec.menu_name(self._session.location).upper()
+        cached = getattr(self, "_logo_previews", None)
+        if not cached or cached[0] != name:
+            self._logo_previews = (name, logo_style.previews(folders.BUILDER, name))
+        return {"name": name, "previews": self._logo_previews[1]}
 
     @_safe
     def set_licence(self, licence: str) -> dict:

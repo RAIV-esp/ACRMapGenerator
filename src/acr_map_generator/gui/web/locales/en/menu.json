@@ -1,5 +1,23 @@
 {
   "menu.heading": "6 · Menu",
   "menu.intro": "What the game's menus show: the location's logo and tile, each stage's artwork, descriptions and the credits.",
-  "menu.later": "Coming later."
+  "menu.later": "The tile, the stages' artwork and the descriptions: coming later.",
+  "menu.logo.heading": "Location logo",
+  "menu.logo.intro": "The rally plate the game's menus show for this location, with its name. Pick a style; it is kept in the project file, and the next install puts it in the game.",
+  "menu.logo.own": "This location has a logo of its own ({{file}}): the game shows that, not these styles.",
+  "menu.logo.error": "The project file's logo style is not one of these: {{error}}. Install refuses it until one is picked.",
+  "menu.logo.previewError": "The previews could not be drawn (they need PowerShell 7, as Install does): {{error}}",
+  "menu.logo.drawing": "Drawing…",
+  "menu.logo.default": "default",
+  "menu.logo.set": "Logo style: {{style}}. Install again in {{step}} to see it in the game.",
+  "menu.logo.style.charcoal-gold": "Charcoal and gold",
+  "menu.logo.style.green-gold": "Green and gold",
+  "menu.logo.style.navy-white": "Navy and white",
+  "menu.logo.style.petrol-white": "Petrol and white",
+  "menu.logo.style.burgundy-gold": "Burgundy and gold",
+  "menu.logo.style.charcoal-orange": "Charcoal and orange",
+  "menu.logo.style.purple-gold": "Purple and gold",
+  "menu.logo.style.brown-gold": "Brown and gold",
+  "menu.logo.style.slate-white": "Slate and white",
+  "menu.logo.style.orange-white": "Orange and white"
 }

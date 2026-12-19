@@ -1059,3 +1059,16 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 #notes-versions-list li.on .use b { font-weight: 600; }
 #notes-versions-list .use span { color: var(--muted); font-size: 12px; white-space: nowrap; }
 #notes-versions-list input { flex: 1; min-width: 0; margin: 3px 6px; }
+
+/* 6 · Menu: the location logo's styles (logo.js) */
+.menu-logo h3 { margin: 14px 0 4px; }
+.menu-logo .notice { color: var(--warn); }
+.logo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
+.logo-grid.dim { opacity: .5; }
+.logo-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; font: inherit; font-size: 12px; color: inherit;
+  background: #2b2d31; border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
+.logo-card:hover { border-color: var(--muted); }
+.logo-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.logo-pic { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 485 / 218; }
+.logo-pic img { width: 100%; height: auto; }
+.logo-name { color: #e8e8e8; }
