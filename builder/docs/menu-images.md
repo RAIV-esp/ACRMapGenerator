@@ -71,6 +71,17 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     (`assets/rally-plate/OFL.txt`). No DR2 or WRC marks. `logo_colors` only turns the generated logo on; its colours are no
     longer used (`logo_style` / `-LogoStyle` pick the style). Previews: `work/acr/menu-preview/locations/`
     (`<Loc>.Tile.png`, `<Loc>.Logo.png`, `selection-strip.png` = rough mock of the rally strip with the vanilla flags).
+    An own image (`Location.LogoPng`) replaces the generated logo: `mods/additive/build.ps1` fits it as it is
+    (`scripts/location-logo-png.ps1`), or with `Location.LogoFrame` puts it in the plate (`scripts/location-logo-frame.ps1`):
+    it covers the inside of `assets/rally-plate/frame-mask.png`, centred, under `frame-<style>.png` (the rim, its shadow
+    inside, the plate's shadow) and, unless `Location.LogoTag` is false, `band-<style>.png` (the ACRMG band), placed in the
+    logo as the generated plate is. `Location.LogoZoom` sizes the image (1 covering the inside, 0.1 to 8),
+    `LogoOffsetX` / `LogoOffsetY` move its centre by a share of the inside's width / height and `LogoRotate` turns it
+    clockwise by degrees; they are held so that a larger image still covers the inside and a smaller one stays in it. The
+    image's transparent parts show `Location.LogoBackground` (#rrggbb), or the style's plate colour
+    (`assets/rally-plate/styles.json`). With `Location.LogoText` "RALLY" and the location name are written over it as
+    on the generated logo, white with its shadow or black (`LogoTextColour`), moved down by `LogoTextOffsetY` pixels (up when negative); both scripts draw the text with
+    `scripts/rally-plate-text.ps1`. The launcher does not read own logos yet.
   - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).
 - `verify`: DT_TracksTextures / Backgrounds / Logos keep every vanilla row identical; each stage texture row resolves to a Texture2D of the
   expected format / size in exactly that stage's container and not in vanilla; the track / variant fields point at them (or at the template's

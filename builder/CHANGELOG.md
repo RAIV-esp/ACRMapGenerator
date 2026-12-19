@@ -26,6 +26,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white and orange-white,
   one background each in `assets/rally-plate/banner-round-<style>.png`. An unknown style is warned about and gets the
   default; `gen-ir-spec.ps1` refuses one.
+- Menu (fork extension): an own logo image can be put in the rally plate instead of fitted as it is
+  (`gen-ir-spec.ps1 -LogoFrame`, spec `Location.LogoFrame`; `scripts/location-logo-frame.ps1`, called by
+  `mods/additive/build.ps1`). The image covers the inside of the plate, centred, under the frame of the `LogoStyle`; the
+  ACRMG band is left out with `-LogoNoTag` (`Location.LogoTag` false). `-LogoZoom` (0.1 to 8), `-LogoOffsetX`, `-LogoOffsetY`
+  and `-LogoRotate` (`Location.LogoZoom`, `LogoOffsetX`, `LogoOffsetY`, `LogoRotate`) size, move and turn the image,
+  held so that a larger one still covers the plate and a smaller one stays inside it. Its transparent parts show the style's plate colour (`assets/rally-plate/styles.json`) or
+  `-LogoBackground` (`Location.LogoBackground`, #rrggbb). `-LogoText` (`Location.LogoText`) writes "RALLY" and the
+  location name over it as the generated logo has them, in white with its shadow or in black (`-LogoTextColour`,
+  `Location.LogoTextColour`), moved up or down by `-LogoTextOffsetY` (`Location.LogoTextOffsetY`, pixels of the plate); both logos draw the text with `scripts/rally-plate-text.ps1`. The frames are
+  `assets/rally-plate/frame-<style>.png`, `band-<style>.png` and `frame-mask.png`.
 - IR stages (fork extension): `acr_tape`'s optional `class` names the game's tape to stretch between the poles; besides
   the narrow tape (no `class`, as before), `/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence` is Munster's
   barbed wire, written as Munster's 695 are: its two ties, its end pole and its length (0.96 times the distance), the rest

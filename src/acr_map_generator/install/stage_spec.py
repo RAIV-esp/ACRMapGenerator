@@ -52,6 +52,8 @@ def spec_options(location: dict) -> dict:
         "country": (location.get("country") or "").upper(),
         "weather": weather.region(location),
         "logo_style": logo_style.style(location),  # the generated logo's (the project file's [location] logo_style)
+        # an own logo.png put in the plate ([location] logo_frame), with its ACRMG band (logo_tag)
+        **{f"logo_{k}": v for k, v in logo_style.frame_options(location).items()},  # and zoomed and moved in it
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
     }
 
@@ -343,6 +345,23 @@ def spec_args(
         args += ["-Weather", options["weather"]]
     if options.get("logo_style"):
         args += ["-LogoStyle", options["logo_style"]]
+    if options.get("logo_frame", True):  # used only with an own logo
+        args += ["-LogoFrame"] + ([] if options.get("logo_tag", True) else ["-LogoNoTag"])
+        if options.get("logo_text"):
+            args += ["-LogoText", "-LogoTextColour", options.get("logo_text_colour") or "white"]
+            if options.get("logo_text_y"):
+                args.append(f"-LogoTextOffsetY:{float(options['logo_text_y'])!r}")
+        if options.get("logo_background"):
+            args += ["-LogoBackground", options["logo_background"]]
+        moves = (
+            ("logo_zoom", "-LogoZoom", 1),
+            ("logo_x", "-LogoOffsetX", 0),
+            ("logo_y", "-LogoOffsetY", 0),
+            ("logo_rotate", "-LogoRotate", 0),
+        )
+        for key, arg, default in moves:
+            if options.get(key, default) != default:  # one argument: a negative value is not read as a parameter
+                args.append(f"{arg}:{float(options[key])!r}")
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:

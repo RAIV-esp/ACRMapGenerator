@@ -1078,3 +1078,31 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .logo-preview .small-row { display: flex; align-items: center; gap: 12px; color: #c9cbd0; font-size: 12px; }
 .logo-preview .small-row img { width: 200px; height: auto; }
 .logo-preview .caption { color: #e8e8e8; font-size: 13px; font-weight: 600; }
+.logo-row.dim { opacity: .45; }
+.logo-row.add .logo-thumb { position: relative; color: var(--muted); font-size: 12px; text-align: center; }
+.logo-row.add .plate-outline { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo-row.add .plate-outline path { fill: none; stroke: var(--muted); stroke-width: 6; stroke-dasharray: 18 12; }
+.logo-row.add:hover .plate-outline path { stroke: var(--accent); }
+.logo-row.add:hover .logo-thumb { color: inherit; }
+.logo-row.add .add-label { position: relative; padding-top: 8%; }
+.logo-tpl { position: relative; display: flex; }
+.logo-tpl .logo-row { width: 100%; }
+.logo-tpl .tpl-del { position: absolute; top: 2px; right: 2px; display: none; width: 20px; height: 20px; padding: 0; font: inherit; line-height: 18px; color: #fff; background: rgba(0,0,0,.6); border: 0; border-radius: 50%; cursor: pointer; }
+.logo-tpl:hover .tpl-del, .logo-tpl .tpl-del:focus { display: block; }
+.logo-tpl .tpl-del:hover { background: #b3261e; }
+.logo-preview p { margin: 0; color: #a9abb0; word-break: break-all; }
+.logo-preview .big { position: relative; }
+.logo-preview .acts { position: absolute; top: 0; right: 0; display: flex; gap: 8px; }
+.logo-preview .big.editing { overflow: hidden; }
+.logo-preview .logo-edit { width: 100%; max-width: 760px; height: auto; cursor: grab; touch-action: none; }
+.logo-preview .logo-edit.dragging { cursor: grabbing; }
+.logo-preview .move-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; color: #e8e8e8; font-size: 13px; }
+.logo-preview .move-tools input[type=range] { width: 200px; }
+.logo-preview .move-tools .muted { color: #a9abb0; }
+.logo-preview .move-tools .deg { width: 5em; }
+.logo-preview .opts select { font: inherit; }
+.logo-preview .move-tools .break { flex-basis: 100%; height: 0; }
+.logo-preview .move-tools input[type=color] { width: 40px; height: 26px; padding: 0 2px; }
+.logo-preview .opts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: #e8e8e8; font-size: 13px; }
+.logo-preview .opts .check { display: flex; align-items: center; gap: 6px; }
+.logo-preview .opts .check.muted { color: #8a8d93; }

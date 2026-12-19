@@ -1,5 +1,9 @@
 """The style of a location's generated menu logo (logo_style.py), kept in the project file's [location]."""
 
+import base64
+import shutil
+import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -52,9 +56,171 @@ def test_info_shows_an_unknown_choice_as_the_default(tmp_path):
     i = logo_style.info(project)
     assert i["choice"] == logo_style.DEFAULT and "mars" in i["error"] and i["own"] is None
     (project / "logo.png").write_bytes(b"png")
-    assert logo_style.info(project)["own"].endswith("logo.png")
+    i = logo_style.info(project)
+    assert i["own"].endswith("logo.png") and i["own_where"] == "project" and i["own_key"]
+    assert i["frame"] and i["tag"]
+    assert logo_style.remove_own(project) and logo_style.info(project)["own"] is None
+    assert not logo_style.remove_own(project)
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32" or shutil.which("pwsh") is None, reason="needs PowerShell 7 on Windows (System.Drawing)"
+)
+def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
+    from PIL import Image
+
+    src = tmp_path / "mine.jpg"
+    Image.new("RGB", (300, 120), (200, 30, 30)).save(src)
+    project = tmp_path / "p"
+    project.mkdir()
+    dst = logo_style.save_own(project, src)
+    assert dst == project / "logo.png" and not (project / "logo.png.part").exists()
+    with Image.open(dst) as im:
+        assert im.format == "PNG" and im.size == (300, 120)
+    builder = Path(__file__).parents[1] / "builder"
+    for opts in (
+        {},
+        {"frame": False},
+        {"style": "navy-white", "tag": False},
+        {"zoom": 2.0, "x": -0.3, "y": 0.1},
+        {"zoom": 0.3, "rotate": 25.0, "background": "#ffffff", "text": True, "text_colour": "black", "name": "Vissi"},
+    ):
+        assert logo_style.own_preview(builder, dst, **opts).startswith("data:image/png;base64,")
+
+
+def test_how_an_own_logo_is_shown_is_kept_in_the_project_file(tmp_path):
+    project = tmp_path / "p"
+    project.mkdir()
+    f = stage_mod.location_file(project)
+    f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n\n[install]\nedge_posts = true\n', encoding="utf-8")
+    before = f.read_text(encoding="utf-8")
+    on = {
+        "frame": True,
+        "tag": True,
+        "zoom": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "rotate": 0.0,
+        "background": None,
+        "text": False,
+        "text_colour": "white",
+        "text_y": 0.0,
+    }
+    assert logo_style.read_frame(project) == on
+    assert logo_style.write_frame(project, True, False, 1.5, -0.25, 0.123456, "#FFAA00", -30, True, "black")
+    assert logo_style.read_frame(project) == {
+        **on,
+        "tag": False,
+        "zoom": 1.5,
+        "x": -0.25,
+        "y": 0.1235,
+        "rotate": -30.0,
+        "text": True,
+        "text_colour": "black",
+        "background": "#ffaa00",
+    }
+    stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes them
+    with pytest.raises(ValueError):
+        logo_style.write_frame(project, True, True, background="red")
+    assert logo_style.write(project, "navy-white") and logo_style.write_frame(project, False, False)
+    assert (
+        logo_style.read_frame(project) == {**on, "frame": False, "tag": False}
+        and logo_style.read(project) == "navy-white"
+    )
+    assert logo_style.frame_options({"logo_zoom": 0.05, "logo_x": "a", "logo_y": 99}) == {
+        **on,
+        "zoom": 0.1,
+        "y": 4.0,
+    }  # held, or the default
+    assert "[install]\nedge_posts = true" in f.read_text(encoding="utf-8")
+    assert logo_style.write_frame(project, True, True) and logo_style.write(project, logo_style.DEFAULT)
+    assert f.read_text(encoding="utf-8") == before
+
+
+def test_install_sees_an_own_logo_put_in_or_taken_away(tmp_path):
+    from acr_map_generator.install.status import logo_changed
+
+    own = tmp_path / "logo.png"
+    own.write_bytes(b"one")
+    copy = tmp_path / "ir-logo.png"
+    copy.write_bytes(b"one")
+    assert not logo_changed({"GenLogo": True}, None)
+    assert logo_changed({"GenLogo": True}, own)  # put in
+    assert logo_changed({"LogoPng": str(copy)}, None)  # taken away
+    assert not logo_changed({"LogoPng": str(copy)}, own)
+    own.write_bytes(b"two")
+    assert logo_changed({"LogoPng": str(copy)}, own)  # another image
+    assert not logo_changed({"Logo": "Sweden"}, own)  # a vanilla row given by hand
+    copy.write_bytes(b"two")
+    framed = {"LogoPng": str(copy), "LogoFrame": True, "LogoTag": True, "LogoStyle": "navy-white"}
+    opts = {"logo_frame": True, "logo_tag": True, "logo_style": "navy-white"}
+    assert not logo_changed(framed, own, opts)
+    assert logo_changed(framed, own, {**opts, "logo_tag": False})
+    assert logo_changed(framed, own, {**opts, "logo_style": "slate-white"})
+    assert logo_changed(framed, own, {**opts, "logo_frame": False})
+    assert not logo_changed({"LogoPng": str(copy)}, own, {**opts, "logo_frame": False, "logo_style": "slate-white"})
+    assert logo_changed(framed, own, {**opts, "logo_zoom": 2.0})
+    assert not logo_changed(
+        {**framed, "LogoZoom": 2.0, "LogoOffsetX": -0.5}, own, {**opts, "logo_zoom": 2.0, "logo_x": -0.5}
+    )
+
+
+def test_install_passes_how_an_own_logo_is_shown(tmp_path, monkeypatch):
+    from acr_map_generator.install import folders
+
+    monkeypatch.setattr(folders, "work_dir", lambda: tmp_path / "work")
+    loc = {"id": "vissi", "name": "Vissi", "country": "EE"}
+    o = stage_spec.spec_options(loc)
+    assert o["logo_frame"] and o["logo_tag"]
+    o = stage_spec.spec_options({**loc, "logo_tag": False})
+    assert not o["logo_tag"]
+    assert not stage_spec.spec_options({**loc, "logo_frame": False})["logo_frame"]
+    args = stage_spec.spec_args(Path("ir"), "X", stage_spec.spec_options({**loc, "logo_zoom": 1.5, "logo_x": -0.25}))
+    assert "-LogoFrame" in args and "-LogoZoom:1.5" in args and "-LogoOffsetX:-0.25" in args
+    assert not any(a.startswith("-LogoOffsetY") for a in args)
+    args = stage_spec.spec_args(
+        Path("ir"), "X", stage_spec.spec_options({**loc, "logo_rotate": -15, "logo_background": "#123456"})
+    )
+    assert "-LogoRotate:-15.0" in args and "#123456" in args
 
 
 def test_install_passes_the_style_to_the_builder():
     options = stage_spec.spec_options({"id": "vissi", "name": "Vissi", "country": "EE", "logo_style": "slate-white"})
     assert options["logo_style"] == "slate-white"
+
+
+def test_an_own_logo_kept_as_a_template_and_used_for_another_location(tmp_path, monkeypatch):
+    monkeypatch.setenv("ACRMG_HOME", str(tmp_path / "home"))
+    a, b = tmp_path / "vissi", tmp_path / "otepaa"
+    for p in (a, b):
+        p.mkdir()
+        stage_mod.location_file(p).write_text(
+            f'[location]\nid = "{p.name}"\nname = "X"\ncountry = "EE"\n', encoding="utf-8"
+        )
+    assert logo_style.list_templates() == []
+    with pytest.raises(FileNotFoundError):
+        logo_style.save_template(a, "Mine")  # no own logo yet
+    (a / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\nimage")
+    logo_style.write(a, "navy-white")
+    logo_style.write_frame(a, True, False, 1.5, 0.1, 0, "#ffaa00", 12, True, "black", -20)
+    with pytest.raises(ValueError):
+        logo_style.save_template(a, "  ")
+    pv = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\npreview").decode()
+    assert logo_style.save_template(a, "My  club!", pv) == "my-club"
+    assert logo_style.save_template(a, "My club!") == "my-club-2"  # the same name: another id
+    t1, t2 = logo_style.list_templates()
+    assert (t1["id"], t1["name"], t1["style"], t1["preview"]) == ("my-club", "My club!", "navy-white", pv)
+    assert t2["preview"] is None
+    assert {k: t1[k] for k in ("tag", "zoom", "x", "background", "rotate", "text", "text_colour", "text_y")} == {
+        "tag": False, "zoom": 1.5, "x": 0.1, "background": "#ffaa00", "rotate": 12.0, "text": True,
+        "text_colour": "black", "text_y": -20.0,
+    }  # fmt: skip
+    logo_style.apply_template(b, "my-club")
+    assert (b / "logo.png").read_bytes() == b"\x89PNG\r\n\x1a\nimage"
+    assert logo_style.read(b) == "navy-white" and logo_style.read_frame(b) == logo_style.read_frame(a)
+    for bad in ("../vissi", "nope", ""):
+        with pytest.raises((ValueError, FileNotFoundError)):
+            logo_style.apply_template(b, bad)
+    logo_style.delete_template("my-club")
+    assert [t["id"] for t in logo_style.list_templates()] == ["my-club-2"]
+    assert (b / "logo.png").is_file()  # a project that used it keeps its logo

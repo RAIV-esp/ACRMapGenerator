@@ -1,9 +1,16 @@
 """The style of a location's generated logo in the game's menu: the builder's rally plate (scripts/menu-location-logos.ps1)
 drawn on one of its backgrounds, builder/assets/rally-plate/banner-round-<style>.png, with "RALLY" and the location's
-name. A location with a logo.png of its own (export.menu_images) shows that instead, whatever the style.
+name. A location with a logo.png of its own (export.menu_images) shows that instead: put in the plate of the style
+(scripts/location-logo-frame.ps1, with or without the ACRMG band), or fitted as it is (scripts/location-logo-png.ps1).
 
-The choice is the project's, saved as [location] logo_style in its file; without one, DEFAULT. Install passes it to the
-builder (gen-ir-spec.ps1 -LogoStyle).
+The choices are the project's, saved in its file's [location]: logo_style (without one, DEFAULT), logo_frame and
+logo_tag (written only when false; both on by default), and logo_zoom, logo_x, logo_y (the image in the plate made
+larger or smaller, moved and turned: logo_rotate; written only when not 1, 0, 0, 0), and logo_background (#rrggbb behind its transparent parts; without
+one, the style's plate colour). Install passes them to the builder (gen-ir-spec.ps1 -LogoStyle, -LogoFrame,
+-LogoNoTag, -LogoZoom, -LogoOffsetX, -LogoOffsetY, -LogoBackground), and logo_text, logo_text_colour ("RALLY" and the
+location's name over it, white or black: -LogoText, -LogoTextColour) and logo_text_y (the text moved down by pixels
+of the plate: -LogoTextOffsetY). An own logo and these choices can be kept as one of "my templates" in the app's
+data folder, to use for other locations (save_template, apply_template).
 """
 
 from __future__ import annotations
@@ -47,22 +54,130 @@ def style(location: dict) -> str:
     return check(location.get("logo_style") or DEFAULT)
 
 
-def read(project: Path) -> str:
-    """The project file's [location] logo_style (DEFAULT without one)."""
+ZOOM_MIN = 0.1  # the image in the plate at least this share of covering it (smaller: the background around it)
+ZOOM_MAX = 8.0  # and at most this much larger
+TEXT_Y_MAX = 150.0  # the text moved up or down at most these pixels of the 800x352 plate
+OFFSET_MAX = 4.0  # its centre moved at most this many times the plate's inside (the builder holds it covering anyway)
+
+
+def _num(v, default: float, lo: float, hi: float) -> float:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return default
+    return min(hi, max(lo, x)) if x == x else default  # NaN: the default
+
+
+def frame_options(location: dict) -> dict:
+    """How an own logo is shown: frame (put in the plate) and tag (with its ACRMG band), from [location] logo_frame
+    and logo_tag, both on without them; zoom (ZOOM_MIN to ZOOM_MAX, 1: covering the plate), x and y (the centre moved by a share of the plate's
+    inside), from logo_zoom, logo_x and logo_y; rotate (degrees, clockwise), from logo_rotate; background (#rrggbb, None: the style's plate colour), from
+    logo_background; text ("RALLY" and the name over it) and text_colour (white or black), from logo_text and
+    logo_text_colour."""
+    bg = location.get("logo_background")
+    return {
+        "frame": location.get("logo_frame", True) is not False,
+        "tag": location.get("logo_tag", True) is not False,
+        "zoom": _num(location.get("logo_zoom", 1), 1.0, ZOOM_MIN, ZOOM_MAX),
+        "x": _num(location.get("logo_x", 0), 0.0, -OFFSET_MAX, OFFSET_MAX),
+        "y": _num(location.get("logo_y", 0), 0.0, -OFFSET_MAX, OFFSET_MAX),
+        "rotate": _num(location.get("logo_rotate", 0), 0.0, -180.0, 180.0),
+        "background": bg.lower() if isinstance(bg, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", bg) else None,
+        "text": location.get("logo_text") is True,
+        "text_colour": "black" if location.get("logo_text_colour") == "black" else "white",
+        "text_y": _num(location.get("logo_text_y", 0), 0.0, -TEXT_Y_MAX, TEXT_Y_MAX),
+    }
+
+
+def plate_colour(builder: Path, style: str) -> str:
+    """The style's plate colour (builder/assets/rally-plate/styles.json): behind an own logo's transparent parts unless
+    another is picked."""
+    styles = json.loads((builder / "assets" / "rally-plate" / "styles.json").read_text(encoding="utf-8"))
+    return styles[check(style)]["plate"]
+
+
+def _location(project: Path) -> dict:
     from .core.stage import location_file
 
     path = location_file(project)
     if not path.is_file():
-        return DEFAULT
-    loc = tomllib.loads(path.read_text(encoding="utf-8")).get("location") or {}
-    return str(loc.get("logo_style") or DEFAULT)
+        return {}
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("location") or {}
+
+
+def read_frame(project: Path) -> dict:
+    """The project file's frame_options."""
+    return frame_options(_location(project))
+
+
+def read(project: Path) -> str:
+    """The project file's [location] logo_style (DEFAULT without one)."""
+    return str(_location(project).get("logo_style") or DEFAULT)
 
 
 def write(project: Path, choice: str) -> bool:
     """Keep the choice in the project file's [location] (DEFAULT: the key goes); True when the file changed."""
+    choice = check(choice)
+    line = f'logo_style = "{choice}"  # the generated menu logo\'s style (default: {DEFAULT})\n'
+    return _set(project, {"logo_style": None if choice == DEFAULT else line})
+
+
+def write_frame(
+    project: Path,
+    frame: bool,
+    tag: bool,
+    zoom: float = 1.0,
+    x: float = 0.0,
+    y: float = 0.0,
+    background: str | None = None,
+    rotate: float = 0.0,
+    text: bool = False,
+    text_colour: str = "white",
+    text_y: float = 0.0,
+) -> bool:
+    """Keep frame_options in the project file's [location] (on, 1, 0 and None: the key goes); True when the file
+    changed. A background that is not #rrggbb is refused."""
+    if background and not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
+        raise ValueError(f"logo background {background!r}: #rrggbb")
+    if text_colour not in ("white", "black"):
+        raise ValueError(f"logo text colour {text_colour!r}: white or black")
+    o = frame_options({"logo_zoom": zoom, "logo_x": x, "logo_y": y, "logo_rotate": rotate, "logo_text_y": text_y})
+    text_y = round(o["text_y"], 1)
+    zoom, x, y, rotate = round(o["zoom"], 4), round(o["x"], 4), round(o["y"], 4), round(o["rotate"], 2)
+    return _set(
+        project,
+        {
+            "logo_frame": None
+            if frame
+            else "logo_frame = false  # an own logo.png fitted as it is, not put in the plate\n",
+            "logo_tag": None
+            if tag
+            else "logo_tag = false  # an own logo.png put in the plate without its ACRMG band\n",
+            "logo_zoom": None if zoom == 1 else f"logo_zoom = {zoom}  # the own logo's size, 1: covering the plate\n",
+            "logo_x": None if x == 0 else f"logo_x = {x}  # the own logo's centre moved right, by the plate's width\n",
+            "logo_y": None if y == 0 else f"logo_y = {y}  # the own logo's centre moved down, by the plate's height\n",
+            "logo_rotate": None
+            if rotate == 0
+            else f"logo_rotate = {rotate}  # the own logo turned clockwise, degrees\n",
+            "logo_background": None
+            if not background
+            else f'logo_background = "{background.lower()}"  # behind the own logo\'s transparent parts\n',
+            "logo_text": "logo_text = true  # RALLY and the location's name over the own logo\n" if text else None,
+            "logo_text_colour": 'logo_text_colour = "black"  # the text over the own logo\n'
+            if text and text_colour == "black"
+            else None,
+            "logo_text_y": f"logo_text_y = {text_y}  # the text moved down, pixels of the plate (up when negative)\n"
+            if text and text_y
+            else None,
+        },
+    )
+
+
+def _set(project: Path, lines: dict[str, str | None]) -> bool:
+    """Each key's line in the project file's [location], after its country (None: the key goes); True when the file
+    changed."""
     from .core.stage import location_file
 
-    choice = check(choice)
     path = location_file(project)
     if not path.is_file():
         raise FileNotFoundError(f"{path}: no project file: save the project first")
@@ -72,12 +187,12 @@ def write(project: Path, choice: str) -> bool:
         raise ValueError(f"{path}: no [location] table")
     end = re.search(r"(?m)^\[", rest)  # the next table
     body, tail = (rest[: end.start()], rest[end.start() :]) if end else (rest, "")
-    body = re.sub(r"(?m)^logo_style = .*\n", "", body)
-    if choice != DEFAULT:
-        line = f'logo_style = "{choice}"  # the generated menu logo\'s style (default: {DEFAULT})\n'
-        body = re.sub(r"(?m)^(country = .*\n)", lambda m: m.group(1) + line, body, count=1)
-        if line not in body:
-            body = body.rstrip("\n") + "\n" + line + ("\n" if tail else "")
+    for key, line in lines.items():
+        body = re.sub(rf"(?m)^{key} = .*\n", "", body)
+        if line is not None:
+            body = re.sub(r"(?m)^(country = .*\n)", lambda m, line=line: m.group(1) + line, body, count=1)
+            if line not in body:
+                body = body.rstrip("\n") + "\n" + line + ("\n" if tail else "")
     new = head + sep + body + tail
     if new == text:
         return False
@@ -98,7 +213,8 @@ def own_logo(project: Path) -> Path | None:
 
 def info(project: Path | None) -> dict:
     """For the app: the choice (a choice the app does not know, the project file edited by hand, is shown as DEFAULT
-    with the error; Install refuses it), every style and whether the location has a logo of its own."""
+    with the error; Install refuses it), every style and the location's own logo if it has one: its file and where it
+    is ("project": the app put it there and can take it away; "local": put there by hand, private)."""
     choice = read(project) if project is not None else DEFAULT
     try:
         check(choice)
@@ -106,7 +222,130 @@ def info(project: Path | None) -> dict:
     except ValueError as e:
         choice, error = DEFAULT, str(e)
     own = own_logo(project) if project is not None else None
-    return {"choice": choice, "default": DEFAULT, "error": error, "styles": STYLES, "own": str(own) if own else None}
+    opts = read_frame(project) if project is not None else frame_options({})
+    where = None if own is None else ("project" if own.parent == project else "local")
+    return {
+        "choice": choice,
+        "default": DEFAULT,
+        "error": error,
+        "styles": STYLES,
+        "own": str(own) if own else None,
+        "own_where": where,
+        "own_key": own_key(own, choice, opts) if own else None,
+        **opts,
+    }
+
+
+def own_key(own: Path, choice: str, opts: dict) -> str:
+    """What the own logo's preview is drawn from: the image's time, the style and the frame options."""
+    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}|{opts['zoom']}|{opts['x']}|{opts['y']}|{opts['rotate']}|{opts['background']}|{opts['text']}|{opts['text_colour']}|{opts['text_y']}"
+
+
+def _pwsh(args: list[str], what: str) -> None:
+    run = subprocess.run(
+        ["pwsh", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", *args],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
+    )  # fmt: skip
+    if run.returncode != 0:
+        text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", run.stderr or run.stdout)  # PowerShell's colours
+        raise RuntimeError(f"{what} failed: {text.strip()[-400:]}")
+
+
+def save_own(project: Path, src: Path) -> Path:
+    """The image chosen as the location's own logo, kept as <project>/logo.png (any format System.Drawing reads, as
+    the builder does, written as PNG). It is shared with the project's stages, as their files are."""
+    dst = project / "logo.png"
+    tmp = project / "logo.png.part"
+    _pwsh(
+        ["-Command", "& { param($i, $o) $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Drawing; "
+         "$b = [System.Drawing.Bitmap]::new($i); "
+         "$b.Save($o, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose() }", str(src), str(tmp)],
+        "reading the image",
+    )  # fmt: skip
+    tmp.replace(dst)
+    return dst
+
+
+def save_own_png(project: Path, data_url: str) -> Path:
+    """A PNG given as a data URL (the app's drawing of an SVG) kept as <project>/logo.png."""
+    head, _, body = data_url.partition(",")
+    if head != "data:image/png;base64":
+        raise ValueError("not a PNG data URL")
+    data = base64.b64decode(body, validate=True)
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("not a PNG")
+    tmp = project / "logo.png.part"
+    tmp.write_bytes(data)
+    dst = project / "logo.png"
+    tmp.replace(dst)
+    return dst
+
+
+def remove_own(project: Path) -> bool:
+    """Take the project's own logo.png away (the styles are used again); True when there was one."""
+    p = project / "logo.png"
+    if p.is_file():
+        p.unlink()
+        return True
+    return False
+
+
+def own_preview(  # noqa: PLR0913 - every way the own logo is shown
+    builder: Path,
+    own: Path,
+    style: str = DEFAULT,
+    frame: bool = True,
+    tag: bool = True,
+    zoom: float = 1.0,
+    x: float = 0.0,
+    y: float = 0.0,
+    background: str | None = None,
+    rotate: float = 0.0,
+    text: bool = False,
+    text_colour: str = "white",
+    text_y: float = 0.0,
+    name: str = "",
+) -> str:
+    """The own logo as the builder makes the menu's 485x218 logo of it: put in the plate of the style
+    (scripts/location-logo-frame.ps1) or fitted as it is (scripts/location-logo-png.ps1). A PNG data URL."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "logo.png"
+        if frame:
+            args = ["-File", str(builder / "scripts" / "location-logo-frame.ps1"), "-Style", check(style)]
+            args += [] if tag else ["-NoTag"]
+            args += ["-Zoom", repr(float(zoom)), "-OffsetX", repr(float(x)), "-OffsetY", repr(float(y))]
+            args += ["-Background", background] if background else []
+            args += [f"-Rotate:{float(rotate)!r}"]  # one argument: a negative value is not read as a parameter
+            args += (
+                ["-Text", name.upper(), "-TextColour", text_colour, f"-TextOffsetY:{float(text_y)!r}"]
+                if text and name
+                else []
+            )
+        else:
+            args = ["-File", str(builder / "scripts" / "location-logo-png.ps1")]
+        _pwsh([*args, "-In", str(own), "-Out", str(out)], "drawing the logo")
+        return "data:image/png;base64," + base64.b64encode(out.read_bytes()).decode("ascii")
+
+
+def frame_layers(builder: Path, own: Path, style: str) -> dict:
+    """What the app draws the own logo in the plate from while it is moved: the image and the style's frame, band and
+    inside mask (builder/assets/rally-plate), as data URLs; the app puts them together as
+    scripts/location-logo-frame.ps1 does."""
+    assets = builder / "assets" / "rally-plate"
+    kind = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".gif": "gif", ".bmp": "bmp"}.get(own.suffix.lower(), "png")
+
+    def url(p: Path, k: str = "png") -> str:
+        return f"data:image/{k};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+
+    style = check(style)
+    return {
+        "image": url(own, kind),
+        "frame": url(assets / f"frame-{style}.png"),
+        "band": url(assets / f"band-{style}.png"),
+        "mask": url(assets / "frame-mask.png"),
+        "plate": plate_colour(builder, style),
+        "font": url(assets / "Barlow-Bold.ttf", "font").replace("data:image/font", "data:font/ttf"),
+    }
 
 
 def previews(builder: Path, name: str) -> dict[str, str]:
@@ -132,3 +371,97 @@ def previews(builder: Path, name: str) -> dict[str, str]:
             for s in STYLES
             if (out / f"{s}.png").is_file()
         }
+
+
+# "My templates": an own logo kept with how it is shown, to use again for other locations. Kept in the app's data
+# folder (core.paths.app_data_dir), not in a project: logo-templates/<id>/ holds logo.png, template.json (its name,
+# the style and the frame options) and preview.png (the menu's logo as it was saved, with that location's name).
+TEMPLATE_NAME_MAX = 60
+
+
+def templates_dir() -> Path:
+    from .core.paths import app_data_dir
+
+    return app_data_dir() / "logo-templates"
+
+
+def _template(tid: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", tid or ""):
+        raise ValueError(f"logo template {tid!r}: no such template")
+    d = templates_dir() / tid
+    if not (d / "template.json").is_file():
+        raise FileNotFoundError(f"logo template {tid!r}: no such template")
+    return d
+
+
+def save_template(project: Path, name: str, preview: str | None = None) -> str:
+    """The project's own logo, its style and frame options kept as a template named so (preview: the menu's logo of
+    it, a PNG data URL, if the app has it drawn); its id."""
+    name = " ".join(str(name).split())[:TEMPLATE_NAME_MAX]
+    if not name:
+        raise ValueError("a template needs a name")
+    own = own_logo(project)
+    if own is None:
+        raise FileNotFoundError("no own logo to keep: choose an image first")
+    choice = read(project)
+    choice = choice if choice in STYLES else DEFAULT
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "template"
+    root = templates_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    tid, n = slug, 2
+    while (root / tid).exists():
+        tid, n = f"{slug}-{n}", n + 1
+    d = root / tid
+    d.mkdir()
+    (d / "logo.png").write_bytes(own.read_bytes())
+    if preview:
+        head, _, body = preview.partition(",")
+        data = base64.b64decode(body, validate=True) if head == "data:image/png;base64" else b""
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            (d / "preview.png").write_bytes(data)
+    spec = {"name": name, "style": choice, **read_frame(project)}
+    (d / "template.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return tid
+
+
+def list_templates() -> list[dict]:
+    """The templates kept, by name: {id, name, style, preview (a PNG data URL or None), and the frame options}. One
+    that cannot be read is left out."""
+    root = templates_dir()
+    out = []
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
+        try:
+            spec = json.loads((d / "template.json").read_text(encoding="utf-8"))
+            if not (d / "logo.png").is_file():
+                continue
+            style = spec.get("style") if spec.get("style") in STYLES else DEFAULT
+            opts = frame_options({f"logo_{k}": v for k, v in spec.items() if k not in ("name", "style")})
+        except (OSError, ValueError, AttributeError):
+            continue
+        pv = d / "preview.png"
+        preview = "data:image/png;base64," + base64.b64encode(pv.read_bytes()).decode("ascii") if pv.is_file() else None
+        out.append({"id": d.name, "name": str(spec.get("name") or d.name), "style": style, "preview": preview, **opts})
+    return sorted(out, key=lambda t: t["name"].casefold())
+
+
+def apply_template(project: Path, tid: str) -> None:
+    """A template used for the project: its image becomes the project's logo.png, its style and frame options the
+    project file's."""
+    d = _template(tid)
+    spec = json.loads((d / "template.json").read_text(encoding="utf-8"))
+    style = spec.get("style") if spec.get("style") in STYLES else DEFAULT
+    o = frame_options({f"logo_{k}": v for k, v in spec.items() if k not in ("name", "style")})
+    write(project, style)
+    write_frame(project, o["frame"], o["tag"], o["zoom"], o["x"], o["y"], o["background"], o["rotate"], o["text"],
+                o["text_colour"], o["text_y"])  # fmt: skip
+    tmp = project / "logo.png.part"
+    tmp.write_bytes((d / "logo.png").read_bytes())
+    tmp.replace(project / "logo.png")
+
+
+def delete_template(tid: str) -> None:
+    """A template taken away."""
+    d = _template(tid)
+    for p in d.iterdir():
+        p.unlink()
+    d.rmdir()

@@ -348,15 +348,35 @@ if (-not $SkipRegistry) {
     $logoDir = Join-Path $work 'location-logos'
     & pwsh -NoProfile -File (Join-Path $root 'scripts\menu-location-logos.ps1') -Specs ($regSpecs -join ';') -Out $logoDir | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'menu-location-logos.ps1 failed' }
-    # own logo images (Location.LogoPng): fitted into the plate, replacing a generated one of the same row
+    # own logo images (Location.LogoPng): fitted into the logo, or with Location.LogoFrame put in the plate of its
+    # LogoStyle (with the ACRMG band unless LogoTag is false); either replaces a generated one of the same row
     $ownLogos = @{}
     foreach ($f in $regSpecs) {
         $l = (Get-Content $f -Raw | ConvertFrom-Json).Location
-        if ($l.LogoPng -and $l.Template -and -not $l.Logo -and -not $ownLogos.ContainsKey($l.Row)) { $ownLogos[$l.Row] = $l.LogoPng }
+        if ($l.LogoPng -and $l.Template -and -not $l.Logo -and -not $ownLogos.ContainsKey($l.Row)) { $ownLogos[$l.Row] = $l }
     }
     foreach ($row in $ownLogos.Keys) {
-        & pwsh -NoProfile -File (Join-Path $root 'scripts\location-logo-png.ps1') -In $ownLogos[$row] -Out (Join-Path $logoDir "$row.png") | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "location-logo-png.ps1 failed for $row" }
+        $l = $ownLogos[$row]
+        $out = Join-Path $logoDir "$row.png"
+        if ($l.LogoFrame) {
+            $fa = @('-In', $l.LogoPng, '-Out', $out)
+            if ($l.LogoStyle) { $fa += @('-Style', $l.LogoStyle) }
+            if ($l.LogoTag -eq $false) { $fa += '-NoTag' }
+            if ($l.LogoBackground) { $fa += @('-Background', $l.LogoBackground) }
+            if ($l.LogoText) {
+                $fa += @('-Text', $l.Name.ToUpperInvariant(), '-TextColour', $(if ($l.LogoTextColour) { $l.LogoTextColour } else { 'white' }))
+                if ($null -ne $l.LogoTextOffsetY) { $fa += @('-TextOffsetY', ([double]$l.LogoTextOffsetY).ToString([Globalization.CultureInfo]::InvariantCulture)) }
+            }
+            foreach ($k in 'Zoom', 'OffsetX', 'OffsetY', 'Rotate') {
+                if ($null -ne $l."Logo$k") { $fa += @("-$k", ([double]$l."Logo$k").ToString([Globalization.CultureInfo]::InvariantCulture)) }
+            }
+            & pwsh -NoProfile -File (Join-Path $root 'scripts\location-logo-frame.ps1') @fa | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "location-logo-frame.ps1 failed for $row" }
+        }
+        else {
+            & pwsh -NoProfile -File (Join-Path $root 'scripts\location-logo-png.ps1') -In $l.LogoPng -Out $out | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "location-logo-png.ps1 failed for $row" }
+        }
     }
     $artDir = Join-Path $workRoot 'dr2\menu-art\frontend\streamed_textures\loading'
     # DR2 loading art is read only for generated tiles (Location.TileArt); IR-only registries need no DR2 install

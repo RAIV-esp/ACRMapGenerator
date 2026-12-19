@@ -1,0 +1,35 @@
+{
+  "charcoal-gold": {
+    "plate": "#2b2f36"
+  },
+  "green-gold": {
+    "plate": "#2a5e37"
+  },
+  "navy-white": {
+    "plate": "#1f3c6b"
+  },
+  "petrol-white": {
+    "plate": "#1f5f66"
+  },
+  "burgundy-gold": {
+    "plate": "#6e1f2c"
+  },
+  "maroon-white": {
+    "plate": "#4a141a"
+  },
+  "charcoal-orange": {
+    "plate": "#2b2f36"
+  },
+  "purple-gold": {
+    "plate": "#4a2f6b"
+  },
+  "brown-gold": {
+    "plate": "#5a3e2b"
+  },
+  "slate-white": {
+    "plate": "#3d4f5c"
+  },
+  "orange-white": {
+    "plate": "#c8561c"
+  }
+}

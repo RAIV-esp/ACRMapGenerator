@@ -3,6 +3,7 @@ come back as {"error": message} so the page can show them."""
 
 from __future__ import annotations
 
+import base64
 import os
 import time
 import traceback
@@ -15,6 +16,7 @@ from ..session import Session
 
 PROJECT_FILES = ("ACR Map Generator projects (*.acrmg)",)
 ROUTE_FILES = ("Route files (*.kml;*.kmz;*.gpx;*.geojson)",)  # imported as a new project
+IMAGE_FILES = ("Images (*.png;*.jpg;*.jpeg;*.svg;*.bmp;*.gif;*.tif;*.tiff)",)  # the location's own logo
 # national servers (imagery, land use) that failed a stage's Fetch: provider id -> (when asked, whether it answered);
 # asked again after ANSWERS_S, and after a Fetch (Api._kept_answers)
 _answers: dict[str, tuple[float, bool]] = {}
@@ -787,6 +789,7 @@ class Api:
             **loc,
             "weather": weather.read(project),
             "logo_style": logo_style.read(project),
+            **{f"logo_{k}": v for k, v in logo_style.read_frame(project).items()},
             "edge_posts": stage_mod.read_edge_posts(project),
         }
 
@@ -822,6 +825,151 @@ class Api:
             raise RuntimeError("save the project first (Ctrl+S): the logo's style is kept in its project file")
         logo_style.write(project, choice)
         return {"file": self._file_info()}
+
+    @_safe
+    def set_logo_frame(
+        self,
+        frame: bool,
+        tag: bool,
+        zoom: float = 1.0,
+        x: float = 0.0,
+        y: float = 0.0,
+        background: str | None = None,
+        rotate: float = 0.0,
+        text: bool = False,
+        text_colour: str = "white",
+        text_y: float = 0.0,
+    ) -> dict:
+        """How the location's own logo is shown (logo_style.write_frame): put in the plate or fitted as it is, with or
+        without the plate's ACRMG band, zoomed and moved in it, over a colour (None: the style's plate colour);
+        installed stages are out of date until installed again."""
+        logo_style.write_frame(
+            self._logo_project(),
+            bool(frame),
+            bool(tag),
+            float(zoom),
+            float(x),
+            float(y),
+            background or None,
+            float(rotate),
+            bool(text),
+            text_colour,
+            float(text_y),
+        )
+        return {"file": self._file_info()}
+
+    def _logo_project(self) -> Path:
+        from ..core import stage as stage_mod
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        if self._install and self._install.running:
+            raise RuntimeError("an install is running: change it once it is done")
+        project = stage_mod.project_dir(self._session.location["id"])
+        if not stage_mod.is_project(project):
+            raise RuntimeError("save the project first (Ctrl+S): the logo is kept in its folder")
+        return project
+
+    @_safe
+    def choose_own_logo(self) -> dict | None:
+        """An image chosen as the location's own logo, kept as <project>/logo.png: the game shows it instead of the
+        styles (Install again). None when the dialog is closed."""
+        import webview
+
+        project = self._logo_project()
+        paths = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=IMAGE_FILES)
+        if not paths:
+            return None
+        src = Path(paths[0])
+        if src.suffix.lower() == ".svg":  # the builder reads no SVG: the app draws it, then save_own_logo_png
+            return {"svg": "data:image/svg+xml;base64," + base64.b64encode(src.read_bytes()).decode("ascii")}
+        logo_style.save_own(project, src)
+        return {"file": self._file_info()}
+
+    @_safe
+    def save_own_logo_png(self, data_url: str) -> dict:
+        """A PNG the app drew of a chosen SVG (a data URL), kept as the project's logo.png."""
+        logo_style.save_own_png(self._logo_project(), data_url)
+        return {"file": self._file_info()}
+
+    @_safe
+    def remove_own_logo(self) -> dict:
+        """Take the project's own logo.png away: the chosen style is used again (Install again)."""
+        logo_style.remove_own(self._logo_project())
+        return {"file": self._file_info()}
+
+    @_safe
+    def save_logo_template(self, name: str, preview: str | None = None) -> dict:
+        """The location's own logo and how it is shown kept as one of "my templates", for other locations
+        (logo_style.save_template); every template."""
+        from ..core import stage as stage_mod
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        tid = logo_style.save_template(project, name, preview)
+        return {"id": tid, "templates": logo_style.list_templates()}
+
+    @_safe
+    def logo_templates(self) -> list[dict]:
+        """The logo templates kept (logo_style.list_templates)."""
+        return logo_style.list_templates()
+
+    @_safe
+    def apply_logo_template(self, tid: str) -> dict:
+        """A logo template used for this location: its image becomes the project's logo.png, its style and options the
+        project file's (Install again)."""
+        logo_style.apply_template(self._logo_project(), tid)
+        return {"file": self._file_info()}
+
+    @_safe
+    def delete_logo_template(self, tid: str) -> list[dict]:
+        """A logo template taken away; every template left."""
+        logo_style.delete_template(tid)
+        return logo_style.list_templates()
+
+    @_safe
+    def own_logo_preview(self) -> dict:
+        """The location's own logo as the builder makes the menu's logo of it, with the project's style and frame options
+        (logo_style.own_preview)."""
+        from ..core import stage as stage_mod
+        from ..install import folders
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        own = logo_style.own_logo(project)
+        if own is None:
+            return {"path": None, "preview": None}
+        choice = logo_style.read(project)
+        choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT  # as info() shows it
+        opts = logo_style.read_frame(project)
+        from ..install import stage_spec
+
+        name = stage_spec.menu_name(self._session.location)
+        preview = logo_style.own_preview(folders.BUILDER, own, choice, **opts, name=name)
+        return {"path": str(own), "key": logo_style.own_key(own, choice, opts), "preview": preview}
+
+    @_safe
+    def own_logo_layers(self) -> dict:
+        """The own logo's image and the style's frame, band and mask, for moving and zooming it in the plate
+        (logo_style.frame_layers)."""
+        from ..core import stage as stage_mod
+        from ..install import folders
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        own = logo_style.own_logo(project)
+        if own is None:
+            return {"image": None}
+        choice = logo_style.read(project)
+        choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT
+        from ..install import stage_spec
+
+        layers = logo_style.frame_layers(folders.BUILDER, own, choice)
+        name = stage_spec.menu_name(self._session.location).upper()
+        return {"key": f"{own.stat().st_mtime}|{choice}|{name}", "name": name, **layers}
 
     @_safe
     def logo_previews(self) -> dict:

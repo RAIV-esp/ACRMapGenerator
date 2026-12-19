@@ -52,8 +52,58 @@ logo_style = "petrol-white"  # charcoal-gold (the default), green-gold, navy-whi
 ```
 
 Install passes it to the builder (`gen-ir-spec.ps1 -LogoStyle`); installed stages are out of date until installed
-again. With a `logo.png` of its own the location shows that, and 6 · Menu says so. A long name is made narrower to fit,
-never smaller; one squeezed below 80% of its width gets a warning in the install's log.
+again. A long name is made narrower to fit, never smaller; one squeezed below 80% of its width gets a warning in the
+install's log.
+
+## Your own logo
+
+6 · Menu's last tile, the dashed plate **+ Your own image…**, takes an image of your own: PNG, JPG, SVG, BMP, GIF or
+TIFF, any size. The app keeps it as the project's `logo.png` (written as PNG; an SVG is drawn 2400 px on its longer
+side) and shows it as the builder will draw it:
+
+- **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
+  under the frame of the style picked (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
+  keeps the band at the bottom of the plate. In the large preview, drag the image to move it, zoom it with the
+  wheel or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider (it stops at 0°;
+  the box beside it takes an exact angle). A larger image
+  always covers the plate and a smaller one stays inside it. **Background** is the colour around a smaller image and
+  behind transparent parts (**Plate colour**: the style's). **Reset** puts the image back, centred, covering the
+  plate, unturned. **Write RALLY and the name** puts the generated logo's text over it, in white (with its shadow) or
+  black; **Text up / down** moves it.
+- Off: the image is fitted into the menu's 485 × 218 logo as it is (`scripts/location-logo-png.ps1`: a white
+  background touching the border is cleared, the rest cropped to what is drawn and scaled to fit), for an image that
+  is a logo already. The styles are not used.
+
+They are kept in the project file, written only when not the default:
+
+```toml
+[location]
+logo_frame = false  # an own logo.png fitted as it is, not put in the plate
+logo_tag = false    # an own logo.png put in the plate without its ACRMG band
+logo_zoom = 1.5     # the image's size, 1 covering the plate (0.1 to 8)
+logo_x = -0.25      # its centre moved right, by a share of the plate's inside width (left when negative)
+logo_y = 0.1        # its centre moved down, by a share of the inside's height
+logo_rotate = -12.0 # turned clockwise, in degrees (anticlockwise when negative)
+logo_background = "#ffffff"  # behind it (default: the style's plate colour)
+logo_text = true    # "RALLY" and the location's name over it
+logo_text_colour = "black"  # white (the default) or black
+logo_text_y = -20.0 # the text moved down, pixels of the 800 x 352 plate (up when negative)
+```
+
+**Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
+until installed again.
+
+A `logo.png` in `local/` (below) wins over the project's: 6 · Menu says so, and it is taken away by hand.
+
+### My templates
+
+**Save as my template…** over the large preview keeps the image, the style picked and how it is shown (every option
+above) under a name, to use again for other locations. Templates are the app's, not a project's: they are kept in
+`logo-templates/<name>/` in the app data folder (`logo.png`, `template.json` and `preview.png`, the menu's logo as it
+was saved) and listed after the styles in every project. Clicking one copies its image into the project as
+`logo.png` and writes its style and options into the project file, in place of an own image already there; it can be
+moved and changed from there as any own image. The **×** on a template's tile deletes it; projects that used it keep
+their `logo.png`.
 
 ## Local-only images
 

@@ -208,6 +208,62 @@ def menu_location(location: dict, options: dict, rows: dict) -> dict:
     }
 
 
+def _own_logo(location_id: str) -> Path | None:
+    """The location's own logo.png (logo_style.own_logo), None without one or without a saved project."""
+    from ..core import stage as stage_mod
+
+    try:
+        project = stage_mod.project_dir(location_id)
+    except Exception:  # noqa: BLE001 - no project folder for this id: no own logo
+        return None
+    return logo_style.own_logo(project) if stage_mod.is_project(project) else None
+
+
+def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bool:
+    """Whether the installed spec's Location shows another logo than the location's own logo.png (own, None: the
+    generated plate): one put in or taken away since, another image (the spec's LogoPng is the Stage IR's copy), or
+    shown another way (options: spec_options' logo_frame, logo_tag, logo_style, logo_zoom, logo_x, logo_y and
+    logo_background)."""
+    if loc.get("Logo"):  # a vanilla logo row, given by hand: not the app's
+        return False
+    png = loc.get("LogoPng")
+    if own is None:
+        return bool(png)
+    if not png:
+        return True
+    if options is not None:
+        frame = bool(options.get("logo_frame", True))
+        if bool(loc.get("LogoFrame")) != frame:
+            return True
+        if frame:
+            tag = loc.get("LogoTag", True) is not False
+            if tag != bool(options.get("logo_tag", True)):
+                return True
+            if (loc.get("LogoStyle") or logo_style.DEFAULT) != (options.get("logo_style") or logo_style.DEFAULT):
+                return True
+            if (loc.get("LogoBackground") or "").lower() != (options.get("logo_background") or ""):
+                return True
+            text = bool(options.get("logo_text"))
+            if bool(loc.get("LogoText")) != text or (
+                text and loc.get("LogoTextColour", "white") != options.get("logo_text_colour", "white")
+            ):
+                return True
+            if text and abs(float(loc.get("LogoTextOffsetY", 0)) - float(options.get("logo_text_y", 0))) > 1e-6:
+                return True
+            for spec, key, default in (
+                ("LogoZoom", "logo_zoom", 1),
+                ("LogoOffsetX", "logo_x", 0),
+                ("LogoRotate", "logo_rotate", 0),
+                ("LogoOffsetY", "logo_y", 0),
+            ):
+                if abs(float(loc.get(spec, default)) - float(options.get(key, default))) > 1e-6:
+                    return True
+    try:
+        return Path(png).read_bytes() != own.read_bytes()
+    except OSError:
+        return True
+
+
 def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict) -> dict:
     """Per stage (label, stage id): its ACR id, its Stage IR and whether it is installed:
     - "no_ir": no Stage IR yet (7 · Build makes it);
@@ -221,6 +277,7 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     ids = set(state.get("ids") or [])
     mods = folders.mods_dir(game) if game else None
     builder = builder_content()
+    own_logo = _own_logo(location_id)
     out = {}
     for label, sid in stages:
         acr = stage_spec.acr_id(location_id, sid)
@@ -303,6 +360,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]
                 ):
                     why.append("the logo's style changed")
+                if logo_changed(loc, own_logo, options):
+                    why.append("the logo changed")
                 if "EdgePosts" not in s:  # built before the edge posts were off by default: it has them
                     if not options.get("edge_posts"):
                         why.append("the edge posts are now off unless asked for")
