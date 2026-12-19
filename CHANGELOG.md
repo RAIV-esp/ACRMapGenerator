@@ -9,9 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **The location's logo in the game's menu**, when you give none of your own, is a new rally plate: a map with a tulip
-  arrow, "RALLY" and the location's name (#424). A long name is made narrower, never smaller. One squeezed below 80% of
-  its width gets a warning in the install's log, suggesting a `logo.png` of your own. Install again to see it.
+- **The location's logo in the game's menu**, when you give none of your own, is a new rally plate: charcoal with a gold
+  rim, a map behind "RALLY" and the location's name in white (#424). A long name is made narrower, never smaller. One
+  squeezed below 80% of its width gets a warning in the install's log, suggesting a `logo.png` of your own. Install
+  again to see it.
 
 ## [0.10.1] - 2026-12-19
 
