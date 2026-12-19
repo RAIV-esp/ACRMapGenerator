@@ -73,7 +73,7 @@ menuView.render = function () {
         t("menu.preview.surface"),
         !built ? el("span", { className: "muted", textContent: t("menu.preview.atBuild") }) : loc.split_own ? menuSplit(loc.split) : menuTemplate(t("menu.preview.templates", { template: loc.template }), loc.template)
       ),
-      field(t("menu.preview.difficulty"), built ? menuTemplate(t("menu.preview.templates", { template: loc.template }), loc.template) : el("span", { className: "muted", textContent: "—" })),
+      field(t("menu.preview.difficulty"), loc.difficulty ? menuTemplate(t("menu.preview.levelBand", { level: loc.difficulty.level, band: t(`menu.preview.band.${loc.difficulty.band}`), template: loc.template }), loc.template) : el("span", { className: "muted", textContent: "—" })),
       field(
         t("menu.preview.infoBox"),
         built ? el("span", { className: "menu-text", textContent: loc.description }) : el("span", { className: "muted", textContent: t("menu.preview.atBuild") })
@@ -100,7 +100,7 @@ menuView.render = function () {
       el("td", {}, ...sectors),
       el("td", {}, split),
       el("td", { textContent: elev }),
-      el("td", {}, menuTemplate(t("menu.preview.templates", { template: s.difficulty.template }), s.difficulty.template))
+      el("td", {}, menuTemplate(t("menu.preview.level", { level: s.difficulty.level, template: s.difficulty.template }), s.difficulty.template))
     );
   });
   const width = d.stages.find((s) => s.road_width);

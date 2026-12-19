@@ -30,8 +30,8 @@ Install does. It is read only; a stage not built yet says it is measured at Buil
 - **Each stage:** its name, its length (km, three places), its start as the game writes it (`52°27'N 3°41'W`), its
   sectors (every split when there are three or more, else the splits nearest a third and two thirds) with the length
   and the surface of most of each, its surface split and its elevation.
-- **The template's values** are in grey italics: the difficulties (Hafren South for a stage; Alsace, Wales or Livigno
-  for the location, by its surface), the average road width (4.5 m) and the backdrop, banner, lobby picture and tile
+- **The template's values** are in grey italics: the difficulties (Hafren South's 7 for a stage; Alsace's 5, Wales' 6
+  or Livigno's 3 for the location, by its surface), the average road width (4.5 m) and the backdrop, banner, lobby picture and tile
   (Wales'). The route map, the track map and the elevation are drawn from the route.
 
 ## Where the files live

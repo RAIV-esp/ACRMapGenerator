@@ -120,7 +120,8 @@ def test_the_preview_marks_the_templates_values_and_stages_not_built(tmp_path, m
     assert loc["split"] == [{"kind": "Gravel", "pct": 87.5}, {"kind": "Tarmac", "pct": 12.5}] and loc["split_own"]
     s1, s2, s3 = out["stages"]
     assert s1["acr_id"] == "AcrMgTSS1" and s1["split_own"] and not s2["split_own"]
-    assert s1["difficulty"] == {"own": False, "template": "Hafren South"}
+    assert s1["difficulty"] == {"own": False, "level": 7, "template": "Hafren South"}
+    assert loc["difficulty"] == {"own": False, "level": 6, "band": "Medium", "template": "Wales"}
     assert s1["road_width"]["m"] == 4.5
     assert s3["no_ir"] and "sectors" not in s3
     assert "mix" not in s1 and "description" not in s1

@@ -26,6 +26,9 @@ from . import stage_spec
 
 KINDS = ("Gravel", "Tarmac", "Snow")  # DT_SurfaceTypes' rows (MenuSurfaces.Kinds)
 LOCATION_TEMPLATE = {"Tarmac": "Alsace", "Gravel": "Wales", "Snow": "Livigno"}  # gen-ir-spec.ps1 -Template by surface
+# the templates' difficulties in the game (DT_TracksLocations DifficultyLevelData, DT_TracksVariants DifficultyLevel; #415)
+LOCATION_DIFFICULTY = {"Alsace": (5, "Medium"), "Wales": (6, "Medium"), "Livigno": (3, "Easy")}
+STAGE_DIFFICULTY = 7  # Hafren South's
 STAGE_TEMPLATE = (
     "Hafren South"  # gen-ir-spec.ps1 Track.Template WalesS4HafrenSouth: its variant's difficulty, road width
 )
@@ -209,7 +212,7 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
         menu = stage_menu(ir) if ir is not None else None
         if menu:
             row.update(menu)
-            row["difficulty"] = {"own": False, "template": STAGE_TEMPLATE}
+            row["difficulty"] = {"own": False, "level": STAGE_DIFFICULTY, "template": STAGE_TEMPLATE}
             row["road_width"] = {"own": False, "m": TEMPLATE_ROAD_WIDTH_M, "template": STAGE_TEMPLATE}
         else:
             row["no_ir"] = True
@@ -228,6 +231,9 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
         "description": first["description"] if first else "",
         "template": LOCATION_TEMPLATE.get(surface, "Wales") if first else "",
     }
+    if first:
+        level, band = LOCATION_DIFFICULTY[loc["template"]]
+        loc["difficulty"] = {"own": False, "level": level, "band": band, "template": loc["template"]}
     for r in rows:  # the values the location row needs only
         r.pop("mix", None)
         r.pop("length_m", None)
