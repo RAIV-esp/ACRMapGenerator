@@ -13,7 +13,7 @@
   - Over it the frame of the style (frame-<style>.png: the rim, its shadow inside, the plate's shadow) and, unless
     -NoTag, the band with ACRMG (band-<style>.png). An unknown style is warned about and gets the default.
   - With -Text, "RALLY" and that name are written over it as the generated logo has them (scripts/rally-plate-text.ps1),
-    in white with a soft shadow or in black (-TextColour).
+    in white with a soft shadow or in black (-TextColour), moved up or down by -TextOffsetY.
   - The 800x352 plate is scaled to the logo's width (485x213), centred in its height.
 #>
 param(
@@ -27,7 +27,8 @@ param(
     [string]$Background,
     [double]$Rotate = 0,
     [string]$Text,                                  # "RALLY" and this name over it, as the generated logo (upper case it)
-    [ValidateSet('white', 'black')][string]$TextColour = 'white'
+    [ValidateSet('white', 'black')][string]$TextColour = 'white',
+    [double]$TextOffsetY = 0                        # the text moved down by these pixels of the 800x352 plate (up when negative)
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -132,7 +133,7 @@ foreach ($l in $layers) {
 }
 if ($Text) {
     . (Join-Path $PSScriptRoot 'rally-plate-text.ps1')
-    $scale = PlateText $g $W $H $Text $TextColour
+    $scale = PlateText $g $W $H $Text $TextColour $TextOffsetY
     if ($scale -lt 0.8) { Write-Warning ("the location name is squeezed to {0:P0} of its width to fit the logo" -f $scale) }
 }
 $g.Dispose()

@@ -80,7 +80,7 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     clockwise by degrees; they are held so that a larger image still covers the inside and a smaller one stays in it. The
     image's transparent parts show `Location.LogoBackground` (#rrggbb), or the style's plate colour
     (`assets/rally-plate/styles.json`). With `Location.LogoText` "RALLY" and the location name are written over it as
-    on the generated logo, white with its shadow or black (`LogoTextColour`); both scripts draw the text with
+    on the generated logo, white with its shadow or black (`LogoTextColour`), moved down by `LogoTextOffsetY` pixels (up when negative); both scripts draw the text with
     `scripts/rally-plate-text.ps1`. The launcher does not read own logos yet.
   - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).
 - `verify`: DT_TracksTextures / Backgrounds / Logos keep every vanilla row identical; each stage texture row resolves to a Texture2D of the

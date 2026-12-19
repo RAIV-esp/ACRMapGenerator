@@ -55,12 +55,12 @@ function Shadow($g, $path, [int]$w, [int]$h) {
 }
 
 # "RALLY" and $name (as given: the callers make it upper case) on the banner drawn by $g ($w x $h), in white (with the
-# shadow) or black. Returns the name's horizontal scale.
-function PlateText($g, [int]$w, [int]$h, [string]$name, [string]$colour = 'white') {
+# shadow) or black, both moved down by $dy pixels (up when negative). Returns the name's horizontal scale.
+function PlateText($g, [int]$w, [int]$h, [string]$name, [string]$colour = 'white', [float]$dy = 0) {
     $g.SmoothingMode = 'AntiAlias'
     $text = New-Object System.Drawing.Drawing2D.GraphicsPath
-    Text $text 'RALLY' $RallyPx $CentreX $RallyBaseline ([float]::MaxValue) | Out-Null
-    $scale = Text $text $name $NamePx $CentreX $NameBaseline $NameMaxWidth
+    Text $text 'RALLY' $RallyPx $CentreX ($RallyBaseline + $dy) ([float]::MaxValue) | Out-Null
+    $scale = Text $text $name $NamePx $CentreX ($NameBaseline + $dy) $NameMaxWidth
     if ($colour -eq 'black') { $g.FillPath([System.Drawing.Brushes]::Black, $text) }
     else {
         Shadow $g $text $w $h
