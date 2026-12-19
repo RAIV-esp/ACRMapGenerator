@@ -64,7 +64,7 @@ const isTurnWord = (w) => !!(notes.view && notes.view.words && (notes.view.words
 // --- the written note style (the list, the map's labels): as crews write pacenotes, e.g. a club rally's book
 // (6 fastest) and the game's own visual notes (Steam guide): "ᴸᵍ4R / !SqL + 2L<" with landmarks above (@Gate) and the
 // ground below (^ crest, ^^ jump, Bmps). Rules: wiki Pacenotes. into /, and + (on the line), caution ! before, the length (Lg) above
-// before, plus / minus above after the side (4L⁺, so the line's + stays "and"), the corner's change after it
+// before, plus / minus against the side (4L+; "and" is a spaced +: 4L + 3R), the corner's change after it
 // (> tightens, < opens), the cut, then the words: At... as @..., Over / Into / Through ... below, others above.
 // view.noteStyle false: the game's own words (callText) ---
 const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
@@ -119,7 +119,7 @@ const noteHTML = (c) => {
   if (c.kind === "note") return noteOnly(c);
   if (c.kind === "distance") return esc(String(c.distance_call_m));
   if (c.kind !== "corner") return "Finish";
-  const pm = { plus: sup("+"), minus: sup("−") }[pmOf(c)] || ""; // above: 4L⁺ (a + on the line is "and")
+  const pm = { plus: "+", minus: "−" }[pmOf(c)] || ""; // on the line, against the side: 4L+ (and is spaced: 4L + 3R)
   const len = lengthOf(c) ? sup(NOTE_LENGTH[lengthOf(c)] || lengthOf(c)) : "";
   const ch = changeOf(c);
   const change = ch ? NOTE_CHANGE[ch] || (/^tighten(\d)(_late)?$/.test(ch) ? ">" + ch.match(/\d/)[0] + (ch.endsWith("_late") ? "LT" : "") : "") : "";
@@ -132,7 +132,7 @@ const noteHTML = (c) => {
 const noteLine = (cs) =>
   cs.map((c, i) => (i ? (c.link === "into" ? " / " : c.link === "and" ? " + " : "&nbsp;&nbsp;") : "") + noteHTML(c)).join("");
 const noteStyle = () => view.noteStyle !== false;
-// the cards (map and drive) in the notation: text only, the corner with its side (ᴸᵍ4R⁻)
+// the cards (map and drive) in the notation: text only, the corner with its side (ᴸᵍ4R−)
 const noteChange = (c) => {
   const ch = changeOf(c);
   if (!ch) return "";
@@ -145,7 +145,7 @@ const NOTE_CARD = {
   pre: (c) => flat((c.pre || []).map((w) => NOTE_PRE[w] || esc(wordLabel(w))).join(" ")),
   grade: (c) => {
     const len = lengthOf(c) ? sup(NOTE_LENGTH[lengthOf(c)] || "") : "";
-    const pm = { plus: sup("+"), minus: sup("−") }[pmOf(c)] || "";
+    const pm = { plus: "+", minus: "−" }[pmOf(c)] || "";
     return `${len}${esc(noteGradeSide(c))}${pm}${noteChange(c)}`;
   },
   words: (c) => noteOnly(c),
@@ -416,7 +416,7 @@ notes.draw = function () {
         ? noteOnly(c)
         : esc(callText(c))
       : noteStyle()
-      ? `${(c.pre || []).includes("Caution") ? "!" : ""}${lengthOf(c) ? sup(NOTE_LENGTH[lengthOf(c)] || "") : ""}${esc(noteGradeSide(c))}${{ plus: sup("+"), minus: sup("−") }[pmOf(c)] || ""}${changeOf(c) ? NOTE_CHANGE[changeOf(c)] || ">" + (changeOf(c).match(/\d/) || [""])[0] : ""}${c.suggest ? "?" : ""}${cutLabel(c) ? " " + esc(cutLabel(c)) : ""}${more}`
+      ? `${(c.pre || []).includes("Caution") ? "!" : ""}${lengthOf(c) ? sup(NOTE_LENGTH[lengthOf(c)] || "") : ""}${esc(noteGradeSide(c))}${{ plus: "+", minus: "−" }[pmOf(c)] || ""}${changeOf(c) ? NOTE_CHANGE[changeOf(c)] || ">" + (changeOf(c).match(/\d/) || [""])[0] : ""}${c.suggest ? "?" : ""}${cutLabel(c) ? " " + esc(cutLabel(c)) : ""}${more}`
       : `${gradeSide(c)}${c.suggest ? "?" : ""}${cutLabel(c) ? " " + cutLabel(c) : ""}${more}`;
     const mark = L.marker(ll(c.mid), {
       draggable: true,
