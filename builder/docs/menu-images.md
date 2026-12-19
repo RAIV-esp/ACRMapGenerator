@@ -76,7 +76,9 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     it covers the inside of `assets/rally-plate/frame-mask.png`, centred, under `frame-<style>.png` (the rim, its shadow
     inside, the plate's shadow) and, unless `Location.LogoTag` is false, `band-<style>.png` (the ACRMG band), placed in the
     logo as the generated plate is. `Location.LogoZoom` (1 or more) makes the image larger, `LogoOffsetX` / `LogoOffsetY`
-    move its centre by a share of the inside's width / height; both are held so that it still covers the inside. The launcher does not read own logos yet.
+    move its centre by a share of the inside's width / height; both are held so that it still covers the inside. The
+    image's transparent parts show `Location.LogoBackground` (#rrggbb), or the style's plate colour
+    (`assets/rally-plate/styles.json`). The launcher does not read own logos yet.
   - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).
 - `verify`: DT_TracksTextures / Backgrounds / Logos keep every vanilla row identical; each stage texture row resolves to a Texture2D of the
   expected format / size in exactly that stage's container and not in vanilla; the track / variant fields point at them (or at the template's

@@ -362,6 +362,7 @@ if (-not $SkipRegistry) {
             $fa = @('-In', $l.LogoPng, '-Out', $out)
             if ($l.LogoStyle) { $fa += @('-Style', $l.LogoStyle) }
             if ($l.LogoTag -eq $false) { $fa += '-NoTag' }
+            if ($l.LogoBackground) { $fa += @('-Background', $l.LogoBackground) }
             foreach ($k in 'Zoom', 'OffsetX', 'OffsetY') {
                 if ($null -ne $l."Logo$k") { $fa += @("-$k", ([double]$l."Logo$k").ToString([Globalization.CultureInfo]::InvariantCulture)) }
             }

@@ -40,6 +40,7 @@ param(
     [double]$LogoZoom = 1,                      # with -LogoFrame: the image larger than covering the plate (1 or more)
     [double]$LogoOffsetX = 0,                   # with -LogoFrame: the image's centre moved by a share of the plate's inside (right)
     [double]$LogoOffsetY = 0,                   # with -LogoFrame: likewise (down)
+    [string]$LogoBackground,                    # with -LogoFrame: #rrggbb behind the image's transparent parts (default: the style's plate colour)
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
     [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, gravel_dirt, gravel_dirt_stony, gravel_dirt_dark, gravel_dirt_red (dirt roads), snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
@@ -186,6 +187,10 @@ else {
             if ($LogoZoom -ne 1) { $loc.LogoZoom = $LogoZoom }
             if ($LogoOffsetX -ne 0) { $loc.LogoOffsetX = $LogoOffsetX }
             if ($LogoOffsetY -ne 0) { $loc.LogoOffsetY = $LogoOffsetY }
+            if ($LogoBackground) {
+                if ($LogoBackground -notmatch '^#[0-9a-fA-F]{6}$') { throw "-LogoBackground ${LogoBackground}: #rrggbb" }
+                $loc.LogoBackground = $LogoBackground
+            }
             if ($LogoStyle) { $loc.LogoStyle = $LogoStyle }
         }
     }
