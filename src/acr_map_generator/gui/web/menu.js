@@ -1,4 +1,4 @@
-// 6 · Menu: what the game's menu will carry for the open project, read only (menu_preview, install/menu_preview.py).
+// 7 · Menu: what the game's menu will carry for the open project, read only (menu_preview, install/menu_preview.py).
 // The location (its name, flag, surface split and info box text), then its logo (logo.js), then each stage (name,
 // length, start, sectors, surface split, elevation) and the pictures. A value that still comes from the template the
 // builder copies (difficulty, road width, the menu's pictures until #457) is marked as the template's.
