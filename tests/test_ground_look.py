@@ -13,6 +13,7 @@ from acr_map_generator.core.surfaces import OTHER_MESH_MATERIALS, SURFACES
 from acr_map_generator.native_terrain_texturing import CHOICES, DEFAULTS, STYLES, land_cover_textures
 
 CONFIG = Path(__file__).resolve().parents[1] / "builder" / "config" / "native-ground.toml"
+VISUALS = CONFIG.with_name("visuals.toml")
 
 
 def test_a_textures_colour_is_its_mean_mixed_with_grey_and_tinted():
@@ -77,11 +78,33 @@ def test_the_scene_has_a_ground_look_only_when_the_stage_draws_the_games_texture
 
     st = SimpleNamespace(area=SimpleNamespace(data_dir=tmp_path / "data"))
     monkeypatch.setattr(scene3d, "terrain_text", lambda _id: "")
-    assert scene3d._native_ground("x", st, tmp_path / "ir") is None
+    assert scene3d._native_ground("x", st, {}, tmp_path / "ir") is None
     monkeypatch.setattr(scene3d, "terrain_text", lambda _id: '[native_ground]\nenabled = true\nrock = "lichen"\n')
-    got = scene3d._native_ground("x", st, tmp_path / "ir")
-    assert got["cover"] is None and got["rock_slope_deg"] == DEFAULTS["rock_slope_deg"]
+    got = scene3d._native_ground("x", st, {}, tmp_path / "ir")
+    assert got["cover"] is None and got["rock_slope_deg"] == DEFAULTS["rock_slope_deg"] and got["worn"] == []
     assert got["classes"]["rock"] == gl.FALLBACK["T_LichenedRockVclkdculw_B"]
     text = "[native_ground]\nenabled = true\nland_cover = true\n"
     monkeypatch.setattr(scene3d, "terrain_text", lambda _id: text)
-    assert scene3d._native_ground("x", st, tmp_path / "ir")["cover"] is None  # no map in the Stage IR
+    assert scene3d._native_ground("x", st, {}, tmp_path / "ir")["cover"] is None  # no map in the Stage IR
+
+
+def test_the_edge_is_worn_beside_the_asphalt_looks_that_have_one():
+    """The builder's road_edge: in its asphalt looks, not Greece's, and not on gravel. A stretch without a look of its
+    own takes the stage's main look (its menu surface) or its kind's."""
+    seg = lambda a, b, surface, style: {"from": a, "to": b, "surface": surface, "style": style}  # noqa: E731
+    ir = {
+        "location": {"surface": "Tarmac"},
+        "surface_segments": [
+            seg(0, 100, "TarmacSmooth", "tarmac_alsace_dark"),
+            seg(100, 150, "TarmacSmooth", "tarmac_montecarlo"),  # runs on: one stretch
+            seg(150, 300, "GravelFine", "gravel_fine"),
+            seg(300, 400, "TarmacSmooth", "tarmac_greece"),  # Greece's asphalt has no worn edge
+            seg(400, 500, "TarmacSmooth", None),  # the main look
+            seg(500, 600, "GravelHard", None),  # Hafren's gravel
+        ],
+    }
+    got = gl.worn_edges(ir, "tarmac_alsace", VISUALS)
+    assert got["worn"] == [[0, 150], [400, 500]]
+    assert set(got["open"]) == {"DitchEarth", "DB0+", "VergeEdge"}
+    assert gl.worn_edges(ir, "tarmac_greece", VISUALS)["worn"] == [[0, 150]]
+    assert gl.worn_edges({}, None, VISUALS)["worn"] == []

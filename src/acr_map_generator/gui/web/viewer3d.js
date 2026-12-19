@@ -186,7 +186,7 @@ async function show(keys) {
         const aerial = new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x8a9a70, ...stencil });
         o.material = aerial;
         if (ng) {
-          groundColours(g, code, ng, cover);
+          groundColours(g, code, ng, cover, sc.gates);
           o.userData.looks = { aerial, native: new THREE.MeshLambertMaterial({ vertexColors: true, ...stencil }) };
         }
         o.renderOrder = 0;
@@ -331,20 +331,52 @@ async function loadCover(cover) {
   }
 }
 
+// the distance along the line (the gates' scale) of the gate nearest a point: gates [[left, right, distance]] in cells
+// of GATE_CELL m, looked up in the cell and the eight around it (gates are 10 m apart; a verge is a few metres off them)
+const GATE_CELL = 25;
+function nearestGate(gates) {
+  const cells = new Map();
+  const key = (x, z) => `${Math.floor(x / GATE_CELL)},${Math.floor(z / GATE_CELL)}`;
+  for (const [l, r, d] of gates) {
+    const x = (l[0] + r[0]) / 2,
+      z = (l[2] + r[2]) / 2,
+      k = key(x, z);
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push([x, z, d]);
+  }
+  return (x, z) => {
+    const cx = Math.floor(x / GATE_CELL),
+      cz = Math.floor(z / GATE_CELL);
+    let best = Infinity,
+      at = null;
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (const [gx, gz, d] of cells.get(`${cx + i},${cz + j}`) || []) {
+          const e = (gx - x) ** 2 + (gz - z) ** 2;
+          if (e < best) (best = e), (at = d);
+        }
+    return at;
+  };
+}
+
 // the Ground look (builds/ground_look.py): each vertex in its class's colour, as the builder sorts the terrain
 // (NativeGround.cs): a code with a colour of its own (the road, the verge, the linings), else on the terrain by its slope
-// (rock, then dirt), else by the land cover map, else grass. The builder sorts whole triangles; the colours here run
-// between the vertices.
-function groundColours(g, code, ng, cover) {
+// (rock, then dirt), else by the land cover map, else grass. Beside a road whose look has a worn edge (ng.worn), the
+// verge, the edge strip and the unlined ditches (ng.open) are the terrain there too, as the builder draws them. The
+// builder sorts whole triangles; the colours here run between the vertices.
+function groundColours(g, code, ng, cover, gates) {
   const c = (hex) => new THREE.Color(hex);
   const cls = { grass: c(ng.classes.grass), dirt: c(ng.classes.dirt), rock: c(ng.classes.rock) };
   const p = g.attributes.position,
     n = g.attributes.normal;
   const out = new Float32Array(p.count * 3);
   const own = code !== ng.terrain ? c(ng.codes[code] || ng.classes.grass) : null;
+  const opens = own && ng.worn.length && ng.open.includes(code); // drawn as the ground where the edge is worn
+  const gateAt = opens ? nearestGate(gates) : null;
+  const worn = (d) => d !== null && ng.worn.some(([a, b]) => d >= a && d <= b);
   const tmp = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
-    let col = own;
+    let col = opens && worn(gateAt(p.getX(i), p.getZ(i))) ? null : own;
     if (!col) {
       const deg = (Math.acos(Math.min(1, Math.abs(n.getY(i)))) * 180) / Math.PI;
       if (deg >= ng.rock_slope_deg) col = cls.rock;

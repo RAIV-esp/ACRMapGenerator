@@ -7,12 +7,17 @@ colour is the one the game draws its texture in: the texture's mean colour, mixe
 multiplied by its tint ([ground_look.*] in the builder's config/native-ground.toml). A texture without an entry there
 takes a colour picked by eye (FALLBACK). Plain colours, no game texture: where each class goes, not how it looks up
 close. The builder's patches of a class's textures and its smooth borders are not drawn.
+
+Beside a road whose look has a worn edge ([textured.<style>] road_edge in the builder's config/visuals.toml: its
+asphalt looks), the builder draws the verge, the edge strip and the unlined ditches (road_edge_open_codes) as the ground
+around them, the asphalt worn into it: the view colours them as the terrain there (worn_edges).
 """
 
 from __future__ import annotations
 
 import gzip
 import json
+import re
 import tomllib
 from functools import cache
 from pathlib import Path
@@ -34,10 +39,55 @@ GRASS = "#5c5c2d"  # any other texture: the default grass's colour
 TARMAC, GRAVEL, SNOW, CONCRETE, PAINT = "#5b5c5f", "#978b77", "#e6ebef", "#a8aaac", "#e4e4e4"
 
 
-def _builder_config() -> Path:
+# the builder's road_edge_open_codes, when its config/visuals.toml cannot be read
+OPEN_CODES = ("DitchEarth", "DB0+", "VergeEdge")
+# a stretch without a look of its own: its kind's (stage_spec.AUTO_STYLE; the menu surface's: the stage's main look)
+AUTO_STYLE = {"Tarmac": "tarmac", "Gravel": "gravel_hard", "Snow": "gravel_hard"}
+
+
+def _builder_config(name: str = "native-ground.toml") -> Path:
     from ..install.folders import BUILDER
 
-    return BUILDER / "config" / "native-ground.toml"
+    return BUILDER / "config" / name
+
+
+@cache
+def _edge_styles(path: Path) -> tuple[frozenset[str], tuple[str, ...]]:
+    """The road styles with a worn edge ([textured.<style>] road_edge) and the codes drawn as the ground beside them
+    ([textured] road_edge_open_codes), from the builder's config/visuals.toml; none of the styles when it cannot be
+    read. Read line by line, as export/scenery.by_reference: the builder's TOML is its own, not tomllib's."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return frozenset(), OPEN_CODES
+    table, styles, codes = None, set(), OPEN_CODES
+    for line in lines:
+        if m := re.match(r"\s*\[([^\]]+)\]", line):
+            table = m.group(1).strip()
+        elif table and table.startswith("textured.") and re.match(r"\s*road_edge\s*=\s*\"[^\"]+\"", line):
+            styles.add(table.removeprefix("textured."))
+        elif table == "textured" and (m := re.match(r"\s*road_edge_open_codes\s*=\s*\[([^\]]*)\]", line)):
+            codes = tuple(re.findall(r'"([^"]+)"', m.group(1)))
+    return frozenset(styles), codes
+
+
+def worn_edges(ir: dict, main_style: str | None, visuals: Path | None = None) -> dict:
+    """Where the road's edge is worn into the ground (a Stage IR's surface_segments, each with its look's style): `worn`
+    [[from, to], ...] on the line's distances (the gates' scale), and `open`, the codes drawn as the ground there.
+    main_style: the stage's main look (stage_spec.road_style), for the stretches of the menu surface without one."""
+    styles, codes = _edge_styles(visuals or _builder_config("visuals.toml"))
+    surface = (ir.get("location") or {}).get("surface")
+    worn = []
+    for seg in ir.get("surface_segments", []):
+        info = SURFACES.get(seg.get("surface"))
+        kind = info.category if info else None
+        style = seg.get("style") or (main_style if kind == surface else None) or AUTO_STYLE.get(kind)
+        if style in styles:
+            if worn and abs(worn[-1][1] - seg["from"]) < 1e-6:
+                worn[-1][1] = seg["to"]
+            else:
+                worn.append([seg["from"], seg["to"]])
+    return {"worn": worn, "open": list(codes)}
 
 
 @cache
