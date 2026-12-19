@@ -759,6 +759,14 @@ green and ripe fields, bare soil, meadow, forest floor, scrub, yards and wetland
 `native_terrain_texturing.py`). Banks, steep faces and the verge stay as they are. The textures go with the regional
 style, with Greece's own soil, meadow and needles and Monte Carlo's needles; for a mix of your own, with the style most of it is from.
 
+**In the 3D view** (6 · Build, 3D; the tick box "ground look", shown for a stage with `enabled = true`): the terrain in
+plain colours, sorted as the builder sorts it: the road, the verge and the ditches by their surface code, then banks and
+steep faces by `dirt_slope_deg` and `rock_slope_deg`, then the land cover map (with `land_cover`), then `grass`. Each
+colour is the one the game draws that texture in (its mean colour, saturation and tint from the builder's
+`config/native-ground.toml`; `builds/ground_look.py`). It shows where each kind goes, not how it looks up close: no game
+texture, and not the builder's patches or smooth borders. It follows the Terrain step's settings as they are, before a
+new build; untick it for the aerial imagery.
+
 - The map is in the Stage IR (`render/land_cover/`, [stage-ir.md](stage-ir.md)) wherever a source serves the stage, whatever
   this says, so turning it on or off needs only an install. A stage built before needs Fetch and Build once.
 - The app writes `land_cover = true` when it turns the game's textures on in a stage for the first time. A stage whose

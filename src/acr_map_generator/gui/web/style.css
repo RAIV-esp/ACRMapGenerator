@@ -650,6 +650,7 @@ body.replay-tv :is(#v3-legend, #v3-mode-orbit, #v3-mode-drive) { display: none; 
 /* the same order and swatches as the map legend's boxes (boxes.js) */
 #v3-layers #v3-roadside::after { height: 6px; background: #cfd8dc; border: 1px solid #37474f; }
 #v3-layers #v3-rally::after { height: 6px; background: repeating-linear-gradient(90deg, #d50000 0 4px, #fff 4px 8px); border: 1px solid #888; }
+#v3-layers #v3-ground::after { height: 8px; background: linear-gradient(90deg, #565c2e 0 50%, #826841 50% 75%, #7f7a72 75%); border: 1px solid #555; }
 /* the map's legend (side roads, trees and buildings) is the map's: not over the 3D view, where the column above is */
 #map-wrap:has(#view3d:not([hidden])) #legend { display: none; }
 /* the stage was changed since the build shown (build.js note3d): as the map's #view-note; beside the calls while driving */

@@ -124,6 +124,7 @@ async function show(keys) {
   v3.root = new THREE.Group();
   v3.scene.add(v3.root);
   document.getElementById("v3-rally").hidden = true; // until a stage has rally items
+  document.getElementById("v3-ground").hidden = !scs.some((sc) => sc.native_ground); // a stage drawn in the game's textures
   const groups = scs.map((sc) => {
     const g = new THREE.Group();
     g.position.set(sc.origin.easting - o0.easting, 0, -(sc.origin.northing - o0.northing));
@@ -166,6 +167,8 @@ async function show(keys) {
         tex.anisotropy = v3.renderer.capabilities.getMaxAnisotropy();
       }
     }
+    const ng = sc.native_ground;
+    const cover = ng && ng.cover ? await loadCover(ng.cover) : null;
     if (run !== v3.loading) return;
     status("map.v3.loadingTerrain", what);
     try {
@@ -174,20 +177,22 @@ async function show(keys) {
       gl.scene.traverse((o) => {
         if (!o.isMesh) return;
         const g = o.geometry;
+        const code = o.material && o.material.name; // the collision mesh's material: the surface code
         g.computeVertexNormals();
         markCovered(g, groups[i].position, covered);
         if (tex) drapeUV(g, sc.ground.bounds_xz);
         // the stencil marks where the corridor's terrain is drawn: the coarse distant terrain stays out of there
-        o.material = new THREE.MeshLambertMaterial({
-          map: tex,
-          color: tex ? 0xffffff : 0x8a9a70,
-          stencilWrite: true,
-          stencilRef: 1,
-          stencilZPass: THREE.ReplaceStencilOp,
-        });
+        const stencil = { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp };
+        const aerial = new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x8a9a70, ...stencil });
+        o.material = aerial;
+        if (ng) {
+          groundColours(g, code, ng, cover);
+          o.userData.looks = { aerial, native: new THREE.MeshLambertMaterial({ vertexColors: true, ...stencil }) };
+        }
         o.renderOrder = 0;
       });
       groups[i].add(gl.scene);
+      applyGround();
     } catch (e) {
       status("map.v3.terrainError", { error: e.message });
       if (scs.length === 1) return;
@@ -309,6 +314,68 @@ function dropCovered(g, covered) {
     if (!inside) keep.push(a, b, c);
   }
   g.setIndex(keep);
+}
+
+// the Ground look's land cover map (builds/ground_look.py cover_image): its pixels, to look a point up in
+async function loadCover(cover) {
+  try {
+    const img = await new THREE.ImageLoader().loadAsync(cover.url);
+    const cv = document.createElement("canvas");
+    cv.width = img.width;
+    cv.height = img.height;
+    const g = cv.getContext("2d");
+    g.drawImage(img, 0, 0);
+    return { px: g.getImageData(0, 0, cv.width, cv.height).data, w: cv.width, h: cv.height, b: cover.bounds_xz };
+  } catch {
+    return null;
+  }
+}
+
+// the Ground look (builds/ground_look.py): each vertex in its class's colour, as the builder sorts the terrain
+// (NativeGround.cs): a code with a colour of its own (the road, the verge, the linings), else on the terrain by its slope
+// (rock, then dirt), else by the land cover map, else grass. The builder sorts whole triangles; the colours here run
+// between the vertices.
+function groundColours(g, code, ng, cover) {
+  const c = (hex) => new THREE.Color(hex);
+  const cls = { grass: c(ng.classes.grass), dirt: c(ng.classes.dirt), rock: c(ng.classes.rock) };
+  const p = g.attributes.position,
+    n = g.attributes.normal;
+  const out = new Float32Array(p.count * 3);
+  const own = code !== ng.terrain ? c(ng.codes[code] || ng.classes.grass) : null;
+  const tmp = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    let col = own;
+    if (!col) {
+      const deg = (Math.acos(Math.min(1, Math.abs(n.getY(i)))) * 180) / Math.PI;
+      if (deg >= ng.rock_slope_deg) col = cls.rock;
+      else if (deg >= ng.dirt_slope_deg) col = cls.dirt;
+      else if (cover) {
+        const [x0, z0, x1, z1] = cover.b;
+        const u = Math.floor(((p.getX(i) - x0) / (x1 - x0)) * cover.w),
+          v = Math.floor(((p.getZ(i) - z0) / (z1 - z0)) * cover.h);
+        const k = (v * cover.w + u) * 4;
+        if (u >= 0 && v >= 0 && u < cover.w && v < cover.h && cover.px[k + 3] > 0) {
+          col = tmp.setRGB(cover.px[k] / 255, cover.px[k + 1] / 255, cover.px[k + 2] / 255, THREE.SRGBColorSpace);
+        }
+      }
+      if (!col) col = cls.grass;
+    }
+    out[3 * i] = col.r;
+    out[3 * i + 1] = col.g;
+    out[3 * i + 2] = col.b;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(out, 3));
+}
+
+// the Ground look toggle: the game's textures as plain colours, or the aerial imagery
+const GROUND_KEY = "acrmg.v3.ground";
+function groundShown() {
+  return localStorage.getItem(GROUND_KEY) !== "0";
+}
+function applyGround() {
+  const box = document.querySelector("#v3-ground input");
+  if (box) box.checked = groundShown();
+  if (v3.root) v3.root.traverse((o) => o.userData.looks && (o.material = groundShown() ? o.userData.looks.native : o.userData.looks.aerial));
 }
 
 // planar UVs: the aerial texture is north up over bounds (x0, z0, x1, z1)
@@ -1766,6 +1833,10 @@ function wireHud() {
   document.querySelector("#v3-rally input").onchange = (e) => setBox("rally", e.target.checked);
   document.querySelector("#v3-scenery input").onchange = (e) => setBox("scenery", e.target.checked);
   document.querySelector("#v3-edges input").onchange = (e) => setBox("edges", e.target.checked);
+  document.querySelector("#v3-ground input").onchange = (e) => {
+    localStorage.setItem(GROUND_KEY, e.target.checked ? "1" : "0");
+    applyGround();
+  };
   window.applyBoxes3d();
   icon("v3-start", "start");
   icon("v3-countdown", "countdown");
