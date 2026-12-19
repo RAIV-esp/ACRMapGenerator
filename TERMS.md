@@ -36,7 +36,8 @@ Changing a stage by hand afterwards, or any permission to sell it, does not remo
 ## Credit in videos, streams and pictures
 
 When you publish a video, a stream or pictures of a stage made with an official build (on YouTube, Twitch, social
-media or anywhere else), write in its description, or in the video itself where it has no description:
+media or anywhere else, whether it earns money or not), write in its description, or in the video itself where it
+has no description:
 
 1. "Made with ACR Map Generator" with a link to <https://github.com/icq4ever/ACRMapGenerator>, and
 
@@ -80,8 +81,8 @@ the build you installed apply to it and to the stages made with it.
 
 - **The software and data it uses** keep their own licences (THIRD_PARTY_NOTICES.md).
 
-- **The source data's attribution** (LiDAR, aerial imagery, OpenStreetMap) is required by the data's own licences,
-  separately from these terms; the stage's manifest.json lists it (docs/licensing.md).
+- **The source data's attribution** (terrain, aerial imagery, land cover, OpenStreetMap) is required by the data's
+  own licences, separately from these terms; the stage's CREDITS.md lists it (docs/licensing.md).
 
 - **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed: its end user licence
   agreement (EULA), <https://store.steampowered.com/eula/3917090_eula_0>.
@@ -90,8 +91,8 @@ the build you installed apply to it and to the stages made with it.
 
 Stages made with ACR Map Generator are built from data that public bodies (the European Union's Copernicus
 programme and national and regional mapping agencies) and the OpenStreetMap community open to everyone. Respect
-their work: their licences require their attribution, so a stage distributed without it breaks those licences,
-whatever these terms say. Do not present a stage as made or endorsed by them.
+their work: their licences require their attribution, so a stage distributed, or shown in a video, without it breaks
+those licences, whatever these terms say. Do not present a stage as made or endorsed by them.
 
 ## Your responsibility
 
