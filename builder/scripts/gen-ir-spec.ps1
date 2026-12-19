@@ -31,11 +31,11 @@ param(
     [ValidateSet('Gravel', 'Tarmac', 'Snow')][string]$Surface,
     [string]$Template,                          # vanilla DT_TracksLocations row to copy (default: by surface)
     [string]$Tile,                              # vanilla DT_TracksLocationsBackgrounds row (default: -TilePng, else the template's)
-    [string]$TilePng,                           # fork extension: the location's own tile, any size (default: <IR>/menu/tile.png when it exists), cropped to 406x737 (MenuArt.Placed)
+    [string]$TilePng,                           # fork extension: the location's own tile, any size (default: <IR>/menu/tile.png when it exists; none: the template's), cropped to 406x737 (MenuArt.Placed)
     [double]$TileZoom = 1,                      # with a tile image: the crop made smaller by this (1 to 8; 1 = the largest crop)
     [double]$TileX = 0.5,                       # with a tile image: the crop's centre, a share of the image's width
     [double]$TileY = 0.5,                       # with a tile image: likewise, of its height
-    [string]$ArtPng,                            # fork extension: the stage's own art, any size (default: <IR>/menu/art.png when it exists): its backdrop, banner and lobby picture
+    [string]$ArtPng,                            # fork extension: the stage's own art, any size (default: <IR>/menu/art.png when it exists; none: the template's pictures): its backdrop, banner and lobby picture
     [double]$ArtZoom = 1,                       # with art: every crop made smaller by this (1 to 8)
     [double]$ArtX = 0.5,                        # with art: the crops' centre, a share of the image's width
     [double]$ArtY = 0.5,                        # with art: likewise, of its height
@@ -196,7 +196,7 @@ if ($Tile) { $loc.Tile = $Tile }
 else {
     # fork extension (#457): the location's own tile, placed as the app shows it
     if (-not $TilePng -and (Test-Path (Join-Path $irDir 'menu\tile.png'))) { $TilePng = Join-Path $irDir 'menu\tile.png' }
-    if ($TilePng) {
+    if ($TilePng -and $TilePng -ne 'none') {
         $loc.TilePng = (Resolve-Path $TilePng).Path
         if ($TileZoom -ne 1) { $loc.TileZoom = $TileZoom }
         if ($TileX -ne 0.5) { $loc.TileX = $TileX }
@@ -311,7 +311,7 @@ if (-not $NoMenuImages) {
     $spec.Menu = [ordered]@{ Images = $true; ElevationOffset = 0 }
     # fork extension (#457): the stage's own art for its backdrop, banner and lobby picture, placed as the app shows it
     if (-not $ArtPng -and (Test-Path (Join-Path $irDir 'menu\art.png'))) { $ArtPng = Join-Path $irDir 'menu\art.png' }
-    if ($ArtPng) {
+    if ($ArtPng -and $ArtPng -ne 'none') {
         $spec.Menu.ArtPng = (Resolve-Path $ArtPng).Path
         if ($ArtZoom -ne 1) { $spec.Menu.ArtZoom = $ArtZoom }
         if ($ArtX -ne 0.5) { $spec.Menu.ArtX = $ArtX }
