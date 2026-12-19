@@ -9,11 +9,83 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Menu (fork extension, `MenuDifficulty.cs`): an IR stage's own difficulty. `gen-ir-spec.ps1` passes the Stage IR's
+  `difficulty.level` (1-10) as the variant's `DifficultyLevel`, instead of Hafren South's 7; a new location's
+  `DifficultyLevelData` is the mean of its stages' rounded half up, in its Easy / Medium / Hard band, instead of the
+  surface template's. Round-trip self-checks against the templates' own values; `verify` checks the levels, the
+  location's value and band, and the bands against the game's `DT_TracksDifficultiesRanges`.
+
+### Changed
+
+- Menu (fork extension): the generated location logo is a new rally-plate banner: a charcoal plate with a gold rim, a
+  map with a faint tulip arrow and a gold ACRMG band (`assets/rally-plate/banner-round.png`). "RALLY" and the location
+  name are drawn over it in white Barlow Bold with a soft shadow, and it is scaled into the 485x218 logo
+  (`scripts/menu-location-logos.ps1`, `tools/launcher/Logos.cs`). It replaces the coloured plate with stripes.
+  - A name wider than its slot is squeezed horizontally and keeps its size. Below 80% of its width the build warns and
+    suggests an own `logo.png`.
+  - `logo_colors` / `-LogoColors` only turn the generated logo on: the colours are no longer used.
+  - Barlow (SIL OFL 1.1) is in `assets/rally-plate/` with `OFL.txt`. The launcher embeds it, and the release zip carries
+    `OFL-Barlow.txt` (#424).
+
+### Added
+
+- Menu (fork extension): a stage's own art and a location's own tile. `gen-ir-spec.ps1` passes `<IR>/menu/art.png` and
+  `<IR>/menu/tile.png` (or `-ArtPng` / `-TilePng`) into the spec's `Menu.ArtPng` and `Location.TilePng`, with where to
+  crop them (`-ArtZoom`, `-ArtX`, `-ArtY`, `-TileZoom`, `-TileX`, `-TileY`). `menu-assets --art-png` crops the backdrop,
+  banner and lobby picture from it, `menu-locations` the tile, each the largest crop of its shape around one centre,
+  made smaller by the zoom (`MenuArt.Placed`). Without them the template's pictures stay (#457).
+- Registry (fork extension): a warning when the specs of one new location differ in its name, description or country,
+  naming the stages; the first spec's is used, as before (#413).
+- `verify` (fork extension): a new location's info box (`HistoryAndTrivia`) is the text of one of its specs (#413).
+- Menu (fork extension): the generated location logo comes in eleven styles, picked by the spec's `Location.LogoStyle`
+  (`gen-ir-spec.ps1 -LogoStyle`, `logo_style` in `stages.toml`): charcoal-gold (the default), green-gold, navy-white,
+  petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white and orange-white,
+  one background each in `assets/rally-plate/banner-round-<style>.png`. An unknown style is warned about and gets the
+  default; `gen-ir-spec.ps1` refuses one.
+- Menu (fork extension): an own logo image can be put in the rally plate instead of fitted as it is
+  (`gen-ir-spec.ps1 -LogoFrame`, spec `Location.LogoFrame`; `scripts/location-logo-frame.ps1`, called by
+  `mods/additive/build.ps1`). The image covers the inside of the plate, centred, under the frame of the `LogoStyle`; the
+  ACRMG band is left out with `-LogoNoTag` (`Location.LogoTag` false). `-LogoZoom` (0.1 to 8), `-LogoOffsetX`, `-LogoOffsetY`
+  and `-LogoRotate` (`Location.LogoZoom`, `LogoOffsetX`, `LogoOffsetY`, `LogoRotate`) size, move and turn the image,
+  held so that a larger one still covers the plate and a smaller one stays inside it. Its transparent parts show the style's plate colour (`assets/rally-plate/styles.json`) or
+  `-LogoBackground` (`Location.LogoBackground`, #rrggbb). `-LogoText` (`Location.LogoText`) writes "RALLY" and the
+  location name over it as the generated logo has them, in white with its shadow or in black (`-LogoTextColour`,
+  `Location.LogoTextColour`), moved up or down by `-LogoTextOffsetY` (`Location.LogoTextOffsetY`, pixels of the plate); both logos draw the text with `scripts/rally-plate-text.ps1`. The frames are
+  `assets/rally-plate/frame-<style>.png`, `band-<style>.png` and `frame-mask.png`.
+- Menu (fork extension): `gen-ir-spec.ps1 -NoOwnLogo` writes the generated plate even when the IR has an own logo
+  (`<IR>/menu/logo.png`), for a style picked over it.
+- Cars (fork extension): a new location's rally plates. With the spec's `Location.Plates` (written by `gen-ir-spec.ps1`
+  unless `-NoPlates`) the registry adds a `DT_StickersTrackLogos` row for the location, so the cars carry its banners
+  instead of an empty plate: the wide banner beside the race number on the door (800x240) and the round sticker
+  (800x352). `scripts/rally-plates.ps1` draws them in the location's `LogoStyle`: the round sticker is the location's
+  menu logo at full size (the generated one, or an own `LogoPng` put in the plate with its `Logo*` options or fitted as
+  it is), and the wide one from `assets/rally-plate/banner-wide-<style>.png` (the map and an ACRMG tab in
+  the rim's colour) with "RALLY" and the name left-aligned in white and a border in the rim's colour
+  (`assets/rally-plate/styles.json` `rim`; left out with `-PlateNoBorder`, `Location.PlateBorder` false). `menu-locations`
+  writes them over vanilla Greece's textures into the registry container. The row is keyed by the location's row, which
+  the game looks the plates up by (checked in the game), and `verify` checks it. The wide banner can have an own image
+  instead, apart from the logo (`-PlatePng` with `-PlateOptions`, spec `Location.Plate`): it covers the banner, with
+  the border, tab and text over it (`scripts/plate-wide.ps1`, `assets/rally-plate/wide-tab-<style>.png`) (#424).
+- IR stages (fork extension): `acr_tape`'s optional `class` names the game's tape to stretch between the poles; besides
+  the narrow tape (no `class`, as before), `/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence` is Munster's
+  barbed wire, written as Munster's 695 are: its two ties, its end pole and its length (0.96 times the distance), the rest
+  the blueprint's, so it needs no `material`. An unknown class is an error. Poles may be scaled now (Munster's branches:
+  1 to 1.5): the ties are written in the pole mesh's frame not scaled, as the game's. A `knock_over` template's optional
+  `mass_kg` is its mass in place of the mesh's (`BodyInstance` `bOverrideMass`, `MassInKgOverride`, as Munster's branch
+  poles).
+  `stage-check` reads both back (the tapes' class and length, the props' mass); `stage-selftest --barbed-cell <Munster
+  cell>` writes the game's barbed wire again and expects its bytes (`GameMeshInstances.Tape.cs`,
+  `GameMeshInstances.KnockOver.cs`) (#441).
 - Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
   place of Hafren South's 52°27'N 3°41'W (spec `Variants[].Start` in degrees, written by `gen-ir-spec.ps1`; `MenuInfo.cs`).
   `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,
   else the template's stays, with a message; so does a start that is not a place (not finite, or past ±90 / ±180). `verify`
   checks it. DR2-ported stages (`gen-stage-specs.ps1`) have no `Start` and keep the template's (#412).
+
+### Changed
+
+- Registry: the specs are read in ordinal order of their paths, the whole list, not each folder's in the culture's
+  order, so which spec of a location comes first does not depend on the machine (#413).
 
 ### Fixed
 

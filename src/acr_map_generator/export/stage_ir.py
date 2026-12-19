@@ -34,7 +34,7 @@ from ..core.raster import load_terrain
 from ..core.stage import Stage, ir_dir
 from ..core.surfaces import SURFACES, code_materials, look_style, mesh_codes
 from ..process.scenery import rock_at as rock_at_of
-from . import menu_images
+from . import difficulty, menu_images
 from .banks import BankGround, bank_rows
 from .gltf import write_glb
 from .ground_bake import write_ground_bake
@@ -591,22 +591,27 @@ def _objects(
         if est:  # with the rest of what lies on the ground (the app's size estimate)
             for k in ("ground_cover", "total"):
                 est[k] += pe["mod_bytes"]
-    along = any(r.kind == "tape_line" for r in stage.config.roadside.runs or ())  # tape along the road
+    # tape or barbed wire along the road
+    along = any(r.kind in ("tape_line", "barbed_wire") for r in stage.config.roadside.runs or ())
     if stage.config.rally.enabled or along:  # the rally day: signs, tape, spectators
         from .mesh_ground import MeshGround
-        from .rally_objects import stage_objects, write_tape
+        from .rally_objects import stage_objects, write_barbed, write_tape
         from .scenery import merge
 
         ra_obj, ra_mesh, notes = stage_objects(stage, road, sec, ground, origin, MeshGround(*mesh, origin))
         for n in notes:
             print(f"  WARNING: rally day: {n}")
         if ra_obj is not None:
-            print(f"  rally day: {', '.join(f'{v} {k}' for k, v in ra_obj['rally'].items())}")
+            said = ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in ra_obj["rally"].items())
+            print(f"  rally day: {said}")
             objects = merge(objects, ra_obj)
             glb = {**(glb or {}), **ra_mesh}
             if "tape" in ra_obj["rally"]:
                 (out / "render").mkdir(exist_ok=True)
                 write_tape(out)
+            if "barbed_wire" in ra_obj["rally"]:
+                (out / "render").mkdir(exist_ok=True)
+                write_barbed(out)
     if glb is not None:
         from .gltf import write_glb_meshes
 
@@ -861,6 +866,8 @@ def export_stage_ir(
             "requested_start_m": sec.requested,
         },
     }
+    # extension: the menu's difficulty, estimated from the pacenotes, with its inputs (export/difficulty.py, #415)
+    ir["difficulty"] = difficulty.of(ir)
     (out / "stage.json").write_text(json.dumps(ir, ensure_ascii=False), encoding="utf-8")
     credits.write(stage, out / credits.FILE)  # who made it, the tool, the design's licence, the open data
 

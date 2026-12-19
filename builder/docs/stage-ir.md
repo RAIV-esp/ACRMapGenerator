@@ -604,7 +604,11 @@ A stage's ground has no Unreal collision (the car drives on BakedData), so a pro
 world: the ground within 15 m of each one is laid with 3 m boxes of the engine's cube, not drawn, their tops 1 cm under
 the ground drawn, of two roads over each other the one the prop stands on (`AcrMgKnockOverGround`, one instanced
 component). The report's `knock_over` has the instances and tiles;
-`stage-check` reads the actors, their meshes and places back (`GameMeshInstances.KnockOver.cs`).
+`stage-check` reads the actors, their meshes, places and masses back (`GameMeshInstances.KnockOver.cs`).
+
+`"mass_kg": 150` (optional, a number > 0, beside `knock_over`) gives the prop that mass in place of its mesh's: its
+`StaticMeshComponent`'s `BodyInstance` has `bOverrideMass` and `MassInKgOverride`, as Munster's branches that hold the
+barbed wire.
 
 #### objects.templates.*.acr_strip (fork extension)
 
@@ -632,12 +636,35 @@ along it, its v from the upper edge down. Every strip with the same texture goes
 }
 ```
 
+```json
+"acrmg_rally_barbed_0": {
+  "acr_strip": { ... },
+  "acr_tape": { "poles": ["rally_barbed_0_0", ...], "ties": [[0, 1.38, 0], ...],
+                "class": "/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence", "tension": 0.6 }
+}
+```
+
 With `acr_strip`: the game's own tape in place of the band, which waves and breaks when a car runs into it. `poles` are
-the ids of `knock_over` instances, not scaled, and `ties` where the tape is tied at each (metres, the tape template's
-frame). The poles become `TapePoleActor` actors (`AcrMgTapePole_<n>`) instead of `BC_PhysicsActor_C`, and each two
-neighbours get one `BC_NarrowTapeActor_C` (`AcrMgTape_<n>`) tied to both, 1.2 - 0.4 `tension` times as long as they are
-apart, as in the game's stages. A tape whose poles are not all placed by reference is drawn as its `acr_strip`. The
-report's `knock_over.tapes` lists them; `stage-check` reads their ends back (`GameMeshInstances.Tape.cs`).
+the ids of `knock_over` instances, scaled the same in all three axes if at all, and `ties` where the tape is tied at
+each (metres, the tape template's frame). The poles become `TapePoleActor` actors (`AcrMgTapePole_<n>`) instead of
+`BC_PhysicsActor_C`, and each two neighbours get one tape actor tied to both, 1.2 - 0.4 `tension` times as long as the
+ties are apart in the world, as in the game's stages; the ties are written in each pole mesh's own frame, not scaled,
+as the game's are.
+
+`class` is the tape's blueprint, one the fork knows (another is an error):
+
+- absent, or `/Game/Data/Environments/Common/BC_NarrowTapeActor`: `BC_NarrowTapeActor_C` (`AcrMgTape_<n>`), as
+  Hafren South's; `material` is needed.
+- `/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence`: `BC_LargeTapeActorBarbedWireFence_C`
+  (`AcrMgBarbedWire_<n>`), Munster's barbed wire, written as Munster's: its two ties, its end pole and its length, the
+  rest (height, rows, tension, `MI_BarbedWireFence`) the blueprint's. `material` is optional: without it the
+  blueprint's (with it, `OverrideMaterials`). `tension` sets only its length here, the blueprint's own being 0.6: give
+  0.6, as the game's stages do (0.96 times as long as the ties are apart).
+
+A tape whose poles are not all placed by reference is drawn as its `acr_strip`. The report's `knock_over.tapes` lists
+them with their class; `stage-check` reads their class, ends and lengths back (`GameMeshInstances.Tape.cs`).
+`stage-selftest --barbed-cell <a legacy cell of Munster's>` writes the game's barbed wire again from its own values and
+expects its bytes.
 
 #### objects.templates.*.acr_facade (fork extension)
 
@@ -698,7 +725,7 @@ is accepted; each image is cover-cropped (centred, aspect kept) to its target. P
 
 | file | menu use | target size | when missing |
 |---|---|---|---|
-| `menu/logo.png` | location logo plate (main menu, track select). **Implemented**: `gen-ir-spec.ps1` sets `Location.LogoPng` to it (or `-LogoPng <file>`); `scripts/location-logo-png.ps1` clears a white background connected to the border, crops to the logo and fits it (contain, not cover) | 485 x 218, transparent background | generated "RALLY <location>" plate |
+| `menu/logo.png` | location logo plate (main menu, track select). **Implemented**: `gen-ir-spec.ps1` sets `Location.LogoPng` to it (or `-LogoPng <file>`); `scripts/location-logo-png.ps1` clears a white background connected to the border, crops to the logo and fits it (contain, not cover); with `-LogoFrame`, `scripts/location-logo-frame.ps1` puts it in the rally plate instead (cover, under the style's frame, with or without the ACRMG band) | 485 x 218, transparent background | generated "RALLY <location>" plate |
 | `menu/tile.png` | location tile (portrait card on the main menu) | 406 x 737 | the vanilla template location's tile |
 | `menu/art.png` | stage backdrop 1325 x 922, variant banner 1720 x 448, lobby thumbnail 170 x 100, all cropped from this one image | at least 1920 x 1080, landscape, no text near the edges | the template stage's (Hafren South) photos |
 
