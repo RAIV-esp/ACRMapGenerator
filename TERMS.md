@@ -10,7 +10,8 @@ build, you accept them.
 
 ## Free to use
 
-You may use an official build for free, and make stages with it for yourself and for others.
+You may use an official build for free under these terms of use, and make stages with it for yourself and for
+others.
 
 ## Credit is always required when you distribute a stage
 

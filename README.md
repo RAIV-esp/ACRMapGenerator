@@ -64,7 +64,7 @@ For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [road
 
 ## Credit and licences
 
-- **The app is free.** The official builds come with [terms of use](TERMS.md) that the installer asks you to accept.
+- **The app is free under its [terms of use](TERMS.md),** which the installer asks you to accept.
 - **Credit the tool when you distribute a stage.** The stage keeps the credit the export puts in it ("Made with ACR
   Map Generator", shown in the game's location info box, and this repository's link), and where you publish it
   (download page, release notes or description) you name ACR Map Generator with a link here. Removing the credit is
