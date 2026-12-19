@@ -362,6 +362,9 @@ if (-not $SkipRegistry) {
             $fa = @('-In', $l.LogoPng, '-Out', $out)
             if ($l.LogoStyle) { $fa += @('-Style', $l.LogoStyle) }
             if ($l.LogoTag -eq $false) { $fa += '-NoTag' }
+            foreach ($k in 'Zoom', 'OffsetX', 'OffsetY') {
+                if ($null -ne $l."Logo$k") { $fa += @("-$k", ([double]$l."Logo$k").ToString([Globalization.CultureInfo]::InvariantCulture)) }
+            }
             & pwsh -NoProfile -File (Join-Path $root 'scripts\location-logo-frame.ps1') @fa | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "location-logo-frame.ps1 failed for $row" }
         }

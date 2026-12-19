@@ -5,7 +5,8 @@
   (scripts/menu-location-logos.ps1). Any input size and format System.Drawing reads.
 
   - The image covers the inside of the plate (assets/rally-plate/frame-mask.png): scaled to fill it with its aspect kept,
-    centred, the rest cut off.
+    centred, the rest cut off. -Zoom (1 or more) makes it larger; -OffsetX / -OffsetY move its centre by a share of the
+    inside's width / height (right, down). Both are held so that the image still covers the inside.
   - Over it the frame of the style (frame-<style>.png: the rim, its shadow inside, the plate's shadow) and, unless
     -NoTag, the band with ACRMG (band-<style>.png). An unknown style is warned about and gets the default.
   - The 800x352 plate is scaled to the logo's width (485x213), centred in its height.
@@ -14,7 +15,10 @@ param(
     [Parameter(Mandatory)][string]$In,
     [Parameter(Mandatory)][string]$Out,
     [string]$Style = 'charcoal-gold',
-    [switch]$NoTag
+    [switch]$NoTag,
+    [double]$Zoom = 1,
+    [double]$OffsetX = 0,
+    [double]$OffsetY = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -83,15 +87,19 @@ $mpx = Pixels $mask; $mask.Dispose()
 $bb = [FramePixels]::Bounds($mpx, $W, $H)
 $bw = $bb[2] - $bb[0] + 1; $bh = $bb[3] - $bb[1] + 1
 
-# the image covering the inside's bounding box, centred
+# the image covering the inside's bounding box: centred, then zoomed and moved, still covering it
 $src = [System.Drawing.Bitmap]::new($inPath)
-$s = [math]::Max($bw / $src.Width, $bh / $src.Height)
-$cw = $bw / $s; $ch = $bh / $s
+$Zoom = [math]::Max(1.0, $Zoom)
+$s = [math]::Max($bw / $src.Width, $bh / $src.Height) * $Zoom
+$dw = $src.Width * $s; $dh = $src.Height * $s
+$mx = ($dw - $bw) / 2 / $bw; $my = ($dh - $bh) / 2 / $bh
+$OffsetX = [math]::Max(-$mx, [math]::Min($mx, $OffsetX)); $OffsetY = [math]::Max(-$my, [math]::Min($my, $OffsetY))
+$cx = $bb[0] + $bw / 2 + $OffsetX * $bw; $cy = $bb[1] + $bh / 2 + $OffsetY * $bh
 $plate = [System.Drawing.Bitmap]::new($W, $H, $fmt)
 $g = [System.Drawing.Graphics]::FromImage($plate)
 $g.Clear([System.Drawing.Color]::Transparent); Quality $g
-$g.DrawImage($src, [System.Drawing.Rectangle]::new($bb[0], $bb[1], $bw, $bh),
-    [float](($src.Width - $cw) / 2), [float](($src.Height - $ch) / 2), [float]$cw, [float]$ch, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
+$g.DrawImage($src, [System.Drawing.RectangleF]::new([float]($cx - $dw / 2), [float]($cy - $dh / 2), [float]$dw, [float]$dh),
+    [System.Drawing.RectangleF]::new(0, 0, $src.Width, $src.Height), [System.Drawing.GraphicsUnit]::Pixel)
 $g.Dispose()
 $iw = $src.Width; $ih = $src.Height; $src.Dispose()
 $px = Pixels $plate
@@ -118,5 +126,5 @@ $g.DrawImage($plate, [System.Drawing.Rectangle]::new(0, [math]::Round((218 - $lh
 $g.Dispose(); $plate.Dispose(); $wrap.Dispose()
 $bmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()
-Write-Host ("logo {0}: {1}x{2} in the plate ({3}{4}) -> {5}" -f (Split-Path $inPath -Leaf), $iw, $ih, $Style,
-    $(if ($NoTag) { ', no ACRMG band' } else { '' }), $outPath)
+Write-Host ("logo {0}: {1}x{2} in the plate ({3}{4}, zoom {5:0.###}, offset {6:0.###} {7:0.###}) -> {8}" -f (Split-Path $inPath -Leaf),
+    $iw, $ih, $Style, $(if ($NoTag) { ', no ACRMG band' } else { '' }), $Zoom, $OffsetX, $OffsetY, $outPath)
