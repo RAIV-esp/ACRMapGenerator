@@ -37,9 +37,10 @@ param(
     [string]$LogoStyle,                         # the generated plate's style: assets/rally-plate/banner-round-<style>.png (default: charcoal-gold); also the frame's of -LogoFrame
     [switch]$LogoFrame,                         # an own logo (-LogoPng) is put in the plate of -LogoStyle (scripts/location-logo-frame.ps1), not fitted as it is
     [switch]$LogoNoTag,                         # with -LogoFrame: without the plate's ACRMG band
-    [double]$LogoZoom = 1,                      # with -LogoFrame: the image larger than covering the plate (1 or more)
+    [double]$LogoZoom = 1,                      # with -LogoFrame: the image's size, 1 covering the plate (0.1 to 8; smaller shows the background)
     [double]$LogoOffsetX = 0,                   # with -LogoFrame: the image's centre moved by a share of the plate's inside (right)
     [double]$LogoOffsetY = 0,                   # with -LogoFrame: likewise (down)
+    [double]$LogoRotate = 0,                    # with -LogoFrame: the image turned clockwise, in degrees
     [string]$LogoBackground,                    # with -LogoFrame: #rrggbb behind the image's transparent parts (default: the style's plate colour)
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
@@ -187,6 +188,7 @@ else {
             if ($LogoZoom -ne 1) { $loc.LogoZoom = $LogoZoom }
             if ($LogoOffsetX -ne 0) { $loc.LogoOffsetX = $LogoOffsetX }
             if ($LogoOffsetY -ne 0) { $loc.LogoOffsetY = $LogoOffsetY }
+            if ($LogoRotate -ne 0) { $loc.LogoRotate = $LogoRotate }
             if ($LogoBackground) {
                 if ($LogoBackground -notmatch '^#[0-9a-fA-F]{6}$') { throw "-LogoBackground ${LogoBackground}: #rrggbb" }
                 $loc.LogoBackground = $LogoBackground

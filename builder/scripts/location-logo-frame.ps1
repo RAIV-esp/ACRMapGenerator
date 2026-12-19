@@ -6,8 +6,10 @@
 
   - The image covers the inside of the plate (assets/rally-plate/frame-mask.png): scaled to fill it with its aspect kept,
     centred, the rest cut off, over -Background (#rrggbb; default the style's plate colour, assets/rally-plate/styles.json),
-    which shows where the image is transparent. -Zoom (1 or more) makes it larger; -OffsetX / -OffsetY move its centre by a share of the
-    inside's width / height (right, down). Both are held so that the image still covers the inside.
+    which shows where the image is transparent. -Zoom makes it larger (over 1) or smaller (down to 0.1, the background
+    around it); -OffsetX / -OffsetY move its centre by a share of the inside's width / height (right, down). -Rotate
+    turns it clockwise by degrees about its centre. They are held (by the turned image's bounding box) so that a larger
+    image still covers the inside and a smaller one stays inside it.
   - Over it the frame of the style (frame-<style>.png: the rim, its shadow inside, the plate's shadow) and, unless
     -NoTag, the band with ACRMG (band-<style>.png). An unknown style is warned about and gets the default.
   - The 800x352 plate is scaled to the logo's width (485x213), centred in its height.
@@ -20,7 +22,8 @@ param(
     [double]$Zoom = 1,
     [double]$OffsetX = 0,
     [double]$OffsetY = 0,
-    [string]$Background
+    [string]$Background,
+    [double]$Rotate = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -91,10 +94,14 @@ $bw = $bb[2] - $bb[0] + 1; $bh = $bb[3] - $bb[1] + 1
 
 # the image covering the inside's bounding box: centred, then zoomed and moved, still covering it
 $src = [System.Drawing.Bitmap]::new($inPath)
-$Zoom = [math]::Max(1.0, $Zoom)
+$Zoom = [math]::Min(8.0, [math]::Max(0.1, $Zoom))
 $s = [math]::Max($bw / $src.Width, $bh / $src.Height) * $Zoom
 $dw = $src.Width * $s; $dh = $src.Height * $s
-$mx = ($dw - $bw) / 2 / $bw; $my = ($dh - $bh) / 2 / $bh
+$Rotate = (($Rotate + 180) % 360 + 360) % 360 - 180
+$rad = $Rotate * [math]::PI / 180
+$rw = [math]::Abs($dw * [math]::Cos($rad)) + [math]::Abs($dh * [math]::Sin($rad))   # the turned image's bounding box
+$rh = [math]::Abs($dw * [math]::Sin($rad)) + [math]::Abs($dh * [math]::Cos($rad))
+$mx = [math]::Abs($rw - $bw) / 2 / $bw; $my = [math]::Abs($rh - $bh) / 2 / $bh
 $OffsetX = [math]::Max(-$mx, [math]::Min($mx, $OffsetX)); $OffsetY = [math]::Max(-$my, [math]::Min($my, $OffsetY))
 $cx = $bb[0] + $bw / 2 + $OffsetX * $bw; $cy = $bb[1] + $bh / 2 + $OffsetY * $bh
 if (-not $Background) { $Background = (Get-Content (Join-Path $assets 'styles.json') -Raw | ConvertFrom-Json).$Style.plate }
@@ -102,7 +109,8 @@ if ($Background -notmatch '^#[0-9a-fA-F]{6}$') { throw "-Background ${Background
 $plate = [System.Drawing.Bitmap]::new($W, $H, $fmt)
 $g = [System.Drawing.Graphics]::FromImage($plate)
 $g.Clear([System.Drawing.ColorTranslator]::FromHtml($Background)); Quality $g
-$g.DrawImage($src, [System.Drawing.RectangleF]::new([float]($cx - $dw / 2), [float]($cy - $dh / 2), [float]$dw, [float]$dh),
+$g.TranslateTransform([float]$cx, [float]$cy); $g.RotateTransform([float]$Rotate)
+$g.DrawImage($src, [System.Drawing.RectangleF]::new([float](-$dw / 2), [float](-$dh / 2), [float]$dw, [float]$dh),
     [System.Drawing.RectangleF]::new(0, 0, $src.Width, $src.Height), [System.Drawing.GraphicsUnit]::Pixel)
 $g.Dispose()
 $iw = $src.Width; $ih = $src.Height; $src.Dispose()
@@ -130,5 +138,5 @@ $g.DrawImage($plate, [System.Drawing.Rectangle]::new(0, [math]::Round((218 - $lh
 $g.Dispose(); $plate.Dispose(); $wrap.Dispose()
 $bmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()
-Write-Host ("logo {0}: {1}x{2} in the plate ({3}{4}, zoom {5:0.###}, offset {6:0.###} {7:0.###}, background {8}) -> {9}" -f (Split-Path $inPath -Leaf),
-    $iw, $ih, $Style, $(if ($NoTag) { ', no ACRMG band' } else { '' }), $Zoom, $OffsetX, $OffsetY, $Background, $outPath)
+Write-Host ("logo {0}: {1}x{2} in the plate ({3}{4}, zoom {5:0.###}, offset {6:0.###} {7:0.###}, turned {10:0.#}, background {8}) -> {9}" -f (Split-Path $inPath -Leaf),
+    $iw, $ih, $Style, $(if ($NoTag) { ', no ACRMG band' } else { '' }), $Zoom, $OffsetX, $OffsetY, $Background, $outPath, $Rotate)

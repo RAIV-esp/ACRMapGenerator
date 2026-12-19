@@ -363,7 +363,7 @@ if (-not $SkipRegistry) {
             if ($l.LogoStyle) { $fa += @('-Style', $l.LogoStyle) }
             if ($l.LogoTag -eq $false) { $fa += '-NoTag' }
             if ($l.LogoBackground) { $fa += @('-Background', $l.LogoBackground) }
-            foreach ($k in 'Zoom', 'OffsetX', 'OffsetY') {
+            foreach ($k in 'Zoom', 'OffsetX', 'OffsetY', 'Rotate') {
                 if ($null -ne $l."Logo$k") { $fa += @("-$k", ([double]$l."Logo$k").ToString([Globalization.CultureInfo]::InvariantCulture)) }
             }
             & pwsh -NoProfile -File (Join-Path $root 'scripts\location-logo-frame.ps1') @fa | Out-Host

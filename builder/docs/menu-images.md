@@ -75,8 +75,9 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     (`scripts/location-logo-png.ps1`), or with `Location.LogoFrame` puts it in the plate (`scripts/location-logo-frame.ps1`):
     it covers the inside of `assets/rally-plate/frame-mask.png`, centred, under `frame-<style>.png` (the rim, its shadow
     inside, the plate's shadow) and, unless `Location.LogoTag` is false, `band-<style>.png` (the ACRMG band), placed in the
-    logo as the generated plate is. `Location.LogoZoom` (1 or more) makes the image larger, `LogoOffsetX` / `LogoOffsetY`
-    move its centre by a share of the inside's width / height; both are held so that it still covers the inside. The
+    logo as the generated plate is. `Location.LogoZoom` sizes the image (1 covering the inside, 0.1 to 8),
+    `LogoOffsetX` / `LogoOffsetY` move its centre by a share of the inside's width / height and `LogoRotate` turns it
+    clockwise by degrees; they are held so that a larger image still covers the inside and a smaller one stays in it. The
     image's transparent parts show `Location.LogoBackground` (#rrggbb), or the style's plate colour
     (`assets/rally-plate/styles.json`). The launcher does not read own logos yet.
   - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).

@@ -29,9 +29,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Menu (fork extension): an own logo image can be put in the rally plate instead of fitted as it is
   (`gen-ir-spec.ps1 -LogoFrame`, spec `Location.LogoFrame`; `scripts/location-logo-frame.ps1`, called by
   `mods/additive/build.ps1`). The image covers the inside of the plate, centred, under the frame of the `LogoStyle`; the
-  ACRMG band is left out with `-LogoNoTag` (`Location.LogoTag` false). `-LogoZoom`, `-LogoOffsetX` and `-LogoOffsetY`
-  (`Location.LogoZoom`, `LogoOffsetX`, `LogoOffsetY`) make the image larger and move it, held so that it still covers
-  the plate. Its transparent parts show the style's plate colour (`assets/rally-plate/styles.json`) or
+  ACRMG band is left out with `-LogoNoTag` (`Location.LogoTag` false). `-LogoZoom` (0.1 to 8), `-LogoOffsetX`, `-LogoOffsetY`
+  and `-LogoRotate` (`Location.LogoZoom`, `LogoOffsetX`, `LogoOffsetY`, `LogoRotate`) size, move and turn the image,
+  held so that a larger one still covers the plate and a smaller one stays inside it. Its transparent parts show the style's plate colour (`assets/rally-plate/styles.json`) or
   `-LogoBackground` (`Location.LogoBackground`, #rrggbb). The frames are
   `assets/rally-plate/frame-<style>.png`, `band-<style>.png` and `frame-mask.png`.
 - Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
