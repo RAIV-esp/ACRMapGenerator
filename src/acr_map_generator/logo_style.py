@@ -475,7 +475,8 @@ def save_own(project: Path, src: Path, name: str = "logo.png") -> Path:
     dst = project / name
     tmp = project / f"{name}.part"  # beside it: replaced on the same drive
     _pwsh(
-        ["-Command", "& { param($i, $o) Add-Type -AssemblyName System.Drawing; $b = [System.Drawing.Bitmap]::new($i); "
+        ["-Command", "& { param($i, $o) $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Drawing; "
+         "$b = [System.Drawing.Bitmap]::new($i); "
          "$b.Save($o, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose() }", str(src), str(tmp)],
         "reading the image",
     )  # fmt: skip
