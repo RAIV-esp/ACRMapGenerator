@@ -3,7 +3,7 @@
   Draws the rally-plate logo (485x218 PNG, transparent) of every new location whose spec has Location.GenLogo:
   the round banner of the location's Location.LogoStyle (assets/rally-plate/banner-round-<style>.png, 800x352, default
   charcoal-gold; an unknown style is warned about and gets the default) with "RALLY" over the location name in white Barlow
-  Bold (SIL OFL 1.1, assets/rally-plate/OFL.txt) over a soft shadow, scaled into the logo. A name wider than the banner's slot is squeezed
+  Bold (SIL OFL 1.1, assets/rally-plate/OFL.txt) over a soft shadow (scripts/rally-plate-text.ps1), scaled into the logo. A name wider than the banner's slot is squeezed
   horizontally, never made smaller; below 80% a warning suggests an own logo. No third-party marks.
   Read by `acr-additive menu-locations --logo-dir` (docs/menu-images.md). The launcher does the same in tools/launcher/Logos.cs.
 #>
@@ -16,50 +16,8 @@ Add-Type -AssemblyName System.Drawing
 New-Item -ItemType Directory -Force $Out | Out-Null
 $assets = Join-Path $PSScriptRoot '..\assets\rally-plate'
 
-# the round banner's text, in its own pixels
-$DefaultStyle = 'charcoal-gold'
-$RallyPx = 56; $RallyBaseline = 120; $NamePx = 120; $NameBaseline = 241; $NameMaxWidth = 667; $CentreX = 400; $WarnScale = 0.8
-
-$fonts = New-Object System.Drawing.Text.PrivateFontCollection
-$fonts.AddFontFile((Join-Path $assets 'Barlow-Bold.ttf'))
-# Barlow-Bold.ttf loads as the family "Barlow", style Bold
-$bold = [System.Drawing.FontStyle]::Bold
-$barlow = $fonts.Families | ? { $_.Name -eq 'Barlow' -and $_.IsStyleAvailable($bold) } | Select-Object -First 1
-if (-not $barlow) { throw "font Barlow Bold not found in $assets" }
-
-# adds $text to $path centred on $x with its baseline at $baseline; wider than $maxWidth it is squeezed horizontally. Returns the scale.
-function Text($path, [string]$text, [float]$px, [float]$x, [float]$baseline, [float]$maxWidth) {
-    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $ascent = $px * $barlow.GetCellAscent($bold) / $barlow.GetEmHeight($bold)
-    $p.AddString($text, $barlow, [int]$bold, $px, (New-Object System.Drawing.PointF 0, ($baseline - $ascent)), [System.Drawing.StringFormat]::GenericTypographic)
-    $b = $p.GetBounds()
-    $scale = if ($b.Width -gt $maxWidth) { $maxWidth / $b.Width } else { 1.0 }
-    $p.Transform((New-Object System.Drawing.Drawing2D.Matrix $scale, 0, 0, 1, ($x - $scale * ($b.X + $b.Width / 2)), 0))
-    $path.AddPath($p, $false)
-    $p.Dispose()
-    $scale
-}
-
-# the text's soft shadow: the path in black 50%, 4 px down, blurred by scaling to a quarter and back
-function Shadow($g, $path, [int]$w, [int]$h) {
-    $wrap = New-Object System.Drawing.Imaging.ImageAttributes
-    $wrap.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)
-    $sharp = New-Object System.Drawing.Bitmap $w, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $sg = [System.Drawing.Graphics]::FromImage($sharp)
-    $sg.SmoothingMode = 'AntiAlias'; $sg.TranslateTransform(0, 4)
-    $sg.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(128, 0, 0, 0))), $path)
-    $sg.Dispose()
-    $small = New-Object System.Drawing.Bitmap ([int][math]::Floor($w / 4)), ([int][math]::Floor($h / 4)), ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $sg = [System.Drawing.Graphics]::FromImage($small)
-    $sg.InterpolationMode = 'HighQualityBicubic'; $sg.PixelOffsetMode = 'HighQuality'
-    $sg.DrawImage($sharp, (New-Object System.Drawing.Rectangle 0, 0, $small.Width, $small.Height), 0, 0, $w, $h, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
-    $sg.Dispose()
-    $im = $g.InterpolationMode; $po = $g.PixelOffsetMode
-    $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
-    $g.DrawImage($small, (New-Object System.Drawing.Rectangle 0, 0, $w, $h), 0, 0, $small.Width, $small.Height, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
-    $g.InterpolationMode = $im; $g.PixelOffsetMode = $po
-    $sharp.Dispose(); $small.Dispose()
-}
+$DefaultStyle = 'charcoal-gold'; $WarnScale = 0.8
+. (Join-Path $PSScriptRoot 'rally-plate-text.ps1')   # PlateText: "RALLY" and the name, as every rally-plate logo has them
 
 $files = @($Specs | % { $_ -split ';' } | ? { $_ } | % { if (Test-Path $_ -PathType Container) { Get-ChildItem $_ -Filter *.json | % FullName } else { $_ } })
 $done = @{}
@@ -76,13 +34,8 @@ foreach ($f in $files) {
     }
     $banner = New-Object System.Drawing.Bitmap $bg
     $g = [System.Drawing.Graphics]::FromImage($banner)
-    $g.SmoothingMode = 'AntiAlias'
-    $text = New-Object System.Drawing.Drawing2D.GraphicsPath
-    Text $text 'RALLY' $RallyPx $CentreX $RallyBaseline ([float]::MaxValue) | Out-Null
-    $scale = Text $text $name $NamePx $CentreX $NameBaseline $NameMaxWidth
-    Shadow $g $text $banner.Width $banner.Height
-    $g.FillPath([System.Drawing.Brushes]::White, $text)
-    $text.Dispose(); $g.Dispose()
+    $scale = PlateText $g $banner.Width $banner.Height $name 'white'
+    $g.Dispose()
     # the 800x352 banner scaled to the logo's width (485x213), centred in its height
     $bmp = New-Object System.Drawing.Bitmap 485, 218, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)

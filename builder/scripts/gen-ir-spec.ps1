@@ -41,6 +41,8 @@ param(
     [double]$LogoOffsetX = 0,                   # with -LogoFrame: the image's centre moved by a share of the plate's inside (right)
     [double]$LogoOffsetY = 0,                   # with -LogoFrame: likewise (down)
     [double]$LogoRotate = 0,                    # with -LogoFrame: the image turned clockwise, in degrees
+    [switch]$LogoText,                          # with -LogoFrame: "RALLY" and the location name written over the image
+    [ValidateSet('white', 'black')][string]$LogoTextColour = 'white',  # with -LogoText: the text's colour
     [string]$LogoBackground,                    # with -LogoFrame: #rrggbb behind the image's transparent parts (default: the style's plate colour)
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
@@ -189,6 +191,7 @@ else {
             if ($LogoOffsetX -ne 0) { $loc.LogoOffsetX = $LogoOffsetX }
             if ($LogoOffsetY -ne 0) { $loc.LogoOffsetY = $LogoOffsetY }
             if ($LogoRotate -ne 0) { $loc.LogoRotate = $LogoRotate }
+            if ($LogoText) { $loc.LogoText = $true; $loc.LogoTextColour = $LogoTextColour }
             if ($LogoBackground) {
                 if ($LogoBackground -notmatch '^#[0-9a-fA-F]{6}$') { throw "-LogoBackground ${LogoBackground}: #rrggbb" }
                 $loc.LogoBackground = $LogoBackground

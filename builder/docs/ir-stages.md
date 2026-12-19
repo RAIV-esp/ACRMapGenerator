@@ -66,6 +66,8 @@ comes from `stage.json` and can be overridden:
 | `-LogoFrame` | an own logo (`-LogoPng` or `<IR>/menu/logo.png`) is put in the rally plate of `-LogoStyle`, spec `Location.LogoFrame` (`scripts/location-logo-frame.ps1`): it covers the plate's inside, centred, under the style's frame. Without it the image is fitted as it is (`scripts/location-logo-png.ps1`) |
 | `-LogoNoTag` | with `-LogoFrame`: the plate without its ACRMG band, spec `Location.LogoTag` false |
 | `-LogoZoom` | with `-LogoFrame`: the image's size, 1 (the default) covering the plate's inside, 0.1 to 8; smaller shows the background around it. Spec `Location.LogoZoom` |
+| `-LogoText` | with `-LogoFrame`: "RALLY" and the location name written over the image as the generated logo has them (`scripts/rally-plate-text.ps1`), spec `Location.LogoText` |
+| `-LogoTextColour` | with `-LogoText`: `white` (the default, with a soft shadow) or `black`, spec `Location.LogoTextColour` |
 | `-LogoRotate` | with `-LogoFrame`: the image turned clockwise about its centre, in degrees (default 0), spec `Location.LogoRotate` |
 | `-LogoBackground` | with `-LogoFrame`: the colour (#rrggbb) behind the image's transparent parts, spec `Location.LogoBackground`; default the style's plate colour (`assets/rally-plate/styles.json`) |
 | `-LogoOffsetX`, `-LogoOffsetY` | with `-LogoFrame`: the image's centre moved right / down by a share of the inside's width / height (default 0), spec `Location.LogoOffsetX` / `LogoOffsetY`; held (by the turned image's bounding box) so that a larger image still covers the inside and a smaller one stays inside it |
