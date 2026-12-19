@@ -13,8 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and one for each stage (PNG, JPG, WebP, SVG, BMP, GIF or TIFF, any size). The stage's backdrop, banner and lobby
   picture are all cut from its picture. Frames show what the game will show of it: drag them, zoom in, and see each
   one beside it. The images are kept in the project (`tile.png`, `<stage>/<stage>.art.png`) and where they are cut in
-  the project and stage files. Install marks installed stages out of date when one changes, and without them the
-  template's (Wales') pictures stay. An older app cannot open a project or stage file that keeps where a picture is
+  the project and stage files when the project is saved (Save, or Discard to drop them). The wheel zooms once the image
+  is clicked, so scrolling the page past it does not. Install marks installed stages out of date when one changes, and
+  without them the template's (Wales') pictures stay. An older app cannot open a project or stage file that keeps where a picture is
   cut (#457).
 - **The location's info box in the game's menu** (7 · Menu, #413): the project's description, who made it, "Made with ACR
   Map Generator" and the open data's credit, short (the full one stays in each stage's CREDITS.md). Until now it held

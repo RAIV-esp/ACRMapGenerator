@@ -11,12 +11,18 @@ image's width and height, held inside the image: the builder's MenuArt.Placed. O
 stage file's [install] art = { zoom, x, y }, written only when not the default.
 
 Install passes the files themselves (export.menu_images.find: local/ first, then the project's) and their placement to
-gen-ir-spec.ps1, so a new picture needs no new Stage IR. Without one, the template's pictures stay (Wales')."""
+gen-ir-spec.ps1, so a new picture needs no new Stage IR. Without one, the template's pictures stay (Wales').
+
+What 7 · Menu changes waits in the project's _menu_draft/ until the project is saved (save_draft, from the app's Save,
+as Terrain's draft): the images chosen, and draft.json with each picture's state ("chosen", "removed") and placement.
+Install uses what is saved. The folder starts with "_", so a project's zip leaves it out (core/pack.py)."""
 
 from __future__ import annotations
 
 import base64
 import io
+import json
+import shutil
 from pathlib import Path
 
 # kind -> the slots cropped from it: (name, width, height), as the builder's Menu.Images / MenuLocations.Tile
@@ -28,6 +34,7 @@ DEFAULT = {"zoom": 1.0, "x": 0.5, "y": 0.5}
 ZOOM_MAX = 8.0
 MAX_SIDE = 3840  # an image kept at most this long on its longer side: more than any slot needs, and the PNG stays small
 PREVIEW_SIDE = 1600  # the picture 7 · Menu moves the frames over
+DRAFT_DIR = "_menu_draft"  # 7 · Menu's changes not saved yet, in the project folder
 
 
 def _kind(kind: str) -> str:
@@ -234,3 +241,145 @@ def spec_changed(block: dict, kind: str, path: Path | None, p: dict) -> bool:
         return Path(got).read_bytes() != path.read_bytes()
     except OSError:
         return True
+
+
+# --- 7 · Menu's changes not saved yet: <project>/_menu_draft/ (draft.json and the images chosen) ---
+
+
+def _entry_key(kind: str, stage_id: str | None) -> str:
+    if _kind(kind) == "art" and not stage_id:
+        raise ValueError("a stage's art needs its stage")
+    return "tile" if kind == "tile" else f"art:{stage_id}"
+
+
+def _draft_image(project: Path, key: str) -> Path:
+    return project / DRAFT_DIR / (key.replace(":", "_") + ".png")
+
+
+def read_draft(project: Path) -> dict:
+    """The draft's entries: "tile" or "art:<stage id>" -> {image: "chosen", "removed" or None, placement}."""
+    try:
+        return json.loads((project / DRAFT_DIR / "draft.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_draft(project: Path, d: dict) -> None:
+    folder = project / DRAFT_DIR
+    if not d:
+        shutil.rmtree(folder, ignore_errors=True)
+        return
+    folder.mkdir(exist_ok=True)
+    (folder / "draft.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
+
+
+def has_draft(project: Path) -> bool:
+    """Whether 7 · Menu has changes not saved yet."""
+    return bool(read_draft(project))
+
+
+def draft_choose(
+    project: Path, kind: str, stage_id: str | None, src: Path | None = None, data_url: str | None = None
+) -> dict:
+    """An image chosen, into the draft (kept as save keeps it), its placement the default, which it returns."""
+    key = _entry_key(kind, stage_id)
+    (project / DRAFT_DIR).mkdir(exist_ok=True)
+    save(_draft_image(project, key), src=src, data_url=data_url)
+    d = read_draft(project)
+    d[key] = {"image": "chosen", "placement": dict(DEFAULT)}
+    _write_draft(project, d)
+    return dict(DEFAULT)
+
+
+def draft_place(project: Path, kind: str, stage_id: str | None, p: dict) -> dict:
+    """A picture's placement, into the draft; the entry goes when it is then what is saved. Returns the placement."""
+    key = _entry_key(kind, stage_id)
+    p = placement(p)
+    d = read_draft(project)
+    e = d.get(key) or {"image": None}
+    e["placement"] = p
+    if e.get("image") is None and p == _saved_placement(project, kind, stage_id):
+        d.pop(key, None)
+    else:
+        d[key] = e
+    _write_draft(project, d)
+    return p
+
+
+def draft_remove(project: Path, kind: str, stage_id: str | None) -> None:
+    """A picture taken away, into the draft (an image chosen in the draft goes too)."""
+    key = _entry_key(kind, stage_id)
+    _draft_image(project, key).unlink(missing_ok=True)
+    d = read_draft(project)
+    d[key] = {"image": "removed", "placement": dict(DEFAULT)}
+    _write_draft(project, d)
+
+
+def discard_draft(project: Path) -> bool:
+    """Drop 7 · Menu's changes not saved; True when there were some."""
+    had = has_draft(project)
+    _write_draft(project, {})
+    return had
+
+
+def _saved_placement(project: Path, kind: str, stage_id: str | None) -> dict:
+    from .core.stage import read_location
+
+    return art_placement(stage_id) if kind == "art" else tile_placement(read_location(project) or {})
+
+
+def shown(kind: str, project: Path, stage_id: str | None = None) -> dict:
+    """A picture as 7 · Menu shows it, the draft over what is saved: {path (None: the template's), origin ("local",
+    "project", "draft" or None), placement, unsaved}. A picture in local/ stays: it is taken away there by hand."""
+    from .core.stage import stage_path
+
+    stage_file = stage_path(stage_id) if kind == "art" else None
+    if kind == "art" and stage_file is None:
+        return {"path": None, "origin": None, "placement": dict(DEFAULT), "unsaved": False}
+    hit = found(kind, project, stage_file)
+    path, origin = (hit[0], hit[1]) if hit else (None, None)
+    key = _entry_key(kind, stage_id)
+    e = read_draft(project).get(key)
+    if not e:
+        return {
+            "path": path,
+            "origin": origin,
+            "placement": _saved_placement(project, kind, stage_id),
+            "unsaved": False,
+        }
+    if origin != "local" and e.get("image") == "chosen":
+        path, origin = _draft_image(project, key), "draft"
+    elif origin != "local" and e.get("image") == "removed":
+        path, origin = None, None
+    return {"path": path, "origin": origin, "placement": placement(e.get("placement")), "unsaved": True}
+
+
+def save_draft(project: Path) -> list[str]:
+    """7 · Menu's changes into the project: each image chosen in place of the project's (removed: the project's goes)
+    and each placement into the project file or the stage file; the draft gone. A stage no longer there is skipped.
+    Returns the entries saved ("tile", "art:<stage id>")."""
+    from .core.stage import stage_path
+
+    done = []
+    for key, e in read_draft(project).items():
+        kind, _, sid = key.partition(":")
+        if kind == "tile":
+            dst = tile_file(project)
+        else:
+            f = stage_path(sid)
+            if f is None:
+                continue
+            dst = art_file(f)
+        image = _draft_image(project, key)
+        if e.get("image") == "chosen" and image.is_file():
+            image.replace(dst)
+        elif e.get("image") == "removed":
+            remove(dst)
+        p = placement(e.get("placement"))
+        if kind == "tile":
+            write_tile(project, **p)
+        else:
+            write_art(sid, **p)
+        done.append(key)
+    _write_draft(project, {})
+    return done

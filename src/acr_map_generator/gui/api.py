@@ -503,6 +503,7 @@ class Api:
         ]
 
     def _file_info(self) -> dict:
+        from .. import menu_pictures
         from ..core import stage as stage_mod
 
         s = self._session
@@ -519,6 +520,8 @@ class Api:
             "saved": s.trace_file.resolve() == s.save_path.resolve(),  # the project itself, not a route file
             "pacenotes_unsaved": self._unsaved_notes(),
             "terrain_unsaved": self._unsaved_terrain(),
+            # 7 · Menu's picture changes not saved yet (menu_pictures.py, its draft in the project)
+            "menu_unsaved": stage_mod.is_project(project) and menu_pictures.has_draft(project),
             "location": s.location,
             "location_edited": s.location_edited,
             "description": s.location_description,
@@ -1424,102 +1427,99 @@ class Api:
         options = install.spec_options(loc, [st.stage_id for st in self._session.stages])  # with the info box
         return menu_preview.preview([(st.label, st.stage_id) for st in self._session.stages], loc, options)
 
-    # --- 7 · Menu: the location's tile and each stage's art (menu_pictures.py, #457) ---
+    # --- 7 · Menu: the location's tile and each stage's art (menu_pictures.py, #457), into the menu's draft until Save ---
 
-    def _picture_file(self, kind: str, key: str | None) -> tuple[Path, str | None]:
-        """Where the project keeps a menu picture (its tile, a stage's art) and the stage's id for an art."""
-        from .. import menu_pictures
-
-        project = self._logo_project()  # saved, no install running
-        if kind == "tile":
-            return menu_pictures.tile_file(project), None
-        if kind != "art" or not key:
-            raise ValueError(f"{kind!r}: tile, or art with its stage")
+    def _picture_target(self, kind: str, key: str | None) -> tuple[Path, str | None]:
+        """The project (saved, no install running) and, for a stage's art, the stage's id."""
         from ..core.stage import stage_path
 
-        st = self._session.stage(key)
-        f = stage_path(st.stage_id)
-        if f is None:
+        project = self._logo_project()
+        if kind == "tile":
+            return project, None
+        if kind != "art" or not key:
+            raise ValueError(f"{kind!r}: tile, or art with its stage")
+        sid = self._session.stage(key).stage_id
+        if stage_path(sid) is None:
             raise RuntimeError("save the project first (Ctrl+S): the picture is kept beside the stage's file")
-        return menu_pictures.art_file(f), st.stage_id
+        return project, sid
 
     @_safe
     def menu_picture(self, kind: str, key: str | None = None) -> dict:
-        """A menu picture to move its frames over (menu_pictures.preview): {image: {url, w, h, key} or None, origin
-        ("local": put in local/ by hand, wins; "project"), placement, slots}."""
+        """A menu picture as 7 · Menu shows it, the draft over what is saved (menu_pictures.shown): {image: {url, w, h,
+        key} or None, origin ("local": put in local/ by hand, wins; "project"; "draft": chosen, not saved), placement,
+        unsaved, slots}."""
         from .. import menu_pictures
         from ..core import stage as stage_mod
 
         if self._session is None:
             raise RuntimeError("open a project first")
         project = stage_mod.project_dir(self._session.location["id"])
-        if kind == "tile":
-            saved = stage_mod.is_project(project)
-            hit = menu_pictures.found("tile", project) if saved else None
-            place = menu_pictures.tile_placement((stage_mod.read_location(project) or {}) if saved else {})
+        sid = self._session.stage(key).stage_id if kind == "art" else None
+        if stage_mod.is_project(project):
+            s = menu_pictures.shown(kind, project, sid)
         else:
-            f = stage_mod.stage_path(self._session.stage(key).stage_id)
-            hit = menu_pictures.found("art", project, f) if f is not None else None
-            place = menu_pictures.art_placement(self._session.stage(key).stage_id) if f else dict(menu_pictures.DEFAULT)
+            s = {"path": None, "origin": None, "placement": dict(menu_pictures.DEFAULT), "unsaved": False}
         return {
-            "image": menu_pictures.preview(hit[0]) if hit else None,
-            "origin": hit[1] if hit else None,
-            "placement": place,
+            "image": menu_pictures.preview(s["path"]) if s["path"] else None,
+            "origin": s["origin"],
+            "placement": s["placement"],
+            "unsaved": s["unsaved"],
             "slots": menu_pictures.SLOTS[kind],
         }
 
     @_safe
     def choose_menu_picture(self, kind: str, key: str | None = None) -> dict | None:
-        """An image chosen as the location's tile or a stage's art, kept in the project (menu_pictures.save). An SVG
-        comes back as a data URL for the app to draw (save_menu_picture_png). Its placement goes back to the default."""
+        """An image chosen as the location's tile or a stage's art, into the menu's draft (menu_pictures.draft_choose),
+        its placement the default; the project's Save keeps it. An SVG comes back as a data URL for the app to draw
+        (save_menu_picture_png)."""
         import webview
 
         from .. import menu_pictures
 
-        dst, sid = self._picture_file(kind, key)
+        project, sid = self._picture_target(kind, key)
         paths = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=PICTURE_FILES)
         if not paths:
             return None
         src = Path(paths[0])
         if src.suffix.lower() == ".svg":
             return {"svg": "data:image/svg+xml;base64," + base64.b64encode(src.read_bytes()).decode("ascii")}
-        menu_pictures.save(dst, src=src)
-        return self._picture_placed(kind, sid, menu_pictures.DEFAULT)
+        p = menu_pictures.draft_choose(project, kind, sid, src=src)
+        return {"placement": p, "file": self._file_info()}
 
     @_safe
     def save_menu_picture_png(self, kind: str, key: str | None, data_url: str) -> dict:
-        """A PNG the app drew of a chosen SVG, kept as the menu picture."""
+        """A PNG the app drew of a chosen SVG, into the menu's draft."""
         from .. import menu_pictures
 
-        dst, sid = self._picture_file(kind, key)
-        menu_pictures.save(dst, data_url=data_url)
-        return self._picture_placed(kind, sid, menu_pictures.DEFAULT)
+        project, sid = self._picture_target(kind, key)
+        p = menu_pictures.draft_choose(project, kind, sid, data_url=data_url)
+        return {"placement": p, "file": self._file_info()}
 
     @_safe
     def set_menu_picture(self, kind: str, key: str | None, zoom: float, x: float, y: float) -> dict:
-        """Where a menu picture is cropped: its zoom and centre (menu_pictures.placement), kept in the project file
-        (tile) or the stage file (art)."""
-        _, sid = self._picture_file(kind, key)
-        return self._picture_placed(kind, sid, {"zoom": zoom, "x": x, "y": y})
-
-    def _picture_placed(self, kind: str, sid: str | None, p: dict) -> dict:
+        """Where a menu picture is cropped, its zoom and centre (menu_pictures.placement), into the menu's draft."""
         from .. import menu_pictures
 
-        p = menu_pictures.placement(p)
-        if kind == "tile":
-            menu_pictures.write_tile(self._logo_project(), **p)
-            return {"placement": p, "file": self._file_info()}
-        menu_pictures.write_art(sid, **p)
-        return {"placement": p}
+        project, sid = self._picture_target(kind, key)
+        p = menu_pictures.draft_place(project, kind, sid, {"zoom": zoom, "x": x, "y": y})
+        return {"placement": p, "file": self._file_info()}
 
     @_safe
     def remove_menu_picture(self, kind: str, key: str | None = None) -> dict:
-        """Take a menu picture away, with its placement: the template's is used again (Install again)."""
+        """Take a menu picture away, into the menu's draft: once saved, the template's is used again."""
         from .. import menu_pictures
 
-        dst, sid = self._picture_file(kind, key)
-        menu_pictures.remove(dst)
-        return self._picture_placed(kind, sid, menu_pictures.DEFAULT)
+        project, sid = self._picture_target(kind, key)
+        menu_pictures.draft_remove(project, kind, sid)
+        return {"file": self._file_info()}
+
+    @_safe
+    def discard_menu_pictures(self) -> dict:
+        """Drop 7 · Menu's picture changes not saved yet (menu_pictures.discard_draft)."""
+        from .. import menu_pictures
+
+        menu_pictures.discard_draft(self._logo_project())
+        return {"file": self._file_info()}
 
     @_safe
     def open_credits(self, acr: str, folder: bool = False) -> dict:

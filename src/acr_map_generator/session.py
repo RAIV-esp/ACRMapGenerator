@@ -1092,10 +1092,11 @@ class Session:
     def save_all(self, overwrite: bool = False, move: bool = False) -> dict:
         """Everything not saved yet: the edits into the project (save), the pacenote edits (over the named version in
         use, builds.save_pacenote_drafts) and the Terrain edits (each stage's draft into its stage file,
-        core.stage.save_terrain). A renamed location or stage moves first; without `move`, {"confirm_move": plan} and
+        core.stage.save_terrain), and 7 · Menu's picture changes (menu_pictures.save_draft). A renamed location or stage moves first; without `move`, {"confirm_move": plan} and
         nothing changes. A route file opened from elsewhere onto a project's stages: without `overwrite`,
         {"confirm_overwrite": path}. Else {"path": the project file written or None, "from": the route file it was
         opened from, "pacenotes", "terrain": the stages saved}."""
+        from . import menu_pictures
         from .builds import save_pacenote_drafts
         from .core.route_store import stage_folders
 
@@ -1113,7 +1114,15 @@ class Session:
         terrain = [
             st.stage_id for st in self.stages if stage_exists(st.stage_id) and stage_mod.save_terrain(st.stage_id)
         ]
-        return {"path": path, "from": str(self.trace_file) if first else None, "pacenotes": notes, "terrain": terrain}
+        project = stage_mod.project_dir(self.location["id"])
+        menu = menu_pictures.save_draft(project) if stage_mod.is_project(project) else []  # 7 · Menu's pictures
+        return {
+            "path": path,
+            "from": str(self.trace_file) if first else None,
+            "pacenotes": notes,
+            "terrain": terrain,
+            "menu": menu,
+        }
 
     def stage_text(self, key: str, **opts) -> str:
         """The stage file as it would be written (no check views; raises on the analysis' errors)."""

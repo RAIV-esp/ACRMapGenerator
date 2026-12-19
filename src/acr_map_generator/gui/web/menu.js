@@ -115,6 +115,7 @@ menuView.render = function () {
   const template = d.pictures.template;
   pictureBox.replaceChildren(
     el("h3", { textContent: t("menu.preview.pictures") }),
+    pictures.unsavedLine(),
     el("p", { className: "small", textContent: t("menu.preview.generated", { list: d.pictures.generated.map(pic).join(", ") }) }),
     template.length ? el("p", { className: "small" }, menuTemplate(t("menu.preview.templatePictures", { list: template.map(pic).join(", ") }), "Wales")) : "",
     pictures.block("tile", null, t("menu.pictures.tile")),

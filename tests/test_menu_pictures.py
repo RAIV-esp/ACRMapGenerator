@@ -137,14 +137,97 @@ def test_the_project_and_local_pictures_are_found(tmp_path, monkeypatch):
     assert menu_pictures.found("art", project, stage_file)[1] == "project"
 
 
-def test_the_menu_shows_which_pictures_are_still_the_templates(tmp_path):
-    own = {"own": True, "origin": "project", "placement": dict(menu_pictures.DEFAULT)}
-    none = {"own": False, "origin": None, "placement": dict(menu_pictures.DEFAULT)}
-    p = menu_preview.pictures([{"art": own}, {"art": none}], {"tile_png": None})
+def test_the_menu_shows_which_pictures_are_still_the_templates():
+    own = {"own": True, "origin": "project", "placement": dict(menu_pictures.DEFAULT), "unsaved": False}
+    none = {"own": False, "origin": None, "placement": dict(menu_pictures.DEFAULT), "unsaved": False}
+    p = menu_preview.pictures([{"art": own}, {"art": none}], none)
     assert p["template"] == ["backdrop", "banner", "lobby", "tile"] and not p["tile"]["own"]
-    p = menu_preview.pictures([{"art": own}], {"tile_png": str(tmp_path / "tile.png"), "tile": {"zoom": 2}})
-    assert p["template"] == [] and p["tile"]["own"] and p["tile"]["placement"] == {"zoom": 2}
+    p = menu_preview.pictures([{"art": own}], own)
+    assert p["template"] == [] and p["tile"]["own"]
     assert json.dumps(p["slots"])  # sent to the app as they are
+
+
+def _with_stage(tmp_path, monkeypatch):
+    """A saved project with a stage file that loads, its stage id "vissi_ss1"."""
+    from acr_map_generator.export import menu_images
+
+    project = _project(tmp_path, "vissi")
+    f = project / "ss1" / "ss1.toml"
+    f.parent.mkdir()
+    # as a project's stage file: no [location] of its own (the project file's)
+    f.write_text(STAGE.replace('[location]\nid = "x"\nname = "X"\ncountry = "ES"\n\n', ""), encoding="utf-8")
+    monkeypatch.setattr(menu_images, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(stage_mod, "stage_path", lambda sid: f if sid == "vissi_ss1" else None)
+    monkeypatch.setattr(stage_mod, "stage_file_for", lambda sid: f)
+    return project, f
+
+
+def test_the_menus_changes_wait_in_its_draft_until_saved(tmp_path, monkeypatch):
+    project, f = _with_stage(tmp_path, monkeypatch)
+    src = tmp_path / "photo.png"
+    Image.new("RGB", (300, 200), (200, 10, 10)).save(src)
+    assert not menu_pictures.has_draft(project)
+    menu_pictures.draft_choose(project, "art", "vissi_ss1", src=src)
+    menu_pictures.draft_place(project, "art", "vissi_ss1", {"zoom": 2, "x": 0.3})
+    menu_pictures.draft_place(project, "tile", None, {"zoom": 1.5})
+    assert menu_pictures.has_draft(project)
+    # nothing in the project yet: Install still sees what is saved
+    assert not menu_pictures.art_file(f).exists() and menu_pictures.for_stage("vissi_ss1") == (
+        None,
+        menu_pictures.DEFAULT,
+    )
+    s = menu_pictures.shown("art", project, "vissi_ss1")
+    assert s["origin"] == "draft" and s["unsaved"] and s["placement"]["zoom"] == 2.0
+    assert menu_pictures.shown("tile", project)["placement"]["zoom"] == 1.5
+    assert sorted(menu_pictures.save_draft(project)) == ["art:vissi_ss1", "tile"]
+    assert not (project / menu_pictures.DRAFT_DIR).exists()
+    assert menu_pictures.art_file(f).is_file()
+    assert tomllib.loads(f.read_text(encoding="utf-8"))["install"]["art"] == {"zoom": 2.0, "x": 0.3}
+    assert stage_mod.read_location(project)["tile_zoom"] == 1.5
+    s = menu_pictures.shown("art", project, "vissi_ss1")
+    assert s["origin"] == "project" and not s["unsaved"]
+
+
+def test_a_placement_back_to_the_saved_one_leaves_no_draft(tmp_path, monkeypatch):
+    project, _ = _with_stage(tmp_path, monkeypatch)
+    menu_pictures.draft_place(project, "tile", None, {"zoom": 2})
+    menu_pictures.draft_place(project, "tile", None, {"zoom": 1})  # as saved: nothing to save
+    assert not menu_pictures.has_draft(project)
+
+
+def test_a_removal_waits_too_and_can_be_discarded(tmp_path, monkeypatch):
+    project, f = _with_stage(tmp_path, monkeypatch)
+    menu_pictures.save(menu_pictures.tile_file(project), src=_png(tmp_path))
+    menu_pictures.write_tile(project, 2, 0.5, 0.5)
+    menu_pictures.draft_remove(project, "tile", None)
+    s = menu_pictures.shown("tile", project)
+    assert s["path"] is None and s["unsaved"] and menu_pictures.tile_file(project).is_file()
+    assert menu_pictures.discard_draft(project) and not menu_pictures.has_draft(project)
+    assert menu_pictures.shown("tile", project)["path"] == menu_pictures.tile_file(project)
+    menu_pictures.draft_remove(project, "tile", None)
+    menu_pictures.save_draft(project)
+    assert not menu_pictures.tile_file(project).exists() and "tile_zoom" not in stage_mod.read_location(project)
+
+
+def test_a_draft_of_a_stage_no_longer_there_is_skipped(tmp_path, monkeypatch):
+    project, _ = _with_stage(tmp_path, monkeypatch)
+    menu_pictures.draft_place(project, "art", "vissi_ss9", {"zoom": 2})
+    assert menu_pictures.save_draft(project) == [] and not menu_pictures.has_draft(project)
+
+
+def test_a_project_zip_leaves_the_draft_out(tmp_path, monkeypatch):
+    from acr_map_generator.core.pack import pack_project
+
+    project, _ = _with_stage(tmp_path, monkeypatch)
+    menu_pictures.draft_choose(project, "tile", None, src=_png(tmp_path))
+    out = pack_project(project, tmp_path / "p.zip")
+    assert not any(menu_pictures.DRAFT_DIR in f for f in out["files"])
+
+
+def _png(tmp_path):
+    src = tmp_path / "small.png"
+    Image.new("RGB", (60, 40), (0, 90, 200)).save(src)
+    return src
 
 
 def test_spec_options_give_the_projects_tile(tmp_path, monkeypatch):

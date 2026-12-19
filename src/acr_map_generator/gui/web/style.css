@@ -1069,6 +1069,9 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .menu-template { color: var(--muted); font-style: italic; cursor: help; }
 /* 7 · Menu's own pictures (pictures.js): the image with a frame per slot, dragged and zoomed; the slots beside it */
 .pic-block { margin: 14px 0 6px; }
+.pic-unsaved { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; padding: 6px 10px;
+  border-left: 3px solid var(--warn); font-size: 13px; }
+.pic-stage:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pic-block h4 { font-size: 13px; margin: 0 0 2px; }
 .pic-choose { border: 1px dashed var(--line); padding: 14px 22px; margin: 4px 0; }
 .pic-editor { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 6px; }

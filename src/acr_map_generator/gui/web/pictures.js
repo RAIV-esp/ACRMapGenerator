@@ -1,8 +1,8 @@
-// 7 · Menu's own pictures (menu_pictures.py, #457): the location's tile and each stage's art. An image chosen is kept
-// in the project; each slot the game shows (the tile; the backdrop, banner and lobby picture) is the largest crop of its
+// 7 · Menu's own pictures (menu_pictures.py, #457): the location's tile and each stage's art. What is chosen, moved or
+// removed waits in the menu's draft until the project is saved (the bar's Save, Ctrl+S); each slot the game shows (the tile; the backdrop, banner and lobby picture) is the largest crop of its
 // shape around one centre, made smaller by one zoom, as the builder's MenuArt.Placed. The crops are drawn as frames
-// over the image: drag it to move them, the wheel or the slider to zoom; saved once let go. Small previews show each
-// slot as the game will.
+// over the image: drag to move them, the slider to zoom, or the wheel once the image is clicked (a page scrolled past it
+// is not caught). Small previews show each slot as the game will.
 "use strict";
 
 const pictures = {
@@ -115,14 +115,16 @@ pictures.editor = function (kind, key, d) {
       try {
         const r = await api("set_menu_picture", kind, key || null, v.zoom, v.x, v.y);
         d.placement = r.placement;
-        if (r.file) state.file = r.file;
+        pictures.kept(r.file);
       } catch (e) {
         reportError(e.message);
       }
     }, now ? 0 : 400);
   };
   let drag = null;
+  box.tabIndex = 0; // clicked, it takes the wheel; left (a click elsewhere), the wheel scrolls the page again
   box.onpointerdown = (e) => {
+    box.focus({ preventScroll: true });
     drag = { px: e.clientX, py: e.clientY, x: v.x, y: v.y };
     box.setPointerCapture(e.pointerId);
     box.classList.add("dragging");
@@ -140,6 +142,7 @@ pictures.editor = function (kind, key, d) {
     save(true);
   };
   box.onwheel = (e) => {
+    if (document.activeElement !== box) return; // not clicked yet: the page scrolls
     e.preventDefault();
     v.zoom = Math.min(8, Math.max(1, v.zoom * Math.exp(-e.deltaY * 0.0015)));
     draw();
@@ -181,9 +184,9 @@ pictures.choose = async function (kind, key) {
     let r = await api("choose_menu_picture", kind, key || null);
     if (!r) return; // the dialog was closed
     if (r.svg) r = await api("save_menu_picture_png", kind, key || null, await rasterSvg(r.svg)); // the builder reads no SVG
-    if (r.file) state.file = r.file;
+    pictures.kept(r.file);
     delete pictures.got[pictures.id(kind, key)];
-    setStatus(t("menu.pictures.set", { step: `${STEP.install} · ${t("steps.install")}` }));
+    setStatus(t("menu.pictures.set"));
     menuView.enter(); // the template's pictures listed again
   } catch (e) {
     reportError(e.message);
@@ -194,10 +197,35 @@ pictures.remove = async function (kind, key) {
   if (!confirm(t("menu.pictures.removeConfirm"))) return;
   try {
     const r = await api("remove_menu_picture", kind, key || null);
-    if (r.file) state.file = r.file;
+    pictures.kept(r.file);
     delete pictures.got[pictures.id(kind, key)];
     menuView.enter();
   } catch (e) {
     reportError(e.message);
   }
+};
+
+// an answer's project info: the bar's Save lit while the menu's draft has changes
+pictures.kept = function (file) {
+  if (!file) return;
+  state.file = file;
+  updateSave();
+};
+
+// 7 · Menu's picture changes not saved: a line over the pictures, with Save and Discard
+pictures.unsavedLine = function () {
+  if (!state.file || !state.file.menu_unsaved) return "";
+  const save = el("button", { className: "primary", textContent: t("menu.pictures.save") });
+  save.onclick = () => saveFile();
+  const drop = el("button", { textContent: t("menu.pictures.discard") });
+  drop.onclick = async () => {
+    if (!confirm(t("menu.pictures.discardConfirm"))) return;
+    try {
+      pictures.kept((await api("discard_menu_pictures")).file);
+      menuView.enter();
+    } catch (e) {
+      reportError(e.message);
+    }
+  };
+  return el("div", { className: "pic-unsaved" }, el("span", { textContent: t("menu.pictures.unsaved") }), save, drop);
 };

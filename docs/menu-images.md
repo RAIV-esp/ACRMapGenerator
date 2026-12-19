@@ -45,9 +45,15 @@ and keeps it in the project: the tile as `tile.png`, a stage's picture as `<stag
 
 The image is shown with a frame for each slot the game cuts from it: the tile (406 × 737), or the stage's backdrop
 (1325 × 922), banner (1720 × 448) and lobby picture (170 × 100). Each frame is the largest crop of its shape; drag to
-move the frames together, and the wheel or the slider zooms in (up to 8 times). Beside it, each slot is drawn as the
-game will show it. **Reset** puts the frames back centred and largest, **Another image…** replaces the image and
-**Remove** takes it away: the template's pictures are used again.
+move the frames together, and the slider zooms in (up to 8 times), or the wheel once the image is clicked (so a page
+scrolled with the wheel is not caught by it). Beside it, each slot is drawn as the game will show it. **Reset** puts
+the frames back centred and largest, **Another image…** replaces the image and **Remove** takes it away: the
+template's pictures are used again.
+
+These changes are kept for the project's **Save** (the bar's Save, Ctrl+S, or **Save** on the line 7 · Menu shows over
+the pictures while there are some): until then they wait in the project's `_menu_draft/` folder, are shown as they
+will be and stay there when the app is closed, as Terrain's changes do. **Discard** drops them. Install uses what is
+saved. A project's zip leaves the folder out.
 
 Where the frames are is kept only when not the default: the tile's in the project file, a stage's in its stage file.
 
