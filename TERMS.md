@@ -71,7 +71,8 @@ the build you installed apply to it and to the stages made with it.
 - **The source data's attribution** (LiDAR, aerial imagery, OpenStreetMap) is required by the data's own licences,
   separately from these terms; the stage's manifest.json lists it (docs/licensing.md).
 
-- **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed.
+- **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed: its end user licence
+  agreement (EULA), <https://store.steampowered.com/eula/3917090_eula_0>.
 
 ## Respect for open data
 
