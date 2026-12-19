@@ -235,6 +235,11 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
             if (-not (Test-Path $art)) { throw "${id}: missing DR2 loading art $art" }
             $menuArgs += @('--art', $art)
         }
+        elseif ($s.Menu.ArtPng) {
+            # fork extension: the stage's own art (an IR's menu/art.png), as placed (#457)
+            $menuArgs += @('--art-png', $s.Menu.ArtPng)
+            foreach ($k in 'Zoom', 'X', 'Y') { if ($null -ne $s.Menu."Art$k") { $menuArgs += @("--art-$($k.ToLowerInvariant())", ([double]$s.Menu."Art$k").ToString([cultureinfo]::InvariantCulture)) } }
+        }
         Run $additiveTool @menuArgs
     }
     # stage-build output: its Tex/Mat are copied into $outMod above, nothing reads it after this point
@@ -259,12 +264,12 @@ if (-not $stamped -or (Compare-Object $stamped $current)) {
 $filters = @('Data/Database/Main/')
 # templates of the generated menu textures (Menu.cs Images)
 if (@($specs | ? { $_.Menu -and $_.Menu.Images })) { $filters += 'Data/UITextures/Tracks/Tracks/Wales' }
-if (@($specs | ? { $_.Menu -and $_.Menu.Images -and $_.Menu.Art })) {
+if (@($specs | ? { $_.Menu -and $_.Menu.Images -and ($_.Menu.Art -or $_.Menu.ArtPng) })) {
     $filters += @('Data/UITextures/Tracks/T_HafrenSouthBackground', 'Data/UITextures/Tracks/TracksImages/Wales/T_Severne',
         'Data/UITextures/Tracks/LobbyImages/SingleStage/Wales/T_Afon_Lobby')
 }
 # templates of the generated location tile / logo (MenuLocations.cs)
-if (@($specs | ? { $_.Location.Template -and ($_.Location.TileArt -or $_.Location.GenLogo) })) {
+if (@($specs | ? { $_.Location.Template -and ($_.Location.TileArt -or $_.Location.TilePng -or $_.Location.GenLogo) })) {
     $filters += @('Data/UITextures/Tracks/T_WalesRally', 'Data/UITextures/Tracks/T_RallyWales')
 }
 # templates of the car's rally plate banners (MenuLocations.cs Round, Wide)

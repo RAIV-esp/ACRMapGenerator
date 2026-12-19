@@ -10,7 +10,7 @@ build, you accept them.
 
 ## Free to use
 
-You may use an official build for free, and make stages with it for yourself and for others.
+You may use an official build for free under these terms, and make stages with it for yourself and for others.
 
 ## Credit is always required when you distribute a stage
 
@@ -35,7 +35,8 @@ Changing a stage by hand afterwards, or any permission to sell it, does not remo
 ## Credit in videos, streams and pictures
 
 When you publish a video, a stream or pictures of a stage made with an official build (on YouTube, Twitch, social
-media or anywhere else), write in its description, or in the video itself where it has no description:
+media or anywhere else, whether it earns money or not), write in its description, or in the video itself where it
+has no description:
 
 1. "Made with ACR Map Generator" with a link to <https://github.com/icq4ever/ACRMapGenerator>, and
 
@@ -47,7 +48,8 @@ An unlisted or private video needs it once it is made public.
 
 A stage's design (the project: its project file and its stages' files, as Settings, Export this project zips them)
 may be shared for others to build or change. It must keep its original authors (the `author` in the project file
-and in the stage files); you may add your own information beside theirs where needed.
+and in the stage files) and its licence, as the project names it (`[project] licence`, CC BY-SA 4.0 for a new
+project); you may add your own information beside theirs where needed.
 
 ## Selling a stage
 
@@ -79,8 +81,8 @@ the build you installed apply to it and to the stages made with it.
 
 - **The software and data it uses** keep their own licences (THIRD_PARTY_NOTICES.md).
 
-- **The source data's attribution** (LiDAR, aerial imagery, OpenStreetMap) is required by the data's own licences,
-  separately from these terms; the stage's manifest.json lists it (docs/licensing.md).
+- **The source data's attribution** (terrain, aerial imagery, land cover, OpenStreetMap) is required by the data's
+  own licences, separately from these terms; the stage's CREDITS.md lists it (docs/licensing.md).
 
 - **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed: its end user licence
   agreement (EULA), <https://store.steampowered.com/eula/3917090_eula_0>.
@@ -89,8 +91,8 @@ the build you installed apply to it and to the stages made with it.
 
 Stages made with ACR Map Generator are built from data that public bodies (the European Union's Copernicus
 programme and national and regional mapping agencies) and the OpenStreetMap community open to everyone. Respect
-their work: their licences require their attribution, so a stage distributed without it breaks those licences,
-whatever these terms say. Do not present a stage as made or endorsed by them.
+their work: their licences require their attribution, so a stage distributed, or shown in a video, without it breaks
+those licences, whatever these terms say. Do not present a stage as made or endorsed by them.
 
 ## Your responsibility
 

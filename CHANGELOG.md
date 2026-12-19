@@ -13,6 +13,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
   game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 7 · Menu
   shows it, with its inputs; stages built before keep the template's 7 until built again (Build, then Install) (#415).
+- **7 · Menu: your own location tile and stage pictures.** Choose an image for the location's card on the main menu
+  and one for each stage (PNG, JPG, WebP, SVG, BMP, GIF or TIFF, any size). The stage's backdrop, banner and lobby
+  picture are all cut from its picture. Frames show what the game will show of it: drag them, zoom in, and see each
+  one beside it. The images are kept in the project (`tile.png`, `<stage>/<stage>.art.png`) and where they are cut in
+  the project and stage files when the project is saved (Save, or Discard to drop them). The wheel zooms once the image
+  is clicked, so scrolling the page past it does not. Install marks installed stages out of date when one changes, and
+  without them the template's (Wales') pictures stay. An older app cannot open a project or stage file that keeps where a picture is
+  cut (#457).
 - **The location's info box in the game's menu** (7 · Menu, #413): the project's description, who made it, "Made with ACR
   Map Generator" and the open data's credit, short (the full one stays in each stage's CREDITS.md). Until now it held
   only the data's credit, and of one stage: the same text goes with every stage of the project now. A change to the
@@ -54,6 +62,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **7 · Menu: the logo and the door plate wait for the project's Save.** The style, your own logo and how it is shown,
+  the door plate's border and image, and a logo template used are kept when the project is saved (Save or Ctrl+S, or
+  Discard to drop them), as the menu's pictures are; until then the menu shows them as they will be and install uses
+  what is saved. The logo's preview zooms with the wheel once it is clicked, so scrolling the page past it does not.
 - **Build comes before Menu.** The steps are now 6 · Build, 7 · Menu, 8 · Install (Ctrl+6 and
   Ctrl+7 follow): the menu shows what Build measured (each stage's length and sectors), and what you
   set there is used by Install.
@@ -65,6 +77,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   stage made with an official build, write "Made with ACR Map Generator" with the repository's link and the open
   data's attribution from the stage's CREDITS.md in the description. README and docs/licensing.md say the same, and
   each stage's CREDITS.md says it under "Sharing this stage" (Build or Install again to update it).
+- **The terms of use, made clearer** (TERMS.md, README): the app is free under them; a video earning money needs
+  the credit as well; the open data's attribution is in the stage's CREDITS.md and owed in videos too; a shared
+  stage design keeps its licence, as well as its authors.
 
 ## [0.10.1] - 2026-12-19
 
