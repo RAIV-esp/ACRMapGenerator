@@ -76,6 +76,7 @@ const NOTE_GRADE_AFTER = { chicane_entry: " IN" }; // after the side: CHQL IN
 const noteGradeSide = (c) => (NOTE_GRADE[c.severity] || c.severity) + (hasSide(c.severity) ? (c.direction === "left" ? "L" : "R") : "") + (NOTE_GRADE_AFTER[c.severity] || "");
 const NOTE_CHANGE = { tightens: ">", tightens_late: ">LT", opens: "<", opens_late: "<LT" };
 const NOTE_LENGTH = { short: "Sh", long: "Lg", very_long: "VLg" };
+// before the corner: these as the line shows them; any other word as after it (noteWord: SlowDown SD)
 const NOTE_PRE = { Caution: "!", Brake: sup("BR"), HeavyBrake: sup("HvBR"), Handbrake: sup("HBR") };
 // short forms where the word is long or its initial would clash (KL is a kink left, so keep left is KpL)
 const NOTE_WORD = {
@@ -120,7 +121,7 @@ const noteWord = (w) => {
 const flat = (html) => html.replace(/<\/?(sup|sub)>/g, "");
 // words alone (no corner) in the notation, on the line: "! Jmp", "KpM"
 const noteOnly = (c) =>
-  flat([...(c.pre || []).map((w) => NOTE_PRE[w] || esc(wordLabel(w))), ...(c.extras || []).map(noteWord)].join(" "));
+  flat([...(c.pre || []).map((w) => NOTE_PRE[w] || noteWord(w)), ...(c.extras || []).map(noteWord)].join(" "));
 // one corner in the note style, as HTML
 const noteHTML = (c) => {
   if (c.kind === "note") return noteOnly(c);
@@ -130,7 +131,7 @@ const noteHTML = (c) => {
   const len = lengthOf(c) ? sup(NOTE_LENGTH[lengthOf(c)] || lengthOf(c)) : "";
   const ch = changeOf(c);
   const change = ch ? NOTE_CHANGE[ch] || (/^tighten(\d)(_late)?$/.test(ch) ? ">" + ch.match(/\d/)[0] + (ch.endsWith("_late") ? "LT" : "") : "") : "";
-  const pre = (c.pre || []).map((w) => NOTE_PRE[w] || sup(wordLabel(w))).join("");
+  const pre = (c.pre || []).map((w) => NOTE_PRE[w] || noteWord(w)).join("");
   const cut = cutLabel(c) ? " " + esc(cutLabel(c)) : "";
   const words = (c.extras || []).map(noteWord).join(" ");
   return `${pre}${len}${esc(noteGradeSide(c))}${pm}${change}${cut}${words ? " " + words : ""}`;
@@ -149,7 +150,7 @@ const noteChange = (c) => {
 const NOTE_CARD = {
   link: (c) => (c.link === "into" ? "/" : "+"),
   // the words before and after sit on lines of their own on a card: plain, not raised or lowered as on the line
-  pre: (c) => flat((c.pre || []).map((w) => NOTE_PRE[w] || esc(wordLabel(w))).join(" ")),
+  pre: (c) => flat((c.pre || []).map((w) => NOTE_PRE[w] || noteWord(w)).join(" ")),
   grade: (c) => {
     const len = lengthOf(c) ? sup(NOTE_LENGTH[lengthOf(c)] || "") : "";
     const pm = { plus: sup("+"), minus: sup("−") }[pmOf(c)] || "";
