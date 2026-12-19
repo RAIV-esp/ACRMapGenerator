@@ -748,6 +748,8 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
         public double[] BuiltBounds = [];
         public List<double[]> Matrices = new();
         public List<Node> Nodes = new();
+        public double MassKg;   // fork extension: GameMeshInstances.KnockOver.cs (mass_kg)
+        public bool OverrideMass;
     }
 
     /// Our own components' layout (the properties Write sets, then the native data).
@@ -787,7 +789,12 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                         {
                             var bs = Unv.ReadHeader(d, ref p);
                             foreach (var x in bs.Where(x => !x.Zero))
-                                p += SlotName(props, "BodyInstance", x.Index) switch { "CollisionProfileName" => 8, "CollisionEnabled" => 1, var o => throw new InvalidDataException($"BodyInstance.{o}") };
+                            {
+                                string o = SlotName(props, "BodyInstance", x.Index);
+                                if (o == "MassInKgOverride") r.MassKg = BitConverter.ToSingle(d, p);   // fork extension: GameMeshInstances.KnockOver.cs
+                                if (o == "bOverrideMass") r.OverrideMass = d[p] != 0;
+                                p += BodyValueSize(o);
+                            }
                             break;
                         }
                     case "RelativeLocation" or "RelativeRotation" or "RelativeScale3D": p += 24; break;
@@ -840,7 +847,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                 case "RelativeLocation": loc = V(); p += 24; break;
                 case "RelativeRotation": rot = V(); p += 24; break;
                 case "RelativeScale3D": scale = V(); p += 24; break;
-                case "BodyInstance": { var bs = Unv.ReadHeader(d, ref p); foreach (var x in bs.Where(x => !x.Zero)) p += SlotName(props, "BodyInstance", x.Index) == "CollisionProfileName" ? 8 : 1; break; }
+                case "BodyInstance": { var bs = Unv.ReadHeader(d, ref p); foreach (var x in bs.Where(x => !x.Zero)) p += BodyValueSize(SlotName(props, "BodyInstance", x.Index)); break; }
                 case "OverrideMaterials": IntArray(d, ref p); break;
                 case "Mobility" or "CreationMethod": p += 1; break;
                 default: p += 4; break;   // StaticMesh, AttachParent
@@ -848,6 +855,13 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
         }
         return new TrsValue(new V3(loc[0], loc[1], loc[2]), rot[0], rot[1], rot[2], new V3(scale[0], scale[1], scale[2]));
     }
+
+    /// The size of a value of a BodyInstance we write (fork extension: MassInKgOverride, bOverrideMass).
+    static int BodyValueSize(string prop) => prop switch
+    {
+        "CollisionProfileName" => 8, "CollisionEnabled" or "bOverrideMass" => 1, "MassInKgOverride" => 4,
+        var o => throw new InvalidDataException($"BodyInstance.{o}"),
+    };
 
     static int[] IntArray(byte[] d, ref int p)
     {
@@ -862,7 +876,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
         foreach (var name in new[] { "StaticMesh", "AttachParent", "CreationMethod", "Mobility", "bDisableCollision", "NumBuiltInstances", "InstanceCountToRender",
                                      "InstancingRandomSeed", "InstanceStartCullDistance", "InstanceEndCullDistance",   /* fork extension: the cull distances */ "SortedInstances", "InstanceReorderTable", "OverrideMaterials", "BuiltInstanceBounds",
                                      "CacheMeshExtendedBounds", "BodyInstance", "RelativeLocation", "RelativeRotation", "RelativeScale3D",
-                                     "Origin", "BoxExtent", "SphereRadius", "CollisionProfileName", "CollisionEnabled" })
+                                     "Origin", "BoxExtent", "SphereRadius", "CollisionProfileName", "CollisionEnabled", "MassInKgOverride", "bOverrideMass" /* fork extension: GameMeshInstances.KnockOver.cs */ })
         {
             if (props.SlotAny(cls, name) == slot) return name;
         }

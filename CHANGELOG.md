@@ -7,12 +7,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Barbed wire net** (3 · Props, Road lines, #441): the game's field fence from its Saverne stage, square wire netting
+  with one barbed strand on top, 1.2 m high, in 4 m panels on squared wooden posts, placed by hand along the road
+  like the wire and wooden fences. Stage file: `kind = "barbed_net"` runs.
+- **Barbed wire fence** (3 · Props, Side props, Road lines, #441): the game's own barbed wire, three wires strung along the road
+  between crooked branches or wooden posts (Poles, on its card), each leaning its own way, as far from the road's edge
+  as you set. With the game's meshes placed by reference (the default) it is the game's breakable wire, and the car
+  knocks it down with its posts; otherwise it is a single wire on the posts.
+- **A link to Assetto Corsa Rally's licence agreement (EULA)** in TERMS.md and docs/licensing.md: the game's own terms govern whether and
+  how stage mods may be distributed.
+
 ### Changed
 
 - **The location's logo in the game's menu**, when you give none of your own, is a new rally plate: charcoal with a gold
   rim, a map behind "RALLY" and the location's name in white (#424). A long name is made narrower, never smaller. One
   squeezed below 80% of its width gets a warning in the install's log, suggesting a `logo.png` of your own. Install
   again to see it.
+- **Credit in videos, streams and pictures** (TERMS.md, #449): when you publish a video, a stream or pictures of a
+  stage made with an official build, write "Made with ACR Map Generator" with the repository's link and the open
+  data's attribution from the stage's CREDITS.md in the description. README and docs/licensing.md say the same, and
+  each stage's CREDITS.md says it under "Sharing this stage" (Build or Install again to update it).
 
 ## [0.10.1] - 2026-12-19
 

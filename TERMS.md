@@ -32,6 +32,17 @@ makes", names them), without exception, you must:
 
 Changing a stage by hand afterwards, or any permission to sell it, does not remove these conditions.
 
+## Credit in videos, streams and pictures
+
+When you publish a video, a stream or pictures of a stage made with an official build (on YouTube, Twitch, social
+media or anywhere else), write in its description, or in the video itself where it has no description:
+
+1. "Made with ACR Map Generator" with a link to <https://github.com/icq4ever/ACRMapGenerator>, and
+
+2. the open data's attribution, as the stage's CREDITS.md lists it.
+
+An unlisted or private video needs it once it is made public.
+
 ## Sharing a stage's design
 
 A stage's design (the project: its project file and its stages' files, as Settings, Export this project zips them)
@@ -46,8 +57,8 @@ are not set yet. A stage sold with permission must carry the credit above all th
 
 ## If you do not follow these terms
 
-If you distribute a stage without the credit, or otherwise break these terms, your right to use the official builds
-ends. Putting the credit back restores it.
+If you distribute a stage, or publish a video, stream or pictures of it, without the credit, or otherwise break
+these terms, your right to use the official builds ends. Putting the credit back restores it.
 
 ## Changes to these terms
 
@@ -71,7 +82,8 @@ the build you installed apply to it and to the stages made with it.
 - **The source data's attribution** (LiDAR, aerial imagery, OpenStreetMap) is required by the data's own licences,
   separately from these terms; the stage's manifest.json lists it (docs/licensing.md).
 
-- **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed.
+- **Assetto Corsa Rally's own terms** govern whether and how game mods may be distributed: its end user licence
+  agreement (EULA), <https://store.steampowered.com/eula/3917090_eula_0>.
 
 ## Respect for open data
 
