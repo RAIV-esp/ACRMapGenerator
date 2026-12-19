@@ -1409,6 +1409,19 @@ class Api:
         return out
 
     @_safe
+    def menu_preview(self) -> dict:
+        """What the game's menu will carry for the open project (6 · Menu, read only): the location, each stage and
+        the pictures, each value its stage's own or the template's (install.menu_preview)."""
+        from .. import install
+        from ..install import menu_preview
+
+        if not self._session:
+            return {}
+        loc = self._weather_location()
+        options = install.spec_options(loc)
+        return menu_preview.preview([(st.label, st.stage_id) for st in self._session.stages], loc, options)
+
+    @_safe
     def open_credits(self, acr: str, folder: bool = False) -> dict:
         """An installed stage's CREDITS.md in ~mods (install.folders.credits_file): opened with the system's app for
         it, or with folder its folder shown, the file selected."""

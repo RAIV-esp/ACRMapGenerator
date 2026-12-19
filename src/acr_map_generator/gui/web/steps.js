@@ -32,7 +32,10 @@ function setStep(n) {
   if (n === STEP.build) build.enter();
   if (n === STEP.notes) notes.enter();
   if (n === STEP.replay) replay.enter();
-  if (n === STEP.menu) logo.enter();
+  if (n === STEP.menu) {
+    logo.enter();
+    menuView.enter(); // menu.js
+  }
   if (n === STEP.install) {
     inst.enter();
     askOldNamed();

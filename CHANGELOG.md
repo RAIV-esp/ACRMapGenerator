@@ -29,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the logo: moved, zoomed and turned on the door plate's picture as the logo is, with the ACRMG band, RALLY and the
   name in white or black, a background and the frame's colours to pick. The round sticker is the location logo as it
   is, your own logo too. Install again to see it in the game (#424).
+- **6 · Menu: what the game's menu will show.** The step lists, read only, what the menu will carry for the project,
+  worked out from the Stage IRs as Install does: the location's name, flag, surface split and info box text, and for
+  each stage its length, start, sectors with their length and surface, surface split and elevation. The values that
+  still come from the template the builder copies (the difficulties, the road width, the menu's pictures) are marked
+  as the template's. A stage not built yet is measured at Build (#414).
 - **Barbed wire net** (3 · Props, Road lines, #441): the game's field fence from its Saverne stage, square wire netting
   with one barbed strand on top, 1.2 m high, in 4 m panels on squared wooden posts, placed by hand along the road
   like the wire and wooden fences. Stage file: `kind = "barbed_net"` runs.

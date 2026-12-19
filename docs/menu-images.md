@@ -19,6 +19,21 @@ no files.
 Any size is accepted. The builder cover-crops each image (centred, aspect kept) to its targets, so leave margins.
 Use 8-bit RGB or RGBA PNG, under 1 MB each.
 
+## What 6 · Menu shows
+
+Above the logo, 6 · Menu lists what the game's menu will carry for the project, worked out from the Stage IRs the way
+Install does. It is read only; a stage not built yet says it is measured at Build.
+
+- **The location:** its name (up to the first comma), its country's flag, its surface split (its stages' split weighted
+  by their length), the info box's text (the first stage's place, its data's attribution and "Made with ACR Map
+  Generator") and its difficulty.
+- **Each stage:** its name, its length (km, three places), its start as the game writes it (`52°27'N 3°41'W`), its
+  sectors (every split when there are three or more, else the splits nearest a third and two thirds) with the length
+  and the surface of most of each, its surface split and its elevation.
+- **The template's values** are in grey italics: the difficulties (Hafren South for a stage; Alsace, Wales or Livigno
+  for the location, by its surface), the average road width (4.5 m) and the backdrop, banner, lobby picture and tile
+  (Wales'). The route map, the track map and the elevation are drawn from the route.
+
 ## Where the files live
 
 ```

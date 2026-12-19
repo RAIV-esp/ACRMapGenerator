@@ -40,7 +40,7 @@ them into the game in eight steps:
 | **3. Props** | Guardrails and fences, and the rally event's items: signs, tape, barriers, marshals and spectators, placed by safety rules; trees planted by hand |
 | **4. Pacenotes** | Pacenotes suggested from the road: edit them yourself, and check them by driving the stage in 2D or 3D |
 | **5. Cameras** | The replay's cameras beside the road, placed where they see the car: move one, put it on the other side or higher, turn it off, and watch the stage from them |
-| **6. Menu** | Images and texts for the game's menu (coming later) |
+| **6. Menu** | The location's logo and the cars' rally plates, and what the game's menu will show: each stage's length, start, sectors and surfaces |
 | **7. Build** | Makes each stage's **Stage IR** (the stage as data) |
 | **8. Install** | Builds the stage mod from the Stage IR with your own installed copy of Assetto Corsa Rally, and installs it next to other stage mods |
 
@@ -59,7 +59,7 @@ and satellite imagery elsewhere. All of it: [docs/data-sources.md](docs/data-sou
 ## Status
 
 Still in development, but tested all the way, from drawing a Route on the map to driving the stage in the game. The
-Menu step is still to come, and each release improves how the stages look.<br/>
+menu's own pictures are still to come, and each release improves how the stages look.<br/>
 For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [roadmap](docs/roadmap.md).
 
 ## Credit and licences

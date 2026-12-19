@@ -30,7 +30,7 @@
   "steps.cameras": "카메라",
   "steps.cameras.title": "리플레이를 찍는 길가 카메라: 차가 보이는 곳에 놓이며, 카메라마다 서는 자리와 찍는 구간을 봅니다 (Ctrl+5)",
   "steps.menu": "메뉴",
-  "steps.menu.title": "메뉴 이미지, 설명, 크레딧 (Ctrl+6)",
+  "steps.menu.title": "장소 로고, 랠리 번호판, 게임 메뉴에 나올 내용 (Ctrl+6)",
   "steps.build": "빌드",
   "steps.build.title": "스테이지마다 페이스노트와 메뉴가 담긴 Stage IR을 만듭니다.  빌더는 이것을 기반으로 모드를 만듭니다 (Ctrl+7)",
   "steps.install": "설치",
