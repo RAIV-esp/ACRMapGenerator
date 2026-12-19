@@ -54,6 +54,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   stage made with an official build, write "Made with ACR Map Generator" with the repository's link and the open
   data's attribution from the stage's CREDITS.md in the description. README and docs/licensing.md say the same, and
   each stage's CREDITS.md says it under "Sharing this stage" (Build or Install again to update it).
+- **The pacenote notation** (4 · Pacenotes: the list, the map's labels, the cards, the legend and the grade list):
+  `/` for into (was `→`), `^` a crest and `^^` a jump, `KNS` / `KNSL` kinks, `SQ` square, `SUD` sudden, `CHQ`
+  chicane, `BR` / `HvBR` / `HBR` brake, heavy brake, handbrake, `SD` slow down, and short forms for the long words
+  (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...). The wiki's Pacenotes page lists them. The calls the game
+  says are the same.
 
 ## [0.10.1] - 2026-12-19
 
