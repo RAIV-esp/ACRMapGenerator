@@ -1310,7 +1310,7 @@ function makeCard(calls) {
   g.xs.forEach(({ c }) => {
     if (c.kind === "corner") {
       if (c.link && c === g.xs[0].c) {
-        // the card starts with it (one card per corner): → / + in a column of its own, the rest centred beside it
+        // the card starts with it (one card per corner): / or + in a column of its own, the rest centred beside it
         card.classList.add("linked");
         card.prepend(f ? el("div", { className: "v3-lead-link note", innerHTML: f.link(c) }) : el("div", { className: "v3-lead-link", textContent: c.link }));
       } else if (c.link) {

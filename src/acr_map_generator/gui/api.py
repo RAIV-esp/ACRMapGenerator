@@ -1591,6 +1591,9 @@ class Api:
             ir = install.ir_folder(st.stage_id)
             if ir is None:
                 raise RuntimeError(f"{st.label}: no Stage IR yet: build it first (6 · Build)")
+            head = install.ir_head(ir)
+            if head and (old := install.renamed(st.stage_id, head["name"])):
+                raise RuntimeError(f"{st.label}: built as {old!r}, renamed since: build it again first (6 · Build)")
             todo.append((st.stage_id, ir, install.acr_id(loc["id"], st.stage_id)))
         options = install.spec_options(loc, [st.stage_id for st in s.stages])  # the info box: all the project's stages
         self._install = install.install_job(todo, options, log=s.log.append).start()

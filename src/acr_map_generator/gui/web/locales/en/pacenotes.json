@@ -1,6 +1,6 @@
 {
   "pacenotes.spell": "Spell out the calls (for newcomers)",
-  "pacenotes.spell.title": "The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ places, / over); the wiki's Pacenotes page explains it",
+  "pacenotes.spell.title": "The calls in words, as the co-driver says them. Off: the pacenote notation (/ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ places, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down); the wiki's Pacenotes page explains it",
   "pacenotes.mode.map": "Map",
   "pacenotes.mode.map.title": "The calls on the map: click to change them",
   "pacenotes.mode.3d": "3D",
@@ -79,8 +79,8 @@
   "pacenotes.next.title": "How the next corner follows this one: in the same call (into / and), or a call of its own",
   "pacenotes.next.wordsTitle": "How the next corner follows these words: in the same call (into / and), or a call of its own",
   "pacenotes.next.auto": "next: auto",
-  "pacenotes.next.into": "→ into next",
-  "pacenotes.next.and": "→ and next",
+  "pacenotes.next.into": "next: / into",
+  "pacenotes.next.and": "next: + and",
   "pacenotes.next.own": "next: own call",
   "pacenotes.suggest.wider": "Radius {{radius}} m: wider than most hairpins, like the {{name}}s of the game's own stages. Click to call it that.",
   "pacenotes.suggest.tighter": "Radius {{radius}} m: tighter than most hairpins, like the {{name}}s of the game's own stages. Click to call it that.",

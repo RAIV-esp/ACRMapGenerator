@@ -62,6 +62,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The app's icon in stronger colours**, so it reads in the taskbar and at small sizes: the same
+  map and tulip, the R3 in fluorescent orange.
 - **7 · Menu: the logo and the door plate wait for the project's Save.** The style, your own logo and how it is shown,
   the door plate's border and image, and a logo template used are kept when the project is saved (Save or Ctrl+S, or
   Discard to drop them), as the menu's pictures are; until then the menu shows them as they will be and install uses
@@ -80,6 +82,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The terms of use, made clearer** (TERMS.md, README): the app is free under them; a video earning money needs
   the credit as well; the open data's attribution is in the stage's CREDITS.md and owed in videos too; a shared
   stage design keeps its licence, as well as its authors.
+- **The pacenote notation** (4 · Pacenotes: the list, the map's labels, the cards, the legend and the grade list):
+  `/` for into (was `→`), `^` a crest and `^^` a jump, `~` / `~~` bumps, `KNS` / `KNSL` kinks, `SQ` square, `SUD`
+  sudden, `CHQ` chicane, `BR` / `HvBR` / `HBR` brake, heavy brake, handbrake, `SD` slow down, `FLO` flat out, short
+  forms for the long words (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...) and places and things in
+  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around). The wiki's Pacenotes page lists
+  them. The calls the game says are the same.
+
+### Fixed
+
+- **A stage renamed since its Build no longer shows its old name.** 7 · Menu listed the name the stage was built
+  with, a stage the project no longer has, and Install put that name in the game. Now 7 · Menu shows the stage's name
+  and says it was built as the old one, and 8 · Install asks for Build again (only its last step reruns) before
+  installing it.
 
 ## [0.10.1] - 2026-12-19
 

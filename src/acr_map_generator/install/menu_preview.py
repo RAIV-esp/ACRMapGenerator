@@ -242,6 +242,9 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
         menu = stage_menu(ir) if ir is not None else None
         if menu:
             row.update(menu)
+            old = stage_spec.renamed(sid, menu["name"])
+            if old:  # built before the stage was renamed: the stage's name, not one the project no longer has
+                row["built_name"], row["name"] = old, stage_spec.stage_name(sid)
             est = row.pop("estimate", None)
             if est:  # the Stage IR's estimate from its pacenotes, with its inputs (gen-ir-spec.ps1 passes it)
                 row["difficulty"] = {"own": True, **est}

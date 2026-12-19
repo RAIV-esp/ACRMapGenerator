@@ -160,3 +160,33 @@ def test_the_info_box_is_installs_text_when_there_is_one(tmp_path, monkeypatch):
     text = "A road in the hills. Made by A. Maker. Made with ACR Map Generator. Data: X."
     out = mp.preview([("SS1", "t_ss1")], {"id": "t", "name": "T"}, {"description": text})
     assert out["location"]["description"] == text
+
+
+def test_a_stage_renamed_since_build_shows_its_name_and_the_built_one(tmp_path, monkeypatch):
+    folder = _write(tmp_path, _ir(mix={"Gravel": 100}))
+    monkeypatch.setattr(install.stage_spec, "ir_folder", lambda sid: folder)
+    names = {"t_ss1": "Le Teil", "t_ss2": "Test stage", "t_ss3": "Test", "t_ss4": None}
+    monkeypatch.setattr(install.stage_spec, "stage_name", lambda sid: names[sid])
+    out = mp.preview(
+        [("SS1", "t_ss1"), ("SS2", "t_ss2"), ("SS3", "t_ss3"), ("SS4", "t_ss4")], {"id": "t", "name": "T"}, {}
+    )
+    s1, s2, s3, s4 = out["stages"]
+    assert s1["name"] == "Le Teil" and s1["built_name"] == "Test stage"  # never a stage the project no longer has
+    assert s2["name"] == "Test stage" and "built_name" not in s2
+    assert s3["built_name"] == "Test stage"  # a name the built one starts with is still another name
+    assert "built_name" not in s4  # no stage file: nothing to compare
+
+
+def test_renamed_knows_a_part_of_the_stage_by_its_name():
+    from acr_map_generator.install import stage_spec
+
+    orig = stage_spec.stage_name
+    try:
+        stage_spec.stage_name = lambda sid: "Le Teil"
+        assert stage_spec.renamed("x", "Le Teil") is None
+        assert stage_spec.renamed("x", "Le Teil (1.0-3.5 km)") is None  # export/stage_ir.py's part of a stage
+        assert stage_spec.renamed("x", "ddf") == "ddf"
+        stage_spec.stage_name = lambda sid: ""
+        assert stage_spec.renamed("x", "ddf") is None
+    finally:
+        stage_spec.stage_name = orig
