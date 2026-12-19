@@ -79,7 +79,7 @@ For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [road
   data). The Build and Install steps write it as an md file next to the stage's files, so include it when you share
   the stage.
 - **Sharing a stage's design** (Settings, Export this project) lets others build from it. The original author's
-  details are kept as they are.
+  details and the design's licence are kept as they are.
 - The code is open source, MIT OR Apache-2.0. The example stage designs are CC BY-SA 4.0. Following the data
   licences and the game's terms is the responsibility of whoever distributes a stage. Everything:
   [Licence](#licence) below and [docs/licensing.md](docs/licensing.md).
