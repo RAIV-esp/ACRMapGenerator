@@ -34,7 +34,9 @@ param(
     [string]$Logo,                              # vanilla DT_TracksLocationsLogos row (default: a generated plate)
     [string]$LogoPng,                           # own logo image, any size (default: <IR>/menu/logo.png when it exists); fitted by scripts/location-logo-png.ps1
     [string]$LogoColors = '#1F3A93,#FFFFFF',    # no longer used (the generated plate's look is -LogoStyle); kept so old calls still work
-    [string]$LogoStyle,                         # the generated plate's style: assets/rally-plate/banner-round-<style>.png (default: charcoal-gold)
+    [string]$LogoStyle,                         # the generated plate's style: assets/rally-plate/banner-round-<style>.png (default: charcoal-gold); also the frame's of -LogoFrame
+    [switch]$LogoFrame,                         # an own logo (-LogoPng) is put in the plate of -LogoStyle (scripts/location-logo-frame.ps1), not fitted as it is
+    [switch]$LogoNoTag,                         # with -LogoFrame: without the plate's ACRMG band
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
     [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, gravel_dirt, gravel_dirt_stony, gravel_dirt_dark, gravel_dirt_red (dirt roads), snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
@@ -172,12 +174,18 @@ $loc = [ordered]@{ Row = $LocationRow; Template = $Template; Name = $LocationNam
 if ($Tile) { $loc.Tile = $Tile }
 if (-not $LogoPng -and (Test-Path (Join-Path $irDir 'menu\logo.png'))) { $LogoPng = Join-Path $irDir 'menu\logo.png' }
 if ($Logo) { $loc.Logo = $Logo }
-elseif ($LogoPng) { $loc.LogoPng = (Resolve-Path $LogoPng).Path }
 else {
-    $loc.GenLogo = $true; $loc.LogoColors = $LogoColors
-    if ($LogoStyle) {
-        if (-not (Test-Path (Join-Path $PSScriptRoot "..\assets\rally-plate\banner-round-$LogoStyle.png"))) { throw "-LogoStyle ${LogoStyle}: no assets/rally-plate/banner-round-$LogoStyle.png" }
-        $loc.LogoStyle = $LogoStyle
+    if ($LogoStyle -and -not (Test-Path (Join-Path $PSScriptRoot "..\assets\rally-plate\banner-round-$LogoStyle.png"))) { throw "-LogoStyle ${LogoStyle}: no assets/rally-plate/banner-round-$LogoStyle.png" }
+    if ($LogoPng) {
+        $loc.LogoPng = (Resolve-Path $LogoPng).Path
+        if ($LogoFrame) {
+            $loc.LogoFrame = $true; $loc.LogoTag = -not $LogoNoTag
+            if ($LogoStyle) { $loc.LogoStyle = $LogoStyle }
+        }
+    }
+    else {
+        $loc.GenLogo = $true; $loc.LogoColors = $LogoColors
+        if ($LogoStyle) { $loc.LogoStyle = $LogoStyle }
     }
 }
 if ($Country) { $loc.Country = $Country }

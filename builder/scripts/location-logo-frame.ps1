@@ -1,0 +1,122 @@
+<#
+.SYNOPSIS
+  Puts an own image in the rally plate: the location's logo (485x218 RGBA PNG) for
+  `acr-additive menu-locations --logo-dir` (docs/menu-images.md), placed as the generated plate is
+  (scripts/menu-location-logos.ps1). Any input size and format System.Drawing reads.
+
+  - The image covers the inside of the plate (assets/rally-plate/frame-mask.png): scaled to fill it with its aspect kept,
+    centred, the rest cut off.
+  - Over it the frame of the style (frame-<style>.png: the rim, its shadow inside, the plate's shadow) and, unless
+    -NoTag, the band with ACRMG (band-<style>.png). An unknown style is warned about and gets the default.
+  - The 800x352 plate is scaled to the logo's width (485x213), centred in its height.
+#>
+param(
+    [Parameter(Mandatory)][string]$In,
+    [Parameter(Mandatory)][string]$Out,
+    [string]$Style = 'charcoal-gold',
+    [switch]$NoTag
+)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+$assets = Join-Path $PSScriptRoot '..\assets\rally-plate'
+$DefaultStyle = 'charcoal-gold'
+if (-not (Test-Path (Join-Path $assets "frame-$Style.png"))) {
+    Write-Warning "no logo style '$Style' (assets/rally-plate/frame-$Style.png); using $DefaultStyle"
+    $Style = $DefaultStyle
+}
+# pixel work only (int ARGB arrays): no System.Drawing types in the compiled code
+if (-not ('FramePixels' -as [type])) {
+    Add-Type -TypeDefinition @'
+public static class FramePixels
+{
+    // each pixel's alpha times the mask's (its red channel)
+    public static void Mask(int[] px, int[] mask)
+    {
+        for (int i = 0; i < px.Length; i++)
+        {
+            int a = (int)((uint)px[i] >> 24) * (mask[i] >> 16 & 255) / 255;
+            px[i] = (a << 24) | (px[i] & 0xFFFFFF);
+        }
+    }
+
+    // bounding box of the mask's white: x0, y0, x1, y1
+    public static int[] Bounds(int[] mask, int w, int h)
+    {
+        int x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if ((mask[y * w + x] >> 16 & 255) > 8) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+        return new[] { x0, y0, x1, y1 };
+    }
+}
+'@
+}
+$fmt = [System.Drawing.Imaging.PixelFormat]::Format32bppArgb
+function Pixels($bmp) {
+    $r = [System.Drawing.Rectangle]::new(0, 0, $bmp.Width, $bmp.Height)
+    $d = $bmp.LockBits($r, [System.Drawing.Imaging.ImageLockMode]::ReadOnly, $fmt)
+    $px = [int[]]::new($bmp.Width * $bmp.Height)
+    for ($y = 0; $y -lt $bmp.Height; $y++) { [Runtime.InteropServices.Marshal]::Copy([IntPtr]::Add($d.Scan0, $y * $d.Stride), $px, $y * $bmp.Width, $bmp.Width) }
+    $bmp.UnlockBits($d)
+    , $px
+}
+function SetPixels($bmp, [int[]]$px) {
+    $r = [System.Drawing.Rectangle]::new(0, 0, $bmp.Width, $bmp.Height)
+    $d = $bmp.LockBits($r, [System.Drawing.Imaging.ImageLockMode]::WriteOnly, $fmt)
+    for ($y = 0; $y -lt $bmp.Height; $y++) { [Runtime.InteropServices.Marshal]::Copy($px, $y * $bmp.Width, [IntPtr]::Add($d.Scan0, $y * $d.Stride), $bmp.Width) }
+    $bmp.UnlockBits($d)
+}
+$wrap = [System.Drawing.Imaging.ImageAttributes]::new()
+$wrap.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)   # no dark fringe at the edges
+function Quality($g) {
+    $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $g.CompositingQuality = 'HighQuality'
+}
+
+$inPath = (Resolve-Path $In).Path
+$outPath = [IO.Path]::GetFullPath($Out)
+New-Item -ItemType Directory -Force (Split-Path -Parent $outPath) | Out-Null
+
+$mask0 = [System.Drawing.Bitmap]::new((Join-Path $assets 'frame-mask.png'))
+$W = $mask0.Width; $H = $mask0.Height
+$mask = $mask0.Clone([System.Drawing.Rectangle]::new(0, 0, $W, $H), $fmt); $mask0.Dispose()
+$mpx = Pixels $mask; $mask.Dispose()
+$bb = [FramePixels]::Bounds($mpx, $W, $H)
+$bw = $bb[2] - $bb[0] + 1; $bh = $bb[3] - $bb[1] + 1
+
+# the image covering the inside's bounding box, centred
+$src = [System.Drawing.Bitmap]::new($inPath)
+$s = [math]::Max($bw / $src.Width, $bh / $src.Height)
+$cw = $bw / $s; $ch = $bh / $s
+$plate = [System.Drawing.Bitmap]::new($W, $H, $fmt)
+$g = [System.Drawing.Graphics]::FromImage($plate)
+$g.Clear([System.Drawing.Color]::Transparent); Quality $g
+$g.DrawImage($src, [System.Drawing.Rectangle]::new($bb[0], $bb[1], $bw, $bh),
+    [float](($src.Width - $cw) / 2), [float](($src.Height - $ch) / 2), [float]$cw, [float]$ch, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
+$g.Dispose()
+$iw = $src.Width; $ih = $src.Height; $src.Dispose()
+$px = Pixels $plate
+[FramePixels]::Mask($px, $mpx)
+SetPixels $plate $px
+
+# the frame and the band over it
+$g = [System.Drawing.Graphics]::FromImage($plate)
+$layers = @("frame-$Style.png") + $(if ($NoTag) { @() } else { @("band-$Style.png") })
+foreach ($l in $layers) {
+    $b = [System.Drawing.Bitmap]::new((Join-Path $assets $l))
+    $g.DrawImage($b, 0, 0, $W, $H)
+    $b.Dispose()
+}
+$g.Dispose()
+
+# the 800x352 plate scaled to the logo's width (485x213), centred in its height, as menu-location-logos.ps1
+$bmp = [System.Drawing.Bitmap]::new(485, 218, $fmt)
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.Clear([System.Drawing.Color]::Transparent); Quality $g
+$lh = $H * 485 / $W
+$g.DrawImage($plate, [System.Drawing.Rectangle]::new(0, [math]::Round((218 - $lh) / 2), 485, [math]::Round($lh)),
+    0, 0, $W, $H, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
+$g.Dispose(); $plate.Dispose(); $wrap.Dispose()
+$bmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
+$bmp.Dispose()
+Write-Host ("logo {0}: {1}x{2} in the plate ({3}{4}) -> {5}" -f (Split-Path $inPath -Leaf), $iw, $ih, $Style,
+    $(if ($NoTag) { ', no ACRMG band' } else { '' }), $outPath)

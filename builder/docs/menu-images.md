@@ -71,6 +71,11 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     (`assets/rally-plate/OFL.txt`). No DR2 or WRC marks. `logo_colors` only turns the generated logo on; its colours are no
     longer used (`logo_style` / `-LogoStyle` pick the style). Previews: `work/acr/menu-preview/locations/`
     (`<Loc>.Tile.png`, `<Loc>.Logo.png`, `selection-strip.png` = rough mock of the rally strip with the vanilla flags).
+    An own image (`Location.LogoPng`) replaces the generated logo: `mods/additive/build.ps1` fits it as it is
+    (`scripts/location-logo-png.ps1`), or with `Location.LogoFrame` puts it in the plate (`scripts/location-logo-frame.ps1`):
+    it covers the inside of `assets/rally-plate/frame-mask.png`, centred, under `frame-<style>.png` (the rim, its shadow
+    inside, the plate's shadow) and, unless `Location.LogoTag` is false, `band-<style>.png` (the ACRMG band), placed in the
+    logo as the generated plate is. The launcher does not read own logos yet.
   - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).
 - `verify`: DT_TracksTextures / Backgrounds / Logos keep every vanilla row identical; each stage texture row resolves to a Texture2D of the
   expected format / size in exactly that stage's container and not in vanilla; the track / variant fields point at them (or at the template's
