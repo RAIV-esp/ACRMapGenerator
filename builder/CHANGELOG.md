@@ -9,6 +9,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- IR stages (fork extension): `acr_tape`'s optional `class` names the game's tape to stretch between the poles; besides
+  the narrow tape (no `class`, as before), `/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence` is Munster's
+  barbed wire, written as Munster's 695 are: its two ties, its end pole and its length (0.96 times the distance), the rest
+  the blueprint's, so it needs no `material`. An unknown class is an error. Poles may be scaled now (Munster's branches:
+  1 to 1.5): the ties are written in the pole mesh's frame not scaled, as the game's. A `knock_over` template's optional
+  `mass_kg` is its mass in place of the mesh's (`BodyInstance` `bOverrideMass`, `MassInKgOverride`, as Munster's branch
+  poles).
+  `stage-check` reads both back (the tapes' class and length, the props' mass); `stage-selftest --barbed-cell <Munster
+  cell>` writes the game's barbed wire again and expects its bytes (`GameMeshInstances.Tape.cs`,
+  `GameMeshInstances.KnockOver.cs`) (#441).
 - Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
   place of Hafren South's 52°27'N 3°41'W (spec `Variants[].Start` in degrees, written by `gen-ir-spec.ps1`; `MenuInfo.cs`).
   `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,
