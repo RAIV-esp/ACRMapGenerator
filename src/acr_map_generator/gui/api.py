@@ -1397,7 +1397,7 @@ class Api:
         }
         if self._session:
             loc = self._weather_location()
-            options = install.spec_options(loc)
+            options = install.spec_options(loc, [st.stage_id for st in self._session.stages])
             out["stages"] = install.stage_states(
                 [(st.label, st.stage_id) for st in self._session.stages], loc["id"], options
             )
@@ -1418,7 +1418,7 @@ class Api:
         if not self._session:
             return {}
         loc = self._weather_location()
-        options = install.spec_options(loc)
+        options = install.spec_options(loc, [st.stage_id for st in self._session.stages])  # with the info box
         return menu_preview.preview([(st.label, st.stage_id) for st in self._session.stages], loc, options)
 
     @_safe
@@ -1492,7 +1492,8 @@ class Api:
             if ir is None:
                 raise RuntimeError(f"{st.label}: no Stage IR yet: build it first (6 · Build)")
             todo.append((st.stage_id, ir, install.acr_id(loc["id"], st.stage_id)))
-        self._install = install.install_job(todo, install.spec_options(loc), log=s.log.append).start()
+        options = install.spec_options(loc, [st.stage_id for st in s.stages])  # the info box: all the project's stages
+        self._install = install.install_job(todo, options, log=s.log.append).start()
         return self._install.snapshot()
 
     @_safe

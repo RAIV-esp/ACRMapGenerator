@@ -56,7 +56,7 @@ function menuLocationLevel(loc) {
 }
 
 function menuSplit(split) {
-  return split.map((s) => `${t(`menu.preview.kind.${s.kind}`, { defaultValue: s.kind })} ${+s.pct.toFixed(1)} %`).join(" · ");
+  return split.map((s) => `${t(`menu.preview.kind.${s.kind}`, { defaultValue: s.kind })}\u00a0${+s.pct.toFixed(1)}\u00a0%`).join(" · ");
 }
 
 menuView.render = function () {

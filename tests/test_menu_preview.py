@@ -152,3 +152,11 @@ def test_the_irs_estimates_and_their_mean_for_the_location(tmp_path, monkeypatch
     assert s3["difficulty"]["old_ir"] and "estimate" not in s1
     # the mean of the stages that have one, rounded half up: 7
     assert out["location"]["difficulty"] == {"own": True, "level": 7, "band": "Medium", "of": [8, 6]}
+
+
+def test_the_info_box_is_installs_text_when_there_is_one(tmp_path, monkeypatch):
+    folder = _write(tmp_path, _ir(sources={"attribution": ["X"]}))
+    monkeypatch.setattr(install.stage_spec, "ir_folder", lambda sid: folder)
+    text = "A road in the hills. Made by A. Maker. Made with ACR Map Generator. Data: X."
+    out = mp.preview([("SS1", "t_ss1")], {"id": "t", "name": "T"}, {"description": text})
+    assert out["location"]["description"] == text

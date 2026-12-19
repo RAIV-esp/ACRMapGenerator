@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
   game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 7 · Menu
   shows it, with its inputs; stages built before keep the template's 7 until built again (Build, then Install) (#415).
+- **The location's info box in the game's menu** (7 · Menu, #413): the project's description, who made it, "Made with ACR
+  Map Generator" and the open data's credit, short (the full one stays in each stage's CREDITS.md). Until now it held
+  only the data's credit, and of one stage: the same text goes with every stage of the project now. A change to the
+  description or the author makes the installed stages out of date.
 - **7 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
   shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
   it in the game. A location with a `logo.png` of its own keeps showing that (#424).
@@ -87,6 +91,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   project installs its stages again; the Stage IRs need no new build. Personal records and times on those stages start
   fresh, because the game keeps them by the stage's name. A project named like one of the game's locations (e.g.
   "Wales") now has a location of its own beside the game's.
+
+### Changed
+
+- **After updating, every installed stage shows out of date** ("the menu's info box changed"): install them again to
+  give their location the new info box (#413).
 
 ### Fixed
 

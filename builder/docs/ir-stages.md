@@ -59,7 +59,7 @@ comes from `stage.json` and can be overridden:
 | `-Country` | from `location.country` (ISO code or English name) -> a vanilla `DT_Countries` row |
 | `-Surface` | longest `surface_segments[].surface` -> Gravel / Tarmac / Snow |
 | `-Template` | the vanilla location of that surface: Wales / Alsace / Livigno (its tile and info-box data) |
-| `-Description` | "<location.name>. Built from <sources.attribution>." |
+| `-Description` | "<location.name>. Built from <sources.attribution>." (ACRMapGenerator passes its own: the project's description, its author, its credit and the data's). Specs of one location that differ in it, its name or country: a warning, and the first spec's is used (fork extension) |
 | `-Tile`, `-Logo` | a vanilla tile / logo row; default: the template's tile and a generated "RALLY <location>" plate |
 | `-LogoColors` | no longer used (the generated plate's look is `-LogoStyle`); kept so old calls still work |
 | `-LogoStyle` | the generated plate's style, spec `Location.LogoStyle`: `assets/rally-plate/banner-round-<style>.png` (charcoal-gold, green-gold, navy-white, petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white, orange-white); default charcoal-gold. With `-LogoFrame` also the frame's |
