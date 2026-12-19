@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Barbed wire fence** (3 · Props, Side props, Road lines, #441): the game's own barbed wire, three wires strung along the road
+  between crooked branches or wooden posts (Poles, on its card), each leaning its own way, as far from the road's edge
+  as you set. With the game's meshes placed by reference (the default) it is the game's breakable wire, and the car
+  knocks it down with its posts; otherwise it is a single wire on the posts.
+
 ## [0.10.1] - 2026-12-19
 
 > [!WARNING]
