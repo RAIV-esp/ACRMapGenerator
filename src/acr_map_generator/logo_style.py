@@ -214,16 +214,8 @@ def write_part(project: Path, part: str, style: str | None = None, **opts) -> bo
 
 def save_part(project: Path, part: str, src: Path | None = None, data_url: str | None = None) -> Path:
     """An image chosen for a plate, kept as <project>/<part>.png (as save_own / save_own_png)."""
-    tmp = Path(tempfile.mkdtemp())
-    try:
-        got = save_own_png(tmp, data_url) if data_url else save_own(tmp, src)
-        dst = project / f"{_part(part)}.png"
-        got.replace(dst)
-        return dst
-    finally:
-        for p in tmp.iterdir():
-            p.unlink()
-        tmp.rmdir()
+    name = f"{_part(part)}.png"  # written in the project's folder: a temporary one may be on another drive
+    return save_own_png(project, data_url, name) if data_url else save_own(project, src, name)
 
 
 def remove_part(project: Path, part: str) -> bool:
@@ -476,11 +468,12 @@ def _pwsh(args: list[str], what: str) -> None:
         raise RuntimeError(f"{what} failed: {text.strip()[-400:]}")
 
 
-def save_own(project: Path, src: Path) -> Path:
+def save_own(project: Path, src: Path, name: str = "logo.png") -> Path:
     """The image chosen as the location's own logo, kept as <project>/logo.png (any format System.Drawing reads, as
-    the builder does, written as PNG). It is shared with the project's stages, as their files are."""
-    dst = project / "logo.png"
-    tmp = project / "logo.png.part"
+    the builder does, written as PNG; name: another of the project's images). It is shared with the project's stages,
+    as their files are."""
+    dst = project / name
+    tmp = project / f"{name}.part"  # beside it: replaced on the same drive
     _pwsh(
         ["-Command", "& { param($i, $o) Add-Type -AssemblyName System.Drawing; $b = [System.Drawing.Bitmap]::new($i); "
          "$b.Save($o, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose() }", str(src), str(tmp)],
@@ -490,17 +483,17 @@ def save_own(project: Path, src: Path) -> Path:
     return dst
 
 
-def save_own_png(project: Path, data_url: str) -> Path:
-    """A PNG given as a data URL (the app's drawing of an SVG) kept as <project>/logo.png."""
+def save_own_png(project: Path, data_url: str, name: str = "logo.png") -> Path:
+    """A PNG given as a data URL (the app's drawing of an SVG) kept as <project>/logo.png (or name)."""
     head, _, body = data_url.partition(",")
     if head != "data:image/png;base64":
         raise ValueError("not a PNG data URL")
     data = base64.b64decode(body, validate=True)
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
         raise ValueError("not a PNG")
-    tmp = project / "logo.png.part"
+    tmp = project / f"{name}.part"
     tmp.write_bytes(data)
-    dst = project / "logo.png"
+    dst = project / name
     tmp.replace(dst)
     return dst
 
