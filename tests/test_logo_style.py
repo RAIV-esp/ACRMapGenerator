@@ -2,6 +2,7 @@
 
 import base64
 import shutil
+import sys
 import tomllib
 from pathlib import Path
 
@@ -62,7 +63,9 @@ def test_info_shows_an_unknown_choice_as_the_default(tmp_path):
     assert not logo_style.remove_own(project)
 
 
-@pytest.mark.skipif(shutil.which("pwsh") is None, reason="needs PowerShell 7, as Install does")
+@pytest.mark.skipif(
+    sys.platform != "win32" or shutil.which("pwsh") is None, reason="needs PowerShell 7 on Windows (System.Drawing)"
+)
 def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
     from PIL import Image
 
