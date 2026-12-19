@@ -41,16 +41,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Cars (fork extension): a new location's rally plates. With the spec's `Location.Plates` (written by `gen-ir-spec.ps1`
   unless `-NoPlates`) the registry adds a `DT_StickersTrackLogos` row for the location, so the cars carry its banners
   instead of an empty plate: the wide banner beside the race number on the door (800x240) and the round sticker
-  (800x352). `scripts/rally-plates.ps1` draws them in the location's `LogoStyle`: the round banner as the generated
-  logo at full size, and the wide one from `assets/rally-plate/banner-wide-<style>.png` (the map and an ACRMG tab in
+  (800x352). `scripts/rally-plates.ps1` draws them in the location's `LogoStyle`: the round sticker is the location's
+  menu logo at full size (the generated one, or an own `LogoPng` put in the plate with its `Logo*` options or fitted as
+  it is), and the wide one from `assets/rally-plate/banner-wide-<style>.png` (the map and an ACRMG tab in
   the rim's colour) with "RALLY" and the name left-aligned in white and a border in the rim's colour
   (`assets/rally-plate/styles.json` `rim`; left out with `-PlateNoBorder`, `Location.PlateBorder` false). `menu-locations`
   writes them over vanilla Greece's textures into the registry container. The row is written under both the location's
-  row and its logo row until the game's key is known. `verify` checks both. An own logo does not change them; each
-  can have an own image instead (`-StickerPng` / `-PlatePng` with `-StickerOptions` / `-PlateOptions`, spec
-  `Location.Sticker` / `Location.Plate`): the sticker put in the plate (`location-logo-frame.ps1 -Full`) or fitted as
-  it is, the wide banner covered by it with the border, tab and text over it (`scripts/plate-wide.ps1`,
-  `assets/rally-plate/wide-tab-<style>.png`) (#424).
+  row and its logo row until the game's key is known. `verify` checks both. The wide banner can have an own image
+  instead, apart from the logo (`-PlatePng` with `-PlateOptions`, spec `Location.Plate`): it covers the banner, with
+  the border, tab and text over it (`scripts/plate-wide.ps1`, `assets/rally-plate/wide-tab-<style>.png`) (#424).
 - Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
   place of Hafren South's 52°27'N 3°41'W (spec `Variants[].Start` in degrees, written by `gen-ir-spec.ps1`; `MenuInfo.cs`).
   `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,

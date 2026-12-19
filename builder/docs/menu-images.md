@@ -86,7 +86,9 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     location's banners from **DT_StickersTrackLogos** (`/Game/Data/Database/Main/Customization/`, row struct
     `DBTrackLogoTextures {round, Wide}`): **Wide** 800x240, opaque, beside the race number on the door's plate, and
     **round** 800x352, a sticker. `scripts/rally-plates.ps1` draws them in the location's `LogoStyle` into the logo
-    folder as `<Loc>.round.png` (the round banner and its text at full size, as the menu logo before scaling) and
+    folder as `<Loc>.round.png` (the location's menu logo at full size: the round banner and its text, or an own
+    `LogoPng` put in the plate with its `Logo*` options, `location-logo-frame.ps1 -Full`, or fitted as it is,
+    `location-logo-png.ps1` 800x352) and
     `<Loc>.wide.png` (`assets/rally-plate/banner-wide-<style>.png`: the template's wide map in the style's colours and
     an ACRMG tab at the top left in the rim's colour; "RALLY" 56 px at x 54, baseline y 102, the name 111 px, baseline
     y 201, squeezed past 618 px, white with the shadow; an 8 px border in the rim's colour, `styles.json` `rim`, unless
@@ -94,12 +96,10 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     over vanilla `T_GreeceRound_B` / `T_GreeceWide_B` (B8G8R8A8, the same sizes) into the registry container, and the
     registry appends a row cloned from `Default` pointing at them (the table is overridden only then; add-only). Which
     key the game looks the row up by is not known yet: the row is written as the location's row (`<Loc>`, as vanilla
-    names its rows Wales, Greece) and as its logo row (`AcrXs<Loc>`). An own logo does not change them, but each can
-    have an own image of its own (`gen-ir-spec.ps1 -StickerPng` / `-PlatePng`, by default `<IR>/menu/sticker.png` /
-    `plate.png`, with `-StickerOptions` / `-PlateOptions` "key=value;..."; spec `Location.Sticker` / `Location.Plate`
-    {Png, Frame, Tag, Style, Zoom, OffsetX, OffsetY, Rotate, Background, Text, TextColour, TextOffsetY}): the round
-    sticker put in the plate of its Style (`location-logo-frame.ps1 -Full`, 800x352) or fitted as it is
-    (`location-logo-png.ps1`), the wide banner covered by it (`scripts/plate-wide.ps1`: zoomed, moved, turned over
+    names its rows Wales, Greece) and as its logo row (`AcrXs<Loc>`). The wide banner can have an own image, apart
+    from the logo (`gen-ir-spec.ps1 -PlatePng`, by default `<IR>/menu/plate.png`, with `-PlateOptions` "key=value;...";
+    spec `Location.Plate` {Png, Tag, Style, Zoom, OffsetX, OffsetY, Rotate, Background, Text, TextColour,
+    TextOffsetY}): the wide banner covered by it (`scripts/plate-wide.ps1`: zoomed, moved, turned over
     its Background, then the border, the ACRMG tab `assets/rally-plate/wide-tab-<style>.png` unless Tag is false, and
     "RALLY" with the name when Text is on). The launcher
     does not write them yet. Background: the notes repo's `devnote/research/rally-plates/README.md`.

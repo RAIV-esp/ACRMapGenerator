@@ -3,18 +3,18 @@
   Draws the car's rally plate banners of every new location whose spec has Location.Plates, in the location's
   Location.LogoStyle (default charcoal-gold), "RALLY" and the location name in white Barlow Bold
   (scripts/rally-plate-text.ps1):
-    <Out>/<Row>.round.png  800x352, transparent outside the plate: the round banner (assets/rally-plate/banner-round-<style>.png),
-                           the car's round sticker; the generated menu logo at full size
+    <Out>/<Row>.round.png  800x352, transparent outside the plate: the car's round sticker, the location's menu logo at
+                           full size: the round banner (assets/rally-plate/banner-round-<style>.png) and its text, or
+                           an own logo (Location.LogoPng) as mods/additive/build.ps1 draws the menu logo: put in
+                           the plate with Location.LogoFrame and its Logo* options (scripts/location-logo-frame.ps1
+                           -Full), else fitted as it is (scripts/location-logo-png.ps1, 800x352)
     <Out>/<Row>.wide.png   800x240, opaque: the wide banner (assets/rally-plate/banner-wide-<style>.png) beside the race
                            number on the door's plate, with a border in the style's rim colour (8 px) unless
                            Location.PlateBorder is false
-  An own logo does not change them. Each can have an own image of its own instead (an object with Png and its options):
-    Location.Sticker {Png, Frame, Tag, Style, Zoom, OffsetX, OffsetY, Rotate, Background, Text, TextColour, TextOffsetY}:
-      put in the plate of Style (scripts/location-logo-frame.ps1 -Full, without the ACRMG band when Tag is false),
-      or with Frame false fitted as it is (scripts/location-logo-png.ps1, 800x352)
+  The wide banner can have an own image instead, apart from the logo:
     Location.Plate {Png, Tag, Style, Zoom, OffsetX, OffsetY, Rotate, Background, Text, TextColour, TextOffsetY}:
-      covering the wide banner (scripts/plate-wide.ps1), with the border unless Location.PlateBorder is false
-  Style defaults to Location.LogoStyle; Text writes "RALLY" and the location name. Read by `acr-additive menu-locations --logo-dir`
+      covering the wide banner (scripts/plate-wide.ps1), with the border unless Location.PlateBorder is false;
+      Style defaults to Location.LogoStyle, Text writes "RALLY" and the location name, Tag false leaves the ACRMG tab out Read by `acr-additive menu-locations --logo-dir`
   (docs/menu-images.md), which writes them over vanilla Greece's textures into a DT_StickersTrackLogos row.
 #>
 param(
@@ -62,10 +62,15 @@ foreach ($f in $files) {
         $style = $DefaultStyle
     }
     $png = Join-Path $Out "$($loc.Row).round.png"
-    if ($loc.Sticker -and $loc.Sticker.Png) {
-        # an own image as the round sticker: in the plate, or fitted as it is
-        if ($loc.Sticker.Frame -eq $false) { Script 'location-logo-png.ps1' @('-In', $loc.Sticker.Png, '-Out', $png, '-Width', 800, '-Height', 352) "$($loc.Row) round" }
-        else { Script 'location-logo-frame.ps1' ((ImageArgs $loc.Sticker $style $name) + @('-Out', $png, '-Full')) "$($loc.Row) round" }
+    if ($loc.LogoPng -and -not $loc.Logo) {
+        # the own logo as the round sticker: in the plate with its options, or fitted as it is
+        if ($loc.LogoFrame) {
+            $o = [pscustomobject]@{ Png = $loc.LogoPng; Tag = $loc.LogoTag; Background = $loc.LogoBackground; Text = $loc.LogoText
+                TextColour = $loc.LogoTextColour; TextOffsetY = $loc.LogoTextOffsetY; Zoom = $loc.LogoZoom; OffsetX = $loc.LogoOffsetX
+                OffsetY = $loc.LogoOffsetY; Rotate = $loc.LogoRotate }
+            Script 'location-logo-frame.ps1' ((ImageArgs $o $style $name) + @('-Out', $png, '-Full')) "$($loc.Row) round"
+        }
+        else { Script 'location-logo-png.ps1' @('-In', $loc.LogoPng, '-Out', $png, '-Width', 800, '-Height', 352) "$($loc.Row) round" }
     }
     else {
     # the round sticker: the round banner and its text, at full size
