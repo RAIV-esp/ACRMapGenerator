@@ -10,7 +10,8 @@ one, the style's plate colour). Install passes them to the builder (gen-ir-spec.
 -LogoNoTag, -LogoZoom, -LogoOffsetX, -LogoOffsetY, -LogoBackground), and logo_text, logo_text_colour ("RALLY" and the
 location's name over it, white or black: -LogoText, -LogoTextColour) and logo_text_y (the text moved down by pixels
 of the plate: -LogoTextOffsetY). An own logo and these choices can be kept as one of "my templates" in the app's
-data folder, to use for other locations (save_template, apply_template).
+data folder, to use for other locations (save_template, apply_template). The car's rally plates follow the style;
+the door's wide banner has a border in its rim colour unless [location] plate_border is false (-PlateNoBorder).
 """
 
 from __future__ import annotations
@@ -87,6 +88,36 @@ def frame_options(location: dict) -> dict:
         "text_colour": "black" if location.get("logo_text_colour") == "black" else "white",
         "text_y": _num(location.get("logo_text_y", 0), 0.0, -TEXT_Y_MAX, TEXT_Y_MAX),
     }
+
+
+def plate_border(location: dict) -> bool:
+    """Whether the door's rally plate banner has its border in the style's rim colour: [location] plate_border, on
+    without it."""
+    return location.get("plate_border", True) is not False
+
+
+def write_plate_border(project: Path, border: bool) -> bool:
+    """Keep plate_border in the project file's [location] (on: the key goes); True when the file changed."""
+    line = None if border else "plate_border = false  # the door's rally plate banner without its border\n"
+    return _set(project, {"plate_border": line})
+
+
+def plate_previews(builder: Path, name: str, style: str = DEFAULT, border: bool = True) -> dict[str, str]:
+    """The car's rally plate banners with this location name, as the builder draws them (scripts/rally-plates.ps1):
+    {"round": ..., "wide": ...} PNG data URLs."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        loc = {"Row": "Preview", "Name": name, "Plates": True, "LogoStyle": check(style)}
+        if not border:
+            loc["PlateBorder"] = False
+        (tmp_dir / "spec.json").write_text(json.dumps({"Location": loc}, ensure_ascii=False), encoding="utf-8")
+        out = tmp_dir / "out"
+        _pwsh(["-File", str(builder / "scripts" / "rally-plates.ps1"), "-Specs", str(tmp_dir / "spec.json"),
+               "-Out", str(out)], "drawing the rally plates")  # fmt: skip
+        return {
+            k: "data:image/png;base64," + base64.b64encode((out / f"Preview.{k}.png").read_bytes()).decode("ascii")
+            for k in ("round", "wide")
+        }
 
 
 def plate_colour(builder: Path, style: str) -> str:
@@ -232,6 +263,7 @@ def info(project: Path | None) -> dict:
         "own": str(own) if own else None,
         "own_where": where,
         "own_key": own_key(own, choice, opts) if own else None,
+        "plate_border": plate_border(_location(project)) if project is not None else True,
         **opts,
     }
 

@@ -105,6 +105,24 @@ was saved) and listed after the styles in every project. Clicking one copies its
 moved and changed from there as any own image. The **×** on a template's tile deletes it; projects that used it keep
 their `logo.png`.
 
+## Rally plates on the cars
+
+The game puts each location's banners on the cars: a wide banner beside the race number on the door's plate
+(800 × 240) and a round sticker (800 × 352). Install draws them for your location in the logo's style, with RALLY and
+the location's name (the builder's `scripts/rally-plates.ps1`): the round one is the generated logo at full size, and
+the wide one has the style's map, an ACRMG tab at the top left and the text on the left. An own logo does not change
+them.
+
+6 · Menu shows the door plate under the logo. **Border in the style's rim colour** (on by default) frames the wide
+banner; off, the map runs to its edges. It is kept in the project file only when off:
+
+```toml
+[location]
+plate_border = false  # the door's rally plate banner without its border
+```
+
+Stages installed before the plates, or with another border or style, show as out of date until installed again.
+
 ## Local-only images
 
 Images you may use privately but not publish, such as an event's real rally plate with its organiser and

@@ -362,6 +362,17 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     why.append("the logo's style changed")
                 if logo_changed(loc, own_logo, options):
                     why.append("the logo changed")
+                if loc.get("Template") and not loc.get("Logo"):  # a location of the app's: the cars' rally plates
+                    if not loc.get("Plates"):
+                        why.append("the cars now carry the location's rally plates")
+                    elif (loc.get("PlateBorder", True) is not False) != bool(options.get("plate_border", True)):
+                        why.append("the door plate's border changed")
+                    elif (
+                        options.get("logo_style")
+                        and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]
+                        and "the logo's style changed" not in why
+                    ):
+                        why.append("the rally plates' style changed")
                 if "EdgePosts" not in s:  # built before the edge posts were off by default: it has them
                     if not options.get("edge_posts"):
                         why.append("the edge posts are now off unless asked for")

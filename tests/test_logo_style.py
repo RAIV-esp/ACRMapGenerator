@@ -221,3 +221,28 @@ def test_an_own_logo_kept_as_a_template_and_used_for_another_location(tmp_path, 
     logo_style.delete_template("my-club")
     assert [t["id"] for t in logo_style.list_templates()] == ["my-club-2"]
     assert (b / "logo.png").is_file()  # a project that used it keeps its logo
+
+
+def test_the_door_plates_border_is_kept_in_the_project_file(tmp_path):
+    project = tmp_path / "p"
+    project.mkdir()
+    f = stage_mod.location_file(project)
+    f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n', encoding="utf-8")
+    before = f.read_text(encoding="utf-8")
+    assert logo_style.info(project)["plate_border"] is True
+    assert logo_style.write_plate_border(project, False) and logo_style.info(project)["plate_border"] is False
+    stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes it
+    assert logo_style.write_plate_border(project, True) and f.read_text(encoding="utf-8") == before
+
+
+@pytest.mark.skipif(shutil.which("pwsh") is None, reason="needs PowerShell 7, as Install does")
+def test_the_rally_plates_are_drawn_as_the_builder_draws_them():
+    from io import BytesIO
+
+    from PIL import Image
+
+    builder = Path(__file__).parents[1] / "builder"
+    for border in (True, False):
+        got = logo_style.plate_previews(builder, "MAARITSA KÜLA", "navy-white", border)
+        sizes = {k: Image.open(BytesIO(base64.b64decode(v.split(",")[1]))).size for k, v in got.items()}
+        assert sizes == {"round": (800, 352), "wide": (800, 240)}

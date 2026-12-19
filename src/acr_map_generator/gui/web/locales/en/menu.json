@@ -59,5 +59,9 @@
   "menu.logo.templateApplied": "The template “{{name}}” is used. Install again in {{step}} to see it in the game.",
   "menu.logo.templateDelete": "Delete this template",
   "menu.logo.templateDeleteConfirm": "Delete the template “{{name}}”? Projects that used it keep their logo.png.",
-  "menu.logo.templateDeleted": "The template “{{name}}” was deleted."
+  "menu.logo.templateDeleted": "The template “{{name}}” was deleted.",
+  "menu.plate.heading": "Rally plates on the cars",
+  "menu.plate.intro": "The location's banner on the car's door, beside the race number, and its round sticker: the logo's style with RALLY and the location's name, drawn by Install. An own logo does not change them.",
+  "menu.plate.border": "Border in the style's rim colour",
+  "menu.plate.set": "Door plate changed. Install again in {{step}} to see it in the game."
 }

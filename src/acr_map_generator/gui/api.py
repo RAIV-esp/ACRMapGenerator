@@ -972,6 +972,34 @@ class Api:
         return {"key": f"{own.stat().st_mtime}|{choice}|{name}", "name": name, **layers}
 
     @_safe
+    def set_plate_border(self, border: bool) -> dict:
+        """The door's rally plate banner with or without its border (logo_style.write_plate_border); installed stages
+        are out of date until installed again."""
+        logo_style.write_plate_border(self._logo_project(), bool(border))
+        return {"file": self._file_info()}
+
+    @_safe
+    def plate_previews(self) -> dict:
+        """The car's rally plate banners with the location's menu name, its style and border, drawn by the builder
+        (logo_style.plate_previews): {key, round, wide}. Kept until one of them changes."""
+        from ..core import stage as stage_mod
+        from ..install import folders, stage_spec
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        info = logo_style.info(project if stage_mod.is_project(project) else None)
+        name = stage_spec.menu_name(self._session.location).upper()
+        key = f"{name}|{info['choice']}|{str(info['plate_border']).lower()}"  # as the page writes it
+        cached = getattr(self, "_plate_previews", None)
+        if not cached or cached[0] != key:
+            self._plate_previews = (
+                key,
+                logo_style.plate_previews(folders.BUILDER, name, info["choice"], info["plate_border"]),
+            )
+        return {"key": key, **self._plate_previews[1]}
+
+    @_safe
     def logo_previews(self) -> dict:
         """Each logo style with the location's menu name, drawn by the builder as Install would (logo_style.previews):
         {name, previews: style -> PNG data URL}. Kept for the name until it changes."""

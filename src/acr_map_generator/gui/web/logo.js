@@ -18,6 +18,8 @@ const logo = {
   saveTimer: 0,
   templates: null, // [{id, name, style, preview, ...frame options}]: "my templates", the app's, not the project's
   templatesLoading: false,
+  plates: null, // {key: name|style|border, round, wide}: the car's rally plate banners as the builder draws them
+  platesLoading: false,
 };
 
 function logoInfo() {
@@ -154,8 +156,47 @@ logo.render = function () {
     el("h3", { textContent: t("menu.logo.heading") }),
     el("p", { className: "muted small", textContent: t("menu.logo.intro") }),
     ...notes,
-    el("div", { className: "logo-pick" }, list, preview)
+    el("div", { className: "logo-pick" }, list, preview),
+    ...plateSection(info, name)
   );
+};
+
+// the car's rally plates (scripts/rally-plates.ps1): the door's wide banner beside the race number, in the logo's style
+function plateSection(info, name) {
+  const key = `${name}|${info.choice}|${info.plate_border}`;
+  const have = logo.plates && logo.plates.key === key ? logo.plates : null;
+  if (!have && !logo.platesLoading && !logo.error && state.stepNo === STEP.menu) logo.loadPlates();
+  const banner = have ? el("img", { src: have.wide, alt: t("menu.plate.heading") }) : el("span", { className: "muted small", textContent: logo.platesLoading ? t("menu.logo.drawing") : "" });
+  const border = el("input", { type: "checkbox", checked: info.plate_border });
+  border.onchange = () => logo.setPlateBorder(border.checked);
+  return [
+    el("h3", { textContent: t("menu.plate.heading") }),
+    el("p", { className: "muted small", textContent: t("menu.plate.intro") }),
+    el("div", { className: "door-plate" }, el("div", { className: "number", textContent: "7" }), el("div", { className: "banner" }, banner)),
+    el("label", { className: "check" }, border, el("span", { textContent: t("menu.plate.border") })),
+  ];
+}
+
+logo.loadPlates = async function () {
+  logo.platesLoading = true;
+  try {
+    logo.plates = await api("plate_previews");
+  } catch (e) {
+    logo.error = e.message;
+  }
+  logo.platesLoading = false;
+  logo.render();
+};
+
+logo.setPlateBorder = async function (on) {
+  try {
+    const r = await api("set_plate_border", on);
+    state.file = r.file;
+    logo.render();
+    setStatus(t("menu.plate.set", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
 };
 
 logo.load = async function () {

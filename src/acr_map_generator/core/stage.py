@@ -138,6 +138,7 @@ class LocationInfo(_Strict):
     logo_text_colour: Literal["white", "black"] = "white"
     logo_text_y: float = Field(default=0.0, ge=-150.0, le=150.0)  # the text moved down, pixels of the 800x352 plate
     logo_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    plate_border: bool = True  # the door's rally plate banner with its border in the style's rim colour (logo_style.py)
 
 
 class StageInfo(_Strict):

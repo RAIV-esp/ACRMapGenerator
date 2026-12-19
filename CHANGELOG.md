@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **6 · Menu: your own logo kept as a template.** Save as my template… keeps the image, the style and how it is
   shown under a name; it is listed after the styles in every project, used for a location with a click and deleted
   from its tile (#424).
+- **Rally plates on the cars.** Your location's banner now sits beside the race number on the car's door, and its
+  round sticker on the car, instead of an empty plate: the logo's style with RALLY and the location's name. 6 · Menu
+  shows the door plate and has its border on or off. Install again to see it in the game (#424).
 
 ### Changed
 
