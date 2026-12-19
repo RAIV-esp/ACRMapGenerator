@@ -20,6 +20,9 @@ internal sealed class StageSpec
     {
         public bool Images;                // route map, track map and elevation textures (stage container) + DT_TracksTextures rows
         public string? Art;                // with Images: DR2 loading art (work/dr2/menu-art/<Art>.tpk) for the backdrop, banner and lobby images
+        public string? ArtPng;             // with Images, fork extension: the stage's own art (any size, 8-bit PNG) in place of Art (MenuArt.Placed)
+        public double? ArtZoom, ArtX, ArtY; // its placement: zoom (1 = the largest crop), the crops' centre as a share of the image's width / height (0.5)
+        [JsonIgnore] public bool HasArt => Art is not null || ArtPng is not null;
         public double? ElevationOffset;    // metres added to DR2 heights for the menu's min / max / start elevation (DR2 Y is not altitude); null = keep the template's
     }
 
@@ -33,6 +36,8 @@ internal sealed class StageSpec
         public string? Tile;               // new location: vanilla DT_TracksLocationsBackgrounds row (main-menu tile); null = generated from TileArt
         public string? Logo;               // new location: vanilla DT_TracksLocationsLogos row; null = generated when GenLogo
         public string? TileArt;            // new location: DR2 loading art (work/dr2/menu-art/.../<TileArt>.tpk) for a generated tile
+        public string? TilePng;            // new location, fork extension: its own tile image (any size, 8-bit PNG), in place of TileArt
+        public double? TileZoom, TileX, TileY; // its placement, as Menu.ArtZoom / ArtX / ArtY
         public bool GenLogo;               // new location: rally plate logo drawn by scripts/menu-location-logos.ps1 (<logo dir>/<Row>.png)
         public string? LogoPng;            // new location: own logo image (any size; build.ps1 fits it into <logo dir>/<Row>.png, scripts/location-logo-png.ps1)
         public bool Plates;                // new location: the car's rally plate banners (scripts/rally-plates.ps1, <logo dir>/<Row>.round.png and .wide.png) in DT_StickersTrackLogos
@@ -369,7 +374,7 @@ internal static class Registry
                 tex.Rows.Add(row);
             }
             tracks[s.Id].Set(I("DBTrack", "Map"), tracks.DbRef("TracksTextures", Menu.TextureRow(s.Id, "Map")));
-            if (m.Art is not null)
+            if (m.HasArt)
             {
                 tracks[s.Id].Set(I("DBTrack", "TrackImage"), tracks.DbRef("TracksTextures", Menu.TextureRow(s.Id, "Backdrop")));
                 tracks[s.Id].Set(I("DBTrack", "LobbyTrackImage"), tracks.DbRef("TracksTextures", Menu.TextureRow(s.Id, "Backdrop")));
@@ -383,7 +388,7 @@ internal static class Registry
             {
                 r.Set(I("DBTrackVariant", "MapSmall"), vars.DbRef("TracksTextures", Menu.TextureRow(s.Id, "MapSmall")));
                 r.Set(I("DBTrackVariant", "ElevationMap"), vars.DbRef("TracksTextures", Menu.TextureRow(s.Id, "Elevation")));
-                if (m.Art is not null)
+                if (m.HasArt)
                 {
                     r.Set(I("DBTrackVariant", "VariantImage"), vars.DbRef("TracksTextures", Menu.TextureRow(s.Id, "Banner")));
                     r.Set(I("DBTrackVariant", "LobbyVariantImage"), vars.DbRef("TracksTextures", Menu.TextureRow(s.Id, "Lobby")));
@@ -409,7 +414,7 @@ internal static class Registry
                 BinaryPrimitives.WriteSingleLittleEndian(start.AsSpan(start.Length - 4), (float)(route.Points[0].y + off));
                 r.Set(startIdx, start);
             }
-            Console.WriteLine($"  menu {v.Row}: {(m.Images ? "map / elevation images, " : "")}{(m.Images && m.Art is not null ? $"art {m.Art}, " : "")}sectors {string.Join(" + ", km)} km" +
+            Console.WriteLine($"  menu {v.Row}: {(m.Images ? "map / elevation images, " : "")}{(m.Images && m.HasArt ? $"art {(m.ArtPng is not null ? "own image" : m.Art)}, " : "")}sectors {string.Join(" + ", km)} km" +
                               (m.ElevationOffset is { } o2 ? $", elevation {route.MinY + o2:0}..{route.MaxY + o2:0} m (start {route.Points[0].y + o2:0})" : ""));
         }
     }

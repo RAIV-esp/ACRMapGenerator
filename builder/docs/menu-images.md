@@ -38,6 +38,11 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     scaled to the stage's own climb (at least 20 m). Plan view: screen right = +X, screen up = -Z (DR2's own route maps, up to a rotation).
   - cropped from DR2's loading art (`Art`, inside a 6% inset because the art's edges are blurred): **Backdrop** 1325x922 (TrackImage and
     LobbyTrackImage), **Banner** 1720x448 BC7 (VariantImage, encoded with BCnEncoder), **Lobby** 170x100 (LobbyVariantImage).
+  - fork extension (#457): from the stage's own art instead (`"ArtPng"`, an 8-bit RGB / RGBA PNG of any size; `menu-assets
+    --art-png`, written by `gen-ir-spec.ps1` from `<IR>/menu/art.png`): each of the three is the largest crop of its shape,
+    made smaller by `ArtZoom` (1 to 8) and centred on `ArtX` / `ArtY` (shares of the image's width and height, 0.5 by
+    default), held inside the image (`MenuArt.Placed`). One centre and zoom for the three, so the app draws each crop as a
+    frame over the image. No inset: the image is the author's own, not DR2's blurred art.
 - DR2 art: `scripts/prepare-menu-art.ps1` extracts `frontend/streamed_textures/loading/<loc>_rally_NN_route_{0,2,3}.tpk` (78 painted aerials,
   2304x1296 BC1, no logos or text; all checked on `loading-contact.*.png`) from the local DR2 install into `work/dr2/menu-art/`; gen-stage-specs
   and build.ps1 run it when missing. Choice: the stage's own route when DR2 has art for it, else route 0 of the same rally, else any art of the
@@ -60,7 +65,9 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
   - `tile` / `logo` reuse a vanilla DT_TracksLocationsBackgrounds / Logos row (only Monte Carlo: Montecarlo / MonteCarlo). Otherwise the
     registry generates them (`MenuLocations.cs`, `menu-locations`) into the **registry container** as `/Game/AcrXs/Locations/<Loc>/T_<Loc>_{Tile,Logo}`
     and appends `AcrXs<Loc>` rows to DT_TracksLocationsBackgrounds / Logos (overridden only then; add-only):
-    **Tile** 406x737 (template T_WalesRally) cropped from `tile_art` or the location's first `*_route_0` loading art; **Logo** 485x218
+    **Tile** 406x737 (template T_WalesRally) cropped from `tile_art` or the location's first `*_route_0` loading art, or
+    (fork extension, #457) from the location's own `Location.TilePng` placed by `TileZoom` / `TileX` / `TileY` as the
+    stage art above (`gen-ir-spec.ps1` from `<IR>/menu/tile.png`); **Logo** 485x218
     (template T_RallyWales, full mip chain, box-filtered) from `scripts/menu-location-logos.ps1` (the launcher: `tools/launcher/Logos.cs`):
     the round rally-plate banner of the location's `LogoStyle`, `assets/rally-plate/banner-round-<style>.png` (800x352, our own
     art: a dark plate with a gold or white rim, a map with a faint tulip arrow, an ACRMG band at the bottom in the rim's
