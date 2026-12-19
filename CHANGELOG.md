@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **A link to Assetto Corsa Rally's licence agreement (EULA) in TERMS.md**: the game's own terms govern whether and
+- **A link to Assetto Corsa Rally's licence agreement (EULA)** in TERMS.md and docs/licensing.md: the game's own terms govern whether and
   how stage mods may be distributed.
 
 ## [0.10.1] - 2026-12-19

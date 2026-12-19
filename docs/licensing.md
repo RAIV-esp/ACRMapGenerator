@@ -87,7 +87,8 @@ file and its contributors. If you publish a modified stage file, share it under 
 ## Built mods
 
 Building a Stage IR into Assetto Corsa Rally (acr-extrastages) uses assets from your own copy of the game.
-Whether and how such mods may be distributed is governed by the game's terms, not by this repository.
+Whether and how such mods may be distributed is governed by the game's terms, not by this repository: its end user
+licence agreement (EULA), <https://store.steampowered.com/eula/3917090_eula_0>.
 
 ## Names
 
