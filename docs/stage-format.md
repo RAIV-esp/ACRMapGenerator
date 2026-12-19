@@ -25,7 +25,7 @@ modelled on rally-maps.com stage pages (see [From the deprecated format](#from-t
 | `[timing] finish` | `RaceSectorN`: flying finish |
 | `[timing] stop` | `BC_EndSequenceTrigger`: stop zone, stop marshal, post-race camera |
 | `route.surface`, `[[route.surfaces]]` | physical materials `PM_SurfaceTarmacSmooth`, `PM_SurfaceGravelHard`, `PM_SurfaceGravelFine` |
-| (computed) | `Length`, `Elevation`, `ElevationAtStart`, `AverageRoadWidness`, `StartLocation`, the surface mix and the three `Sectors[]` |
+| (computed) | `Length`, `Elevation`, `ElevationAtStart`, `StartLocation` (the timing start), the surface mix and the `Sectors[]`; `AverageRoadWidness` stays the template's (#418) |
 
 Values ACR shows in the menu are measured at build time from the LiDAR road, not typed in.
 
@@ -68,6 +68,8 @@ name = "La Fauge"
 country = "FR"                     # import: from the position
 weather = "Alsace"                 # optional, the app's Location panel: the game region whose weather the
                                    # stages draw from (Wales, Greece, Alsace, MonteCarlo, Sweden, Livigno); none: auto
+tile_zoom = 1.3                    # optional, 7 · Menu: where an own tile.png is cropped (docs/menu-images.md)
+tile_x = 0.6
 
 [author]                           # import, and the app's Save: the route file's author (KML atom:author)
 name = "Yi donghoon"
@@ -195,12 +197,19 @@ Its `[project]` table holds the location's `description` (the route file's) and 
 design: `CC BY-SA 4.0` (a new project's), `CC BY 4.0`, `CC0 1.0`, or none. Each stage's `CREDITS.md` names it
 ([licensing.md](licensing.md#the-stage-designs-licence)).
 
+The `[project]` description and the `[author]` are also the first words of the location's info box in the game's menu
+([licensing.md](licensing.md#crediting-the-tool)); changing them makes the installed stages out of date.
+
 ### `[stage]`
 
 | Key | |
 |---|---|
 | `name` | menu name: places only, no event trademarks |
 | `title` | internal name, may mention the event |
+
+The menu name goes into the Stage IR at Build, and the game takes it from there. A stage renamed since its last Build
+is built again before it is installed (only the Stage IR step reruns): 7 · Menu shows the new name with the one it was
+built with, and 8 · Install does not install it until then, so the game never lists a name the project no longer has.
 
 ### `[event]` (optional)
 
@@ -393,8 +402,8 @@ of each road that leaves the route; paths and bridleways found but off).
 ### `[roadside]` (optional, off unless enabled; prototype)
 
 Ditches, guardrails, stone parapets, retaining walls and rockfaces along the road, and a gravel strip at its edge,
-placed by rules from the terrain model: plausible, not a survey of what is really there; wire and wooden fences and crowd barriers,
-placed by hand only (runs, no rule). Only the stage IR uses it.
+placed by rules from the terrain model: plausible, not a survey of what is really there; wire and wooden fences, barbed wire nets, crowd barriers,
+the rally day's tape and barbed wire fences, placed by hand only (runs, no rule). Only the stage IR uses it.
 
 The app's Terrain step (2) sets it per stage: one tick box each for guardrails, ditches, walls, parapets and
 rockfaces (`enabled` is on while any is on or runs are placed; the other keys stay; a kind the file does not name
@@ -449,10 +458,12 @@ Sampled every 2 m on both sides, 0.5 to 8 m beyond the edge:
 | rockface | a steep cut that is bare rock (found by `[scenery]`'s ground cover in the point cloud) or steeper than `rockface_min_slope_deg` | the game's own boulders (six `ForestBoulder` meshes) side by side along the cut's foot, their front 1.5 m beyond the edge, each turned at random and scaled 1.5-4 times (5 m across at most) to about the height a wall would have, a quarter of it in the ground; a box collider 85 % of each one's bounds (`PM_WallRock`) |
 | wire_fence | placed by hand only (Props, Road lines): no rule places it | the game's wire fence, hexagonal netting on dark green posts (`AlsaceProps/FenceModularA`, 2 m modules, 1.7 m high) end to end 1.8 m beyond the edge, beyond the verge, each module standing on the ground under its ends; a box collider over each |
 | wooden_fence | placed by hand only (Props, Road lines): no rule places it | the game's wooden fence, two rough log rails on posts (`LivignoProps/ItaLivModualarFencingD`, 1.2 m high), a piece every 3 m, 1.8 m beyond the edge, on the ground; a box collider over each, wood (`sLogWood`) |
+| barbed_net | placed by hand only (Props, Road lines): no rule places it | the game's field fence from Saverne: square wire netting with one barbed strand on top (`Fences/SmallFencesA/SM_SmallFencesSquareNet`, 4 m panels, 1.2 m high) end to end 1.8 m beyond the edge, on the ground, and a squared wooden post (`SM_SM_SmallFencesWoodSqPole`, 0.98 m) at both ends of every panel, as the game's stage has them; a box collider over each panel (`sArmco`, as the wire fence) and over each post (0.12 m square, 0.98 m high, wood: `sLogWood`) |
 | crowd_barrier_line | placed by hand only (Props, Side props, Road lines): for the rally day. `crowd_barrier` in a file up to 0.8.0: read as this, and saved as this | the service park's metal crowd barrier (`ServicePark/CrowdBarrier1`, 2.1 m, 1.1 m high) every 2 m, 1.5 m beyond the edge, on the ground; a box collider over each |
 | tape_line | placed by hand only (Props, Side props, Road lines): for the rally day, with or without `[rally]` | the rally day's red and white tape, or all `color = "red"` / `"green"`, as `[rally]`'s `tape`: 1 m high, a pole every 4 m, 1.8 m beyond the edge; the car breaks it. Inside a bend with no room for it, it cuts across |
+| barbed_wire | placed by hand only (Props, Side props, Road lines), with or without `[rally]`; `poles = "branch"` (crooked branches, the default when not set) or `"post"` (wooden posts) | the game's barbed wire fence (`BC_LargeTapeActorBarbedWireFence`, three barbed wires 0.8 m high, its own material), 1.8 m beyond the edge, strung as the game's stages have it: on the game's crooked branches (Munster's, of three sizes, about 1.2 to 1.6 m) a pole every 6.2 m at most, or its wooden posts (Sisteron's, 1.13 m) every 4.3 m at most; each pole turned its own way and leaning a little (up to 8 degrees a branch, 5 a post), tied at its top. The car knocks the poles over and the wire with them. Placed as the tape: the builder ties the game's own wire when it places the game's meshes by reference; otherwise one grey wire, not breakable |
 
-A fence, crowd barrier or tape stands further out (or nearer) with its run's own `offset_m`, 0.5 to 10 m (a tape 0 to 3 m) from the road's edge
+A fence, crowd barrier, tape or barbed wire stands further out (or nearer) with its run's own `offset_m`, 0.5 to 10 m (a tape 0 to 3 m) from the road's edge
 to its middle (the app: click it, From the road). The rally day's signs stand between the road and one more than 1.8 m
 out, behind a nearer one.
 
@@ -711,7 +722,7 @@ In the app, a change in 5 · Cameras is kept as the Terrain step's are: in the s
 says unsaved), in the stage file on Save, and Build asks to save first. Under the cameras the panel says where the
 changes are on their way to the game: not saved yet; saved but not in the last build (the Stage IR's
 `replay/cameras.json` was placed with another `[replay]`; Build the cameras runs the `replay_cameras` step now, as
-7 · Build does); or in the last build, so that 8 · Install puts them in the game.
+6 · Build does); or in the last build, so that 8 · Install puts them in the game.
 
 ### `[native_ground]` (optional, off unless enabled)
 
@@ -777,7 +788,7 @@ settings draws the patches with hard edges either way.
 | `[[links]]` | `title`, `url`: reference pages about the real stage, carried into the exports, never fetched |
 | `[export.package]` | optional, off unless present: the stage package for the Blender viewer. `id`, `road_width` (fallback) |
 | `[export.stage_ir]` | `id`, `surfaces` (mesh material → surface code overrides), `[[variants]]` (`full`, sections, `fit_host`) |
-| `[install]` | no longer written. An older file's `road_look` (one look per surface kind, `{ Tarmac = "alsace_dark", Gravel = "wales" }`, or one look `"greece"`, which meant gravel only) is moved into the stretches' `look` on load ([Road looks](#road-looks)): each stretch without one takes its kind's |
+| `[install]` | `art`: where the stage's own menu picture (`<stage>.art.png`) is cropped, `{ zoom, x, y }`, only the keys that are not the default (1, 0.5, 0.5) ([menu-images.md](menu-images.md#your-own-tile-and-stage-pictures)). `road_look` is no longer written: an older file's `road_look` (one look per surface kind, `{ Tarmac = "alsace_dark", Gravel = "wales" }`, or one look `"greece"`, which meant gravel only) is moved into the stretches' `look` on load ([Road looks](#road-looks)): each stretch without one takes its kind's |
 
 ## Placement and checks
 

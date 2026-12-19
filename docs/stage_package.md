@@ -99,8 +99,9 @@ Keep `|X|, |Y| < 20 km` from the origin so float32 vertex positions stay at mm p
   The importer or a later prop pass may add a deck, railings or walls there. Deep spans without them
   look like a road floating over a ravine.
 - Values for `DBTrackVariant` (Length, Elevation, ElevationAtStart, StartLocation, Sectors) are derived
-  by the importer from `length_m`, `elevation_m`, `start_geo` and `sectors_m`. **(TBD)** units and
-  `StartLocation` integer encoding as read from stock rows.
+  by the importer from `length_m`, `elevation_m`, `start_geo` and `sectors_m`. `StartLocation` is
+  `GeoCoordinates {Latitude, Longitude}`, each an int64 in degrees × 360000 (1/100 arc-second), longitude east
+  positive: Hafren South's 18883245 / -1328726 is 52.4535 N, 3.6909 W.
 
 ## spline.json
 

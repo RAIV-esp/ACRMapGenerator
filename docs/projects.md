@@ -23,8 +23,8 @@ everything the app fetches and builds from it, is in that folder.
  3 Props      move, add, remove props   ◄──────────────  guardrails, rally-day signs, tape, spectators placed by rules
  4 Pacenotes  change, add, remove calls ◄──────────────  calls computed from the centre line
  5 Cameras    move, lock, turn off      ◄──────────────  replay cameras placed where they see the car
- 6 Menu       images, descriptions, credits
- 7 Build                                     ─────────► Stage IR: ground, scenery, road, gates, calls, cameras, menu
+ 6 Build                                     ─────────► Stage IR: ground, scenery, road, gates, calls, cameras, menu
+ 7 Menu       logo, rally plates        ◄──────────────  what the game's menu will show, from the Stage IRs
  8 Install                                   ─────────► the builder makes the ACR mod from the Stage IR
 ```
 
@@ -156,7 +156,8 @@ The four, in plain words: [glossary.md](glossary.md#what-acrmg-makes).
 
 The location's name (e.g. "La Fauge") is the project's, and the project folder's name is that name as an id
 (`la_fauge`). Write it without the country: the country is the project file's `country`, shown by its flag in
-the game's menu.
+the game's menu. A name the game already has for a location of its own (e.g. "Wales") is a location of the project's,
+beside the game's: the menu then shows the name twice, so give the project a name of its own (e.g. "Wales Forest").
 
 A stage's place (Route) can be typed, or picked from **Suggest**: the villages at its start and finish, from
 OpenStreetMap, as "Start – Finish" or either one.

@@ -394,6 +394,7 @@ const ROADSIDE_COLOURS = {
   rally_white: 0xf2f2f2,
   rally_blue: 0x1e66ff,
   rally_wood: 0x8d6e3f,
+  rally_wire: 0x8f969c, // the barbed wire's
   rally_hay: 0xd4a94a,
   rally_cone: 0xff6d2e,
   rally_person: 0x4f6fb5,
@@ -1309,7 +1310,7 @@ function makeCard(calls) {
   g.xs.forEach(({ c }) => {
     if (c.kind === "corner") {
       if (c.link && c === g.xs[0].c) {
-        // the card starts with it (one card per corner): → / + in a column of its own, the rest centred beside it
+        // the card starts with it (one card per corner): / or + in a column of its own, the rest centred beside it
         card.classList.add("linked");
         card.prepend(f ? el("div", { className: "v3-lead-link note", innerHTML: f.link(c) }) : el("div", { className: "v3-lead-link", textContent: c.link }));
       } else if (c.link) {

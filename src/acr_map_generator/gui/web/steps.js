@@ -1,5 +1,5 @@
 "use strict";
-// --- steps: 1 Route, 2 Terrain, 3 Props, 4 Pacenotes, 5 Cameras, 6 Menu, 7 Build, 8 Install (STEP); the stage tree stays, the
+// --- steps: 1 Route, 2 Terrain, 3 Props, 4 Pacenotes, 5 Cameras, 6 Build, 7 Menu, 8 Install (STEP); the stage tree stays, the
 // toolbar and the main view change ---
 function setStep(n) {
   if (n !== STEP.route) {
@@ -32,7 +32,14 @@ function setStep(n) {
   if (n === STEP.build) build.enter();
   if (n === STEP.notes) notes.enter();
   if (n === STEP.replay) replay.enter();
-  if (n === STEP.install) inst.enter();
+  if (n === STEP.menu) {
+    logo.enter();
+    menuView.enter(); // menu.js
+  }
+  if (n === STEP.install) {
+    inst.enter();
+    askOldNamed();
+  }
   if (across) terrain.switchPart();
   else if (onTerrainStep(n)) terrain.enter();
   terrain.applyScenery(); // the trees and buildings stay on the map from Terrain to Cameras and in Build
@@ -106,12 +113,12 @@ function closeOnBackdrop(d) {
 }
 
 // --- projects: New project, Import, Settings (the projects folder) ---
-// another project replaces the one open: its unsaved edits would be lost, asked first (Terrain's and Pacenotes' are
-// kept in their drafts and show again when it opens)
+// another project replaces the one open: its unsaved edits would be lost, asked first (Terrain's, Pacenotes' and
+// 7 · Menu's pictures are kept in their drafts and show again when it opens)
 function leaveOk() {
   const f = state.file;
   if (!f || !anyEdits()) return true;
-  const kept = (f.terrain_unsaved || []).length || (f.pacenotes_unsaved || []).length;
+  const kept = (f.terrain_unsaved || []).length || (f.pacenotes_unsaved || []).length || f.menu_unsaved;
   const lost = state.outlines.some((x) => x.edited) || f.location_edited || !f.saved;
   if (!lost) return true; // only drafts: they wait for it
   return confirm(t(kept ? "map.leave.confirmKept" : "map.leave.confirm", { name: f.location.name || f.location.id }));

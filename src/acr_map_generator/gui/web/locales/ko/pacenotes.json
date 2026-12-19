@@ -1,6 +1,6 @@
 {
   "pacenotes.spell": "콜을 말로 풀어 쓰기(처음 하는 사람용)",
-  "pacenotes.spell.title": "코드라이버가 말하는 그대로의 콜. 끄면 페이스노트 표기법(→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ 장소, / over). 위키의 Pacenotes 페이지에 설명이 있습니다",
+  "pacenotes.spell.title": "코드라이버가 말하는 그대로의 콜. 끄면 페이스노트 표기법(/ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ 장소, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down). 위키의 Pacenotes 페이지에 설명이 있습니다",
   "pacenotes.mode.map": "지도",
   "pacenotes.mode.map.title": "지도 위의 콜: 클릭해서 고칩니다",
   "pacenotes.mode.3d": "3D",
@@ -77,8 +77,8 @@
   "pacenotes.next.title": "다음 코너가 이 코너에 이어지는 방식: 같은 콜 안에서(into / and), 또는 따로 콜",
   "pacenotes.next.wordsTitle": "다음 코너가 이 단어들에 이어지는 방식: 같은 콜 안에서(into / and), 또는 따로 콜",
   "pacenotes.next.auto": "다음: 자동",
-  "pacenotes.next.into": "→ 다음과 into",
-  "pacenotes.next.and": "→ 다음과 and",
+  "pacenotes.next.into": "다음: / into",
+  "pacenotes.next.and": "다음: + and",
   "pacenotes.next.own": "다음: 따로 콜",
   "pacenotes.suggest.wider": "반경 {{radius}} m: 대부분의 헤어핀보다 넓습니다. 게임에 들어 있는 스테이지의 {{name}}과 비슷합니다. 클릭하면 그렇게 부릅니다.",
   "pacenotes.suggest.tighter": "반경 {{radius}} m: 대부분의 헤어핀보다 좁습니다. 게임에 들어 있는 스테이지의 {{name}}과 비슷합니다. 클릭하면 그렇게 부릅니다.",

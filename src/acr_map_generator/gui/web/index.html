@@ -43,9 +43,9 @@
     <span class="link"></span>
     <button data-step="5" class="step" title="The replay's cameras beside the road: where each one stands and what it films, placed where they see the car (Ctrl+5)" data-i18n-title="steps.cameras.title"><span class="n">5</span><span data-i18n="steps.cameras">Cameras</span></button>
     <span class="link"></span>
-    <button data-step="6" class="step" title="Menu images, descriptions and credits (Ctrl+6)" data-i18n-title="steps.menu.title"><span class="n">6</span><span data-i18n="steps.menu">Menu</span></button>
+    <button data-step="6" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+6)" data-i18n-title="steps.build.title"><span class="n">6</span><span data-i18n="steps.build">Build</span></button>
     <span class="link"></span>
-    <button data-step="7" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+7)" data-i18n-title="steps.build.title"><span class="n">7</span><span data-i18n="steps.build">Build</span></button>
+    <button data-step="7" class="step" title="The location's logo, the rally plates and what the game's menu will show (Ctrl+7)" data-i18n-title="steps.menu.title"><span class="n">7</span><span data-i18n="steps.menu">Menu</span></button>
     <span class="link"></span>
     <button data-step="8" class="step" title="Build the ACR mod and install it (Ctrl+8)" data-i18n-title="steps.install.title"><span class="n">8</span><span data-i18n="steps.install">Install</span></button>
   </nav>
@@ -54,7 +54,7 @@
     <button id="fetch-all" data-i18n-title="route.fetch.all.title" title="Fetch the data of every stage that needs it, one after the other" disabled>Fetch all</button>
     <button id="fetch-cancel" title="Stop after the step that is running" hidden data-i18n-title="route.fetch.cancel.title" data-i18n="route.fetch.cancel">Cancel</button>
   </div>
-  <div class="toolbar step-tools" data-step="7" hidden>
+  <div class="toolbar step-tools" data-step="6" hidden>
     <button id="build-stage" class="primary" title="Build the selected stage from the project as saved (edits are saved first): LiDAR terrain, centre line, Stage IR" disabled>Build stage</button>
     <button id="build-all" title="Build every stage of the file, one after the other" disabled>Build all</button>
     <button id="build-cancel" title="Stop after the step that is running" data-i18n-title="build.cancel.title" data-i18n="build.cancel" hidden>Cancel</button>
@@ -316,7 +316,7 @@
           <button type="button" id="notes-version-copy" data-i18n="pacenotes.versions.add.copy" data-i18n-title="pacenotes.versions.add.copy.title" title="A new version that starts as the one in use">+ Copy this one</button>
         </div>
       </div>
-      <label class="small" data-i18n-title="pacenotes.spell.title" title="The calls in words, as the co-driver says them. Off: the pacenote notation (→ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, / over); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> <span data-i18n="pacenotes.spell">Spell out the calls (for newcomers)</span></label>
+      <label class="small" data-i18n-title="pacenotes.spell.title" title="The calls in words, as the co-driver says them. Off: the pacenote notation (/ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> <span data-i18n="pacenotes.spell">Spell out the calls (for newcomers)</span></label>
       <ol id="notes-list" class="list notes"></ol>
     </section>
     <section id="replay-box" hidden>
@@ -358,14 +358,18 @@
     <div id="map"></div>
     <div id="download-notice" hidden></div>
     <div id="step-pane" hidden>
-      <div class="step-card" data-step="6" hidden>
-        <h2 data-i18n="menu.heading">6 · Menu</h2>
-        <p data-i18n="menu.intro">What the game's menus show: the location's logo and tile, each stage's artwork, descriptions and the credits.</p>
-        <p class="muted" data-i18n="menu.later">Coming later.</p>
+      <div class="step-card wide menu-card" data-step="7" hidden>
+        <h2 data-i18n="menu.heading">7 · Menu</h2>
+        <p data-i18n="menu.intro">What the game's menus show: the location and its logo, each stage's length, start, sectors and surfaces, and the pictures.</p>
+        <div id="menu-unsaved"></div>
+        <section id="menu-place" class="menu-place" hidden></section>
+        <section id="menu-logo" class="menu-logo" hidden></section>
+        <section id="menu-stages" class="menu-stages" hidden></section>
+        <section id="menu-pictures" class="menu-pictures" hidden></section>
       </div>
       <div class="step-card wide" data-step="8" hidden>
         <h2 data-i18n="install.heading">8 · Install</h2>
-        <p data-i18n-html="install.intro">Builds each stage's ACR mod from its Stage IR (7 · Build) with the bundled builder, and installs it in the game's <code>~mods</code> folder as <code>zz_acrmg_*</code> files, next to the other stage mods. A stage takes a few minutes; the game must be closed. For offline play only.</p>
+        <p data-i18n-html="install.intro">Builds each stage's ACR mod from its Stage IR (6 · Build) with the bundled builder, and installs it in the game's <code>~mods</code> folder as <code>zz_acrmg_*</code> files, next to the other stage mods. A stage takes a few minutes; the game must be closed. For offline play only.</p>
         <div id="inst-progress" hidden><div class="bar"><span id="inst-bar"></span></div><span id="inst-progress-text" class="muted"></span></div>
         <div id="inst-error" class="error" hidden></div>
         <div id="inst-lost" class="inst-lost" hidden></div>
@@ -589,6 +593,15 @@
     <div class="actions"><button value="leave" data-i18n="map.op.leave">Leave them</button><button value="move" class="primary" data-i18n="map.mv.move">Move</button></div>
   </form>
 </dialog>
+<dialog id="old-named-dialog" class="small-dialog">
+  <form method="dialog">
+    <h2 data-i18n="install.on.heading">Stages installed under their old names</h2>
+    <p id="on-what"></p>
+    <p class="muted small" data-i18n="install.on.help">The stages' names in the game's tables now start with AcrMg, so they no longer clash with other stage mods. The old ones are taken out of the game; the other stages stay installed. Then install each project's stages again in 8 · Install: their personal records start fresh. Nothing is installed until the old ones are out.</p>
+    <p id="on-state" class="small"></p>
+    <div class="actions"><button value="later" data-i18n="install.on.later">Later</button><button id="on-go" type="button" class="primary" data-i18n="install.on.go">Take them out</button></div>
+  </form>
+</dialog>
 <section id="log-panel" hidden>
   <div id="log-resize" title="Drag to resize the log" data-i18n-title="map.log.resize.title"></div>
   <div class="log-head">
@@ -626,6 +639,9 @@
 <script src="build.js"></script>
 <script src="install.js"></script>
 <script src="weather.js"></script>
+<script src="logo.js"></script>
+<script src="menu.js"></script>
+<script src="pictures.js"></script>
 <script src="notes.js"></script>
 <script src="replay.js"></script>
 <script src="terrain.js"></script>
