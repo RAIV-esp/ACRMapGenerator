@@ -244,6 +244,9 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
         menu = stage_menu(ir) if ir is not None else None
         if menu:
             row.update(menu)
+            old = stage_spec.renamed(sid, menu["name"])
+            if old:  # built before the stage was renamed: the stage's name, not one the project no longer has
+                row["built_name"], row["name"] = old, stage_spec.stage_name(sid)
             row["difficulty"] = {"own": False, "level": STAGE_DIFFICULTY, "template": STAGE_TEMPLATE}
             row["road_width"] = {"own": False, "m": TEMPLATE_ROAD_WIDTH_M, "template": STAGE_TEMPLATE}
         else:

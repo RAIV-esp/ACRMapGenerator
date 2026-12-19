@@ -298,6 +298,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     - "no_ir": no Stage IR yet (6 · Build makes it);
     - "none": not installed;
     - "installed": installed from the Stage IR as it is, with these options;
+    With "renamed" (the name the Stage IR was built with) when the stage's name changed since: Build again before it
+    is installed (stage_spec.renamed).
     - "outdated": installed, but the Stage IR was built again since, the project's name changed, its spec has no sky
       of its own place (installed before the sky followed the stage), a new container was built and not installed
       (an install whose last step failed), the menu's info box changed (the project's description, its author or its
@@ -326,6 +328,9 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
         head = stage_spec.ir_head(ir) if ir is not None else None
         if head:  # what the menu shows of it
             row["name"], row["surface"] = head["name"], head["surface"]
+            if not error and (old := stage_spec.renamed(sid, head["name"])):
+                row["renamed"] = old  # the game would list a stage the project no longer has: Build again
+                row["name"] = stage_spec.stage_name(sid) or head["name"]
             if head["length_m"] is not None:
                 row["length_km"] = round(head["length_m"] / 1000, 2)
             w = head.get("start_width_m")

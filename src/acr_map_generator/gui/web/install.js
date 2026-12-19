@@ -327,7 +327,9 @@ function rowActions(o, s) {
   if (s.error) return [];
   if (s.state === "no_ir") return [el("span", { className: "muted small", textContent: t("install.row.buildFirst") })];
   const out = [];
-  if (s.state === "none" || s.state === "outdated") {
+  // renamed since Build: the game would list the old name, a stage the project no longer has; Build again first
+  if (s.renamed) out.push(el("span", { className: "warn small", textContent: t("install.row.renamed", { name: s.renamed }) }));
+  else if (s.state === "none" || s.state === "outdated") {
     const word = s.state === "outdated" ? "update" : "install";
     const b = el("button", {
       className: "primary",
@@ -408,7 +410,7 @@ function updateInstallButtons() {
     const mine = now.includes(b.closest("tr").dataset.label) && inst.job.kind === (b.dataset.act === "install" ? "install" : "uninstall");
     b.textContent = t(`install.row.${b.dataset.word}${mine ? ".running" : ""}`);
   }
-  $("install-all").disabled = busy || !ready || !rows.some((s) => s.state === "none" || s.state === "outdated");
+  $("install-all").disabled = busy || !ready || !rows.some((s) => !s.renamed && (s.state === "none" || s.state === "outdated"));
   $("uninstall-all").disabled = busy || !rows.some(isIn);
   $("install-check").disabled = busy || !inst.states || !inst.states.requirements.find((q) => q.key === "game").ok;
   $("install-cancel").hidden = !running;
@@ -505,7 +507,7 @@ window.addEventListener("pywebviewready", () => {
   $("install-all").onclick = () => {
     const todo = state.outlines.filter((o) => {
       const s = installRow(o);
-      return s && (s.state === "none" || s.state === "outdated");
+      return s && !s.renamed && (s.state === "none" || s.state === "outdated");
     });
     if (todo.length && startsOk(todo)) startInstallJob("install", todo.map((o) => o.label));
   };

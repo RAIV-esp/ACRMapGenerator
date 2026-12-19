@@ -74,6 +74,7 @@
   "install.stage.fileError": "! 스테이지 파일",
   "install.wait": "빌드나 Fetch가 실행 중입니다. 끝나면 설치하세요.",
   "install.row.buildFirst": "먼저 빌드(7)",
+  "install.row.renamed": "“{{name}}”(으)로 빌드돼 있어요. 다시 빌드하세요 (6 · Build)",
   "install.row.install": "설치",
   "install.row.update": "업데이트",
   "install.row.install.title": "내장 빌더로 {{stage}}의 Stage IR에서 ACR 모드를 만들어 게임에 설치합니다(게임은 닫혀 있어야 함)",
