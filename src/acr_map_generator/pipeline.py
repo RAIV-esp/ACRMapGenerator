@@ -621,6 +621,7 @@ STEPS: list[Step] = [
                 "export/ground_bake.py",
                 "export/land_cover.py",
                 "export/menu_images.py",
+                "export/difficulty.py",
                 "core/image.py",
                 "export/dds.py",
             ),

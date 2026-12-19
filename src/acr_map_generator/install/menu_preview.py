@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -39,13 +38,7 @@ GENERATED_PICTURES = ("route_map", "track_map", "elevation")  # MenuArt.cs, from
 TEMPLATE_PICTURES = ("backdrop", "banner", "lobby", "tile")  # the template's (Wales) until #457
 
 
-def kind_of(surface: str) -> str:
-    """The kind of an ACR physical material name, as MenuSurfaces.KindOf (gen-ir-spec.ps1) reads it."""
-    if re.search(r"(?i)asphalt|tarmac|concrete|cobble|paved", surface):
-        return "Tarmac"
-    if re.search(r"(?i)snow|ice", surface):
-        return "Snow"
-    return "Gravel"
+kind_of = difficulty.kind_of  # MenuSurfaces.KindOf
 
 
 def sector_ends(ir: dict) -> list[float]:

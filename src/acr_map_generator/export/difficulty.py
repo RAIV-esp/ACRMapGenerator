@@ -23,6 +23,7 @@ works it out (MenuInfo.cs); location_level here is the same rule, for the app's 
 from __future__ import annotations
 
 import math
+import re
 import statistics
 
 BASE = 1.8
@@ -56,10 +57,13 @@ def level_of(tight_per_km: float, corners_per_km: float, snow_share: float, chan
     return max(1, min(10, round_half_up(raw)))
 
 
-def _kind(surface: str) -> str:
-    from ..install.menu_preview import kind_of  # the builder's reading of a material name
-
-    return kind_of(surface)
+def kind_of(surface: str) -> str:
+    """The kind of an ACR physical material name, as the builder reads it (MenuSurfaces.KindOf, gen-ir-spec.ps1)."""
+    if re.search(r"(?i)asphalt|tarmac|concrete|cobble|paved", surface):
+        return "Tarmac"
+    if re.search(r"(?i)snow|ice", surface):
+        return "Snow"
+    return "Gravel"
 
 
 def of(ir: dict) -> dict | None:
@@ -75,7 +79,7 @@ def of(ir: dict) -> dict | None:
     mix = ir.get("surface_mix") or {}
     snow = float(mix.get("Snow") or 0) / 100
     kinds = [
-        _kind(str(s.get("surface") or ""))
+        kind_of(str(s.get("surface") or ""))
         for s in ir.get("surface_segments") or []
         if float(s.get("to_start_m", 0)) > float(s.get("from_start_m", 0))  # within the timed length
     ]
