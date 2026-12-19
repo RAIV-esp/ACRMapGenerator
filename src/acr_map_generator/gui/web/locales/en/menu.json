@@ -61,8 +61,17 @@
   "menu.logo.templateDeleteConfirm": "Delete the template “{{name}}”? Projects that used it keep their logo.png.",
   "menu.logo.templateDeleted": "The template “{{name}}” was deleted.",
   "menu.plate.heading": "Rally plates on the cars",
-  "menu.plate.intro": "The location's banner on the car's door, beside the race number, and its round sticker: the logo's style with RALLY and the location's name, drawn by Install. An own logo does not change them.",
+  "menu.plate.intro": "The location's banner on the car's door, beside the race number, and its round sticker: the logo's style with RALLY and the location's name, drawn by Install. Each can be an image of your own instead, apart from the logo.",
   "menu.plate.border": "Border in the style's rim colour",
   "menu.plate.set": "Door plate changed. Install again in {{step}} to see it in the game.",
-  "menu.logo.frameColour": "Frame"
+  "menu.logo.frameColour": "Frame",
+  "menu.plate.wide": "Door banner",
+  "menu.plate.round": "Round sticker",
+  "menu.plate.own": "+ Your own image…",
+  "menu.plate.ownHint": "Use an image of your own (PNG, JPG, SVG, BMP, GIF or TIFF). It is kept in the project's folder (plate.png for the door banner, sticker.png for the round sticker).",
+  "menu.plate.style": "The logo's style",
+  "menu.plate.drawn": "As Install draws it",
+  "menu.plate.ownSet": "Your image is kept in the project's folder. Install again in {{step}} to see it in the game.",
+  "menu.plate.ownRemoveConfirm": "Remove your own image for the {{what}}? The style's is drawn again.",
+  "menu.plate.ownRemoved": "Your image was removed: the style's is drawn again. Install again in {{step}} to see it in the game."
 }

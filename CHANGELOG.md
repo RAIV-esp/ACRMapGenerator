@@ -25,6 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Rally plates on the cars.** Your location's banner now sits beside the race number on the car's door, and its
   round sticker on the car, instead of an empty plate: the logo's style with RALLY and the location's name. 6 · Menu
   shows the door plate and has its border on or off. Install again to see it in the game (#424).
+- **6 · Menu: your own images on the car's plates.** The door banner and the round sticker can each have an image of
+  your own, apart from the logo: moved, zoomed and turned on the picture as the logo is, with the ACRMG band, RALLY
+  and the name in white or black, a background and the frame's colours to pick. The round sticker's image can be put
+  in the plate or fitted as it is. Install again to see it in the game (#424).
 
 ### Changed
 

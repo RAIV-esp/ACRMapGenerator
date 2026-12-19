@@ -77,8 +77,8 @@ def install_style(location: dict) -> str:
 
 
 def location_keys(project: Path) -> dict:
-    """The project file's [location] keys of the logo and the rally plates (logo_*, plate_*), as they are written."""
-    return {k: v for k, v in _location(project).items() if k.startswith(("logo_", "plate_"))}
+    """The project file's [location] keys of the logo and the rally plates (logo_*, plate_*, sticker_*), as they are written."""
+    return {k: v for k, v in _location(project).items() if k.startswith(("logo_", "plate_", "sticker_"))}
 
 
 def write_own_used(project: Path, used: bool) -> bool:
@@ -140,14 +140,131 @@ def write_plate_border(project: Path, border: bool) -> bool:
     return _set(project, {"plate_border": line})
 
 
-def plate_previews(builder: Path, name: str, style: str = DEFAULT, border: bool = True) -> dict[str, str]:
-    """The car's rally plate banners with this location name, as the builder draws them (scripts/rally-plates.ps1):
-    {"round": ..., "wide": ...} PNG data URLs."""
+# own images of the car's plates, apart from the logo: part -> what it is (the project's <part>.png, [location] <part>_*)
+PARTS = {"sticker": "the round sticker's image", "plate": "the door banner's image"}
+# the builder's option keys (gen-ir-spec.ps1 -StickerOptions / -PlateOptions, "key=value;...") and their defaults
+PART_DEFAULTS = {"frame": True, "tag": True, "zoom": 1.0, "x": 0.0, "y": 0.0, "rotate": 0.0, "background": None,
+                 "text": False, "text_colour": "white", "text_y": 0.0}  # fmt: skip
+
+
+def _part(part: str) -> str:
+    if part not in PARTS:
+        raise ValueError(f"{part!r}: one of {', '.join(PARTS)}")
+    return part
+
+
+def part_options(location: dict, part: str) -> dict:
+    """How an own image of the car's plates is shown, from [location] <part>_* (as frame_options; the plate's frame is
+    always on), and style: the frame's, <part>_style or else the logo's install_style."""
+    prefix = f"{_part(part)}_"
+    o = frame_options({"logo_" + k[len(prefix) :]: v for k, v in location.items() if k.startswith(prefix)})
+    if part == "plate":
+        o["frame"] = True
+    st = location.get(f"{part}_style")
+    o["style"] = st if st in STYLES else install_style(location)
+    return o
+
+
+def part_args(location: dict, part: str) -> str:
+    """The builder's -StickerOptions / -PlateOptions: "key=value;..." of the options that are not the default, and the
+    style."""
+    o = part_options(location, part)
+    out = [f"style={o['style']}"]
+    for k, d in PART_DEFAULTS.items():
+        v = o[k]
+        if k == "frame" and part == "plate":
+            continue
+        if v is None or v == d or (k in ("text_colour", "text_y") and not o["text"]):
+            continue
+        out.append(f"{k}={str(v).lower() if isinstance(v, bool) else v}")
+    return ";".join(out)
+
+
+SPEC_NAMES = {"frame": "Frame", "tag": "Tag", "style": "Style", "zoom": "Zoom", "x": "OffsetX", "y": "OffsetY",
+              "rotate": "Rotate", "background": "Background", "text": "Text", "text_colour": "TextColour",
+              "text_y": "TextOffsetY"}  # fmt: skip
+
+
+def part_spec(args: str) -> dict:
+    """part_args as gen-ir-spec.ps1 writes them into the spec's Location.Sticker / Location.Plate (without Png)."""
+    out: dict = {}
+    for kv in filter(None, args.split(";")):
+        k, v = kv.split("=", 1)
+        if v in ("true", "false"):
+            out[SPEC_NAMES[k]] = v == "true"
+        elif k in ("style", "background", "text_colour"):
+            out[SPEC_NAMES[k]] = v
+        else:
+            out[SPEC_NAMES[k]] = float(v)
+    return out
+
+
+def part_file(project: Path, part: str) -> Path | None:
+    """The project's own image of a plate (<part>.png), if there is one."""
+    p = project / f"{_part(part)}.png"
+    return p if p.is_file() else None
+
+
+def write_part(project: Path, part: str, style: str | None = None, **opts) -> bool:
+    """Keep how an own plate image is shown (write_frame's options) and its frame's style; True when it changed."""
+    changed = write_frame(project, **{"frame": True, "tag": True, **opts}, part=_part(part))
+    if style is not None:
+        line = f'{part}_style = "{check(style)}"  # the frame of {PARTS[part]}\n'
+        changed = _set(project, {f"{part}_style": line}) or changed
+    return changed
+
+
+def save_part(project: Path, part: str, src: Path | None = None, data_url: str | None = None) -> Path:
+    """An image chosen for a plate, kept as <project>/<part>.png (as save_own / save_own_png)."""
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        got = save_own_png(tmp, data_url) if data_url else save_own(tmp, src)
+        dst = project / f"{_part(part)}.png"
+        got.replace(dst)
+        return dst
+    finally:
+        for p in tmp.iterdir():
+            p.unlink()
+        tmp.rmdir()
+
+
+def remove_part(project: Path, part: str) -> bool:
+    """Take a plate's own image away and its keys (the style's banner is used again); True when there was one."""
+    _set(project, {k: None for k in _location(project) if k.startswith(f"{_part(part)}_") and k != "plate_border"})
+    p = project / f"{part}.png"
+    if p.is_file():
+        p.unlink()
+        return True
+    return False
+
+
+def plates_key(project: Path | None, loc: dict | None = None) -> str:
+    """What the car's plates are drawn from (the style, the border, each own image's time and options); loc: the
+    project's [location] as read, if it was."""
+    if project is None:
+        return ""
+    loc = _location(project) if loc is None else loc
+    parts = [install_style(loc), str(plate_border(loc))]
+    for part in PARTS:
+        f = part_file(project, part)
+        parts.append(f"{f.stat().st_mtime}:{part_args(loc, part)}" if f else "-")
+    return "|".join(parts)
+
+
+def plate_previews(
+    builder: Path, name: str, style: str = DEFAULT, border: bool = True, project: Path | None = None
+) -> dict[str, str]:
+    """The car's rally plate banners with this location name, as the builder draws them (scripts/rally-plates.ps1),
+    with the project's own images of them if any: {"round": ..., "wide": ...} PNG data URLs."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
         loc = {"Row": "Preview", "Name": name, "Plates": True, "LogoStyle": check(style)}
         if not border:
             loc["PlateBorder"] = False
+        for part, key in (("sticker", "Sticker"), ("plate", "Plate")):
+            f = part_file(project, part) if project is not None else None
+            if f is not None:
+                loc[key] = {"Png": str(f), **part_spec(part_args(_location(project), part))}
         (tmp_dir / "spec.json").write_text(json.dumps({"Location": loc}, ensure_ascii=False), encoding="utf-8")
         out = tmp_dir / "out"
         _pwsh(["-File", str(builder / "scripts" / "rally-plates.ps1"), "-Specs", str(tmp_dir / "spec.json"),
@@ -203,9 +320,11 @@ def write_frame(
     text: bool = False,
     text_colour: str = "white",
     text_y: float = 0.0,
+    part: str = "logo",
 ) -> bool:
     """Keep frame_options in the project file's [location] (on, 1, 0 and None: the key goes); True when the file
-    changed. A background that is not #rrggbb is refused."""
+    changed. A background that is not #rrggbb is refused. part: the logo's keys (logo_*) or an own image's of the
+    car's plates (PARTS: sticker_*, plate_*)."""
     if background and not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
         raise ValueError(f"logo background {background!r}: #rrggbb")
     if text_colour not in ("white", "black"):
@@ -213,33 +332,35 @@ def write_frame(
     o = frame_options({"logo_zoom": zoom, "logo_x": x, "logo_y": y, "logo_rotate": rotate, "logo_text_y": text_y})
     text_y = round(o["text_y"], 1)
     zoom, x, y, rotate = round(o["zoom"], 4), round(o["x"], 4), round(o["y"], 4), round(o["rotate"], 2)
-    return _set(
-        project,
-        {
-            "logo_frame": None
-            if frame
-            else "logo_frame = false  # an own logo.png fitted as it is, not put in the plate\n",
-            "logo_tag": None
-            if tag
-            else "logo_tag = false  # an own logo.png put in the plate without its ACRMG band\n",
-            "logo_zoom": None if zoom == 1 else f"logo_zoom = {zoom}  # the own logo's size, 1: covering the plate\n",
-            "logo_x": None if x == 0 else f"logo_x = {x}  # the own logo's centre moved right, by the plate's width\n",
-            "logo_y": None if y == 0 else f"logo_y = {y}  # the own logo's centre moved down, by the plate's height\n",
-            "logo_rotate": None
-            if rotate == 0
-            else f"logo_rotate = {rotate}  # the own logo turned clockwise, degrees\n",
-            "logo_background": None
-            if not background
-            else f'logo_background = "{background.lower()}"  # behind the own logo\'s transparent parts\n',
-            "logo_text": "logo_text = true  # RALLY and the location's name over the own logo\n" if text else None,
-            "logo_text_colour": 'logo_text_colour = "black"  # the text over the own logo\n'
-            if text and text_colour == "black"
-            else None,
-            "logo_text_y": f"logo_text_y = {text_y}  # the text moved down, pixels of the plate (up when negative)\n"
-            if text and text_y
-            else None,
-        },
-    )
+    lines: dict[str, str | None] = {
+        "logo_frame": None
+        if frame
+        else "logo_frame = false  # an own logo.png fitted as it is, not put in the plate\n",
+        "logo_tag": None if tag else "logo_tag = false  # an own logo.png put in the plate without its ACRMG band\n",
+        "logo_zoom": None if zoom == 1 else f"logo_zoom = {zoom}  # the own logo's size, 1: covering the plate\n",
+        "logo_x": None if x == 0 else f"logo_x = {x}  # the own logo's centre moved right, by the plate's width\n",
+        "logo_y": None if y == 0 else f"logo_y = {y}  # the own logo's centre moved down, by the plate's height\n",
+        "logo_rotate": None if rotate == 0 else f"logo_rotate = {rotate}  # the own logo turned clockwise, degrees\n",
+        "logo_background": None
+        if not background
+        else f'logo_background = "{background.lower()}"  # behind the own logo\'s transparent parts\n',
+        "logo_text": "logo_text = true  # RALLY and the location's name over the own logo\n" if text else None,
+        "logo_text_colour": 'logo_text_colour = "black"  # the text over the own logo\n'
+        if text and text_colour == "black"
+        else None,
+        "logo_text_y": f"logo_text_y = {text_y}  # the text moved down, pixels of the plate (up when negative)\n"
+        if text and text_y
+        else None,
+    }
+    if part != "logo":
+        what = PARTS[part]
+        lines = {
+            k.replace("logo_", f"{part}_", 1): None
+            if v is None
+            else v.replace("logo_", f"{part}_", 1).replace("an own logo.png", what).replace("own logo", what)
+            for k, v in lines.items()
+        }
+    return _set(project, lines)
 
 
 def _set(project: Path, lines: dict[str, str | None]) -> bool:
@@ -293,8 +414,8 @@ def info(project: Path | None) -> dict:
     own = own_logo(project) if project is not None else None
     opts = read_frame(project) if project is not None else frame_options({})
     where = None if own is None else ("project" if own.parent == project else "local")
-    loc = _location(project) if project is not None else {}
-    fstyle = frame_style({**loc, "logo_style": choice})
+    loc = {**(_location(project) if project is not None else {}), "logo_style": choice}  # an unknown one as the default
+    fstyle = frame_style(loc)
     return {
         "choice": choice,
         "own_used": own is not None and own_used(loc),
@@ -306,6 +427,15 @@ def info(project: Path | None) -> dict:
         "own_where": where,
         "own_key": own_key(own, fstyle, opts) if own else None,
         "plate_border": plate_border(_location(project)) if project is not None else True,
+        "plates_key": plates_key(project, loc),
+        **{
+            part: {
+                "file": str(f) if (f := part_file(project, part) if project is not None else None) else None,
+                "key": f"{f.stat().st_mtime}|{part_args(loc, part)}" if f else None,
+                **part_options(loc, part),
+            }
+            for part in PARTS
+        },
         **opts,
     }
 
@@ -420,6 +550,26 @@ def frame_layers(builder: Path, own: Path, style: str) -> dict:
         "mask": url(assets / "frame-mask.png"),
         "plate": plate_colour(builder, style),
         "font": url(assets / "Barlow-Bold.ttf", "font").replace("data:image/font", "data:font/ttf"),
+    }
+
+
+def part_layers(builder: Path, part: str, image: Path, style: str) -> dict:
+    """What the app draws an own plate image from while it is moved: as frame_layers for the round sticker; for the
+    door's wide banner the image, the style's ACRMG tab (wide-tab-<style>.png) and its plate and rim colours."""
+    if _part(part) == "sticker":
+        return frame_layers(builder, image, style)
+    assets = builder / "assets" / "rally-plate"
+    base = frame_layers(builder, image, style)
+    styles = json.loads((assets / "styles.json").read_text(encoding="utf-8"))
+    tab = "data:image/png;base64," + base64.b64encode((assets / f"wide-tab-{check(style)}.png").read_bytes()).decode(
+        "ascii"
+    )
+    return {
+        "image": base["image"],
+        "tab": tab,
+        "plate": base["plate"],
+        "rim": styles[style]["rim"],
+        "font": base["font"],
     }
 
 

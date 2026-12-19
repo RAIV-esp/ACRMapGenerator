@@ -273,3 +273,62 @@ def test_a_style_picked_over_an_own_logo_keeps_the_image_and_its_frame(tmp_path)
     stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes them
     assert logo_style.remove_own(project) and "logo_own" not in f.read_text(encoding="utf-8")
     assert "logo_frame_style" not in f.read_text(encoding="utf-8")
+
+
+def test_own_images_of_the_cars_plates_are_kept_apart_from_the_logo(tmp_path):
+    from acr_map_generator.install import stage_spec, status
+
+    project = tmp_path / "p"
+    project.mkdir()
+    f = stage_mod.location_file(project)
+    f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n', encoding="utf-8")
+    before = f.read_text(encoding="utf-8")
+    assert logo_style.part_file(project, "sticker") is None
+    assert logo_style.part_args({}, "sticker") == "style=charcoal-gold"  # nothing but the logo's style
+    (project / "sticker.png").write_bytes(b"\x89PNG\r\n\x1a\nsticker")
+    logo_style.write_part(project, "sticker", "maroon-white", frame=True, tag=False, zoom=0.5, rotate=-10, text=True,
+                          text_colour="black", text_y=-12)  # fmt: skip
+    logo_style.write_part(project, "plate", None, zoom=1.25, x=-0.1, background="#FFFFFF")
+    loc = logo_style.location_keys(project)
+    assert (
+        logo_style.part_args(loc, "sticker")
+        == "style=maroon-white;tag=false;zoom=0.5;rotate=-10.0;text=true;text_colour=black;text_y=-12.0"
+    )
+    assert logo_style.part_args(loc, "plate") == "style=charcoal-gold;zoom=1.25;x=-0.1;background=#ffffff"
+    assert logo_style.part_spec(logo_style.part_args(loc, "plate")) == {
+        "Style": "charcoal-gold", "Zoom": 1.25, "OffsetX": -0.1, "Background": "#ffffff"
+    }  # fmt: skip
+    stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes them
+    assert logo_style.read_frame(project) == logo_style.frame_options({})  # the logo's own keys untouched
+    opts = stage_spec.spec_options({"id": "p", "name": "P", **loc})
+    assert opts["plate_options"].startswith("style=charcoal-gold;zoom=1.25")
+    # installed with the sticker as it is: up to date; another option or no image: out of date
+    spec_loc = {"Sticker": {"Png": str(project / "sticker.png"), **logo_style.part_spec(opts["sticker_options"])}}
+    own = logo_style.part_file(project, "sticker")
+    assert not status.part_changed(spec_loc, "sticker", own, opts["sticker_options"])
+    assert status.part_changed(spec_loc, "sticker", own, "style=maroon-white")
+    assert status.part_changed({}, "sticker", own, opts["sticker_options"])
+    assert status.part_changed(spec_loc, "sticker", None, "")
+    assert logo_style.info(project)["sticker"]["file"] and logo_style.info(project)["plate"]["file"] is None
+    assert logo_style.remove_part(project, "sticker") and logo_style.remove_part(project, "plate") is False
+    assert f.read_text(encoding="utf-8") == before
+
+
+@pytest.mark.skipif(shutil.which("pwsh") is None, reason="needs PowerShell 7, as Install does")
+def test_the_cars_plates_are_drawn_with_own_images(tmp_path):
+    from io import BytesIO
+
+    from PIL import Image
+
+    project = tmp_path / "p"
+    project.mkdir()
+    stage_mod.location_file(project).write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n', encoding="utf-8")
+    Image.new("RGB", (300, 120), (200, 30, 30)).save(project / "sticker.png")
+    Image.new("RGB", (300, 120), (30, 30, 200)).save(project / "plate.png")
+    logo_style.write_part(project, "sticker", None, frame=False)
+    logo_style.write_part(project, "plate", "navy-white", text=True)
+    builder = Path(__file__).parents[1] / "builder"
+    got = logo_style.plate_previews(builder, "VISSI", project=project)
+    im = {k: Image.open(BytesIO(base64.b64decode(v.split(",")[1]))) for k, v in got.items()}
+    assert im["round"].size == (800, 352) and im["wide"].size == (800, 240)
+    assert im["wide"].convert("RGB").getpixel((400, 200))[2] > 150  # the blue image covers the banner

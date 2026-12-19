@@ -995,26 +995,94 @@ class Api:
 
     @_safe
     def plate_previews(self) -> dict:
-        """The car's rally plate banners with the location's menu name, its style and border, drawn by the builder
-        (logo_style.plate_previews): {key, round, wide}. Kept until one of them changes."""
+        """The car's rally plate banners with the location's menu name, its style, border and own images, drawn by the
+        builder (logo_style.plate_previews): {key, round, wide}; key: the name and logo_style.plates_key. Kept until one
+        of them changes."""
         from ..core import stage as stage_mod
         from ..install import folders, stage_spec
 
         if self._session is None:
             raise RuntimeError("open a project first")
         project = stage_mod.project_dir(self._session.location["id"])
-        info = logo_style.info(project if stage_mod.is_project(project) else None)
-        if info["own_used"] and info["frame"]:
-            info["choice"] = info["frame_style"]  # the plates follow the frame of an own logo in use (install_style)
+        project = project if stage_mod.is_project(project) else None
+        loc = logo_style.location_keys(project) if project is not None else {}
         name = stage_spec.menu_name(self._session.location).upper()
-        key = f"{name}|{info['choice']}|{str(info['plate_border']).lower()}"  # as the page writes it
+        key = f"{name}|{logo_style.plates_key(project)}"
         cached = getattr(self, "_plate_previews", None)
         if not cached or cached[0] != key:
-            self._plate_previews = (
-                key,
-                logo_style.plate_previews(folders.BUILDER, name, info["choice"], info["plate_border"]),
-            )
+            style, border = logo_style.install_style(loc), logo_style.plate_border(loc)
+            self._plate_previews = (key, logo_style.plate_previews(folders.BUILDER, name, style, border, project))
         return {"key": key, **self._plate_previews[1]}
+
+    @_safe
+    def choose_part_image(self, part: str) -> dict | None:
+        """An image chosen as the car's round sticker ("sticker") or the door's wide banner ("plate"), kept as
+        <project>/<part>.png (logo_style.save_part). An SVG comes back as a data URL to draw (save_part_png)."""
+        import webview
+
+        project = self._logo_project()
+        paths = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=IMAGE_FILES)
+        if not paths:
+            return None
+        src = Path(paths[0])
+        if src.suffix.lower() == ".svg":
+            return {"svg": "data:image/svg+xml;base64," + base64.b64encode(src.read_bytes()).decode("ascii")}
+        logo_style.save_part(project, part, src=src)
+        return {"file": self._file_info()}
+
+    @_safe
+    def save_part_png(self, part: str, data_url: str) -> dict:
+        """A PNG the app drew of a chosen SVG, kept as the project's <part>.png."""
+        logo_style.save_part(self._logo_project(), part, data_url=data_url)
+        return {"file": self._file_info()}
+
+    @_safe
+    def remove_part_image(self, part: str) -> dict:
+        """Take a plate's own image away: the style's banner is used again (Install again)."""
+        logo_style.remove_part(self._logo_project(), part)
+        return {"file": self._file_info()}
+
+    @_safe
+    def set_part(  # noqa: PLR0913 - every way the image is shown
+        self,
+        part: str,
+        frame: bool = True,
+        tag: bool = True,
+        zoom: float = 1.0,
+        x: float = 0.0,
+        y: float = 0.0,
+        background: str | None = None,
+        rotate: float = 0.0,
+        text: bool = False,
+        text_colour: str = "white",
+        text_y: float = 0.0,
+        style: str | None = None,
+    ) -> dict:
+        """How a plate's own image is shown (logo_style.write_part), as set_logo_frame, and the style of its frame."""
+        logo_style.write_part(
+            self._logo_project(), part, style or None, frame=bool(frame), tag=bool(tag), zoom=float(zoom), x=float(x),
+            y=float(y), background=background or None, rotate=float(rotate), text=bool(text), text_colour=text_colour,
+            text_y=float(text_y),
+        )  # fmt: skip
+        return {"file": self._file_info()}
+
+    @_safe
+    def part_layers(self, part: str) -> dict:
+        """What a plate's own image is moved and zoomed in (logo_style.part_layers), with the location's menu name."""
+        from ..core import stage as stage_mod
+        from ..install import folders, stage_spec
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        f = logo_style.part_file(project, part) if stage_mod.is_project(project) else None
+        if f is None:
+            return {"image": None}
+        style = logo_style.part_options(logo_style.location_keys(project), part)["style"]
+        name = stage_spec.menu_name(self._session.location).upper()
+        colours = json.loads((folders.BUILDER / "assets" / "rally-plate" / "styles.json").read_text(encoding="utf-8"))
+        layers = logo_style.part_layers(folders.BUILDER, part, f, style)
+        return {"key": f"{f.stat().st_mtime}|{style}|{name}", "name": name, "colours": colours, **layers}
 
     @_safe
     def logo_previews(self) -> dict:

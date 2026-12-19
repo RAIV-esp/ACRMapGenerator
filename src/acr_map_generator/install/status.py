@@ -219,6 +219,35 @@ def _own_logo(location_id: str) -> Path | None:
     return logo_style.own_logo(project) if stage_mod.is_project(project) else None
 
 
+def _part_files(location_id: str) -> dict[str, Path | None]:
+    """The project's own images of the car's plates (logo_style.part_file), None each without one."""
+    from ..core import stage as stage_mod
+
+    try:
+        project = stage_mod.project_dir(location_id)
+    except Exception:  # noqa: BLE001 - no project folder for this id
+        return dict.fromkeys(logo_style.PARTS)
+    ok = stage_mod.is_project(project)
+    return {p: logo_style.part_file(project, p) if ok else None for p in logo_style.PARTS}
+
+
+def part_changed(loc: dict, part: str, own: Path | None, args: str) -> bool:
+    """Whether the installed spec's Location.Sticker / Location.Plate shows another image than the project's own
+    <part>.png (None: the style's banner), or shows it another way (args: spec_options' <part>_options)."""
+    got = loc.get(part.capitalize()) or {}
+    if own is None:
+        return bool(got.get("Png"))
+    if not got.get("Png"):
+        return True
+    have = {k: v for k, v in got.items() if k != "Png"}
+    if have != logo_style.part_spec(args):
+        return True
+    try:
+        return Path(got["Png"]).read_bytes() != own.read_bytes()
+    except OSError:
+        return True
+
+
 def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bool:
     """Whether the installed spec's Location shows another logo than the location's own logo.png (own, None: the
     generated plate): one put in or taken away since, another image (the spec's LogoPng is the Stage IR's copy), or
@@ -278,6 +307,7 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     mods = folders.mods_dir(game) if game else None
     builder = builder_content()
     own_logo = _own_logo(location_id) if options.get("logo_own", True) else None  # a style picked over it
+    part_files = _part_files(location_id)
     out = {}
     for label, sid in stages:
         acr = stage_spec.acr_id(location_id, sid)
@@ -367,6 +397,10 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                         why.append("the cars now carry the location's rally plates")
                     elif (loc.get("PlateBorder", True) is not False) != bool(options.get("plate_border", True)):
                         why.append("the door plate's border changed")
+                    elif any(
+                        part_changed(loc, p, part_files[p], options.get(f"{p}_options", "")) for p in logo_style.PARTS
+                    ):
+                        why.append("the rally plates' images changed")
                     elif (
                         options.get("logo_style")
                         and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]

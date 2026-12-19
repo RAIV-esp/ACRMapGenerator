@@ -58,6 +58,7 @@ def spec_options(location: dict) -> dict:
         "plate_border": logo_style.plate_border(
             location
         ),  # the door's rally plate banner's border ([location] plate_border)
+        **{f"{p}_options": logo_style.part_args(location, p) for p in logo_style.PARTS},  # own images of the plates
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
     }
 
@@ -370,6 +371,9 @@ def spec_args(
                 args.append(f"{arg}:{float(options[key])!r}")
     if not options.get("plate_border", True):
         args.append("-PlateNoBorder")
+    for part, arg in (("sticker", "-StickerOptions"), ("plate", "-PlateOptions")):
+        if options.get(f"{part}_options"):  # used only with the project's <part>.png, in the Stage IR's menu/
+            args += [arg, options[f"{part}_options"]]
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:
