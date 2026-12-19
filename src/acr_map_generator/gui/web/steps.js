@@ -113,12 +113,12 @@ function closeOnBackdrop(d) {
 }
 
 // --- projects: New project, Import, Settings (the projects folder) ---
-// another project replaces the one open: its unsaved edits would be lost, asked first (Terrain's and Pacenotes' are
-// kept in their drafts and show again when it opens)
+// another project replaces the one open: its unsaved edits would be lost, asked first (Terrain's, Pacenotes' and
+// 7 · Menu's pictures are kept in their drafts and show again when it opens)
 function leaveOk() {
   const f = state.file;
   if (!f || !anyEdits()) return true;
-  const kept = (f.terrain_unsaved || []).length || (f.pacenotes_unsaved || []).length;
+  const kept = (f.terrain_unsaved || []).length || (f.pacenotes_unsaved || []).length || f.menu_unsaved;
   const lost = state.outlines.some((x) => x.edited) || f.location_edited || !f.saved;
   if (!lost) return true; // only drafts: they wait for it
   return confirm(t(kept ? "map.leave.confirmKept" : "map.leave.confirm", { name: f.location.name || f.location.id }));

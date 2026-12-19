@@ -1,7 +1,8 @@
 // 7 · Menu: what the game's menu will carry for the open project, read only (menu_preview, install/menu_preview.py).
 // The location (its name, flag, surface split and info box text), then its logo (logo.js), then each stage (name,
-// length, start, sectors, surface split, elevation) and the pictures. A value that still comes from the template the
-// builder copies (difficulty, road width, the menu's pictures until #457) is marked as the template's.
+// length, start, sectors, surface split, elevation) and the pictures: the location's tile and each stage's art, chosen
+// and placed here (pictures.js). A value that still comes from the template the builder copies (difficulty, road width,
+// a picture not given) is marked as the template's.
 "use strict";
 
 const menuView = {
@@ -18,6 +19,7 @@ menuView.enter = async function () {
   }
   menuView.loading = true;
   menuView.error = "";
+  pictures.forget(); // asked again: another project, or chosen since
   menuView.render();
   try {
     menuView.data = await api("menu_preview");
@@ -41,10 +43,10 @@ function menuSplit(split) {
 menuView.render = function () {
   const place = $("menu-place");
   const stages = $("menu-stages");
-  const pictures = $("menu-pictures");
+  const pictureBox = $("menu-pictures");
   const d = menuView.data;
   const on = !!state.file;
-  place.hidden = stages.hidden = pictures.hidden = !on;
+  place.hidden = stages.hidden = pictureBox.hidden = !on;
   if (!on) return;
   if (!d) {
     const msg = menuView.error
@@ -52,7 +54,7 @@ menuView.render = function () {
       : el("p", { className: "muted small", textContent: menuView.loading ? t("menu.preview.loading") : "" });
     place.replaceChildren(el("h3", { textContent: t("menu.preview.location") }), msg);
     stages.replaceChildren();
-    pictures.replaceChildren();
+    pictureBox.replaceChildren();
     return;
   }
   const loc = d.location;
@@ -110,10 +112,14 @@ menuView.render = function () {
     width ? el("p", { className: "muted small" }, menuTemplate(t("menu.preview.width", { m: width.road_width.m, template: width.road_width.template }), width.road_width.template)) : ""
   );
   const pic = (k) => t(`menu.preview.picture.${k}`);
-  pictures.replaceChildren(
+  const template = d.pictures.template;
+  pictureBox.replaceChildren(
     el("h3", { textContent: t("menu.preview.pictures") }),
+    pictures.unsavedLine(),
     el("p", { className: "small", textContent: t("menu.preview.generated", { list: d.pictures.generated.map(pic).join(", ") }) }),
-    el("p", { className: "small" }, menuTemplate(t("menu.preview.templatePictures", { list: d.pictures.template.map(pic).join(", ") }), "Wales"), " ", el("span", { className: "muted", textContent: t("menu.preview.later", { issue: d.pictures.issue }) }))
+    template.length ? el("p", { className: "small" }, menuTemplate(t("menu.preview.templatePictures", { list: template.map(pic).join(", ") }), "Wales")) : "",
+    pictures.block("tile", null, t("menu.pictures.tile")),
+    ...d.stages.map((s) => pictures.block("art", s.stage_id, t("menu.pictures.art", { stage: s.name || s.label })))
   );
 };
 

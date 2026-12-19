@@ -169,8 +169,10 @@ then shifts every later call by one bend (seen on SS8). With the spans, each cor
 
 Optional files, copied into `menu/` when the stage has them (any size, cover-cropped): `menu/logo.png` (location
 plate, 485 × 218, transparent), `menu/tile.png` (portrait location tile, 406 × 737), `menu/art.png` (landscape
-≥ 1920 × 1080, no text near the edges). The builder uses `menu/logo.png` now (`gen-ir-spec.ps1` takes it as the new
-location's logo); `tile.png` and `art.png` are copied for when it draws them (backdrop, banner, lobby thumbnail).
+≥ 1920 × 1080, no text near the edges). The builder uses all three (`gen-ir-spec.ps1`): the logo as the new
+location's logo, the tile as its main-menu card and the art cropped into the stage's backdrop, banner and lobby
+thumbnail. ACR Map Generator's Install passes the project's own files and where to crop them instead
+([menu-images.md](menu-images.md)).
 Stages sharing a location should ship the same logo and tile. Where they come from in this repository:
 [menu-images.md](menu-images.md). The route map, track map and height profile in the menu are made by the builder
 from the centreline.

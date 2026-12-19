@@ -9,8 +9,9 @@
   its sectors (StageRoute.SectorEnds in MenuArt.cs, km to 0.1 as Registry.AddMenu) with the kind of most of each
   (MenuSurfaces.SectorKinds), its surface split (surface_mix, two kinds or more; else 100 % of its surface), its
   elevation (the route's heights, ElevationOffset 0) and, from the template (Hafren South), its difficulty and road width;
-- the pictures: the route map, the track map and the elevation drawn from the route; the backdrop, the banner, the lobby
-  picture and the location's tile the template's (Wales), until the app makes them (#457).
+- the pictures: the route map, the track map and the elevation drawn from the route; the location's tile and each
+  stage's backdrop, banner and lobby picture from the project's own pictures (menu_pictures.py, #457), else the
+  template's (Wales).
 
 The builder is the reference: a change there is a change here (tests/test_menu_preview.py)."""
 
@@ -22,6 +23,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from .. import menu_pictures
 from . import stage_spec
 
 KINDS = ("Gravel", "Tarmac", "Snow")  # DT_SurfaceTypes' rows (MenuSurfaces.Kinds)
@@ -34,7 +36,8 @@ STAGE_TEMPLATE = (
 )
 TEMPLATE_ROAD_WIDTH_M = 4.5  # Hafren South's AverageRoadWidness (stage_spec.start_min_width)
 GENERATED_PICTURES = ("route_map", "track_map", "elevation")  # MenuArt.cs, from the route
-TEMPLATE_PICTURES = ("backdrop", "banner", "lobby", "tile")  # the template's (Wales) until #457
+TEMPLATE_PICTURES = ("backdrop", "banner", "lobby", "tile")  # the template's (Wales) without the project's own (#457)
+ART_PICTURES = ("backdrop", "banner", "lobby")  # cropped from a stage's own art
 
 
 def kind_of(surface: str) -> str:
@@ -198,9 +201,38 @@ def location_split(stages: list[dict]) -> list[dict] | None:
     return [{"kind": k, "pct": round(p, 1)} for k, p in rows]
 
 
+def _shown(kind: str, project: Path | None, stage_id: str | None = None) -> dict:
+    """A picture as 7 · Menu shows it (menu_pictures.shown, its draft over what is saved): {own, origin, placement,
+    unsaved}; none without a project folder or a stage file that loads."""
+    s = None
+    if project is not None:
+        try:
+            s = menu_pictures.shown(kind, project, stage_id)
+        except Exception:  # noqa: BLE001 - a stage file that does not load: as its IR
+            s = None
+    if s is None:
+        return {"own": False, "origin": None, "placement": dict(menu_pictures.DEFAULT), "unsaved": False}
+    return {"own": s["path"] is not None, "origin": s["origin"], "placement": s["placement"], "unsaved": s["unsaved"]}
+
+
+def pictures(rows: list[dict], tile: dict) -> dict:
+    """The menu's pictures: drawn from the route (generated), the location's tile (_shown) and what is still the
+    template's: the tile without an own one, the art's three pictures when a stage has no art of its own (its row's
+    art says which)."""
+    template = [] if tile["own"] else ["tile"]
+    if not all(r["art"]["own"] for r in rows):
+        template = list(ART_PICTURES) + template
+    return {"generated": list(GENERATED_PICTURES), "tile": tile, "template": template, "slots": menu_pictures.SLOTS}
+
+
 def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dict:
     """The menu for a project's stages [(label, stage id)] under its location (options: stage_spec.spec_options):
-    {location, stages, pictures}. A stage without a Stage IR has only its label: measured at Build."""
+    {location, stages, pictures}. A stage without a Stage IR has only its label: measured at Build. The pictures are as
+    7 · Menu shows them, its changes not saved yet too."""
+    from ..core.stage import is_project, project_dir
+
+    project = project_dir(location["id"]) if location.get("id") else None
+    project = project if project is not None and is_project(project) else None
     rows = []
     for label, sid in stages:
         row: dict = {"label": label, "stage_id": sid, "acr_id": stage_spec.acr_id(location["id"], sid)}
@@ -216,6 +248,8 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
             row["road_width"] = {"own": False, "m": TEMPLATE_ROAD_WIDTH_M, "template": STAGE_TEMPLATE}
         else:
             row["no_ir"] = True
+        # its own art (not its Stage IR's copy: Install passes the project's), where it is and where it is cropped
+        row["art"] = _shown("art", project, sid)
         rows.append(row)
     built = [r for r in rows if not r.get("no_ir")]
     first = built[0] if built else None
@@ -243,5 +277,5 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
     return {
         "location": loc,
         "stages": rows,
-        "pictures": {"generated": list(GENERATED_PICTURES), "template": list(TEMPLATE_PICTURES), "issue": 457},
+        "pictures": pictures(rows, _shown("tile", project)),
     }

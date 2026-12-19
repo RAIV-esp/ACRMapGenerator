@@ -185,7 +185,7 @@ internal static class Verify
                 else ok = false;
                 C(ok, $"  menu {img.Kind}: DT_TracksTextures[{key}] -> {asset} in {string.Join(",", owners)}: {what}");
             }
-            bool art = s.Menu.Art is not null;
+            bool art = s.Menu.HasArt;
             string Want(string kind, string vanillaRef) => art ? Menu.TextureRow(s.Id, kind) : vanillaRef;
             var tTemplate = Rows(van, BaseTables[1])[s.Track.Template];
             C(Ref(tr[s.Id], "Map") == Menu.TextureRow(s.Id, "Map")

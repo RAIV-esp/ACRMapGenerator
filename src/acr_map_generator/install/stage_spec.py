@@ -10,7 +10,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from .. import logo_style, weather
+from .. import logo_style, menu_pictures, weather
 from . import folders
 
 # --- names ---
@@ -62,7 +62,14 @@ def spec_options(location: dict, stage_ids: list[str] | None = None) -> dict:
         ),  # the door's rally plate banner's border ([location] plate_border)
         **{f"{p}_options": logo_style.part_args(location, p) for p in logo_style.PARTS},  # own images of the plates
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
+        "tile": menu_pictures.tile_placement(location),  # the location's own tile's crop, with its file below
     }
+    if location.get("id"):
+        from ..core.stage import is_project, project_dir
+
+        project = project_dir(location["id"])
+        hit = menu_pictures.found("tile", project) if is_project(project) else None
+        out["tile_png"] = str(hit[0]) if hit else None  # the location's own tile (local/ first); None: the template's
     if stage_ids is not None and location.get("id"):
         from ..core import credits
         from ..core.stage import project_dir
@@ -338,11 +345,13 @@ def spec_args(
     styles: str | None = None,
     native: str | None = None,
     marshals: bool = False,
+    art: tuple[Path | None, dict] | None = None,
 ) -> list[str]:
     """gen-ir-spec.ps1's arguments for a stage; time_zone: the legal time of its sky (sky_time_zone); style: its road
     look (road_style); out_dir: where the spec is written (specs_dir); styles: the other surface kinds' looks
     (road_styles); native: its ground in the game's own textures (native_terrain_texturing.stage_value); marshals: the
-    game's marshals at the start and the stop zone (marshals)."""
+    game's marshals at the start and the stop zone (marshals); art: the stage's own art and its placement
+    (menu_pictures.for_stage). The location's tile is in options (spec_options' tile_png and tile)."""
     args = [
         "-Ir",
         str(ir),
@@ -395,6 +404,12 @@ def spec_args(
     for part, arg in (("plate", "-PlateOptions"),):
         if options.get(f"{part}_options"):  # used only with the project's <part>.png, in the Stage IR's menu/
             args += [arg, options[f"{part}_options"]]
+    if "tile_png" in options:  # the project's own tile, or none: the template's even if the Stage IR has a copy
+        args += menu_pictures.args(
+            "tile", Path(options["tile_png"]) if options["tile_png"] else None, options.get("tile") or {}
+        )
+    if art is not None:
+        args += menu_pictures.args("art", art[0], art[1])
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:

@@ -11,6 +11,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from .. import menu_pictures
 from .. import native_terrain_texturing as ntt
 from ..core.files import console_text
 from ..job import Cancelled, Job
@@ -364,6 +365,7 @@ def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callabl
             styles=stage_spec.road_styles(ir, looks),
             native=ntt.stage_value(sid),
             marshals=stage_spec.marshals(sid),
+            art=menu_pictures.for_stage(sid),
         )
         steps.append((sid, "spec", pwsh("scripts/gen-ir-spec.ps1", *args)))
         build = ["-Stages", str(spec), "-Prefix", folders.PREFIX, "-SkipRegistry"]
