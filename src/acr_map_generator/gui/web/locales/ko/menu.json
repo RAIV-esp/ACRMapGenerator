@@ -1,7 +1,7 @@
 {
   "menu.heading": "6 · 메뉴",
   "menu.intro": "게임 메뉴에 나오는 것: 장소의 로고와 타일, 스테이지마다 그림, 설명, 크레딧.",
-  "menu.later": "타일, 스테이지 그림, 설명: 나중에 추가 예정.",
+  "menu.later": "나중에 추가 예정.",
   "menu.logo.heading": "장소 로고",
   "menu.logo.intro": "게임 메뉴에 이 장소의 이름과 함께 나오는 랠리 번호판이에요. 스타일을 고르면 프로젝트 파일에 저장되고, 다음 설치 때 게임에 들어가요.",
   "menu.logo.own": "이 장소에는 직접 만든 로고가 있어요 ({{file}}). 게임에는 이 스타일 대신 그 로고가 나와요.",
@@ -19,5 +19,10 @@
   "menu.logo.style.purple-gold": "보라와 금색",
   "menu.logo.style.brown-gold": "갈색과 금색",
   "menu.logo.style.slate-white": "슬레이트와 흰색",
-  "menu.logo.style.orange-white": "주황과 흰색"
+  "menu.logo.style.orange-white": "주황과 흰색",
+  "menu.tile.heading": "장소 타일",
+  "menu.art.heading": "스테이지 그림",
+  "menu.text.heading": "설명과 크레딧",
+  "menu.logo.menuSize": "게임 메뉴에서 보이는 크기쯤",
+  "menu.logo.picked": "사용 중"
 }

@@ -21,27 +21,43 @@ logo.render = function () {
   const name = state.file.location ? (state.file.location.name || "").split(",")[0].trim().toUpperCase() : "";
   const have = logo.previews && logo.previews.name === name ? logo.previews.previews : null;
   if (!have && !logo.loading && !logo.error && state.stepNo === STEP.menu) logo.load(); // PowerShell: only when shown
+  const label = (key) => t(`menu.logo.style.${key}`);
+  const pic = (key, cls) =>
+    have && have[key] ? el("img", { src: have[key], alt: label(key), className: cls || "" }) : el("span", { className: "muted small", textContent: logo.loading ? t("menu.logo.drawing") : "" });
   const notes = [];
   if (info.own) notes.push(el("p", { className: "notice small", textContent: t("menu.logo.own", { file: info.own }) }));
   if (info.error) notes.push(el("p", { className: "error small", textContent: t("menu.logo.error", { error: info.error }) }));
   if (logo.error) notes.push(el("p", { className: "error small", textContent: t("menu.logo.previewError", { error: logo.error }) }));
-  const cards = Object.keys(info.styles).map((key) => {
-    const label = t(`menu.logo.style.${key}`);
-    const pic = have && have[key] ? el("img", { src: have[key], alt: label }) : el("span", { className: "logo-wait muted small", textContent: logo.loading ? t("menu.logo.drawing") : "" });
+  // the right side: the style pointed at in the list, else the one in use; large, and about the menu's size
+  const preview = el("div", { className: "logo-preview" + (info.own ? " dim" : "") });
+  const show = (key) => {
+    const tags = [key === info.choice ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
+    preview.replaceChildren(
+      el("div", { className: "big" }, pic(key)),
+      el("div", { className: "small-row" }, pic(key), el("span", { textContent: t("menu.logo.menuSize") })),
+      el("div", { className: "caption", textContent: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : "") })
+    );
+  };
+  const rows = Object.keys(info.styles).map((key) => {
     const b = el(
       "button",
-      { type: "button", className: "logo-card" + (info.choice === key ? " on" : ""), title: key === info.default ? `${label} · ${t("menu.logo.default")}` : label },
-      el("span", { className: "logo-pic" }, pic),
-      el("span", { className: "logo-name", textContent: label + (key === info.default ? ` · ${t("menu.logo.default")}` : "") })
+      { type: "button", className: "logo-row" + (info.choice === key ? " on" : "") },
+      el("span", { className: "logo-thumb" }, pic(key)),
+      el("span", {}, label(key), key === info.default ? el("span", { className: "logo-tag", textContent: ` · ${t("menu.logo.default")}` }) : "")
     );
+    b.onmouseenter = () => show(key);
+    b.onfocus = () => show(key);
     b.onclick = () => logo.set(key);
     return b;
   });
+  const list = el("div", { className: "logo-list" + (info.own ? " dim" : "") }, ...rows);
+  list.onmouseleave = () => show(info.choice);
+  show(info.choice);
   box.replaceChildren(
     el("h3", { textContent: t("menu.logo.heading") }),
     el("p", { className: "muted small", textContent: t("menu.logo.intro") }),
     ...notes,
-    el("div", { className: "logo-grid" + (info.own ? " dim" : "") }, ...cards)
+    el("div", { className: "logo-pick" }, list, preview)
   );
 };
 

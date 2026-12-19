@@ -1,7 +1,7 @@
 {
   "menu.heading": "6 · Menu",
   "menu.intro": "What the game's menus show: the location's logo and tile, each stage's artwork, descriptions and the credits.",
-  "menu.later": "The tile, the stages' artwork and the descriptions: coming later.",
+  "menu.later": "Coming later.",
   "menu.logo.heading": "Location logo",
   "menu.logo.intro": "The rally plate the game's menus show for this location, with its name. Pick a style; it is kept in the project file, and the next install puts it in the game.",
   "menu.logo.own": "This location has a logo of its own ({{file}}): the game shows that, not these styles.",
@@ -19,5 +19,10 @@
   "menu.logo.style.purple-gold": "Purple and gold",
   "menu.logo.style.brown-gold": "Brown and gold",
   "menu.logo.style.slate-white": "Slate and white",
-  "menu.logo.style.orange-white": "Orange and white"
+  "menu.logo.style.orange-white": "Orange and white",
+  "menu.tile.heading": "Location tile",
+  "menu.art.heading": "Stage artwork",
+  "menu.text.heading": "Descriptions and credits",
+  "menu.logo.menuSize": "About its size in the game's menu",
+  "menu.logo.picked": "in use"
 }
