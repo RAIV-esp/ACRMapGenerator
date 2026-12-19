@@ -75,15 +75,18 @@ function PlateText($g, [int]$w, [int]$h, [string]$name, [string]$colour = 'white
     $scale
 }
 
-# "RALLY" and $name on the wide banner drawn by $g ($w x $h), left-aligned, in white with the shadow. Returns the name's
-# horizontal scale.
-function WideText($g, [int]$w, [int]$h, [string]$name) {
+# "RALLY" and $name on the wide banner drawn by $g ($w x $h), left-aligned, in white (with the shadow) or black, both
+# moved down by $dy pixels (up when negative). Returns the name's horizontal scale.
+function WideText($g, [int]$w, [int]$h, [string]$name, [string]$colour = 'white', [float]$dy = 0) {
     $g.SmoothingMode = 'AntiAlias'
     $text = New-Object System.Drawing.Drawing2D.GraphicsPath
-    Text $text 'RALLY' $RallyPx $WideLeft $WideRallyBaseline ([float]::MaxValue) -Left | Out-Null
-    $scale = Text $text $name $WideNamePx $WideLeft $WideNameBaseline $WideNameMaxWidth -Left
-    Shadow $g $text $w $h
-    $g.FillPath([System.Drawing.Brushes]::White, $text)
+    Text $text 'RALLY' $RallyPx $WideLeft ($WideRallyBaseline + $dy) ([float]::MaxValue) -Left | Out-Null
+    $scale = Text $text $name $WideNamePx $WideLeft ($WideNameBaseline + $dy) $WideNameMaxWidth -Left
+    if ($colour -eq 'black') { $g.FillPath([System.Drawing.Brushes]::Black, $text) }
+    else {
+        Shadow $g $text $w $h
+        $g.FillPath([System.Drawing.Brushes]::White, $text)
+    }
     $text.Dispose()
     $scale
 }

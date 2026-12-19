@@ -46,7 +46,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the rim's colour) with "RALLY" and the name left-aligned in white and a border in the rim's colour
   (`assets/rally-plate/styles.json` `rim`; left out with `-PlateNoBorder`, `Location.PlateBorder` false). `menu-locations`
   writes them over vanilla Greece's textures into the registry container. The row is written under both the location's
-  row and its logo row until the game's key is known. `verify` checks both. An own logo does not change them (#424).
+  row and its logo row until the game's key is known. `verify` checks both. An own logo does not change them; each
+  can have an own image instead (`-StickerPng` / `-PlatePng` with `-StickerOptions` / `-PlateOptions`, spec
+  `Location.Sticker` / `Location.Plate`): the sticker put in the plate (`location-logo-frame.ps1 -Full`) or fitted as
+  it is, the wide banner covered by it with the border, tab and text over it (`scripts/plate-wide.ps1`,
+  `assets/rally-plate/wide-tab-<style>.png`) (#424).
 - Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
   place of Hafren South's 52°27'N 3°41'W (spec `Variants[].Start` in degrees, written by `gen-ir-spec.ps1`; `MenuInfo.cs`).
   `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,

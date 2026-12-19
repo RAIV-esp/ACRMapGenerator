@@ -48,6 +48,10 @@ param(
     [string]$LogoBackground,                    # with -LogoFrame: #rrggbb behind the image's transparent parts (default: the style's plate colour)
     [switch]$NoPlates,                          # no rally plate banners on the cars (by default the location's round sticker and the door's wide banner, scripts/rally-plates.ps1)
     [switch]$PlateNoBorder,                     # the door's wide banner without its border in the style's rim colour
+    [string]$StickerPng,                        # an own image as the car's round sticker (default: <IR>/menu/sticker.png when it exists)
+    [string]$StickerOptions,                    # how: "frame=true;tag=true;style=<style>;zoom=1;x=0;y=0;rotate=0;background=#rrggbb;text=false;text_colour=white;text_y=0" (spec Location.Sticker)
+    [string]$PlatePng,                          # an own image on the door's wide banner (default: <IR>/menu/plate.png when it exists)
+    [string]$PlateOptions,                      # how: the same keys but frame (spec Location.Plate)
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
     [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, gravel_dirt, gravel_dirt_stony, gravel_dirt_dark, gravel_dirt_red (dirt roads), snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
@@ -211,9 +215,32 @@ else {
         if ($LogoStyle) { $loc.LogoStyle = $LogoStyle }
     }
 }
+# an own image's options, "key=value;..." -> the spec's object (scripts/rally-plates.ps1)
+function PlateImage([string]$png, [string]$options, [string]$what) {
+    $o = [ordered]@{ Png = (Resolve-Path $png).Path }
+    $names = @{ frame = 'Frame'; tag = 'Tag'; style = 'Style'; zoom = 'Zoom'; x = 'OffsetX'; y = 'OffsetY'; rotate = 'Rotate'
+        background = 'Background'; text = 'Text'; text_colour = 'TextColour'; text_y = 'TextOffsetY' }
+    foreach ($kv in @($options -split ';' | ? { $_.Trim() })) {
+        $k, $v = $kv -split '=', 2
+        $k = $k.Trim(); $v = "$v".Trim()
+        if (-not $names.ContainsKey($k)) { throw "-${what}Options: unknown key '$k' (one of $($names.Keys -join ', '))" }
+        $o[$names[$k]] = switch ($k) {
+            { $_ -in 'frame', 'tag', 'text' } { $v -eq 'true' }
+            { $_ -in 'zoom', 'x', 'y', 'rotate', 'text_y' } { [double]::Parse($v, [Globalization.CultureInfo]::InvariantCulture) }
+            'style' { if (-not (Test-Path (Join-Path $PSScriptRoot "..\assets\rally-plate\banner-round-$v.png"))) { throw "-${what}Options style ${v}: no such style" }; $v }
+            'background' { if ($v -notmatch '^#[0-9a-fA-F]{6}$') { throw "-${what}Options background ${v}: #rrggbb" }; $v }
+            'text_colour' { if ($v -notin 'white', 'black') { throw "-${what}Options text_colour ${v}: white or black" }; $v }
+        }
+    }
+    $o
+}
 if (-not $NoPlates) {
     $loc.Plates = $true
     if ($PlateNoBorder) { $loc.PlateBorder = $false }
+    if (-not $StickerPng -and (Test-Path (Join-Path $irDir 'menu\sticker.png'))) { $StickerPng = Join-Path $irDir 'menu\sticker.png' }
+    if (-not $PlatePng -and (Test-Path (Join-Path $irDir 'menu\plate.png'))) { $PlatePng = Join-Path $irDir 'menu\plate.png' }
+    if ($StickerPng) { $loc.Sticker = PlateImage $StickerPng $StickerOptions 'Sticker' }
+    if ($PlatePng) { $loc.Plate = PlateImage $PlatePng $PlateOptions 'Plate' }
     if (-not $Logo -and $LogoStyle -and -not $loc.LogoStyle) { $loc.LogoStyle = $LogoStyle }   # the plates follow the style
 }
 if ($Country) { $loc.Country = $Country }

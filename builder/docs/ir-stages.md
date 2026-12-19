@@ -67,6 +67,8 @@ comes from `stage.json` and can be overridden:
 | `-LogoNoTag` | with `-LogoFrame`: the plate without its ACRMG band, spec `Location.LogoTag` false |
 | `-NoOwnLogo` | the generated plate even when the IR has an own logo (`<IR>/menu/logo.png`): a style picked over it in the app |
 | `-NoPlates` | no rally plate banners on the cars. By default the spec has `Location.Plates`: the location's round sticker and the door's wide banner, in `-LogoStyle` (`scripts/rally-plates.ps1`, `DT_StickersTrackLogos`) |
+| `-StickerPng` | an own image as the car's round sticker (default `<IR>/menu/sticker.png` when it exists), spec `Location.Sticker.Png`; with `-StickerOptions` "frame=true;tag=true;style=<style>;zoom=1;x=0;y=0;rotate=0;background=#rrggbb;text=false;text_colour=white;text_y=0" (any of them): put in the plate of its style or fitted as it is (`frame=false`) |
+| `-PlatePng` | an own image on the door's wide banner (default `<IR>/menu/plate.png`), spec `Location.Plate`; `-PlateOptions` takes the same keys but `frame` (`scripts/plate-wide.ps1`) |
 | `-PlateNoBorder` | the door's wide banner without its border in the style's rim colour, spec `Location.PlateBorder` false |
 | `-LogoZoom` | with `-LogoFrame`: the image's size, 1 (the default) covering the plate's inside, 0.1 to 8; smaller shows the background around it. Spec `Location.LogoZoom` |
 | `-LogoText` | with `-LogoFrame`: "RALLY" and the location name written over the image as the generated logo has them (`scripts/rally-plate-text.ps1`), spec `Location.LogoText` |
