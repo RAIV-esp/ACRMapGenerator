@@ -62,20 +62,20 @@ const callNo = (c) => `${c.call}${c.subcall > 1 ? "." + c.subcall : ""}`;
 const sideName = (s) => (s === "left" || s === "right" ? t(`pacenotes.side.${s}`) : s);
 const isTurnWord = (w) => !!(notes.view && notes.view.words && (notes.view.words.TurnDetails || []).includes(w));
 // --- the written note style (the list, the map's labels): as crews write pacenotes, e.g. a club rally's book
-// (6 fastest) and the game's own visual notes (Steam guide): "ᴸᵍ4R → !SqL + 2L<" with landmarks above (@Gate) and the
-// ground below (/bmps). Rules: wiki Pacenotes. into →, and + (on the line), caution ! before, the length (Lg) above
+// (6 fastest) and the game's own visual notes (Steam guide): "ᴸᵍ4R / !SqL + 2L<" with landmarks above (@Gate) and the
+// ground below (^Bmps). Rules: wiki Pacenotes. into /, and + (on the line), caution ! before, the length (Lg) above
 // before, plus / minus above after the side (4L⁺, so the line's + stays "and"), the corner's change after it
-// (> tightens, < opens), the cut, then the words: At... as @..., Over / Into / Through ... as /... below, others above.
+// (> tightens, < opens), the cut, then the words: At... as @..., Over / Into / Through ... as ^... below, others above.
 // view.noteStyle false: the game's own words (callText) ---
 const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
 const sup = (t) => `<sup>${esc(t)}</sup>`;
 const sub = (t) => `<sub>${esc(t)}</sub>`;
-const NOTE_GRADE = { flat: "F", kink: "K", square: "Sq", hairpin: "HP", acute_hairpin: "aHP", open_hairpin: "oHP", sudden: "Sud", kinks: "Kinks", kinks_starting: "Kinks", left_right: "L-R", right_left: "R-L", chicane: "Chic", chicane_entry: "ChicIn" };
+const NOTE_GRADE = { flat: "F", kink: "K", square: "Sq", hairpin: "HP", acute_hairpin: "aHP", open_hairpin: "oHP", sudden: "Sud", kinks: "KNS", kinks_starting: "KNS", left_right: "L-R", right_left: "R-L", chicane: "Chic", chicane_entry: "ChicIn" };
 const NOTE_CHANGE = { tightens: ">", tightens_late: ">" + sup("late"), opens: "<", opens_late: "<" + sup("late") };
 const NOTE_LENGTH = { short: "Sh", long: "Lg", very_long: "VLg" };
-const NOTE_PRE = { Caution: "!", Brake: sup("Brake"), HeavyBrake: sup("HvyBrake"), Handbrake: sup("Hbrake") };
+const NOTE_PRE = { Caution: "!", Brake: sup("BR"), HeavyBrake: sup("HvBR"), Handbrake: sup("HBR") };
 // short forms where the word is long or its initial would clash (KL is a kink left, so keep left is KpL)
-const NOTE_WORD = { KeepLeft: "KpL", KeepRight: "KpR", KeepMiddle: "KpM", KeepIn: "KpIn", KeepOut: "KpOut", Caution: "!", DontCut: "DC", Slippery: "Slpy", Narrows: "Nrw", Widens: "Wdn", Hidden: "Hid", Blind: "Blnd", Late: "late" };
+const NOTE_WORD = { KeepLeft: "KpL", KeepRight: "KpR", KeepMiddle: "KpM", KeepIn: "KpIn", KeepOut: "KpOut", Caution: "!", DontCut: "DC", Brake: "BR", HeavyBrake: "HvBR", Handbrake: "HBR", SlowDown: "SD", Slippery: "Slpy", Narrows: "Nrw", Widens: "Wdn", Hidden: "Hid", Blind: "Blnd", Late: "late" };
 // the place or thing a word names, short (Junction: Jct), after @ (at), / (over, into, through) or alone
 const NOTE_THING = { Junction: "Jct", Crossroad: "Xrd", Roundabout: "Rbt", Bridge: "Br", Tunnel: "Tnl", Water: "Wtr", Crest: "Cr", BigCrest: "BigCr", SmallCrest: "SmCr", FlatCrest: "FlCr", Jump: "Jmp", BigJump: "BigJmp", JumpSmall: "SmJmp", JumpBig: "BigJmp", JumpMaybe: "Jmp?", Bump: "Bmp", Bumps: "Bmps", Dip: "Dip", Gate: "Gate", Sign: "Sign", Signs: "Signs", House: "House", Tyres: "Tyres", Rail: "Rail", Barrel: "Barrel", Bale: "Bale", Poles: "Poles" };
 const thing = (t) => NOTE_THING[t] || NOTE_THING[t.replace(/^The/, "")] || wordLabel(t);
@@ -83,7 +83,7 @@ const noteWord = (w) => {
   if (NOTE_WORD[w]) return sup(NOTE_WORD[w]);
   if (/^At(The)?[A-Z]/.test(w)) return sup("@" + thing(w.replace(/^At(The)?/, "")));
   if (/^After(The)?[A-Z]/.test(w)) return sup("after " + thing(w.replace(/^After(The)?/, "")));
-  if (/^(Over|Into|Through)[A-Z]/.test(w)) return sub("/" + thing(w.replace(/^(Over|Into|Through)/, "")));
+  if (/^(Over|Into|Through)[A-Z]/.test(w)) return sub("^" + thing(w.replace(/^(Over|Into|Through)/, "")));
   if (NOTE_THING[w]) return sup(NOTE_THING[w]);
   return sup(wordLabel(w));
 };
@@ -108,9 +108,9 @@ const noteHTML = (c) => {
   const words = (c.extras || []).map(noteWord).join(" ");
   return `${pre}${len}${esc(grade + side)}${pm}${change}${cut}${words ? " " + words : ""}`;
 };
-// a whole call: its corners joined by → (into) and & (and), a distance after a gap
+// a whole call: its corners joined by / (into) and + (and), a distance after a gap
 const noteLine = (cs) =>
-  cs.map((c, i) => (i ? (c.link === "into" ? " → " : c.link === "and" ? " + " : "&nbsp;&nbsp;") : "") + noteHTML(c)).join("");
+  cs.map((c, i) => (i ? (c.link === "into" ? " / " : c.link === "and" ? " + " : "&nbsp;&nbsp;") : "") + noteHTML(c)).join("");
 const noteStyle = () => view.noteStyle !== false;
 // the cards (map and drive) in the notation: text only, the corner with its side (ᴸᵍ4R⁻)
 const noteChange = (c) => {
@@ -120,7 +120,7 @@ const noteChange = (c) => {
 };
 // the cards: the corner's change right beside it (HPL<, 6L>5), as the game puts its badge by the tile
 const NOTE_CARD = {
-  link: (c) => (c.link === "into" ? "→" : "+"),
+  link: (c) => (c.link === "into" ? "/" : "+"),
   // the words before and after sit on lines of their own on a card: plain, not raised or lowered as on the line
   pre: (c) => flat((c.pre || []).map((w) => NOTE_PRE[w] || esc(wordLabel(w))).join(" ")),
   grade: (c) => {
@@ -1249,7 +1249,7 @@ notes.playCards = function () {
   const P = notes.play,
     box = $("np-cards");
   if (!P.groups || P.m == null || !window.viewer3d) return (box.hidden = true);
-  // a row per call, a card per corner in it (side by side: "4R → SqL + 5R"); a distance or the finish on the card
+  // a row per call, a card per corner in it (side by side: "4R / SqL + 5R"); a distance or the finish on the card
   // before it, or its own card when the call has no corner. The rows stack upwards: the call just passed on top
   const rows = P.groups.map((g) => {
     const items = [];
