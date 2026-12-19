@@ -208,6 +208,33 @@ def menu_location(location: dict, options: dict, rows: dict) -> dict:
     }
 
 
+def _own_logo(location_id: str) -> Path | None:
+    """The location's own logo.png (logo_style.own_logo), None without one or without a saved project."""
+    from ..core import stage as stage_mod
+
+    try:
+        project = stage_mod.project_dir(location_id)
+    except Exception:  # noqa: BLE001 - no project folder for this id: no own logo
+        return None
+    return logo_style.own_logo(project) if stage_mod.is_project(project) else None
+
+
+def logo_changed(loc: dict, own: Path | None) -> bool:
+    """Whether the installed spec's Location shows another logo than the location's own logo.png (own, None: the
+    generated plate): one put in or taken away since, or another image (the spec's LogoPng is the Stage IR's copy)."""
+    if loc.get("Logo"):  # a vanilla logo row, given by hand: not the app's
+        return False
+    png = loc.get("LogoPng")
+    if own is None:
+        return bool(png)
+    if not png:
+        return True
+    try:
+        return Path(png).read_bytes() != own.read_bytes()
+    except OSError:
+        return True
+
+
 def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict) -> dict:
     """Per stage (label, stage id): its ACR id, its Stage IR and whether it is installed:
     - "no_ir": no Stage IR yet (7 · Build makes it);
@@ -221,6 +248,7 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
     ids = set(state.get("ids") or [])
     mods = folders.mods_dir(game) if game else None
     builder = builder_content()
+    own_logo = _own_logo(location_id)
     out = {}
     for label, sid in stages:
         acr = stage_spec.acr_id(location_id, sid)
@@ -303,6 +331,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]
                 ):
                     why.append("the logo's style changed")
+                if logo_changed(loc, own_logo):
+                    why.append("the logo changed")
                 if "EdgePosts" not in s:  # built before the edge posts were off by default: it has them
                     if not options.get("edge_posts"):
                         why.append("the edge posts are now off unless asked for")

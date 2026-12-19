@@ -98,7 +98,8 @@ def own_logo(project: Path) -> Path | None:
 
 def info(project: Path | None) -> dict:
     """For the app: the choice (a choice the app does not know, the project file edited by hand, is shown as DEFAULT
-    with the error; Install refuses it), every style and whether the location has a logo of its own."""
+    with the error; Install refuses it), every style and the location's own logo if it has one: its file and where it
+    is ("project": the app put it there and can take it away; "local": put there by hand, private)."""
     choice = read(project) if project is not None else DEFAULT
     try:
         check(choice)
@@ -106,7 +107,60 @@ def info(project: Path | None) -> dict:
     except ValueError as e:
         choice, error = DEFAULT, str(e)
     own = own_logo(project) if project is not None else None
-    return {"choice": choice, "default": DEFAULT, "error": error, "styles": STYLES, "own": str(own) if own else None}
+    where = None if own is None else ("project" if own.parent == project else "local")
+    return {
+        "choice": choice,
+        "default": DEFAULT,
+        "error": error,
+        "styles": STYLES,
+        "own": str(own) if own else None,
+        "own_where": where,
+        "own_stamp": own.stat().st_mtime if own else None,
+    }
+
+
+def _pwsh(args: list[str], what: str) -> None:
+    run = subprocess.run(
+        ["pwsh", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", *args],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
+    )  # fmt: skip
+    if run.returncode != 0:
+        raise RuntimeError(f"{what} failed: {(run.stderr or run.stdout).strip()[-400:]}")
+
+
+def save_own(project: Path, src: Path) -> Path:
+    """The image chosen as the location's own logo, kept as <project>/logo.png (any format System.Drawing reads, as
+    the builder does, written as PNG). It is shared with the project's stages, as their files are."""
+    dst = project / "logo.png"
+    tmp = project / "logo.png.part"
+    _pwsh(
+        ["-Command", "& { param($i, $o) Add-Type -AssemblyName System.Drawing; $b = [System.Drawing.Bitmap]::new($i); "
+         "$b.Save($o, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose() }", str(src), str(tmp)],
+        "reading the image",
+    )  # fmt: skip
+    tmp.replace(dst)
+    return dst
+
+
+def remove_own(project: Path) -> bool:
+    """Take the project's own logo.png away (the styles are used again); True when there was one."""
+    p = project / "logo.png"
+    if p.is_file():
+        p.unlink()
+        return True
+    return False
+
+
+def own_preview(builder: Path, own: Path) -> str:
+    """The own logo as the builder fits it into the menu's 485x218 plate (scripts/location-logo-png.ps1): a PNG data
+    URL."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "logo.png"
+        _pwsh(
+            ["-File", str(builder / "scripts" / "location-logo-png.ps1"), "-In", str(own), "-Out", str(out)],
+            "fitting the logo",
+        )
+        return "data:image/png;base64," + base64.b64encode(out.read_bytes()).decode("ascii")
 
 
 def previews(builder: Path, name: str) -> dict[str, str]:

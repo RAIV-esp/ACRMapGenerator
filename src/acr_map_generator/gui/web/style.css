@@ -1078,3 +1078,8 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .logo-preview .small-row { display: flex; align-items: center; gap: 12px; color: #c9cbd0; font-size: 12px; }
 .logo-preview .small-row img { width: 200px; height: auto; }
 .logo-preview .caption { color: #e8e8e8; font-size: 13px; font-weight: 600; }
+.logo-row.dim { opacity: .45; }
+.logo-row.add .logo-thumb { border: 2px dashed var(--border, #888); border-radius: 6px; color: var(--muted, #888); font-size: 12px; text-align: center; padding: 0 6px; }
+.logo-row.add:hover .logo-thumb { color: inherit; border-color: var(--accent); }
+.logo-preview p { margin: 0; color: #a9abb0; word-break: break-all; }
+.logo-preview .acts { display: flex; gap: 8px; }

@@ -1,5 +1,6 @@
 """The style of a location's generated menu logo (logo_style.py), kept in the project file's [location]."""
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -52,7 +53,42 @@ def test_info_shows_an_unknown_choice_as_the_default(tmp_path):
     i = logo_style.info(project)
     assert i["choice"] == logo_style.DEFAULT and "mars" in i["error"] and i["own"] is None
     (project / "logo.png").write_bytes(b"png")
-    assert logo_style.info(project)["own"].endswith("logo.png")
+    i = logo_style.info(project)
+    assert i["own"].endswith("logo.png") and i["own_where"] == "project" and i["own_stamp"]
+    assert logo_style.remove_own(project) and logo_style.info(project)["own"] is None
+    assert not logo_style.remove_own(project)
+
+
+@pytest.mark.skipif(shutil.which("pwsh") is None, reason="needs PowerShell 7, as Install does")
+def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
+    from PIL import Image
+
+    src = tmp_path / "mine.jpg"
+    Image.new("RGB", (300, 120), (200, 30, 30)).save(src)
+    project = tmp_path / "p"
+    project.mkdir()
+    dst = logo_style.save_own(project, src)
+    assert dst == project / "logo.png" and not (project / "logo.png.part").exists()
+    with Image.open(dst) as im:
+        assert im.format == "PNG" and im.size == (300, 120)
+    url = logo_style.own_preview(Path(__file__).parents[1] / "builder", dst)
+    assert url.startswith("data:image/png;base64,")
+
+
+def test_install_sees_an_own_logo_put_in_or_taken_away(tmp_path):
+    from acr_map_generator.install.status import logo_changed
+
+    own = tmp_path / "logo.png"
+    own.write_bytes(b"one")
+    copy = tmp_path / "ir-logo.png"
+    copy.write_bytes(b"one")
+    assert not logo_changed({"GenLogo": True}, None)
+    assert logo_changed({"GenLogo": True}, own)  # put in
+    assert logo_changed({"LogoPng": str(copy)}, None)  # taken away
+    assert not logo_changed({"LogoPng": str(copy)}, own)
+    own.write_bytes(b"two")
+    assert logo_changed({"LogoPng": str(copy)}, own)  # another image
+    assert not logo_changed({"Logo": "Sweden"}, own)  # a vanilla row given by hand
 
 
 def test_install_passes_the_style_to_the_builder():

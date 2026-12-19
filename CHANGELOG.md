@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **6 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
   shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
   it in the game. A location with a `logo.png` of its own keeps showing that (#424).
+- **6 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, BMP, GIF or TIFF) instead of a
+  style: it is kept in the project's folder as `logo.png`, previewed as the game's menu will fit it, and can be removed
+  again to go back to the style. Install marks the installed stages out of date when the logo is put in, changed or
+  taken away (#424).
 
 ### Changed
 

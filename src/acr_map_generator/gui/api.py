@@ -15,6 +15,7 @@ from ..session import Session
 
 PROJECT_FILES = ("ACR Map Generator projects (*.acrmg)",)
 ROUTE_FILES = ("Route files (*.kml;*.kmz;*.gpx;*.geojson)",)  # imported as a new project
+IMAGE_FILES = ("Images (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)",)  # the location's own logo
 # national servers (imagery, land use) that failed a stage's Fetch: provider id -> (when asked, whether it answered);
 # asked again after ANSWERS_S, and after a Fetch (Api._kept_answers)
 _answers: dict[str, tuple[float, bool]] = {}
@@ -822,6 +823,50 @@ class Api:
             raise RuntimeError("save the project first (Ctrl+S): the logo's style is kept in its project file")
         logo_style.write(project, choice)
         return {"file": self._file_info()}
+
+    def _logo_project(self) -> Path:
+        from ..core import stage as stage_mod
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        if self._install and self._install.running:
+            raise RuntimeError("an install is running: change it once it is done")
+        project = stage_mod.project_dir(self._session.location["id"])
+        if not stage_mod.is_project(project):
+            raise RuntimeError("save the project first (Ctrl+S): the logo is kept in its folder")
+        return project
+
+    @_safe
+    def choose_own_logo(self) -> dict | None:
+        """An image chosen as the location's own logo, kept as <project>/logo.png: the game shows it instead of the
+        styles (Install again). None when the dialog is closed."""
+        import webview
+
+        project = self._logo_project()
+        paths = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=IMAGE_FILES)
+        if not paths:
+            return None
+        logo_style.save_own(project, Path(paths[0]))
+        return {"file": self._file_info()}
+
+    @_safe
+    def remove_own_logo(self) -> dict:
+        """Take the project's own logo.png away: the chosen style is used again (Install again)."""
+        logo_style.remove_own(self._logo_project())
+        return {"file": self._file_info()}
+
+    @_safe
+    def own_logo_preview(self) -> dict:
+        """The location's own logo as the builder fits it into the menu's plate (logo_style.own_preview)."""
+        from ..core import stage as stage_mod
+        from ..install import folders
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        own = logo_style.own_logo(stage_mod.project_dir(self._session.location["id"]))
+        if own is None:
+            return {"path": None, "preview": None}
+        return {"path": str(own), "stamp": own.stat().st_mtime, "preview": logo_style.own_preview(folders.BUILDER, own)}
 
     @_safe
     def logo_previews(self) -> dict:

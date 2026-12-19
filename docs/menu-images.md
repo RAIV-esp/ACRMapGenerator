@@ -52,8 +52,18 @@ logo_style = "petrol-white"  # charcoal-gold (the default), green-gold, navy-whi
 ```
 
 Install passes it to the builder (`gen-ir-spec.ps1 -LogoStyle`); installed stages are out of date until installed
-again. With a `logo.png` of its own the location shows that, and 6 · Menu says so. A long name is made narrower to fit,
-never smaller; one squeezed below 80% of its width gets a warning in the install's log.
+again. A long name is made narrower to fit, never smaller; one squeezed below 80% of its width gets a warning in the
+install's log.
+
+## Your own logo
+
+6 · Menu's last tile, **+ Your own image…**, takes an image instead of a style: PNG, JPG, BMP, GIF or TIFF, any
+size. The app keeps it as the project's `logo.png` (written as PNG) and shows it as the builder will fit it into the
+menu's 485 × 218 plate (`scripts/location-logo-png.ps1`: a white background touching the border is cleared, the rest
+cropped to what is drawn and scaled to fit). While it is there the game shows it, not the style; **Remove** takes it
+away and the style is used again. Either way, installed stages are out of date until installed again.
+
+A `logo.png` in `local/` (below) wins over the project's: 6 · Menu says so, and it is taken away by hand.
 
 ## Local-only images
 
