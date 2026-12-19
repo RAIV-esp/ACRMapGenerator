@@ -50,8 +50,9 @@ scrolled with the wheel is not caught by it). Beside it, each slot is drawn as t
 the frames back centred and largest, **Another image…** replaces the image and **Remove** takes it away: the
 template's pictures are used again.
 
-These changes are kept for the project's **Save** (the bar's Save, Ctrl+S, or **Save** on the line 7 · Menu shows over
-the pictures while there are some): until then they wait in the project's `_menu_draft/` folder, are shown as they
+These changes are kept for the project's **Save** (the bar's Save, Ctrl+S, or **Save** on the line at the top of
+7 · Menu while there are some), as every change in 7 · Menu is: the logo's and the door plate's too
+([below](#your-own-logo)). Until then they wait in the project's `_menu_draft/` folder, are shown as they
 will be and stay there when the app is closed, as Terrain's changes do. **Discard** drops them. Install uses what is
 saved. A project's zip leaves the folder out.
 
@@ -111,13 +112,13 @@ install's log.
 ## Your own logo
 
 7 · Menu's last tile, the dashed plate **+ Your own image…**, takes an image of your own: PNG, JPG, SVG, BMP, GIF or
-TIFF, any size. The app keeps it as the project's `logo.png` (written as PNG; an SVG is drawn 2400 px on its longer
+TIFF, any size. Saved, the app keeps it as the project's `logo.png` (written as PNG; an SVG is drawn 2400 px on its longer
 side) and shows it as the builder will draw it:
 
 - **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
   under the frame picked in **Frame** below the preview, one swatch per style (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
   keeps the band at the bottom of the plate. In the large preview, drag the image to move it, zoom it with the
-  wheel or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider (it stops at 0°;
+  wheel (once the preview is clicked, so scrolling the page past it does not) or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider (it stops at 0°;
   the box beside it takes an exact angle). A larger image
   always covers the plate and a smaller one stays inside it. **Background** is the colour around a smaller image and
   behind transparent parts (**Plate colour**: the style's). **Reset** puts the image back, centred, covering the
@@ -145,8 +146,12 @@ logo_text_y = -20.0 # the text moved down, pixels of the 800 x 352 plate (up whe
 
 Clicking a style's tile uses that style's generated plate instead; the image stays in the project, with its frame and
 options, and clicking its tile uses it again (`logo_own = false` while a style is used over it; the frame is
-`logo_frame_style`). **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
-until installed again.
+`logo_frame_style`). **Remove** takes the image away and the generated plate is used again.
+
+Every change here (the style, the image, its options, the door plate below and a template used) waits for the
+project's **Save**, as the stage pictures do ([above](#your-own-tile-and-stage-pictures)): until then it is kept in
+`_menu_draft/` (`logo.json`, and `logo.png` or `plate.png` chosen), shown as it will be, and **Discard** drops it.
+Saved, it marks installed stages out of date until installed again.
 
 A `logo.png` in `local/` (below) wins over the project's: 7 · Menu says so, and it is taken away by hand.
 
@@ -180,7 +185,7 @@ plate_border = false  # the door's rally plate banner without its border
 ### Your own image on the door banner
 
 Under the door plate, **+ Your own image…** puts an image of your own (PNG, JPG, SVG, BMP, GIF or TIFF) on the
-**door banner**, apart from the logo. It is kept in the project's folder as `plate.png` and copied into the Stage
+**door banner**, apart from the logo. Saved, it is kept in the project's folder as `plate.png` and copied into the Stage
 IR's `menu/` folder on export.
 
 It is moved and zoomed on the door plate's picture, as the logo is: drag the image, the wheel or the slider zooms

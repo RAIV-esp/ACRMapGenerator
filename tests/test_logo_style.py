@@ -35,13 +35,17 @@ def test_the_choice_is_kept_in_the_project_file(tmp_path):
     before = f.read_text(encoding="utf-8")
     assert logo_style.read(project) == logo_style.DEFAULT
     assert logo_style.write(project, "navy-white")
-    assert logo_style.read(project) == "navy-white"
+    assert logo_style.read(project) == "navy-white"  # as 7 · Menu shows it
+    assert logo_style.read(project, draft=False) == logo_style.DEFAULT and f.read_text(encoding="utf-8") == before
     assert logo_style.write(project, "green-gold")
-    assert f.read_text(encoding="utf-8").count("logo_style = ") == 1
     assert not logo_style.write(project, "green-gold")  # no change
+    assert logo_style.has_draft(project)
+    assert logo_style.save_draft(project)  # the project's Save
+    assert not logo_style.has_draft(project) and not (project / logo_style.DRAFT_DIR).exists()
+    assert f.read_text(encoding="utf-8").count("logo_style = ") == 1
     loc = stage_mod.read_location(project)
     assert stage_mod.LocationInfo(**loc).logo_style == "green-gold"  # the stage files' [location] takes it
-    assert logo_style.write(project, logo_style.DEFAULT)
+    assert logo_style.write(project, logo_style.DEFAULT) and logo_style.save_draft(project)
     assert f.read_text(encoding="utf-8") == before  # the default: the key goes
     with pytest.raises(ValueError):
         logo_style.write(project, "mars")
@@ -74,7 +78,10 @@ def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
     project = tmp_path / "p"
     project.mkdir()
     dst = logo_style.save_own(project, src)
-    assert dst == project / "logo.png" and not (project / "logo.png.part").exists()
+    assert dst == project / logo_style.DRAFT_DIR / "logo.png" and not dst.with_name("logo.png.part").exists()
+    assert logo_style.own_logo(project) is None and logo_style.own_logo(project, draft=True) == dst
+    assert logo_style.save_draft(project)  # the project's Save
+    dst = project / "logo.png"
     with Image.open(dst) as im:
         assert im.format == "PNG" and im.size == (300, 120)
     builder = Path(__file__).parents[1] / "builder"
@@ -216,6 +223,8 @@ def test_an_own_logo_kept_as_a_template_and_used_for_another_location(tmp_path, 
         "text_colour": "black", "text_y": -20.0,
     }  # fmt: skip
     logo_style.apply_template(b, "my-club")
+    assert logo_style.own_logo(b) is None and logo_style.own_logo(b, draft=True).read_bytes().endswith(b"image")
+    assert logo_style.save_draft(b)
     assert (b / "logo.png").read_bytes() == b"\x89PNG\r\n\x1a\nimage"
     assert (
         logo_style.info(b)["frame_style"] == "navy-white" and logo_style.info(b)["own_used"]
@@ -267,16 +276,22 @@ def test_a_style_picked_over_an_own_logo_keeps_the_image_and_its_frame(tmp_path)
     assert logo_style.write_frame_style(project, "maroon-white")
     i = logo_style.info(project)
     assert i["own_used"] and i["frame_style"] == "maroon-white" and i["choice"] == logo_style.DEFAULT
-    loc = logo_style.location_keys(project)
+    loc = logo_style.location_keys(project, draft=True)
     assert stage_spec.spec_options({"id": "p", "name": "P", **loc})["logo_style"] == "maroon-white"  # the frame's
     logo_style.write(project, "green-gold")
     assert logo_style.write_own_used(project, False)  # the tile picked over the image
     i = logo_style.info(project)
     assert not i["own_used"] and i["own"] and i["frame_style"] == "maroon-white"
-    opts = stage_spec.spec_options({"id": "p", "name": "P", **logo_style.location_keys(project)})
+    opts = stage_spec.spec_options({"id": "p", "name": "P", **logo_style.location_keys(project, draft=True)})
     assert opts["logo_style"] == "green-gold" and opts["logo_own"] is False
+    assert logo_style.location_keys(project) == {}  # install's: saved
+    assert logo_style.save_draft(project)
+    assert logo_style.location_keys(project)["logo_own"] is False
     stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes them
-    assert logo_style.remove_own(project) and "logo_own" not in f.read_text(encoding="utf-8")
+    assert logo_style.remove_own(project) and (project / "logo.png").is_file()  # until saved
+    assert logo_style.own_logo(project, draft=True) is None and logo_style.info(project)["own"] is None
+    assert logo_style.save_draft(project) and not (project / "logo.png").exists()
+    assert "logo_own" not in f.read_text(encoding="utf-8")
     assert "logo_frame_style" not in f.read_text(encoding="utf-8")
 
 
@@ -295,11 +310,12 @@ def test_an_own_image_of_the_door_banner_is_kept_apart_from_the_logo(tmp_path):
         logo_style.part_args({}, "sticker")
     (project / "plate.png").write_bytes(b"\x89PNG\r\n\x1a\nplate")
     logo_style.write_part(project, "plate", None, zoom=1.25, x=-0.1, background="#FFFFFF")
-    loc = logo_style.location_keys(project)
+    loc = logo_style.location_keys(project, draft=True)
     assert logo_style.part_args(loc, "plate") == "style=charcoal-gold;zoom=1.25;x=-0.1;background=#ffffff"
     assert "plate_style" not in loc  # follows the logo's style until one is picked
     logo_style.write_part(project, "plate", "maroon-white", tag=False, rotate=-10, text=True, text_colour="black",
                           text_y=-12)  # fmt: skip
+    assert logo_style.save_draft(project)
     loc = logo_style.location_keys(project)
     assert (
         logo_style.part_args(loc, "plate")
@@ -321,6 +337,7 @@ def test_an_own_image_of_the_door_banner_is_kept_apart_from_the_logo(tmp_path):
     assert status.part_changed(spec_loc, "plate", None, "")
     assert logo_style.info(project)["plate"]["file"] and "sticker" not in logo_style.info(project)
     assert logo_style.remove_part(project, "plate") and logo_style.remove_part(project, "plate") is False
+    assert logo_style.save_draft(project) and not (project / "plate.png").exists()
     assert f.read_text(encoding="utf-8") == before
 
 
@@ -364,3 +381,33 @@ def test_the_cars_plates_are_drawn_with_the_own_logo_and_banner_image(tmp_path):
     assert im["round"].size == (800, 352) and im["wide"].size == (800, 240)
     assert im["round"].getpixel((400, 176))[0] > 150  # the red logo, fitted as it is
     assert im["wide"].getpixel((400, 200))[2] > 150  # the blue image covers the banner
+
+
+def test_the_logos_changes_wait_for_the_projects_save_with_the_menus_pictures(tmp_path):
+    from acr_map_generator import menu_pictures
+
+    project = tmp_path / "p"
+    project.mkdir()
+    f = stage_mod.location_file(project)
+    f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n', encoding="utf-8")
+    before = f.read_text(encoding="utf-8")
+    (project / "plate.png").write_bytes(b"saved")
+    png = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\nmine").decode()
+    logo_style.save_own_png(project, png)
+    logo_style.write_plate_border(project, False)
+    assert logo_style.remove_part(project, "plate") and (project / "plate.png").is_file()
+    assert logo_style.part_file(project, "plate") and logo_style.part_file(project, "plate", True) is None
+    assert menu_pictures.has_draft(project)  # the app's Save lit
+    menu_pictures.draft_place(project, "tile", None, {"zoom": 2})
+    menu_pictures.draft_place(project, "tile", None, dict(menu_pictures.DEFAULT))  # the pictures' draft emptied
+    assert logo_style.has_draft(project) and (project / logo_style.DRAFT_DIR / "logo.png").is_file()  # the logo's stays
+    assert menu_pictures.discard_draft(project)
+    assert not menu_pictures.has_draft(project) and not (project / logo_style.DRAFT_DIR).exists()
+    assert f.read_text(encoding="utf-8") == before and (project / "plate.png").read_bytes() == b"saved"
+    logo_style.save_own_png(project, png)
+    logo_style.write_plate_border(project, False)
+    assert logo_style.remove_part(project, "plate")
+    assert menu_pictures.save_draft(project) == ["logo"]
+    assert (project / "logo.png").read_bytes().endswith(b"mine") and not (project / "plate.png").exists()
+    assert "plate_border = false" in f.read_text(encoding="utf-8")
+    assert not menu_pictures.has_draft(project) and not (project / logo_style.DRAFT_DIR).exists()

@@ -210,9 +210,16 @@ pictures.kept = function (file) {
   if (!file) return;
   state.file = file;
   updateSave();
+  pictures.showUnsaved();
 };
 
-// 7 · Menu's picture changes not saved: a line over the pictures, with Save and Discard
+// the line at the top of 7 · Menu, while its pictures, the logo or the plates have changes not saved
+pictures.showUnsaved = function () {
+  const box = $("menu-unsaved");
+  if (box) box.replaceChildren(pictures.unsavedLine());
+};
+
+// 7 · Menu's changes not saved (pictures, logo, plates): a line with Save and Discard
 pictures.unsavedLine = function () {
   if (!state.file || !state.file.menu_unsaved) return "";
   const save = el("button", { className: "primary", textContent: t("menu.pictures.save") });
@@ -222,6 +229,7 @@ pictures.unsavedLine = function () {
     if (!confirm(t("menu.pictures.discardConfirm"))) return;
     try {
       pictures.kept((await api("discard_menu_pictures")).file);
+      logo.enter(); // the logo as saved
       menuView.enter();
     } catch (e) {
       reportError(e.message);
