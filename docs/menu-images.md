@@ -42,12 +42,12 @@ tile. When a file is missing:
 ## The generated logo's style
 
 Without a `logo.png`, the builder draws the location's logo: a rally plate with "RALLY" and the location's name.
-6 · Menu shows it in each of its ten styles, drawn with the location's name as the builder will (it needs PowerShell
+6 · Menu shows it in each of its eleven styles, drawn with the location's name as the builder will (it needs PowerShell
 7, as Install does), and keeps the one picked in the project file:
 
 ```toml
 [location]
-logo_style = "petrol-white"  # charcoal-gold (the default), green-gold, navy-white, petrol-white, burgundy-gold,
+logo_style = "petrol-white"  # charcoal-gold (the default), green-gold, navy-white, petrol-white, burgundy-gold, maroon-white,
                              # charcoal-orange, purple-gold, brown-gold, slate-white, orange-white
 ```
 

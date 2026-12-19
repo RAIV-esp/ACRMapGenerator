@@ -26,6 +26,7 @@ STYLES: dict[str, str] = {
     "navy-white": "Navy and white",
     "petrol-white": "Petrol and white",
     "burgundy-gold": "Burgundy and gold",
+    "maroon-white": "Maroon and white",
     "charcoal-orange": "Charcoal and orange",
     "purple-gold": "Purple and gold",
     "brown-gold": "Brown and gold",
