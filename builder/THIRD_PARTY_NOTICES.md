@@ -22,7 +22,7 @@ memory; the version and source used are given in each row.
 | [BCnEncoder.Net](https://github.com/Nominom/BCnEncoder.NET) | 2.2.1 | MIT OR Unlicense (public domain) | Block-compressed texture encoding/decoding. |
 | [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) | 13.0.4 | MIT | JSON in `acr-ref` and `acr-additive`. |
 | [Iced](https://github.com/icedland/iced) | 1.21.0 | MIT | x86 decoding in `acr-ref`. |
-| [Barlow](https://github.com/jpt/barlow) font (Bold, SemiBold) | 1.408, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/barlow) | SIL Open Font License 1.1 | The text of the generated location logo (`scripts/menu-location-logos.ps1`, `tools/launcher/Logos.cs`). In `assets/rally-plate/` with its licence (`OFL.txt`); embedded in the launcher. See [Barlow](#barlow). |
+| [Barlow](https://github.com/jpt/barlow) font (Bold) | 1.408, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/barlow) | SIL Open Font License 1.1 | The text of the generated location logo (`scripts/menu-location-logos.ps1`, `tools/launcher/Logos.cs`). In `assets/rally-plate/` with its licence (`OFL.txt`); embedded in the launcher. See [Barlow](#barlow). |
 | Oodle (RAD Game Tools / Epic) | not bundled | Proprietary | Runtime-fetched or user-supplied only. See below. |
 
 Other NuGet packages pulled in transitively (via CUE4Parse, Ego-Engine-Modding and
@@ -64,11 +64,12 @@ it is used only offline on your own local game files.
 
 ### Barlow
 
-`assets/rally-plate/Barlow-Bold.ttf` and `Barlow-SemiBold.ttf`: Copyright 2017 The Barlow Project Authors
+`assets/rally-plate/Barlow-Bold.ttf`: Copyright 2017 The Barlow Project Authors
 (https://github.com/jpt/barlow), licensed under the SIL Open Font License, Version 1.1. The full licence is in
 [assets/rally-plate/OFL.txt](assets/rally-plate/OFL.txt) (in the release zip: `OFL-Barlow.txt`). The font has no Reserved Font Name. It is shipped unchanged
 beside the program, never sold on its own. The banner it is drawn on (`assets/rally-plate/banner-round.png`) is this
-project's own art, under the project's licence.
+project's own art, under the project's licence; its ACRMG band is set in Barlow Condensed Bold (same authors, same
+licence), drawn into the image.
 
 ### Zstandard
 

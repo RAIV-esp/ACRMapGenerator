@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
   Draws the rally-plate logo (485x218 PNG, transparent) of every new location whose spec has Location.GenLogo:
-  the round banner (assets/rally-plate/banner-round.png, 800x352) with "RALLY" over the location name in Barlow
-  (SIL OFL 1.1, assets/rally-plate/OFL.txt), scaled into the logo. A name wider than the banner's slot is squeezed
+  the round banner (assets/rally-plate/banner-round.png, 800x352) with "RALLY" over the location name in white Barlow
+  Bold (SIL OFL 1.1, assets/rally-plate/OFL.txt) over a soft shadow, scaled into the logo. A name wider than the banner's slot is squeezed
   horizontally, never made smaller; below 80% a warning suggests an own logo. No third-party marks.
   Read by `acr-additive menu-locations --logo-dir` (docs/menu-images.md). The launcher does the same in tools/launcher/Logos.cs.
 #>
@@ -16,31 +16,47 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $assets = Join-Path $PSScriptRoot '..\assets\rally-plate'
 
 # the round banner's text, in its own pixels
-$RallyPx = 56; $RallyBaseline = 120; $NamePx = 120; $NameBaseline = 251.5; $NameMaxWidth = 667; $CentreX = 400; $WarnScale = 0.8
+$RallyPx = 56; $RallyBaseline = 120; $NamePx = 120; $NameBaseline = 241; $NameMaxWidth = 667; $CentreX = 400; $WarnScale = 0.8
 
 $fonts = New-Object System.Drawing.Text.PrivateFontCollection
 $fonts.AddFontFile((Join-Path $assets 'Barlow-Bold.ttf'))
-$fonts.AddFontFile((Join-Path $assets 'Barlow-SemiBold.ttf'))
-function Family([string]$name, [System.Drawing.FontStyle]$style) {
-    # Barlow-Bold.ttf loads as "Barlow" Bold, Barlow-SemiBold.ttf as "Barlow SemiBold"
-    $f = $fonts.Families | ? { $_.Name -eq $name -and $_.IsStyleAvailable($style) } | Select-Object -First 1
-    if (-not $f) { throw "font $name ($style) not found in $assets" }
-    $f
-}
-$rallyFont = Family 'Barlow' ([System.Drawing.FontStyle]::Bold)
-$nameFont = Family 'Barlow SemiBold' ([System.Drawing.FontStyle]::Regular)
+# Barlow-Bold.ttf loads as the family "Barlow", style Bold
+$bold = [System.Drawing.FontStyle]::Bold
+$barlow = $fonts.Families | ? { $_.Name -eq 'Barlow' -and $_.IsStyleAvailable($bold) } | Select-Object -First 1
+if (-not $barlow) { throw "font Barlow Bold not found in $assets" }
 
-# fills $text centred on $x with its baseline at $baseline; wider than $maxWidth it is squeezed horizontally. Returns the scale.
-function Text($g, [string]$text, $fam, [System.Drawing.FontStyle]$style, [float]$px, [float]$x, [float]$baseline, [float]$maxWidth) {
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $ascent = $px * $fam.GetCellAscent($style) / $fam.GetEmHeight($style)
-    $path.AddString($text, $fam, [int]$style, $px, (New-Object System.Drawing.PointF 0, ($baseline - $ascent)), [System.Drawing.StringFormat]::GenericTypographic)
-    $b = $path.GetBounds()
+# adds $text to $path centred on $x with its baseline at $baseline; wider than $maxWidth it is squeezed horizontally. Returns the scale.
+function Text($path, [string]$text, [float]$px, [float]$x, [float]$baseline, [float]$maxWidth) {
+    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $ascent = $px * $barlow.GetCellAscent($bold) / $barlow.GetEmHeight($bold)
+    $p.AddString($text, $barlow, [int]$bold, $px, (New-Object System.Drawing.PointF 0, ($baseline - $ascent)), [System.Drawing.StringFormat]::GenericTypographic)
+    $b = $p.GetBounds()
     $scale = if ($b.Width -gt $maxWidth) { $maxWidth / $b.Width } else { 1.0 }
-    $path.Transform((New-Object System.Drawing.Drawing2D.Matrix $scale, 0, 0, 1, ($x - $scale * ($b.X + $b.Width / 2)), 0))
-    $g.FillPath([System.Drawing.Brushes]::Black, $path)
-    $path.Dispose()
+    $p.Transform((New-Object System.Drawing.Drawing2D.Matrix $scale, 0, 0, 1, ($x - $scale * ($b.X + $b.Width / 2)), 0))
+    $path.AddPath($p, $false)
+    $p.Dispose()
     $scale
+}
+
+# the text's soft shadow: the path in black 50%, 4 px down, blurred by scaling to a quarter and back
+function Shadow($g, $path, [int]$w, [int]$h) {
+    $wrap = New-Object System.Drawing.Imaging.ImageAttributes
+    $wrap.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)
+    $sharp = New-Object System.Drawing.Bitmap $w, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $sg = [System.Drawing.Graphics]::FromImage($sharp)
+    $sg.SmoothingMode = 'AntiAlias'; $sg.TranslateTransform(0, 4)
+    $sg.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(128, 0, 0, 0))), $path)
+    $sg.Dispose()
+    $small = New-Object System.Drawing.Bitmap ([int][math]::Floor($w / 4)), ([int][math]::Floor($h / 4)), ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $sg = [System.Drawing.Graphics]::FromImage($small)
+    $sg.InterpolationMode = 'HighQualityBicubic'; $sg.PixelOffsetMode = 'HighQuality'
+    $sg.DrawImage($sharp, (New-Object System.Drawing.Rectangle 0, 0, $small.Width, $small.Height), 0, 0, $w, $h, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
+    $sg.Dispose()
+    $im = $g.InterpolationMode; $po = $g.PixelOffsetMode
+    $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
+    $g.DrawImage($small, (New-Object System.Drawing.Rectangle 0, 0, $w, $h), 0, 0, $small.Width, $small.Height, [System.Drawing.GraphicsUnit]::Pixel, $wrap)
+    $g.InterpolationMode = $im; $g.PixelOffsetMode = $po
+    $sharp.Dispose(); $small.Dispose()
 }
 
 $files = @($Specs | % { $_ -split ';' } | ? { $_ } | % { if (Test-Path $_ -PathType Container) { Get-ChildItem $_ -Filter *.json | % FullName } else { $_ } })
@@ -53,9 +69,12 @@ foreach ($f in $files) {
     $banner = New-Object System.Drawing.Bitmap (Join-Path $assets 'banner-round.png')
     $g = [System.Drawing.Graphics]::FromImage($banner)
     $g.SmoothingMode = 'AntiAlias'
-    Text $g 'RALLY' $rallyFont Bold $RallyPx $CentreX $RallyBaseline ([float]::MaxValue) | Out-Null
-    $scale = Text $g $name $nameFont Regular $NamePx $CentreX $NameBaseline $NameMaxWidth
-    $g.Dispose()
+    $text = New-Object System.Drawing.Drawing2D.GraphicsPath
+    Text $text 'RALLY' $RallyPx $CentreX $RallyBaseline ([float]::MaxValue) | Out-Null
+    $scale = Text $text $name $NamePx $CentreX $NameBaseline $NameMaxWidth
+    Shadow $g $text $banner.Width $banner.Height
+    $g.FillPath([System.Drawing.Brushes]::White, $text)
+    $text.Dispose(); $g.Dispose()
     # the 800x352 banner scaled to the logo's width (485x213), centred in its height
     $bmp = New-Object System.Drawing.Bitmap 485, 218, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)

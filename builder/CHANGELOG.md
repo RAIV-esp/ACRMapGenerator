@@ -9,8 +9,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Menu (fork extension): the generated location logo is a new rally-plate banner. It is a map with a tulip arrow
-  (`assets/rally-plate/banner-round.png`) with "RALLY" over the location name in Barlow, scaled into the 485x218 logo
+- Menu (fork extension): the generated location logo is a new rally-plate banner: a charcoal plate with a gold rim, a
+  map with a faint tulip arrow and a gold ACRMG band (`assets/rally-plate/banner-round.png`). "RALLY" and the location
+  name are drawn over it in white Barlow Bold with a soft shadow, and it is scaled into the 485x218 logo
   (`scripts/menu-location-logos.ps1`, `tools/launcher/Logos.cs`). It replaces the coloured plate with stripes.
   - A name wider than its slot is squeezed horizontally and keeps its size. Below 80% of its width the build warns and
     suggests an own `logo.png`.

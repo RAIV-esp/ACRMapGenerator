@@ -9,12 +9,13 @@ namespace AcrExtraStages;
 
 /// scripts/menu-location-logos.ps1: the rally-plate logo (485x218 PNG) of every new location with Location.GenLogo,
 /// read by `acr-additive menu-locations --logo-dir`. The round banner (assets/rally-plate/banner-round.png, 800x352) with
-/// "RALLY" and the location name in Barlow (SIL OFL 1.1, assets/rally-plate/OFL.txt), scaled into the logo.
+/// "RALLY" and the location name in white Barlow Bold (SIL OFL 1.1, assets/rally-plate/OFL.txt) over a soft shadow,
+/// scaled into the logo.
 /// The assets are embedded in the exe (AcrExtraStages.csproj).
 internal static class Logos
 {
     // the round banner's text, in its own pixels (docs/menu-images.md)
-    const float RallyPx = 56, RallyBaseline = 120, NamePx = 120, NameBaseline = 251.5f, NameMaxWidth = 667, CentreX = 400;
+    const float RallyPx = 56, RallyBaseline = 120, NamePx = 120, NameBaseline = 241, NameMaxWidth = 667, CentreX = 400;
     const float WarnScale = 0.8f;
 
     public static void Write(IEnumerable<string> specFiles, string outDir, TextWriter log)
@@ -42,13 +43,13 @@ internal static class Logos
 
     static PrivateFontCollection? _fonts;
 
-    /// The Barlow family with the given style: Barlow-Bold.ttf loads as "Barlow" Bold, Barlow-SemiBold.ttf as "Barlow SemiBold".
-    static (FontFamily, FontStyle) Family(string name, FontStyle style)
+    /// Barlow Bold (Barlow-Bold.ttf loads as the family "Barlow", style Bold).
+    static FontFamily Barlow()
     {
         if (_fonts is null)
         {
             _fonts = new PrivateFontCollection();
-            foreach (var file in new[] { "Barlow-Bold.ttf", "Barlow-SemiBold.ttf" })
+            foreach (var file in new[] { "Barlow-Bold.ttf" })
             {
                 using var s = Asset(file);
                 using var ms = new MemoryStream();
@@ -60,24 +61,51 @@ internal static class Logos
                 _fonts.AddMemoryFont(p, bytes.Length);
             }
         }
-        var fam = _fonts.Families.FirstOrDefault(x => x.Name == name && x.IsStyleAvailable(style))
-            ?? throw new InvalidOperationException($"font {name} ({style}) not found in the embedded Barlow files");
-        return (fam, style);
+        return _fonts.Families.FirstOrDefault(x => x.Name == "Barlow" && x.IsStyleAvailable(FontStyle.Bold))
+            ?? throw new InvalidOperationException("font Barlow Bold not found in the embedded Barlow-Bold.ttf");
     }
 
-    /// Fills `text` centred on x with its baseline at `baseline`; wider than maxWidth, it is squeezed horizontally (the size
-    /// stays). Returns the horizontal scale.
-    static float Text(Graphics g, string text, (FontFamily fam, FontStyle style) font, float px, float x, float baseline, float maxWidth)
+    /// `text` as a path centred on x with its baseline at `baseline`; wider than maxWidth, it is squeezed horizontally
+    /// (the size stays). Returns the horizontal scale.
+    static float Text(GraphicsPath path, string text, float px, float x, float baseline, float maxWidth)
     {
-        using var path = new GraphicsPath();
-        var ascent = px * font.fam.GetCellAscent(font.style) / font.fam.GetEmHeight(font.style);
-        path.AddString(text, font.fam, (int)font.style, px, new PointF(0, baseline - ascent), StringFormat.GenericTypographic);
-        var b = path.GetBounds();
+        var fam = Barlow();
+        using var p = new GraphicsPath();
+        var ascent = px * fam.GetCellAscent(FontStyle.Bold) / fam.GetEmHeight(FontStyle.Bold);
+        p.AddString(text, fam, (int)FontStyle.Bold, px, new PointF(0, baseline - ascent), StringFormat.GenericTypographic);
+        var b = p.GetBounds();
         var scale = b.Width > maxWidth ? maxWidth / b.Width : 1f;
         using var m = new Matrix(scale, 0, 0, 1, x - scale * (b.X + b.Width / 2), 0);
-        path.Transform(m);
-        g.FillPath(Brushes.Black, path);
+        p.Transform(m);
+        path.AddPath(p, false);
         return scale;
+    }
+
+    /// The text's soft shadow: the path in black 50%, 4 px down, blurred by scaling to a quarter and back.
+    static void Shadow(Graphics g, GraphicsPath text, int w, int h)
+    {
+        using var sharp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        using (var sg = Graphics.FromImage(sharp))
+        {
+            sg.SmoothingMode = SmoothingMode.AntiAlias;
+            sg.TranslateTransform(0, 4);
+            using var b = new SolidBrush(Color.FromArgb(128, 0, 0, 0));
+            sg.FillPath(b, text);
+        }
+        using var small = new Bitmap(w / 4, h / 4, PixelFormat.Format32bppArgb);
+        using var wrap = new ImageAttributes();
+        wrap.SetWrapMode(WrapMode.TileFlipXY);
+        using (var sg = Graphics.FromImage(small))
+        {
+            sg.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            sg.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            sg.DrawImage(sharp, new Rectangle(0, 0, small.Width, small.Height), 0, 0, w, h, GraphicsUnit.Pixel, wrap);
+        }
+        var im = g.InterpolationMode; var po = g.PixelOffsetMode;
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        g.DrawImage(small, new Rectangle(0, 0, w, h), 0, 0, small.Width, small.Height, GraphicsUnit.Pixel, wrap);
+        g.InterpolationMode = im; g.PixelOffsetMode = po;
     }
 
     static float Draw(string name, string png)
@@ -87,8 +115,11 @@ internal static class Logos
         using (var g = Graphics.FromImage(banner))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            Text(g, "RALLY", Family("Barlow", FontStyle.Bold), RallyPx, CentreX, RallyBaseline, float.MaxValue);
-            scale = Text(g, name, Family("Barlow SemiBold", FontStyle.Regular), NamePx, CentreX, NameBaseline, NameMaxWidth);
+            using var text = new GraphicsPath();
+            Text(text, "RALLY", RallyPx, CentreX, RallyBaseline, float.MaxValue);
+            scale = Text(text, name, NamePx, CentreX, NameBaseline, NameMaxWidth);
+            Shadow(g, text, banner.Width, banner.Height);
+            g.FillPath(Brushes.White, text);
         }
         // the 800x352 banner scaled to the logo's width (485x213), centred in its height
         using var bmp = new Bitmap(485, 218, PixelFormat.Format32bppArgb);
