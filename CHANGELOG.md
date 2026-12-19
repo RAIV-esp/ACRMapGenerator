@@ -57,7 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The pacenote notation** (4 · Pacenotes: the list, the map's labels, the cards, the legend and the grade list):
   `/` for into (was `→`), `^` a crest and `^^` a jump, `KNS` / `KNSL` kinks, `SQ` square, `SUD` sudden, `CHQ`
   chicane, `BR` / `HvBR` / `HBR` brake, heavy brake, handbrake, `SD` slow down, and short forms for the long words
-  (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...). The wiki's Pacenotes page lists them. The calls the game
+  (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...), places and things in capitals (`JCT`,
+  `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around) and `~` / `~~` bumps. The wiki's Pacenotes page lists them. The calls the game
   says are the same.
 
 ## [0.10.1] - 2026-12-19
