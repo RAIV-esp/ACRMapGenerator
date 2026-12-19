@@ -73,6 +73,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   stage made with an official build, write "Made with ACR Map Generator" with the repository's link and the open
   data's attribution from the stage's CREDITS.md in the description. README and docs/licensing.md say the same, and
   each stage's CREDITS.md says it under "Sharing this stage" (Build or Install again to update it).
+- **The terms of use, made clearer** (TERMS.md, README): the app is free under them; a video earning money needs
+  the credit as well; the open data's attribution is in the stage's CREDITS.md and owed in videos too; a shared
+  stage design keeps its licence, as well as its authors.
 
 ## [0.10.1] - 2026-12-19
 

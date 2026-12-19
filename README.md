@@ -64,7 +64,7 @@ For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [road
 
 ## Credit and licences
 
-- **The app is free.** The official builds come with [terms of use](TERMS.md) that the installer asks you to accept.
+- **The app is free under its [terms of use](TERMS.md),** which the installer asks you to accept.
 - **Credit the tool when you distribute a stage.** The stage keeps the credit the export puts in it ("Made with ACR
   Map Generator", shown in the game's location info box, and this repository's link), and where you publish it
   (download page, release notes or description) you name ACR Map Generator with a link here. Removing the credit is
@@ -79,7 +79,7 @@ For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [road
   data). The Build and Install steps write it as an md file next to the stage's files, so include it when you share
   the stage.
 - **Sharing a stage's design** (Settings, Export this project) lets others build from it. The original author's
-  details are kept as they are.
+  details and the design's licence are kept as they are.
 - The code is open source, MIT OR Apache-2.0. The example stage designs are CC BY-SA 4.0. Following the data
   licences and the game's terms is the responsibility of whoever distributes a stage. Everything:
   [Licence](#licence) below and [docs/licensing.md](docs/licensing.md).
