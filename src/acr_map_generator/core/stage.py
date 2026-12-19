@@ -376,8 +376,10 @@ ROADSIDE_KINDS = (
     "rockface",
     "wire_fence",
     "wooden_fence",
+    "barbed_net",
     "crowd_barrier_line",
     "tape_line",
+    "barbed_wire",
 )
 
 
@@ -388,11 +390,12 @@ class RoadsideRun(_Strict):
     """One placed stretch of a roadside kind on one side of the road (left / right of the line's direction), from one
     point of the line to another (lon, lat; projected onto the centre line at build)."""
 
-    # wire_fence, wooden_fence, crowd_barrier_line: the game's pieces in a line, placed by hand only (export/roadside.py LINE_PROPS)
-    # tape_line: the rally day's tape on its poles along the road, by hand only too
+    # wire_fence, wooden_fence, barbed_net, crowd_barrier_line: the game's pieces in a line, placed by hand only (export/roadside.py LINE_PROPS)
+    # tape_line: the rally day's tape on its poles along the road, by hand only too; barbed_wire: the game's barbed wire
+    # on branches or wooden posts, as the tape
     kind: Literal[
-        "ditch", "guardrail", "parapet", "wall", "rockface", "wire_fence", "wooden_fence", "crowd_barrier_line",
-        "tape_line",
+        "ditch", "guardrail", "parapet", "wall", "rockface", "wire_fence", "wooden_fence", "barbed_net",
+        "crowd_barrier_line", "tape_line", "barbed_wire",
     ]  # fmt: skip
     side: Literal["left", "right"]
     start: tuple[float, float]
@@ -402,15 +405,18 @@ class RoadsideRun(_Strict):
     depth_m: float | None = Field(default=None, ge=0.05, le=1.0)
     finish: Literal["concrete", "gravel", "earth"] | None = None
 
-    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence or the tape, 1.5 m the crowd
-    # barrier); the tape 0 to TAPE_MOST, the others from 0.5
+    # the lines of the game's pieces only: m beyond the road's edge it stands (None: 1.8 m a fence, the tape or the barbed
+    # wire, 1.5 m the crowd barrier); the tape 0 to TAPE_MOST, the others from 0.5
     offset_m: float | None = Field(default=None, ge=0.0, le=10.0)
     color: Literal["red", "green"] | None = None  # the tape only: all of it this (None: red and white)
+    poles: Literal["branch", "post"] | None = None  # the barbed wire only: what it is strung on (None: branches)
 
     @model_validator(mode="after")
     def _how_far(self):
         if self.color is not None and self.kind != "tape_line":
             raise ValueError(f"{self.kind} has no color: only tape_line")
+        if self.poles is not None and self.kind != "barbed_wire":
+            raise ValueError(f"{self.kind} has no poles: only barbed_wire")
         if self.offset_m is not None:
             if self.kind == "tape_line":
                 self.offset_m = min(self.offset_m, TAPE_MOST)
@@ -1261,7 +1267,9 @@ def roadside_block(rs: dict) -> str:
             ends = ", ".join(f"{k} = [{r[k][0]:.7f}, {r[k][1]:.7f}]" for k in ("start", "end"))
             # a ditch's own depth and lining, a line's own distance from the road, when set
             extra = "".join(
-                f", {k} = {lit(r[k])}" for k in ("depth_m", "finish", "offset_m", "color") if r.get(k) is not None
+                f", {k} = {lit(r[k])}"
+                for k in ("depth_m", "finish", "offset_m", "color", "poles")
+                if r.get(k) is not None
             )
             block += f'  {{ kind = "{r["kind"]}", side = "{r["side"]}", {ends}{extra} }},\n'
         block += "]\n" if runs else ""
