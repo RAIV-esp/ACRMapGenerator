@@ -36,5 +36,8 @@
   "menu.logo.ownRemoved": "내 로고를 지웠습니다. 스타일이 다시 쓰입니다. {{step}}에서 다시 설치하면 게임에 나옵니다.",
   "menu.logo.ownFrame": "판에 넣기 (테두리는 고른 스타일)",
   "menu.logo.ownTag": "ACRMG 띠 넣기",
-  "menu.logo.ownFrameSet": "로고를 바꿨습니다. {{step}}에서 다시 설치하면 게임에 나옵니다."
+  "menu.logo.ownFrameSet": "로고를 바꿨습니다. {{step}}에서 다시 설치하면 게임에 나옵니다.",
+  "menu.logo.zoom": "확대",
+  "menu.logo.moveReset": "맞춤",
+  "menu.logo.moveHint": "이미지를 드래그해서 옮기고, 휠로 확대합니다."
 }

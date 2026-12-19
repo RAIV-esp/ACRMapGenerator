@@ -73,7 +73,7 @@ def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
     with Image.open(dst) as im:
         assert im.format == "PNG" and im.size == (300, 120)
     builder = Path(__file__).parents[1] / "builder"
-    for opts in ({}, {"frame": False}, {"style": "navy-white", "tag": False}):
+    for opts in ({}, {"frame": False}, {"style": "navy-white", "tag": False}, {"zoom": 2.0, "x": -0.3, "y": 0.1}):
         assert logo_style.own_preview(builder, dst, **opts).startswith("data:image/png;base64,")
 
 
@@ -83,11 +83,18 @@ def test_how_an_own_logo_is_shown_is_kept_in_the_project_file(tmp_path):
     f = stage_mod.location_file(project)
     f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n\n[install]\nedge_posts = true\n', encoding="utf-8")
     before = f.read_text(encoding="utf-8")
-    assert logo_style.read_frame(project) == {"frame": True, "tag": True}
-    assert logo_style.write_frame(project, True, False)
-    assert logo_style.read_frame(project) == {"frame": True, "tag": False}
+    on = {"frame": True, "tag": True, "zoom": 1.0, "x": 0.0, "y": 0.0}
+    assert logo_style.read_frame(project) == on
+    assert logo_style.write_frame(project, True, False, 1.5, -0.25, 0.123456)
+    assert logo_style.read_frame(project) == {**on, "tag": False, "zoom": 1.5, "x": -0.25, "y": 0.1235}
     assert logo_style.write(project, "navy-white") and logo_style.write_frame(project, False, False)
-    assert logo_style.read_frame(project) == {"frame": False, "tag": False} and logo_style.read(project) == "navy-white"
+    assert (
+        logo_style.read_frame(project) == {**on, "frame": False, "tag": False}
+        and logo_style.read(project) == "navy-white"
+    )
+    assert (
+        logo_style.frame_options({"logo_zoom": 0.2, "logo_x": "a", "logo_y": 99})["zoom"] == 1.0
+    )  # held, or the default
     assert "[install]\nedge_posts = true" in f.read_text(encoding="utf-8")
     assert logo_style.write_frame(project, True, True) and logo_style.write(project, logo_style.DEFAULT)
     assert f.read_text(encoding="utf-8") == before
@@ -115,15 +122,25 @@ def test_install_sees_an_own_logo_put_in_or_taken_away(tmp_path):
     assert logo_changed(framed, own, {**opts, "logo_style": "slate-white"})
     assert logo_changed(framed, own, {**opts, "logo_frame": False})
     assert not logo_changed({"LogoPng": str(copy)}, own, {**opts, "logo_frame": False, "logo_style": "slate-white"})
+    assert logo_changed(framed, own, {**opts, "logo_zoom": 2.0})
+    assert not logo_changed(
+        {**framed, "LogoZoom": 2.0, "LogoOffsetX": -0.5}, own, {**opts, "logo_zoom": 2.0, "logo_x": -0.5}
+    )
 
 
-def test_install_passes_how_an_own_logo_is_shown():
+def test_install_passes_how_an_own_logo_is_shown(tmp_path, monkeypatch):
+    from acr_map_generator.install import folders
+
+    monkeypatch.setattr(folders, "work_dir", lambda: tmp_path / "work")
     loc = {"id": "vissi", "name": "Vissi", "country": "EE"}
     o = stage_spec.spec_options(loc)
     assert o["logo_frame"] and o["logo_tag"]
     o = stage_spec.spec_options({**loc, "logo_tag": False})
     assert not o["logo_tag"]
     assert not stage_spec.spec_options({**loc, "logo_frame": False})["logo_frame"]
+    args = stage_spec.spec_args(Path("ir"), "X", stage_spec.spec_options({**loc, "logo_zoom": 1.5, "logo_x": -0.25}))
+    assert "-LogoFrame" in args and "-LogoZoom:1.5" in args and "-LogoOffsetX:-0.25" in args
+    assert not any(a.startswith("-LogoOffsetY") for a in args)
 
 
 def test_install_passes_the_style_to_the_builder():

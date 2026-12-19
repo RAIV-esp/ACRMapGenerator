@@ -4,8 +4,9 @@ name. A location with a logo.png of its own (export.menu_images) shows that inst
 (scripts/location-logo-frame.ps1, with or without the ACRMG band), or fitted as it is (scripts/location-logo-png.ps1).
 
 The choices are the project's, saved in its file's [location]: logo_style (without one, DEFAULT), logo_frame and
-logo_tag (written only when false; both on by default). Install passes them to the builder (gen-ir-spec.ps1
--LogoStyle, -LogoFrame, -LogoNoTag).
+logo_tag (written only when false; both on by default), and logo_zoom, logo_x, logo_y (the image in the plate made
+larger and moved; written only when not 1, 0, 0). Install passes them to the builder (gen-ir-spec.ps1 -LogoStyle,
+-LogoFrame, -LogoNoTag, -LogoZoom, -LogoOffsetX, -LogoOffsetY).
 """
 
 from __future__ import annotations
@@ -49,10 +50,29 @@ def style(location: dict) -> str:
     return check(location.get("logo_style") or DEFAULT)
 
 
+ZOOM_MAX = 8.0  # the image in the plate at most this much larger than covering it
+OFFSET_MAX = 4.0  # its centre moved at most this many times the plate's inside (the builder holds it covering anyway)
+
+
+def _num(v, default: float, lo: float, hi: float) -> float:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return default
+    return min(hi, max(lo, x)) if x == x else default  # NaN: the default
+
+
 def frame_options(location: dict) -> dict:
     """How an own logo is shown: frame (put in the plate) and tag (with its ACRMG band), from [location] logo_frame
-    and logo_tag; both on without them."""
-    return {"frame": location.get("logo_frame", True) is not False, "tag": location.get("logo_tag", True) is not False}
+    and logo_tag, both on without them; zoom (1 or more), x and y (the centre moved by a share of the plate's
+    inside), from logo_zoom, logo_x and logo_y."""
+    return {
+        "frame": location.get("logo_frame", True) is not False,
+        "tag": location.get("logo_tag", True) is not False,
+        "zoom": _num(location.get("logo_zoom", 1), 1.0, 1.0, ZOOM_MAX),
+        "x": _num(location.get("logo_x", 0), 0.0, -OFFSET_MAX, OFFSET_MAX),
+        "y": _num(location.get("logo_y", 0), 0.0, -OFFSET_MAX, OFFSET_MAX),
+    }
 
 
 def _location(project: Path) -> dict:
@@ -81,8 +101,10 @@ def write(project: Path, choice: str) -> bool:
     return _set(project, {"logo_style": None if choice == DEFAULT else line})
 
 
-def write_frame(project: Path, frame: bool, tag: bool) -> bool:
-    """Keep frame_options in the project file's [location] (on: the key goes); True when the file changed."""
+def write_frame(project: Path, frame: bool, tag: bool, zoom: float = 1.0, x: float = 0.0, y: float = 0.0) -> bool:
+    """Keep frame_options in the project file's [location] (on, 1 and 0: the key goes); True when the file changed."""
+    o = frame_options({"logo_zoom": zoom, "logo_x": x, "logo_y": y})
+    zoom, x, y = round(o["zoom"], 4), round(o["x"], 4), round(o["y"], 4)
     return _set(
         project,
         {
@@ -92,6 +114,9 @@ def write_frame(project: Path, frame: bool, tag: bool) -> bool:
             "logo_tag": None
             if tag
             else "logo_tag = false  # an own logo.png put in the plate without its ACRMG band\n",
+            "logo_zoom": None if zoom == 1 else f"logo_zoom = {zoom}  # the own logo larger than covering the plate\n",
+            "logo_x": None if x == 0 else f"logo_x = {x}  # the own logo's centre moved right, by the plate's width\n",
+            "logo_y": None if y == 0 else f"logo_y = {y}  # the own logo's centre moved down, by the plate's height\n",
         },
     )
 
@@ -161,7 +186,7 @@ def info(project: Path | None) -> dict:
 
 def own_key(own: Path, choice: str, opts: dict) -> str:
     """What the own logo's preview is drawn from: the image's time, the style and the frame options."""
-    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}"
+    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}|{opts['zoom']}|{opts['x']}|{opts['y']}"
 
 
 def _pwsh(args: list[str], what: str) -> None:
@@ -196,7 +221,16 @@ def remove_own(project: Path) -> bool:
     return False
 
 
-def own_preview(builder: Path, own: Path, style: str = DEFAULT, frame: bool = True, tag: bool = True) -> str:
+def own_preview(
+    builder: Path,
+    own: Path,
+    style: str = DEFAULT,
+    frame: bool = True,
+    tag: bool = True,
+    zoom: float = 1.0,
+    x: float = 0.0,
+    y: float = 0.0,
+) -> str:
     """The own logo as the builder makes the menu's 485x218 logo of it: put in the plate of the style
     (scripts/location-logo-frame.ps1) or fitted as it is (scripts/location-logo-png.ps1). A PNG data URL."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -204,10 +238,30 @@ def own_preview(builder: Path, own: Path, style: str = DEFAULT, frame: bool = Tr
         if frame:
             args = ["-File", str(builder / "scripts" / "location-logo-frame.ps1"), "-Style", check(style)]
             args += [] if tag else ["-NoTag"]
+            args += ["-Zoom", repr(float(zoom)), "-OffsetX", repr(float(x)), "-OffsetY", repr(float(y))]
         else:
             args = ["-File", str(builder / "scripts" / "location-logo-png.ps1")]
         _pwsh([*args, "-In", str(own), "-Out", str(out)], "drawing the logo")
         return "data:image/png;base64," + base64.b64encode(out.read_bytes()).decode("ascii")
+
+
+def frame_layers(builder: Path, own: Path, style: str) -> dict:
+    """What the app draws the own logo in the plate from while it is moved: the image and the style's frame, band and
+    inside mask (builder/assets/rally-plate), as data URLs; the app puts them together as
+    scripts/location-logo-frame.ps1 does."""
+    assets = builder / "assets" / "rally-plate"
+    kind = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".gif": "gif", ".bmp": "bmp"}.get(own.suffix.lower(), "png")
+
+    def url(p: Path, k: str = "png") -> str:
+        return f"data:image/{k};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+
+    style = check(style)
+    return {
+        "image": url(own, kind),
+        "frame": url(assets / f"frame-{style}.png"),
+        "band": url(assets / f"band-{style}.png"),
+        "mask": url(assets / "frame-mask.png"),
+    }
 
 
 def previews(builder: Path, name: str) -> dict[str, str]:

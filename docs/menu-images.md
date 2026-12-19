@@ -62,17 +62,21 @@ any size. The app keeps it as the project's `logo.png` (written as PNG) and show
 
 - **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
   under the frame of the style picked (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
-  keeps the band at the bottom of the plate.
+  keeps the band at the bottom of the plate. In the large preview, drag the image to move it and zoom it with the
+  wheel or the slider (up to 8 times); it always covers the plate. **Fit** puts it back, centred.
 - Off: the image is fitted into the menu's 485 × 218 logo as it is (`scripts/location-logo-png.ps1`: a white
   background touching the border is cleared, the rest cropped to what is drawn and scaled to fit), for an image that
   is a logo already. The styles are not used.
 
-Both are kept in the project file, written only when off:
+They are kept in the project file, written only when not the default:
 
 ```toml
 [location]
 logo_frame = false  # an own logo.png fitted as it is, not put in the plate
 logo_tag = false    # an own logo.png put in the plate without its ACRMG band
+logo_zoom = 1.5     # the image larger than covering the plate (1 or more)
+logo_x = -0.25      # its centre moved right, by a share of the plate's inside width (left when negative)
+logo_y = 0.1        # its centre moved down, by a share of the inside's height
 ```
 
 **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date

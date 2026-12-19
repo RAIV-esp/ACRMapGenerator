@@ -11,6 +11,10 @@ const logo = {
   error: "",
   own: null, // {key, preview}: the own logo's preview and what it was drawn from (info.own_key)
   ownLoading: false,
+  layers: null, // {key, image, frame, band, mask (alpha), box}: what the plate is drawn from while the image is moved
+  layersLoading: false,
+  view: null, // {zoom, x, y} being moved, until saved (the project file's otherwise)
+  saveTimer: 0,
 };
 
 function logoInfo() {
@@ -27,6 +31,9 @@ logo.render = function () {
   if (!have && !logo.loading && !logo.error && state.stepNo === STEP.menu) logo.load(); // PowerShell: only when shown
   const ownPic = info.own && logo.own && logo.own.key === info.own_key ? logo.own.preview : null;
   const framed = !!info.own && info.frame; // the styles pick the plate's frame; not used when it is fitted as it is
+  const layersKey = info.own ? `${info.own_key.split("|")[0]}|${info.choice}` : "";
+  const layers = framed && logo.layers && logo.layers.key === layersKey ? logo.layers : null;
+  if (framed && !layers && !logo.layersLoading && state.stepNo === STEP.menu) logo.loadLayers();
   if (info.own && !ownPic && !logo.ownLoading && !logo.error && state.stepNo === STEP.menu) logo.loadOwn();
   const label = (key) => t(`menu.logo.style.${key}`);
   const pic = (key, cls) =>
@@ -60,8 +67,10 @@ logo.render = function () {
       check(t("menu.logo.ownTag"), info.tag, !info.frame, (on) => logo.setFrame(info.frame, on))
     );
     preview.classList.remove("dim");
+    const edit = framed && layers ? logoEditor(info, layers) : null; // move and zoom it in the plate
     preview.replaceChildren(
-      el("div", { className: "big" }, ownImg(), ...acts),
+      el("div", { className: "big" + (edit ? " editing" : "") }, edit ? edit.canvas : ownImg(), ...acts),
+      ...(edit ? [edit.tools] : []),
       el("div", { className: "small-row" }, ownImg(), el("span", { textContent: t("menu.logo.menuSize") })),
       el("div", { className: "caption", textContent: `${t("menu.logo.ownName")} · ${t("menu.logo.picked")}` + (framed ? ` · ${label(info.choice)}` : "") }),
       opts,
@@ -149,9 +158,149 @@ function plateOutline() {
   return svg;
 }
 
-logo.setFrame = async function (frame, tag) {
+// the own image in the plate as scripts/location-logo-frame.ps1 puts it there (the same sums), on a canvas the size
+// of the plate (800x352): dragged to move it, the wheel or the slider to zoom it; saved once it is let go
+function logoEditor(info, L) {
+  const v = logo.view || (logo.view = { zoom: info.zoom, x: info.x, y: info.y });
+  const canvas = el("canvas", { width: L.frame.width, height: L.frame.height, className: "logo-edit", title: t("menu.logo.moveHint") });
+  const ctx = canvas.getContext("2d");
+  const off = document.createElement("canvas");
+  off.width = canvas.width;
+  off.height = canvas.height;
+  const octx = off.getContext("2d");
+  const b = L.box;
+  const clamp = () => {
+    v.zoom = Math.min(8, Math.max(1, v.zoom));
+    const s = Math.max(b.w / L.image.width, b.h / L.image.height) * v.zoom;
+    const mx = (L.image.width * s - b.w) / 2 / b.w,
+      my = (L.image.height * s - b.h) / 2 / b.h;
+    v.x = Math.max(-mx, Math.min(mx, v.x));
+    v.y = Math.max(-my, Math.min(my, v.y));
+    return s;
+  };
+  const draw = () => {
+    const s = clamp();
+    const dw = L.image.width * s,
+      dh = L.image.height * s;
+    const cx = b.x + b.w / 2 + v.x * b.w,
+      cy = b.y + b.h / 2 + v.y * b.h;
+    octx.globalCompositeOperation = "source-over";
+    octx.clearRect(0, 0, off.width, off.height);
+    octx.imageSmoothingQuality = "high";
+    octx.drawImage(L.image, cx - dw / 2, cy - dh / 2, dw, dh);
+    octx.globalCompositeOperation = "destination-in";
+    octx.drawImage(L.mask, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(off, 0, 0);
+    ctx.drawImage(L.frame, 0, 0);
+    if (info.tag) ctx.drawImage(L.band, 0, 0);
+    zoom.value = String(v.zoom);
+  };
+  const save = (now) => {
+    clearTimeout(logo.saveTimer);
+    logo.saveTimer = setTimeout(() => logo.setFrame(info.frame, info.tag, v.zoom, v.x, v.y), now ? 0 : 500);
+  };
+  let drag = null;
+  canvas.onpointerdown = (e) => {
+    drag = { px: e.clientX, py: e.clientY, x: v.x, y: v.y };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add("dragging");
+  };
+  canvas.onpointermove = (e) => {
+    if (!drag) return;
+    const k = canvas.width / canvas.clientWidth; // screen pixels to the plate's
+    v.x = drag.x + ((e.clientX - drag.px) * k) / b.w;
+    v.y = drag.y + ((e.clientY - drag.py) * k) / b.h;
+    draw();
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => {
+    if (!drag) return;
+    drag = null;
+    canvas.classList.remove("dragging");
+    save(true);
+  };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    v.zoom *= Math.exp(-e.deltaY * 0.0015);
+    draw();
+    save(false);
+  };
+  const zoom = el("input", { type: "range", min: "1", max: "8", step: "0.01", value: String(v.zoom) });
+  zoom.oninput = () => {
+    v.zoom = Number(zoom.value);
+    draw();
+    save(false);
+  };
+  const reset = el("button", { type: "button", textContent: t("menu.logo.moveReset") });
+  reset.onclick = () => {
+    Object.assign(v, { zoom: 1, x: 0, y: 0 });
+    draw();
+    save(true);
+  };
+  const tools = el(
+    "div",
+    { className: "move-tools" },
+    el("span", { textContent: t("menu.logo.zoom") }),
+    zoom,
+    reset,
+    el("span", { className: "muted small", textContent: t("menu.logo.moveHint") })
+  );
+  draw();
+  return { canvas, tools };
+}
+
+logo.loadLayers = async function () {
+  logo.layersLoading = true;
   try {
-    const r = await api("set_logo_frame", frame, tag);
+    const r = await api("own_logo_layers");
+    if (r.image) {
+      const load = (src) =>
+        new Promise((ok, bad) => {
+          const im = new Image();
+          im.onload = () => ok(im);
+          im.onerror = () => bad(new Error("an image could not be read"));
+          im.src = src;
+        });
+      const [image, frame, band, maskPng] = await Promise.all([load(r.image), load(r.frame), load(r.band), load(r.mask)]);
+      // the mask's white as alpha, and the box it fills (as the builder finds it: red over 8)
+      const mask = document.createElement("canvas");
+      mask.width = maskPng.width;
+      mask.height = maskPng.height;
+      const mctx = mask.getContext("2d");
+      mctx.drawImage(maskPng, 0, 0);
+      const d = mctx.getImageData(0, 0, mask.width, mask.height);
+      let x0 = mask.width,
+        y0 = mask.height,
+        x1 = -1,
+        y1 = -1;
+      for (let y = 0; y < mask.height; y++)
+        for (let x = 0; x < mask.width; x++) {
+          const i = (y * mask.width + x) * 4,
+            a = d.data[i];
+          d.data[i + 3] = a;
+          if (a > 8) {
+            if (x < x0) x0 = x;
+            if (y < y0) y0 = y;
+            if (x > x1) x1 = x;
+            if (y > y1) y1 = y;
+          }
+        }
+      mctx.putImageData(d, 0, 0);
+      logo.layers = { key: r.key, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+    } else logo.layers = null;
+  } catch (e) {
+    logo.error = e.message;
+  }
+  logo.layersLoading = false;
+  logo.render();
+};
+
+logo.setFrame = async function (frame, tag, zoom, x, y) {
+  const info = logoInfo();
+  if (zoom === undefined) [zoom, x, y] = logo.view ? [logo.view.zoom, logo.view.x, logo.view.y] : [info.zoom, info.x, info.y];
+  try {
+    const r = await api("set_logo_frame", frame, tag, zoom, x, y);
+    logo.saveTimer = 0;
     state.file = r.file;
     logo.render();
     setStatus(t("menu.logo.ownFrameSet", { step: `${STEP.install} · ${t("steps.install")}` }));
@@ -179,6 +328,7 @@ logo.chooseOwn = async function () {
     if (!r) return; // the dialog was closed
     state.file = r.file;
     logo.own = null;
+    logo.view = null; // a new image starts centred, as the project file has it
     logo.render();
     setStatus(t("menu.logo.ownSet", { step: `${STEP.install} · ${t("steps.install")}` }));
   } catch (e) {
@@ -192,6 +342,7 @@ logo.removeOwn = async function () {
     const r = await api("remove_own_logo");
     state.file = r.file;
     logo.own = null;
+    logo.view = null;
     logo.render();
     setStatus(t("menu.logo.ownRemoved", { step: `${STEP.install} · ${t("steps.install")}` }));
   } catch (e) {
@@ -201,5 +352,6 @@ logo.removeOwn = async function () {
 
 logo.enter = function () {
   logo.error = ""; // try again: PowerShell may have been installed since
+  if (!logo.saveTimer) logo.view = null; // as the project file has it (another project may be open)
   logo.render();
 };

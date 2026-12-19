@@ -826,10 +826,10 @@ class Api:
         return {"file": self._file_info()}
 
     @_safe
-    def set_logo_frame(self, frame: bool, tag: bool) -> dict:
+    def set_logo_frame(self, frame: bool, tag: bool, zoom: float = 1.0, x: float = 0.0, y: float = 0.0) -> dict:
         """How the location's own logo is shown (logo_style.write_frame): put in the plate or fitted as it is, with or
-        without the plate's ACRMG band; installed stages are out of date until installed again."""
-        logo_style.write_frame(self._logo_project(), bool(frame), bool(tag))
+        without the plate's ACRMG band, zoomed and moved in it; installed stages are out of date until installed again."""
+        logo_style.write_frame(self._logo_project(), bool(frame), bool(tag), float(zoom), float(x), float(y))
         return {"file": self._file_info()}
 
     def _logo_project(self) -> Path:
@@ -881,6 +881,23 @@ class Api:
         opts = logo_style.read_frame(project)
         preview = logo_style.own_preview(folders.BUILDER, own, choice, **opts)
         return {"path": str(own), "key": logo_style.own_key(own, choice, opts), "preview": preview}
+
+    @_safe
+    def own_logo_layers(self) -> dict:
+        """The own logo's image and the style's frame, band and mask, for moving and zooming it in the plate
+        (logo_style.frame_layers)."""
+        from ..core import stage as stage_mod
+        from ..install import folders
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        own = logo_style.own_logo(project)
+        if own is None:
+            return {"image": None}
+        choice = logo_style.read(project)
+        choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT
+        return {"key": f"{own.stat().st_mtime}|{choice}", **logo_style.frame_layers(folders.BUILDER, own, choice)}
 
     @_safe
     def logo_previews(self) -> dict:
