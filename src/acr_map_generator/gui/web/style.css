@@ -1086,10 +1086,11 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .logo-row.add:hover .logo-thumb { color: inherit; }
 .logo-row.add .add-label { position: relative; padding-top: 8%; }
 .logo-tpl { position: relative; display: flex; }
-.door-plate { display: flex; gap: 8px; width: min(100%, 816px); margin: 10px 0 8px; padding: 8px; background: #e4e4e4; border-radius: 4px; box-sizing: border-box; aspect-ratio: 1088 / 272; }
-.door-plate .number { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; height: 100%; aspect-ratio: 1; color: #fff; background: #1c1c1c; font: 700 clamp(40px, 9vw, 120px) Arial, sans-serif; }
-.door-plate .banner { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; }
-.door-plate .banner img { width: 100%; height: auto; }
+/* the door's plate as the game lays it out (1088x272): the number's square 240x240 at 16,16, the wide banner 800x240 at 272,16 */
+.door-plate { position: relative; width: min(100%, 816px); margin: 10px 0 8px; background: #e4e4e4; border-radius: 4px; aspect-ratio: 1088 / 272; container-type: inline-size; }
+.door-plate .number { position: absolute; left: 1.4706%; top: 5.8824%; width: 22.0588%; height: 88.2353%; display: flex; align-items: center; justify-content: center; color: #fff; background: #1c1c1c; font: 700 16cqw Arial, sans-serif; }
+.door-plate .banner { position: absolute; left: 25%; top: 5.8824%; width: 73.5294%; height: 88.2353%; display: flex; align-items: center; justify-content: center; }
+.door-plate .banner img { width: 100%; height: 100%; }
 .logo-tpl .logo-row { width: 100%; }
 .logo-tpl .tpl-del { position: absolute; top: 2px; right: 2px; display: none; width: 20px; height: 20px; padding: 0; font: inherit; line-height: 18px; color: #fff; background: rgba(0,0,0,.6); border: 0; border-radius: 50%; cursor: pointer; }
 .logo-tpl:hover .tpl-del, .logo-tpl .tpl-del:focus { display: block; }
