@@ -241,7 +241,9 @@ def test_the_door_plates_border_is_kept_in_the_project_file(tmp_path):
     assert logo_style.write_plate_border(project, True) and f.read_text(encoding="utf-8") == before
 
 
-@pytest.mark.skipif(shutil.which("pwsh") is None, reason="needs PowerShell 7, as Install does")
+@pytest.mark.skipif(
+    sys.platform != "win32" or shutil.which("pwsh") is None, reason="needs PowerShell 7 on Windows (System.Drawing)"
+)
 def test_the_rally_plates_are_drawn_as_the_builder_draws_them():
     from io import BytesIO
 
@@ -341,7 +343,9 @@ def test_the_round_sticker_is_drawn_from_the_logo_in_use(tmp_path):
     assert logo_style.logo_spec(project) == {}
 
 
-@pytest.mark.skipif(shutil.which("pwsh") is None, reason="needs PowerShell 7, as Install does")
+@pytest.mark.skipif(
+    sys.platform != "win32" or shutil.which("pwsh") is None, reason="needs PowerShell 7 on Windows (System.Drawing)"
+)
 def test_the_cars_plates_are_drawn_with_the_own_logo_and_banner_image(tmp_path):
     from io import BytesIO
 
