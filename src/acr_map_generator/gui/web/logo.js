@@ -39,11 +39,12 @@ logo.render = function () {
     );
   };
   const rows = Object.keys(info.styles).map((key) => {
+    // a thumbnail only; its name (and in use, default) on hover
+    const tags = [key === info.choice ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
     const b = el(
       "button",
-      { type: "button", className: "logo-row" + (info.choice === key ? " on" : "") },
-      el("span", { className: "logo-thumb" }, pic(key)),
-      el("span", {}, label(key), key === info.default ? el("span", { className: "logo-tag", textContent: ` · ${t("menu.logo.default")}` }) : "")
+      { type: "button", className: "logo-row" + (info.choice === key ? " on" : ""), title: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : ""), "aria-label": label(key) },
+      el("span", { className: "logo-thumb" }, pic(key))
     );
     b.onmouseenter = () => show(key);
     b.onfocus = () => show(key);
