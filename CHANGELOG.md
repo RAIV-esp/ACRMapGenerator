@@ -58,6 +58,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **7 · Menu: the logo and the door plate wait for the project's Save.** The style, your own logo and how it is shown,
+  the door plate's border and image, and a logo template used are kept when the project is saved (Save or Ctrl+S, or
+  Discard to drop them), as the menu's pictures are; until then the menu shows them as they will be and install uses
+  what is saved. The logo's preview zooms with the wheel once it is clicked, so scrolling the page past it does not.
 - **Build comes before Menu.** The steps are now 6 · Build, 7 · Menu, 8 · Install (Ctrl+6 and
   Ctrl+7 follow): the menu shows what Build measured (each stage's length and sectors), and what you
   set there is used by Install.

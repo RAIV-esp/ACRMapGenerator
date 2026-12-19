@@ -22,8 +22,9 @@ from __future__ import annotations
 import base64
 import io
 import json
-import shutil
 from pathlib import Path
+
+from . import logo_style
 
 # kind -> the slots cropped from it: (name, width, height), as the builder's Menu.Images / MenuLocations.Tile
 SLOTS = {
@@ -34,7 +35,7 @@ DEFAULT = {"zoom": 1.0, "x": 0.5, "y": 0.5}
 ZOOM_MAX = 8.0
 MAX_SIDE = 3840  # an image kept at most this long on its longer side: more than any slot needs, and the PNG stays small
 PREVIEW_SIDE = 1600  # the picture 7 · Menu moves the frames over
-DRAFT_DIR = "_menu_draft"  # 7 · Menu's changes not saved yet, in the project folder
+DRAFT_DIR = logo_style.DRAFT_DIR  # 7 · Menu's changes not saved yet, in the project folder (the logo's too)
 
 
 def _kind(kind: str) -> str:
@@ -74,12 +75,10 @@ def art_placement(stage_id: str) -> dict:
 
 def write_tile(project: Path, zoom: float, x: float, y: float) -> bool:
     """Keep the tile's placement in the project file's [location] (the default: the keys go); True when it changed."""
-    from .logo_style import _set
-
     p = placement({"zoom": zoom, "x": x, "y": y})
     notes = {"zoom": "the tile's crop made smaller by this (1 to 8)", "x": "its centre, a share of the image's width",
              "y": "its centre, a share of the image's height"}  # fmt: skip
-    return _set(
+    return logo_style._set_saved(
         project, {f"tile_{k}": None if v == DEFAULT[k] else f"tile_{k} = {v!r}  # {notes[k]}\n" for k, v in p.items()}
     )
 
@@ -266,16 +265,18 @@ def read_draft(project: Path) -> dict:
 
 def _write_draft(project: Path, d: dict) -> None:
     folder = project / DRAFT_DIR
-    if not d:
-        shutil.rmtree(folder, ignore_errors=True)
+    if not d:  # the pictures' files go; the logo's draft stays (logo_style.read_draft)
+        for f in (folder / "draft.json", folder / "tile.png", *folder.glob("art_*.png")):
+            f.unlink(missing_ok=True)
+        logo_style.tidy_draft(project)
         return
     folder.mkdir(exist_ok=True)
     (folder / "draft.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
 
 
 def has_draft(project: Path) -> bool:
-    """Whether 7 · Menu has changes not saved yet."""
-    return bool(read_draft(project))
+    """Whether 7 · Menu has changes not saved yet: its pictures', the logo's or the plates' (logo_style.has_draft)."""
+    return bool(read_draft(project)) or logo_style.has_draft(project)
 
 
 def draft_choose(
@@ -316,9 +317,10 @@ def draft_remove(project: Path, kind: str, stage_id: str | None) -> None:
 
 
 def discard_draft(project: Path) -> bool:
-    """Drop 7 · Menu's changes not saved; True when there were some."""
+    """Drop 7 · Menu's changes not saved, the logo's and the plates' too; True when there were some."""
     had = has_draft(project)
     _write_draft(project, {})
+    logo_style.discard_draft(project)
     return had
 
 
@@ -357,7 +359,8 @@ def shown(kind: str, project: Path, stage_id: str | None = None) -> dict:
 def save_draft(project: Path) -> list[str]:
     """7 · Menu's changes into the project: each image chosen in place of the project's (removed: the project's goes)
     and each placement into the project file or the stage file; the draft gone. A stage no longer there is skipped.
-    Returns the entries saved ("tile", "art:<stage id>")."""
+    The logo's and the plates' changes too (logo_style.save_draft). Returns the entries saved ("tile",
+    "art:<stage id>", "logo")."""
     from .core.stage import stage_path
 
     done = []
@@ -382,4 +385,6 @@ def save_draft(project: Path) -> list[str]:
             write_art(sid, **p)
         done.append(key)
     _write_draft(project, {})
+    if logo_style.save_draft(project):
+        done.append("logo")
     return done

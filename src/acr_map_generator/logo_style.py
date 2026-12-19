@@ -12,6 +12,11 @@ location's name over it, white or black: -LogoText, -LogoTextColour) and logo_te
 of the plate: -LogoTextOffsetY). An own logo and these choices can be kept as one of "my templates" in the app's
 data folder, to use for other locations (save_template, apply_template). The car's rally plates follow the style;
 the door's wide banner has a border in its rim colour unless [location] plate_border is false (-PlateNoBorder).
+
+What 7 · Menu changes waits in the project's _menu_draft/ until the project is saved (save_draft, from the app's Save,
+with the menu's pictures: menu_pictures.save_draft): logo.json with the [location] lines written (_set) and the images
+chosen ("chosen", kept there as logo.png and plate.png) or taken away ("removed"). The app shows the draft over what
+is saved (draft=True); install, its status and the build use what is saved.
 """
 
 from __future__ import annotations
@@ -76,10 +81,10 @@ def install_style(location: dict) -> str:
     return style(location)
 
 
-def location_keys(project: Path) -> dict:
+def location_keys(project: Path, draft: bool = False) -> dict:
     """The project file's [location] keys of the logo, the rally plates and the own tile's crop (logo_*, plate_*,
-    tile_*: menu_pictures.py), as they are written."""
-    return {k: v for k, v in _location(project).items() if k.startswith(("logo_", "plate_", "tile_"))}
+    tile_*: menu_pictures.py), as they are saved (draft: with 7 · Menu's draft over them)."""
+    return {k: v for k, v in _location(project, draft).items() if k.startswith(("logo_", "plate_", "tile_"))}
 
 
 def write_own_used(project: Path, used: bool) -> bool:
@@ -198,10 +203,9 @@ def part_spec(args: str) -> dict:
     return out
 
 
-def part_file(project: Path, part: str) -> Path | None:
-    """The project's own image of a plate (<part>.png), if there is one."""
-    p = project / f"{_part(part)}.png"
-    return p if p.is_file() else None
+def part_file(project: Path, part: str, draft: bool = False) -> Path | None:
+    """The project's own image of a plate (<part>.png), if there is one (draft: 7 · Menu's draft over it)."""
+    return _image(project, f"{_part(part)}.png", draft)
 
 
 def write_part(project: Path, part: str, style: str | None = None, **opts) -> bool:
@@ -214,38 +218,36 @@ def write_part(project: Path, part: str, style: str | None = None, **opts) -> bo
 
 
 def save_part(project: Path, part: str, src: Path | None = None, data_url: str | None = None) -> Path:
-    """An image chosen for a plate, kept as <project>/<part>.png (as save_own / save_own_png)."""
-    name = f"{_part(part)}.png"  # written in the project's folder: a temporary one may be on another drive
+    """An image chosen for a plate, into the draft as <part>.png (as save_own / save_own_png)."""
+    name = f"{_part(part)}.png"
     return save_own_png(project, data_url, name) if data_url else save_own(project, src, name)
 
 
 def remove_part(project: Path, part: str) -> bool:
-    """Take a plate's own image away and its keys (the style's banner is used again); True when there was one."""
-    _set(project, {k: None for k in _location(project) if k.startswith(f"{_part(part)}_") and k != "plate_border"})
-    p = project / f"{part}.png"
-    if p.is_file():
-        p.unlink()
-        return True
-    return False
+    """Take a plate's own image away and its keys (the style's banner is used again), into the draft; True when
+    there was one."""
+    keys = _location(project, draft=True)
+    _set(project, {k: None for k in keys if k.startswith(f"{_part(part)}_") and k != "plate_border"})
+    return _drop_image(project, f"{_part(part)}.png")
 
 
-def plates_key(project: Path | None, loc: dict | None = None) -> str:
+def plates_key(project: Path | None, loc: dict | None = None, draft: bool = True) -> str:
     """What the car's plates are drawn from (the style, the border, the own logo in use as the round sticker, each own
-    image's time and options); loc: the project's [location] as read, if it was."""
+    image's file, time and options); loc: the project's [location] as read, if it was; draft: as 7 · Menu shows it."""
     if project is None:
         return ""
-    loc = _location(project) if loc is None else loc
+    loc = _location(project, draft) if loc is None else loc
     parts = [install_style(loc), str(plate_border(loc))]
-    own = own_logo(project)
-    parts.append(own_key(own, frame_style(loc), frame_options(loc)) if own and own_used(loc) else "-")
+    own = own_logo(project, draft)
+    parts.append(f"{own}:" + own_key(own, frame_style(loc), frame_options(loc)) if own and own_used(loc) else "-")
     for part in PARTS:
-        f = part_file(project, part)
-        parts.append(f"{f.stat().st_mtime}:{part_args(loc, part)}" if f else "-")
+        f = part_file(project, part, draft)
+        parts.append(f"{f}:{f.stat().st_mtime}:{part_args(loc, part)}" if f else "-")
     return "|".join(parts)
 
 
 def plate_previews(
-    builder: Path, name: str, style: str = DEFAULT, border: bool = True, project: Path | None = None
+    builder: Path, name: str, style: str = DEFAULT, border: bool = True, project: Path | None = None, draft: bool = True
 ) -> dict[str, str]:
     """The car's rally plate banners with this location name, as the builder draws them (scripts/rally-plates.ps1),
     with the project's own logo in use as the round sticker and its own door banner image if any: {"round": ...,
@@ -256,10 +258,10 @@ def plate_previews(
         if not border:
             loc["PlateBorder"] = False
         if project is not None:
-            loc.update(logo_spec(project))
-            f = part_file(project, "plate")
+            loc.update(logo_spec(project, draft))
+            f = part_file(project, "plate", draft)
             if f is not None:
-                loc["Plate"] = {"Png": str(f), **part_spec(part_args(_location(project), "plate"))}
+                loc["Plate"] = {"Png": str(f), **part_spec(part_args(_location(project, draft), "plate"))}
         (tmp_dir / "spec.json").write_text(json.dumps({"Location": loc}, ensure_ascii=False), encoding="utf-8")
         out = tmp_dir / "out"
         _pwsh(["-File", str(builder / "scripts" / "rally-plates.ps1"), "-Specs", str(tmp_dir / "spec.json"),
@@ -270,11 +272,11 @@ def plate_previews(
         }
 
 
-def logo_spec(project: Path) -> dict:
+def logo_spec(project: Path, draft: bool = True) -> dict:
     """The own logo in use as gen-ir-spec.ps1 writes it into the spec's Location (LogoPng and, put in the plate,
-    LogoFrame with its Logo* options); {} without one."""
-    loc = _location(project)
-    own = own_logo(project)
+    LogoFrame with its Logo* options); {} without one. draft: as 7 · Menu shows it."""
+    loc = _location(project, draft)
+    own = own_logo(project, draft)
     if own is None or not own_used(loc):
         return {}
     o = frame_options(loc)
@@ -296,23 +298,27 @@ def plate_colour(builder: Path, style: str) -> str:
     return styles[check(style)]["plate"]
 
 
-def _location(project: Path) -> dict:
+def _location(project: Path, draft: bool = False) -> dict:
+    """The project file's [location] as saved (draft: with 7 · Menu's draft lines over it)."""
     from .core.stage import location_file
 
     path = location_file(project)
     if not path.is_file():
         return {}
-    return tomllib.loads(path.read_text(encoding="utf-8")).get("location") or {}
+    text = path.read_text(encoding="utf-8")
+    if draft and (lines := read_draft(project)["lines"]) and "[location]\n" in text:
+        text = _apply(text, lines)
+    return tomllib.loads(text).get("location") or {}
 
 
-def read_frame(project: Path) -> dict:
-    """The project file's frame_options."""
-    return frame_options(_location(project))
+def read_frame(project: Path, draft: bool = True) -> dict:
+    """The project file's frame_options (draft: as 7 · Menu shows them)."""
+    return frame_options(_location(project, draft))
 
 
-def read(project: Path) -> str:
-    """The project file's [location] logo_style (DEFAULT without one)."""
-    return str(_location(project).get("logo_style") or DEFAULT)
+def read(project: Path, draft: bool = True) -> str:
+    """The project file's choice (DEFAULT when none is written; draft: as 7 · Menu shows it)."""
+    return str(_location(project, draft).get("logo_style") or DEFAULT)
 
 
 def write(project: Path, choice: str) -> bool:
@@ -377,18 +383,47 @@ def write_frame(
     return _set(project, lines)
 
 
-def _set(project: Path, lines: dict[str, str | None]) -> bool:
-    """Each key's line in the project file's [location], after its country (None: the key goes); True when the file
-    changed."""
+def _project_text(project: Path) -> tuple[Path, str]:
     from .core.stage import location_file
 
     path = location_file(project)
     if not path.is_file():
         raise FileNotFoundError(f"{path}: no project file: save the project first")
     text = path.read_text(encoding="utf-8")
-    head, sep, rest = text.partition("[location]\n")
-    if not sep:
+    if "[location]\n" not in text:
         raise ValueError(f"{path}: no [location] table")
+    return path, text
+
+
+def _set_saved(project: Path, lines: dict[str, str | None]) -> bool:
+    """Each key's line in the project file's [location], after its country (None: the key goes); True when the file
+    changed."""
+    path, text = _project_text(project)
+    new = _apply(text, lines)
+    if new == text:
+        return False
+    path.write_text(new, encoding="utf-8", newline="\n")
+    return True
+
+
+def _set(project: Path, lines: dict[str, str | None]) -> bool:
+    """Each key's line, as _set_saved writes it, into 7 · Menu's draft (a line that is then what is saved goes from
+    it); True when what the app shows changed."""
+    _path, text = _project_text(project)
+    d = read_draft(project)
+    before = _apply(text, d["lines"])
+    d["lines"].update(lines)
+    saved = tomllib.loads(text).get("location") or {}
+    for key, line in list(d["lines"].items()):
+        if (tomllib.loads(_apply(text, {key: line})).get("location") or {}).get(key) == saved.get(key):
+            del d["lines"][key]
+    _write_draft(project, d)
+    return _apply(text, d["lines"]) != before
+
+
+def _apply(text: str, lines: dict[str, str | None]) -> str:
+    """The project file's text with each key's line in its [location], after its country (None: the key goes)."""
+    head, sep, rest = text.partition("[location]\n")
     end = re.search(r"(?m)^\[", rest)  # the next table
     body, tail = (rest[: end.start()], rest[end.start() :]) if end else (rest, "")
     for key, line in lines.items():
@@ -397,22 +432,112 @@ def _set(project: Path, lines: dict[str, str | None]) -> bool:
             body = re.sub(r"(?m)^(country = .*\n)", lambda m, line=line: m.group(1) + line, body, count=1)
             if line not in body:
                 body = body.rstrip("\n") + "\n" + line + ("\n" if tail else "")
-    new = head + sep + body + tail
-    if new == text:
+    return head + sep + body + tail
+
+
+DRAFT_DIR = "_menu_draft"  # 7 · Menu's changes not saved yet, in the project folder (menu_pictures.py's too)
+DRAFT_FILE = "logo.json"
+IMAGES = ("logo.png", "plate.png")  # the project's own images the draft keeps
+
+
+def read_draft(project: Path) -> dict:
+    """The logo's draft: {"lines": key -> its line or None, "images": name -> "chosen" or "removed"}."""
+    try:
+        d = json.loads((project / DRAFT_DIR / DRAFT_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    return {"lines": dict(d.get("lines") or {}), "images": dict(d.get("images") or {})}
+
+
+def _write_draft(project: Path, d: dict) -> None:
+    folder = project / DRAFT_DIR
+    if d["lines"] or d["images"]:
+        folder.mkdir(exist_ok=True)
+        (folder / DRAFT_FILE).write_text(json.dumps(d, indent=1), encoding="utf-8")
+        return
+    (folder / DRAFT_FILE).unlink(missing_ok=True)
+    tidy_draft(project)
+
+
+def tidy_draft(project: Path) -> None:
+    """The draft's folder taken away once nothing is in it."""
+    try:
+        (project / DRAFT_DIR).rmdir()
+    except OSError:
+        pass
+
+
+def has_draft(project: Path) -> bool:
+    """Whether the logo or the plates have changes not saved yet."""
+    d = read_draft(project)
+    return bool(d["lines"] or d["images"])
+
+
+def _image(project: Path, name: str, draft: bool) -> Path | None:
+    """The project's image (name), the draft's over it if draft."""
+    if draft:
+        state = read_draft(project)["images"].get(name)
+        if state == "removed":
+            return None
+        if state == "chosen" and (p := project / DRAFT_DIR / name).is_file():
+            return p
+    p = project / name
+    return p if p.is_file() else None
+
+
+def _choose_image(project: Path, name: str) -> None:
+    d = read_draft(project)
+    d["images"][name] = "chosen"
+    _write_draft(project, d)
+
+
+def _drop_image(project: Path, name: str) -> bool:
+    """An image taken away, into the draft (one chosen in the draft goes); True when there was one."""
+    had = _image(project, name, draft=True) is not None
+    (project / DRAFT_DIR / name).unlink(missing_ok=True)
+    d = read_draft(project)
+    if (project / name).is_file():
+        d["images"][name] = "removed"
+    else:
+        d["images"].pop(name, None)
+    _write_draft(project, d)
+    return had
+
+
+def save_draft(project: Path) -> bool:
+    """The logo's and the plates' changes into the project: the lines into its file, each image chosen in place of
+    the project's (removed: the project's goes); the draft gone. True when there were some."""
+    d = read_draft(project)
+    if not (d["lines"] or d["images"]):
         return False
-    path.write_text(new, encoding="utf-8", newline="\n")
+    if d["lines"]:
+        _set_saved(project, d["lines"])
+    for name, state in d["images"].items():
+        src = project / DRAFT_DIR / name
+        if state == "chosen" and src.is_file():
+            src.replace(project / name)
+        elif state == "removed":
+            (project / name).unlink(missing_ok=True)
+    discard_draft(project)
     return True
 
 
-def own_logo(project: Path) -> Path | None:
+def discard_draft(project: Path) -> bool:
+    """Drop the logo's and the plates' changes not saved; True when there were some."""
+    had = has_draft(project)
+    for name in IMAGES:
+        (project / DRAFT_DIR / name).unlink(missing_ok=True)
+    _write_draft(project, {"lines": {}, "images": {}})
+    return had
+
+
+def own_logo(project: Path, draft: bool = False) -> Path | None:
     """The location's own logo.png, as the Stage IR export takes it (export.menu_images): local/ first, then the
-    project folder. With one, the style is not used."""
+    project folder (draft: 7 · Menu's draft over it). With one, the style is not used."""
     from .export.menu_images import LOCAL
 
-    for p in (LOCAL / "locations" / project.name / "logo.png", project / "logo.png"):
-        if p.is_file():
-            return p
-    return None
+    p = LOCAL / "locations" / project.name / "logo.png"
+    return p if p.is_file() else _image(project, "logo.png", draft)
 
 
 def info(project: Path | None) -> dict:
@@ -425,10 +550,11 @@ def info(project: Path | None) -> dict:
         error = None
     except ValueError as e:
         choice, error = DEFAULT, str(e)
-    own = own_logo(project) if project is not None else None
+    own = own_logo(project, draft=True) if project is not None else None
     opts = read_frame(project) if project is not None else frame_options({})
-    where = None if own is None else ("project" if own.parent == project else "local")
-    loc = {**(_location(project) if project is not None else {}), "logo_style": choice}  # an unknown one as the default
+    where = None if own is None else ("project" if own.parent in (project, project / DRAFT_DIR) else "local")
+    shown = _location(project, draft=True) if project is not None else {}
+    loc = {**shown, "logo_style": choice}  # an unknown one as the default
     fstyle = frame_style(loc)
     return {
         "choice": choice,
@@ -440,11 +566,11 @@ def info(project: Path | None) -> dict:
         "own": str(own) if own else None,
         "own_where": where,
         "own_key": own_key(own, fstyle, opts) if own else None,
-        "plate_border": plate_border(_location(project)) if project is not None else True,
+        "plate_border": plate_border(shown),
         "plates_key": plates_key(project, loc),
         **{
             part: {
-                "file": str(f) if (f := part_file(project, part) if project is not None else None) else None,
+                "file": str(f) if (f := part_file(project, part, True) if project is not None else None) else None,
                 "key": f"{f.stat().st_mtime}|{part_args(loc, part)}" if f else None,
                 **part_options(loc, part),
             }
@@ -470,11 +596,12 @@ def _pwsh(args: list[str], what: str) -> None:
 
 
 def save_own(project: Path, src: Path, name: str = "logo.png") -> Path:
-    """The image chosen as the location's own logo, kept as <project>/logo.png (any format System.Drawing reads, as
-    the builder does, written as PNG; name: another of the project's images). It is shared with the project's stages,
-    as their files are."""
-    dst = project / name
-    tmp = project / f"{name}.part"  # beside it: replaced on the same drive
+    """The image chosen as the location's own logo, into 7 · Menu's draft as logo.png (any format System.Drawing
+    reads, as the builder does, written as PNG; name: another of the project's images); saved, it is <project>/logo.png,
+    shared with the project's stages, as their files are."""
+    (project / DRAFT_DIR).mkdir(exist_ok=True)
+    dst = project / DRAFT_DIR / name
+    tmp = project / DRAFT_DIR / f"{name}.part"  # beside it: replaced on the same drive
     _pwsh(
         ["-Command", "& { param($i, $o) $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Drawing; "
          "$b = [System.Drawing.Bitmap]::new($i); "
@@ -482,33 +609,32 @@ def save_own(project: Path, src: Path, name: str = "logo.png") -> Path:
         "reading the image",
     )  # fmt: skip
     tmp.replace(dst)
+    _choose_image(project, name)
     return dst
 
 
 def save_own_png(project: Path, data_url: str, name: str = "logo.png") -> Path:
-    """A PNG given as a data URL (the app's drawing of an SVG) kept as <project>/logo.png (or name)."""
+    """A PNG given as a data URL (the app's drawing of an SVG), into the draft as logo.png (or name)."""
     head, _, body = data_url.partition(",")
     if head != "data:image/png;base64":
         raise ValueError("not a PNG data URL")
     data = base64.b64decode(body, validate=True)
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
         raise ValueError("not a PNG")
-    tmp = project / f"{name}.part"
+    (project / DRAFT_DIR).mkdir(exist_ok=True)
+    tmp = project / DRAFT_DIR / f"{name}.part"
     tmp.write_bytes(data)
-    dst = project / name
+    dst = project / DRAFT_DIR / name
     tmp.replace(dst)
+    _choose_image(project, name)
     return dst
 
 
 def remove_own(project: Path) -> bool:
-    """Take the project's own logo.png away (the styles are used again, its frame style and logo_own go); True when
-    there was one."""
+    """Take the project's own logo.png away (the styles are used again, its frame style and logo_own go), into the
+    draft; True when there was one."""
     _set(project, {"logo_own": None, "logo_frame_style": None})
-    p = project / "logo.png"
-    if p.is_file():
-        p.unlink()
-        return True
-    return False
+    return _drop_image(project, "logo.png")
 
 
 def own_preview(  # noqa: PLR0913 - every way the own logo is shown
@@ -640,10 +766,12 @@ def save_template(project: Path, name: str, preview: str | None = None) -> str:
     name = " ".join(str(name).split())[:TEMPLATE_NAME_MAX]
     if not name:
         raise ValueError("a template needs a name")
-    own = own_logo(project)
+    own = own_logo(project, draft=True)
     if own is None:
         raise FileNotFoundError("no own logo to keep: choose an image first")
-    choice = frame_style(_location(project) | {"logo_style": read(project) if read(project) in STYLES else DEFAULT})
+    choice = frame_style(
+        _location(project, True) | {"logo_style": read(project) if read(project) in STYLES else DEFAULT}
+    )
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "template"
     root = templates_dir()
     root.mkdir(parents=True, exist_ok=True)
@@ -684,8 +812,8 @@ def list_templates() -> list[dict]:
 
 
 def apply_template(project: Path, tid: str) -> None:
-    """A template used for the project: its image becomes the project's logo.png, its style and frame options the
-    project file's."""
+    """A template used for the project, into 7 · Menu's draft: its image becomes the project's logo.png, its style
+    and frame options the project file's."""
     d = _template(tid)
     spec = json.loads((d / "template.json").read_text(encoding="utf-8"))
     style = spec.get("style") if spec.get("style") in STYLES else DEFAULT
@@ -694,9 +822,11 @@ def apply_template(project: Path, tid: str) -> None:
     write_own_used(project, True)
     write_frame(project, o["frame"], o["tag"], o["zoom"], o["x"], o["y"], o["background"], o["rotate"], o["text"],
                 o["text_colour"], o["text_y"])  # fmt: skip
-    tmp = project / "logo.png.part"
+    (project / DRAFT_DIR).mkdir(exist_ok=True)
+    tmp = project / DRAFT_DIR / "logo.png.part"
     tmp.write_bytes((d / "logo.png").read_bytes())
-    tmp.replace(project / "logo.png")
+    tmp.replace(project / DRAFT_DIR / "logo.png")
+    _choose_image(project, "logo.png")
 
 
 def delete_template(tid: str) -> None:

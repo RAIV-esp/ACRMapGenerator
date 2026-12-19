@@ -818,8 +818,8 @@ class Api:
 
     @_safe
     def set_logo_style(self, choice: str) -> dict:
-        """The style of the location's generated menu logo (logo_style.py), written into its project file at once, as
-        the weather; installed stages are out of date until installed again."""
+        """The style of the location's generated menu logo (logo_style.py), into 7 · Menu's draft: kept in the project
+        file by the project's Save; installed stages are then out of date until installed again."""
         from ..core import stage as stage_mod
 
         if self._session is None:
@@ -830,7 +830,7 @@ class Api:
         if not stage_mod.is_project(project):
             raise RuntimeError("save the project first (Ctrl+S): the logo's style is kept in its project file")
         logo_style.write(project, choice)
-        if logo_style.own_logo(project) is not None:
+        if logo_style.own_logo(project, draft=True) is not None:
             logo_style.write_own_used(project, False)  # a style picked over the own image, which is kept
         return {"file": self._file_info()}
 
@@ -892,8 +892,8 @@ class Api:
 
     @_safe
     def choose_own_logo(self) -> dict | None:
-        """An image chosen as the location's own logo, kept as <project>/logo.png: the game shows it instead of the
-        styles (Install again). None when the dialog is closed."""
+        """An image chosen as the location's own logo, into 7 · Menu's draft (saved: <project>/logo.png): the game
+        shows it instead of the styles (Install again). None when the dialog is closed."""
         import webview
 
         project = self._logo_project()
@@ -909,7 +909,7 @@ class Api:
 
     @_safe
     def save_own_logo_png(self, data_url: str) -> dict:
-        """A PNG the app drew of a chosen SVG (a data URL), kept as the project's logo.png."""
+        """A PNG the app drew of a chosen SVG (a data URL), into the draft as the project's logo.png."""
         logo_style.save_own_png(self._logo_project(), data_url)
         logo_style.write_own_used(self._logo_project(), True)
         return {"file": self._file_info()}
@@ -960,7 +960,7 @@ class Api:
         if self._session is None:
             raise RuntimeError("open a project first")
         project = stage_mod.project_dir(self._session.location["id"])
-        own = logo_style.own_logo(project)
+        own = logo_style.own_logo(project, draft=True)
         if own is None:
             return {"path": None, "preview": None}
         choice = logo_style.info(project)["frame_style"]  # the frame it is put in
@@ -981,7 +981,7 @@ class Api:
         if self._session is None:
             raise RuntimeError("open a project first")
         project = stage_mod.project_dir(self._session.location["id"])
-        own = logo_style.own_logo(project)
+        own = logo_style.own_logo(project, draft=True)
         if own is None:
             return {"image": None}
         choice = logo_style.info(project)["frame_style"]
@@ -1011,7 +1011,7 @@ class Api:
             raise RuntimeError("open a project first")
         project = stage_mod.project_dir(self._session.location["id"])
         project = project if stage_mod.is_project(project) else None
-        loc = logo_style.location_keys(project) if project is not None else {}
+        loc = logo_style.location_keys(project, draft=True) if project is not None else {}
         name = stage_spec.menu_name(self._session.location).upper()
         key = f"{name}|{logo_style.plates_key(project)}"
         cached = getattr(self, "_plate_previews", None)
@@ -1022,8 +1022,8 @@ class Api:
 
     @_safe
     def choose_part_image(self, part: str) -> dict | None:
-        """An image chosen as the door's wide banner on the car ("plate", logo_style.PARTS), kept as
-        <project>/<part>.png (logo_style.save_part). An SVG comes back as a data URL to draw (save_part_png)."""
+        """An image chosen as the door's wide banner on the car ("plate", logo_style.PARTS), into the
+        draft as <project>/<part>.png (logo_style.save_part). An SVG comes back as a data URL to draw (save_part_png)."""
         import webview
 
         project = self._logo_project()
@@ -1038,7 +1038,7 @@ class Api:
 
     @_safe
     def save_part_png(self, part: str, data_url: str) -> dict:
-        """A PNG the app drew of a chosen SVG, kept as the project's <part>.png."""
+        """A PNG the app drew of a chosen SVG, into the draft as the project's <part>.png."""
         logo_style.save_part(self._logo_project(), part, data_url=data_url)
         return {"file": self._file_info()}
 
