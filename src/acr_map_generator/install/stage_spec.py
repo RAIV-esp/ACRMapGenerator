@@ -335,6 +335,23 @@ def ir_folder(stage_id: str) -> Path | None:
     return None
 
 
+def renamed(stage_id: str, built: str) -> str | None:
+    """The name the Stage IR was built with (built: its `name`) when the stage file's name has changed since, else
+    None. The game would show the built one, a stage the project no longer has, so the stage is built again first. A
+    part of the stage is built as "<name> (<from>-<to> km)" (export/stage_ir.py)."""
+    name = stage_name(stage_id)
+    if not name or built == name or built.startswith(f"{name} ("):
+        return None
+    return built
+
+
+def stage_name(stage_id: str) -> str | None:
+    """The stage file's menu name ([stage] name), None without a stage file."""
+    from ..core.stage import load_stage, stage_exists
+
+    return load_stage(stage_id).config.stage.name if stage_exists(stage_id) else None
+
+
 def spec_args(
     ir: Path,
     acr: str,

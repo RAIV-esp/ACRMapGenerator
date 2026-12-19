@@ -77,6 +77,7 @@
   "install.stage.fileError": "! stage file",
   "install.wait": "A build or a fetch is running: install once it is done.",
   "install.row.buildFirst": "Build first (7)",
+  "install.row.renamed": "Built as “{{name}}”: build it again (6 · Build)",
   "install.row.install": "Install",
   "install.row.update": "Update",
   "install.row.install.title": "Build {{stage}}'s ACR mod from its Stage IR with the bundled builder and install it in the game (the game must be closed)",

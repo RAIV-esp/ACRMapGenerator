@@ -85,7 +85,14 @@ menuView.render = function () {
   );
   const head = ["stage", "length", "start", "sectors", "split", "elevation", "difficulty"].map((k) => el("th", { textContent: t(`menu.preview.col.${k}`) }));
   const rows = d.stages.map((s) => {
-    const name = el("td", {}, el("b", { textContent: s.name || s.label }), s.name && s.name !== s.label ? el("span", { className: "muted", textContent: ` ${s.label}` }) : "");
+    const name = el(
+      "td",
+      {},
+      el("b", { textContent: s.name || s.label }),
+      s.name && s.name !== s.label ? el("span", { className: "muted", textContent: ` ${s.label}` }) : "",
+      // built before it was renamed: the game would list the old name, a stage the project no longer has
+      s.built_name ? el("div", { className: "warn small", textContent: t("menu.preview.renamed", { name: s.built_name }) }) : ""
+    );
     if (s.no_ir) {
       const why = s.error ? el("span", { className: "error", textContent: s.error }) : t("menu.preview.atBuild");
       return el("tr", {}, name, el("td", { colSpan: 6, className: "muted" }, why));

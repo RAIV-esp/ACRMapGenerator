@@ -207,6 +207,10 @@ The `[project]` description and the `[author]` are also the first words of the l
 | `name` | menu name: places only, no event trademarks |
 | `title` | internal name, may mention the event |
 
+The menu name goes into the Stage IR at Build, and the game takes it from there. A stage renamed since its last Build
+is built again before it is installed (only the Stage IR step reruns): 7 · Menu shows the new name with the one it was
+built with, and 8 · Install does not install it until then, so the game never lists a name the project no longer has.
+
 ### `[event]` (optional)
 
 The real event: `name`, `year`, `code` (stage code, e.g. "SS1"), `date`.
