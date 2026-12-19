@@ -28,7 +28,7 @@
   "menu.logo.ownLocal": "This location has a logo of its own in your local folder ({{file}}): the game shows that, not these styles. Take it away there to use a style.",
   "menu.logo.ownName": "Your own image",
   "menu.logo.ownChoose": "+ Your own image…",
-  "menu.logo.ownHint": "Use an image of your own (PNG, JPG, BMP, GIF or TIFF). It is copied into the project's folder as logo.png and put in the plate, or fitted as it is.",
+  "menu.logo.ownHint": "Use an image of your own (PNG, JPG, SVG, BMP, GIF or TIFF). It is kept in the project's folder as logo.png and put in the plate, or fitted as it is.",
   "menu.logo.ownAgain": "Choose another image…",
   "menu.logo.ownRemove": "Remove",
   "menu.logo.ownRemoveConfirm": "Remove your own logo (the project's logo.png)? The style picked here is used again.",
@@ -38,6 +38,10 @@
   "menu.logo.ownTag": "With the ACRMG band",
   "menu.logo.ownFrameSet": "Logo changed. Install again in {{step}} to see it in the game.",
   "menu.logo.zoom": "Zoom",
-  "menu.logo.moveReset": "Fit",
-  "menu.logo.moveHint": "Drag the image to move it; the wheel zooms it."
+  "menu.logo.moveReset": "Reset",
+  "menu.logo.moveHint": "Drag the image to move it; the wheel zooms it.",
+  "menu.logo.background": "Background",
+  "menu.logo.backgroundPlate": "Plate colour",
+  "menu.logo.svgError": "The SVG could not be drawn.",
+  "menu.logo.rotate": "Turn"
 }

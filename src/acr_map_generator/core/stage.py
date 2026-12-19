@@ -126,6 +126,15 @@ class LocationInfo(_Strict):
     surface: Category | None = None  # menu category; default: the longer of Gravel / Tarmac along the route
     weather: str = "auto"  # the game region whose weather the stages draw from (weather.py); auto: by the climate
     logo_style: str = "charcoal-gold"  # the generated menu logo's style (logo_style.py)
+    # an own logo.png (logo_style.py): put in the plate, with its ACRMG band, its size (1: covering the plate) and centre
+    # moved by a share of the plate's inside, over a colour (None: the style's plate colour)
+    logo_frame: bool = True
+    logo_tag: bool = True
+    logo_zoom: float = Field(default=1.0, ge=0.1, le=8.0)
+    logo_x: float = 0.0
+    logo_y: float = 0.0
+    logo_rotate: float = Field(default=0.0, ge=-180.0, le=180.0)  # degrees, clockwise
+    logo_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class StageInfo(_Strict):

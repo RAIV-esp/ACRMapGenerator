@@ -222,7 +222,8 @@ def _own_logo(location_id: str) -> Path | None:
 def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bool:
     """Whether the installed spec's Location shows another logo than the location's own logo.png (own, None: the
     generated plate): one put in or taken away since, another image (the spec's LogoPng is the Stage IR's copy), or
-    shown another way (options: spec_options' logo_frame, logo_tag, logo_style, logo_zoom, logo_x and logo_y)."""
+    shown another way (options: spec_options' logo_frame, logo_tag, logo_style, logo_zoom, logo_x, logo_y and
+    logo_background)."""
     if loc.get("Logo"):  # a vanilla logo row, given by hand: not the app's
         return False
     png = loc.get("LogoPng")
@@ -240,9 +241,12 @@ def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bo
                 return True
             if (loc.get("LogoStyle") or logo_style.DEFAULT) != (options.get("logo_style") or logo_style.DEFAULT):
                 return True
+            if (loc.get("LogoBackground") or "").lower() != (options.get("logo_background") or ""):
+                return True
             for spec, key, default in (
                 ("LogoZoom", "logo_zoom", 1),
                 ("LogoOffsetX", "logo_x", 0),
+                ("LogoRotate", "logo_rotate", 0),
                 ("LogoOffsetY", "logo_y", 0),
             ):
                 if abs(float(loc.get(spec, default)) - float(options.get(key, default))) > 1e-6:

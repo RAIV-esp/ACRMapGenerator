@@ -12,10 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **6 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
   shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
   it in the game. A location with a `logo.png` of its own keeps showing that (#424).
-- **6 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, BMP, GIF or TIFF) from the dashed
-  plate at the end of the styles: it is kept in the project's folder as `logo.png` and put in the rally plate, framed
-  by the style picked, with or without the ACRMG band, and moved and zoomed in it by dragging and the wheel; or,
-  unticked, fitted as it is. The preview shows it as the game
+- **6 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, SVG, BMP, GIF or TIFF) from the
+  dashed plate at the end of the styles: it is kept in the project's folder as `logo.png` and put in the rally plate,
+  framed by the style picked, with or without the ACRMG band. Drag it to move it, zoom it in or out, turn it and pick
+  the colour behind it; or, unticked, fit it as it is. The preview shows it as the game
   will, and Remove goes back to the generated plate. Install marks the installed stages out of date when the logo or
   how it is shown changes (#424).
 

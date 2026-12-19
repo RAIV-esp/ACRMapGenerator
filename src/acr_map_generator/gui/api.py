@@ -3,6 +3,7 @@ come back as {"error": message} so the page can show them."""
 
 from __future__ import annotations
 
+import base64
 import os
 import time
 import traceback
@@ -15,7 +16,7 @@ from ..session import Session
 
 PROJECT_FILES = ("ACR Map Generator projects (*.acrmg)",)
 ROUTE_FILES = ("Route files (*.kml;*.kmz;*.gpx;*.geojson)",)  # imported as a new project
-IMAGE_FILES = ("Images (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)",)  # the location's own logo
+IMAGE_FILES = ("Images (*.png;*.jpg;*.jpeg;*.svg;*.bmp;*.gif;*.tif;*.tiff)",)  # the location's own logo
 # national servers (imagery, land use) that failed a stage's Fetch: provider id -> (when asked, whether it answered);
 # asked again after ANSWERS_S, and after a Fetch (Api._kept_answers)
 _answers: dict[str, tuple[float, bool]] = {}
@@ -826,10 +827,29 @@ class Api:
         return {"file": self._file_info()}
 
     @_safe
-    def set_logo_frame(self, frame: bool, tag: bool, zoom: float = 1.0, x: float = 0.0, y: float = 0.0) -> dict:
+    def set_logo_frame(
+        self,
+        frame: bool,
+        tag: bool,
+        zoom: float = 1.0,
+        x: float = 0.0,
+        y: float = 0.0,
+        background: str | None = None,
+        rotate: float = 0.0,
+    ) -> dict:
         """How the location's own logo is shown (logo_style.write_frame): put in the plate or fitted as it is, with or
-        without the plate's ACRMG band, zoomed and moved in it; installed stages are out of date until installed again."""
-        logo_style.write_frame(self._logo_project(), bool(frame), bool(tag), float(zoom), float(x), float(y))
+        without the plate's ACRMG band, zoomed and moved in it, over a colour (None: the style's plate colour);
+        installed stages are out of date until installed again."""
+        logo_style.write_frame(
+            self._logo_project(),
+            bool(frame),
+            bool(tag),
+            float(zoom),
+            float(x),
+            float(y),
+            background or None,
+            float(rotate),
+        )
         return {"file": self._file_info()}
 
     def _logo_project(self) -> Path:
@@ -854,7 +874,16 @@ class Api:
         paths = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=IMAGE_FILES)
         if not paths:
             return None
-        logo_style.save_own(project, Path(paths[0]))
+        src = Path(paths[0])
+        if src.suffix.lower() == ".svg":  # the builder reads no SVG: the app draws it, then save_own_logo_png
+            return {"svg": "data:image/svg+xml;base64," + base64.b64encode(src.read_bytes()).decode("ascii")}
+        logo_style.save_own(project, src)
+        return {"file": self._file_info()}
+
+    @_safe
+    def save_own_logo_png(self, data_url: str) -> dict:
+        """A PNG the app drew of a chosen SVG (a data URL), kept as the project's logo.png."""
+        logo_style.save_own_png(self._logo_project(), data_url)
         return {"file": self._file_info()}
 
     @_safe

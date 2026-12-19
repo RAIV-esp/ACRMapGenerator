@@ -63,8 +63,8 @@ logo.render = function () {
     const opts = el(
       "div",
       { className: "opts" },
-      check(t("menu.logo.ownFrame"), info.frame, false, (on) => logo.setFrame(on, info.tag)),
-      check(t("menu.logo.ownTag"), info.tag, !info.frame, (on) => logo.setFrame(info.frame, on))
+      check(t("menu.logo.ownFrame"), info.frame, false, (on) => logo.setFrame({ frame: on })),
+      check(t("menu.logo.ownTag"), info.tag, !info.frame, (on) => logo.setFrame({ tag: on }))
     );
     preview.classList.remove("dim");
     const edit = framed && layers ? logoEditor(info, layers) : null; // move and zoom it in the plate
@@ -161,7 +161,7 @@ function plateOutline() {
 // the own image in the plate as scripts/location-logo-frame.ps1 puts it there (the same sums), on a canvas the size
 // of the plate (800x352): dragged to move it, the wheel or the slider to zoom it; saved once it is let go
 function logoEditor(info, L) {
-  const v = logo.view || (logo.view = { zoom: info.zoom, x: info.x, y: info.y });
+  const v = logo.view || (logo.view = { zoom: info.zoom, x: info.x, y: info.y, rotate: info.rotate, background: info.background });
   const canvas = el("canvas", { width: L.frame.width, height: L.frame.height, className: "logo-edit", title: t("menu.logo.moveHint") });
   const ctx = canvas.getContext("2d");
   const off = document.createElement("canvas");
@@ -170,10 +170,16 @@ function logoEditor(info, L) {
   const octx = off.getContext("2d");
   const b = L.box;
   const clamp = () => {
-    v.zoom = Math.min(8, Math.max(1, v.zoom));
+    v.zoom = Math.min(8, Math.max(0.1, v.zoom));
     const s = Math.max(b.w / L.image.width, b.h / L.image.height) * v.zoom;
-    const mx = (L.image.width * s - b.w) / 2 / b.w,
-      my = (L.image.height * s - b.h) / 2 / b.h;
+    // larger: still covering the inside; smaller: staying inside it (as the builder holds it)
+    const a = (v.rotate * Math.PI) / 180,
+      dw = L.image.width * s,
+      dh = L.image.height * s;
+    const rw = Math.abs(dw * Math.cos(a)) + Math.abs(dh * Math.sin(a)), // the turned image's bounding box
+      rh = Math.abs(dw * Math.sin(a)) + Math.abs(dh * Math.cos(a));
+    const mx = Math.abs(rw - b.w) / 2 / b.w,
+      my = Math.abs(rh - b.h) / 2 / b.h;
     v.x = Math.max(-mx, Math.min(mx, v.x));
     v.y = Math.max(-my, Math.min(my, v.y));
     return s;
@@ -185,20 +191,27 @@ function logoEditor(info, L) {
     const cx = b.x + b.w / 2 + v.x * b.w,
       cy = b.y + b.h / 2 + v.y * b.h;
     octx.globalCompositeOperation = "source-over";
-    octx.clearRect(0, 0, off.width, off.height);
+    octx.fillStyle = v.background || L.plate; // behind the image's transparent parts
+    octx.fillRect(0, 0, off.width, off.height);
     octx.imageSmoothingQuality = "high";
-    octx.drawImage(L.image, cx - dw / 2, cy - dh / 2, dw, dh);
+    octx.save();
+    octx.translate(cx, cy);
+    octx.rotate((v.rotate * Math.PI) / 180);
+    octx.drawImage(L.image, -dw / 2, -dh / 2, dw, dh);
+    octx.restore();
     octx.globalCompositeOperation = "destination-in";
     octx.drawImage(L.mask, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(off, 0, 0);
     ctx.drawImage(L.frame, 0, 0);
     if (info.tag) ctx.drawImage(L.band, 0, 0);
-    zoom.value = String(v.zoom);
+    zoom.value = String(Math.log2(v.zoom));
+    turn.value = String(v.rotate);
+    turnText.textContent = `${Math.round(v.rotate)}°`;
   };
   const save = (now) => {
     clearTimeout(logo.saveTimer);
-    logo.saveTimer = setTimeout(() => logo.setFrame(info.frame, info.tag, v.zoom, v.x, v.y), now ? 0 : 500);
+    logo.saveTimer = setTimeout(() => logo.setFrame({}), now ? 0 : 500);
   };
   let drag = null;
   canvas.onpointerdown = (e) => {
@@ -225,25 +238,56 @@ function logoEditor(info, L) {
     draw();
     save(false);
   };
-  const zoom = el("input", { type: "range", min: "1", max: "8", step: "0.01", value: String(v.zoom) });
+  // the slider in powers of two (0.1 to 8): as fine below 1 as above
+  const zoom = el("input", { type: "range", min: String(Math.log2(0.1)), max: "3", step: "0.01", value: String(Math.log2(v.zoom)) });
   zoom.oninput = () => {
-    v.zoom = Number(zoom.value);
+    v.zoom = 2 ** Number(zoom.value);
+    draw();
+    save(false);
+  };
+  const turn = el("input", { type: "range", min: "-180", max: "180", step: "1", value: String(v.rotate) });
+  const turnText = el("span", { className: "deg" });
+  turn.oninput = () => {
+    v.rotate = Number(turn.value);
     draw();
     save(false);
   };
   const reset = el("button", { type: "button", textContent: t("menu.logo.moveReset") });
   reset.onclick = () => {
-    Object.assign(v, { zoom: 1, x: 0, y: 0 });
+    Object.assign(v, { zoom: 1, x: 0, y: 0, rotate: 0 });
     draw();
     save(true);
   };
+  const colour = el("input", { type: "color", value: v.background || L.plate, title: t("menu.logo.background") });
+  colour.oninput = () => {
+    v.background = colour.value;
+    draw();
+    save(false);
+  };
+  const plate = el("button", { type: "button", textContent: t("menu.logo.backgroundPlate"), disabled: !v.background });
+  plate.onclick = () => {
+    v.background = null;
+    colour.value = L.plate;
+    plate.disabled = true;
+    draw();
+    save(true);
+  };
+  colour.addEventListener("input", () => (plate.disabled = false));
   const tools = el(
     "div",
     { className: "move-tools" },
     el("span", { textContent: t("menu.logo.zoom") }),
     zoom,
     reset,
-    el("span", { className: "muted small", textContent: t("menu.logo.moveHint") })
+    el("span", { className: "muted small", textContent: t("menu.logo.moveHint") }),
+    el("span", { className: "break" }),
+    el("span", { textContent: t("menu.logo.rotate") }),
+    turn,
+    turnText,
+    el("span", { className: "break" }),
+    el("span", { textContent: t("menu.logo.background") }),
+    colour,
+    plate
   );
   draw();
   return { canvas, tools };
@@ -286,7 +330,7 @@ logo.loadLayers = async function () {
           }
         }
       mctx.putImageData(d, 0, 0);
-      logo.layers = { key: r.key, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+      logo.layers = { key: r.key, plate: r.plate, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
     } else logo.layers = null;
   } catch (e) {
     logo.error = e.message;
@@ -295,11 +339,12 @@ logo.loadLayers = async function () {
   logo.render();
 };
 
-logo.setFrame = async function (frame, tag, zoom, x, y) {
+// changes to how the own logo is shown, over the project file's (and what is being moved, logo.view)
+logo.setFrame = async function (changes) {
   const info = logoInfo();
-  if (zoom === undefined) [zoom, x, y] = logo.view ? [logo.view.zoom, logo.view.x, logo.view.y] : [info.zoom, info.x, info.y];
+  const o = { frame: info.frame, tag: info.tag, zoom: info.zoom, x: info.x, y: info.y, rotate: info.rotate, background: info.background, ...(logo.view || {}), ...changes };
   try {
-    const r = await api("set_logo_frame", frame, tag, zoom, x, y);
+    const r = await api("set_logo_frame", o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate);
     logo.saveTimer = 0;
     state.file = r.file;
     logo.render();
@@ -324,8 +369,9 @@ logo.loadOwn = async function () {
 
 logo.chooseOwn = async function () {
   try {
-    const r = await api("choose_own_logo");
+    let r = await api("choose_own_logo");
     if (!r) return; // the dialog was closed
+    if (r.svg) r = await api("save_own_logo_png", await rasterSvg(r.svg)); // the builder reads no SVG: a large PNG of it
     state.file = r.file;
     logo.own = null;
     logo.view = null; // a new image starts centred, as the project file has it
@@ -335,6 +381,24 @@ logo.chooseOwn = async function () {
     reportError(e.message);
   }
 };
+
+// an SVG as a PNG data URL, its longer side 2400 px (aspect kept), transparent where it draws nothing
+async function rasterSvg(url) {
+  const im = new Image();
+  await new Promise((ok, bad) => {
+    im.onload = ok;
+    im.onerror = () => bad(new Error(t("menu.logo.svgError")));
+    im.src = url;
+  });
+  const w = im.naturalWidth || 300,
+    h = im.naturalHeight || 150;
+  const k = 2400 / Math.max(w, h);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * k));
+  c.height = Math.max(1, Math.round(h * k));
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL("image/png");
+}
 
 logo.removeOwn = async function () {
   if (!confirm(t("menu.logo.ownRemoveConfirm"))) return;

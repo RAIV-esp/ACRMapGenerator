@@ -347,15 +347,17 @@ def spec_args(
         args += ["-LogoStyle", options["logo_style"]]
     if options.get("logo_frame", True):  # used only with an own logo
         args += ["-LogoFrame"] + ([] if options.get("logo_tag", True) else ["-LogoNoTag"])
-        for key, arg, default in (
+        if options.get("logo_background"):
+            args += ["-LogoBackground", options["logo_background"]]
+        moves = (
             ("logo_zoom", "-LogoZoom", 1),
             ("logo_x", "-LogoOffsetX", 0),
             ("logo_y", "-LogoOffsetY", 0),
-        ):
-            if options.get(key, default) != default:
-                args.append(
-                    f"{arg}:{float(options[key])!r}"
-                )  # one argument: a negative value is not read as a parameter
+            ("logo_rotate", "-LogoRotate", 0),
+        )
+        for key, arg, default in moves:
+            if options.get(key, default) != default:  # one argument: a negative value is not read as a parameter
+                args.append(f"{arg}:{float(options[key])!r}")
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:

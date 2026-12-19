@@ -1,6 +1,7 @@
 """The style of a location's generated menu logo (logo_style.py), kept in the project file's [location]."""
 
 import shutil
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -73,7 +74,13 @@ def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
     with Image.open(dst) as im:
         assert im.format == "PNG" and im.size == (300, 120)
     builder = Path(__file__).parents[1] / "builder"
-    for opts in ({}, {"frame": False}, {"style": "navy-white", "tag": False}, {"zoom": 2.0, "x": -0.3, "y": 0.1}):
+    for opts in (
+        {},
+        {"frame": False},
+        {"style": "navy-white", "tag": False},
+        {"zoom": 2.0, "x": -0.3, "y": 0.1},
+        {"zoom": 0.3, "rotate": 25.0, "background": "#ffffff"},
+    ):
         assert logo_style.own_preview(builder, dst, **opts).startswith("data:image/png;base64,")
 
 
@@ -83,18 +90,31 @@ def test_how_an_own_logo_is_shown_is_kept_in_the_project_file(tmp_path):
     f = stage_mod.location_file(project)
     f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n\n[install]\nedge_posts = true\n', encoding="utf-8")
     before = f.read_text(encoding="utf-8")
-    on = {"frame": True, "tag": True, "zoom": 1.0, "x": 0.0, "y": 0.0}
+    on = {"frame": True, "tag": True, "zoom": 1.0, "x": 0.0, "y": 0.0, "rotate": 0.0, "background": None}
     assert logo_style.read_frame(project) == on
-    assert logo_style.write_frame(project, True, False, 1.5, -0.25, 0.123456)
-    assert logo_style.read_frame(project) == {**on, "tag": False, "zoom": 1.5, "x": -0.25, "y": 0.1235}
+    assert logo_style.write_frame(project, True, False, 1.5, -0.25, 0.123456, "#FFAA00", -30)
+    assert logo_style.read_frame(project) == {
+        **on,
+        "tag": False,
+        "zoom": 1.5,
+        "x": -0.25,
+        "y": 0.1235,
+        "rotate": -30.0,
+        "background": "#ffaa00",
+    }
+    stage_mod.LocationInfo(**tomllib.loads(f.read_text(encoding="utf-8"))["location"])  # the schema takes them
+    with pytest.raises(ValueError):
+        logo_style.write_frame(project, True, True, background="red")
     assert logo_style.write(project, "navy-white") and logo_style.write_frame(project, False, False)
     assert (
         logo_style.read_frame(project) == {**on, "frame": False, "tag": False}
         and logo_style.read(project) == "navy-white"
     )
-    assert (
-        logo_style.frame_options({"logo_zoom": 0.2, "logo_x": "a", "logo_y": 99})["zoom"] == 1.0
-    )  # held, or the default
+    assert logo_style.frame_options({"logo_zoom": 0.05, "logo_x": "a", "logo_y": 99}) == {
+        **on,
+        "zoom": 0.1,
+        "y": 4.0,
+    }  # held, or the default
     assert "[install]\nedge_posts = true" in f.read_text(encoding="utf-8")
     assert logo_style.write_frame(project, True, True) and logo_style.write(project, logo_style.DEFAULT)
     assert f.read_text(encoding="utf-8") == before
@@ -141,6 +161,10 @@ def test_install_passes_how_an_own_logo_is_shown(tmp_path, monkeypatch):
     args = stage_spec.spec_args(Path("ir"), "X", stage_spec.spec_options({**loc, "logo_zoom": 1.5, "logo_x": -0.25}))
     assert "-LogoFrame" in args and "-LogoZoom:1.5" in args and "-LogoOffsetX:-0.25" in args
     assert not any(a.startswith("-LogoOffsetY") for a in args)
+    args = stage_spec.spec_args(
+        Path("ir"), "X", stage_spec.spec_options({**loc, "logo_rotate": -15, "logo_background": "#123456"})
+    )
+    assert "-LogoRotate:-15.0" in args and "#123456" in args
 
 
 def test_install_passes_the_style_to_the_builder():

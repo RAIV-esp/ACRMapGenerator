@@ -57,13 +57,17 @@ install's log.
 
 ## Your own logo
 
-6 · Menu's last tile, the dashed plate **+ Your own image…**, takes an image of your own: PNG, JPG, BMP, GIF or TIFF,
-any size. The app keeps it as the project's `logo.png` (written as PNG) and shows it as the builder will draw it:
+6 · Menu's last tile, the dashed plate **+ Your own image…**, takes an image of your own: PNG, JPG, SVG, BMP, GIF or
+TIFF, any size. The app keeps it as the project's `logo.png` (written as PNG; an SVG is drawn 2400 px on its longer
+side) and shows it as the builder will draw it:
 
 - **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
   under the frame of the style picked (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
-  keeps the band at the bottom of the plate. In the large preview, drag the image to move it and zoom it with the
-  wheel or the slider (up to 8 times); it always covers the plate. **Fit** puts it back, centred.
+  keeps the band at the bottom of the plate. In the large preview, drag the image to move it, zoom it with the
+  wheel or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider. A larger image
+  always covers the plate and a smaller one stays inside it. **Background** is the colour around a smaller image and
+  behind transparent parts (**Plate colour**: the style's). **Reset** puts the image back, centred, covering the
+  plate, unturned.
 - Off: the image is fitted into the menu's 485 × 218 logo as it is (`scripts/location-logo-png.ps1`: a white
   background touching the border is cleared, the rest cropped to what is drawn and scaled to fit), for an image that
   is a logo already. The styles are not used.
@@ -74,9 +78,11 @@ They are kept in the project file, written only when not the default:
 [location]
 logo_frame = false  # an own logo.png fitted as it is, not put in the plate
 logo_tag = false    # an own logo.png put in the plate without its ACRMG band
-logo_zoom = 1.5     # the image larger than covering the plate (1 or more)
+logo_zoom = 1.5     # the image's size, 1 covering the plate (0.1 to 8)
 logo_x = -0.25      # its centre moved right, by a share of the plate's inside width (left when negative)
 logo_y = 0.1        # its centre moved down, by a share of the inside's height
+logo_rotate = -12.0 # turned clockwise, in degrees (anticlockwise when negative)
+logo_background = "#ffffff"  # behind it (default: the style's plate colour)
 ```
 
 **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
