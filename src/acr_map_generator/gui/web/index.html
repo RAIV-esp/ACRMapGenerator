@@ -43,7 +43,7 @@
     <span class="link"></span>
     <button data-step="5" class="step" title="The replay's cameras beside the road: where each one stands and what it films, placed where they see the car (Ctrl+5)" data-i18n-title="steps.cameras.title"><span class="n">5</span><span data-i18n="steps.cameras">Cameras</span></button>
     <span class="link"></span>
-    <button data-step="6" class="step" title="Menu images, descriptions and credits (Ctrl+6)" data-i18n-title="steps.menu.title"><span class="n">6</span><span data-i18n="steps.menu">Menu</span></button>
+    <button data-step="6" class="step" title="The location's logo, the rally plates and what the game's menu will show (Ctrl+6)" data-i18n-title="steps.menu.title"><span class="n">6</span><span data-i18n="steps.menu">Menu</span></button>
     <span class="link"></span>
     <button data-step="7" class="step" title="The Stage IR of each stage, with its calls and menu: what the builder makes the mod from (Ctrl+7)" data-i18n-title="steps.build.title"><span class="n">7</span><span data-i18n="steps.build">Build</span></button>
     <span class="link"></span>
@@ -360,16 +360,11 @@
     <div id="step-pane" hidden>
       <div class="step-card wide menu-card" data-step="6" hidden>
         <h2 data-i18n="menu.heading">6 · Menu</h2>
-        <p data-i18n="menu.intro">What the game's menus show: the location's logo and tile, each stage's artwork, descriptions and the credits.</p>
+        <p data-i18n="menu.intro">What the game's menus show: the location and its logo, each stage's length, start, sectors and surfaces, and the pictures.</p>
+        <section id="menu-place" class="menu-place" hidden></section>
         <section id="menu-logo" class="menu-logo" hidden></section>
-        <section class="menu-later">
-          <h3 data-i18n="menu.tile.heading">Location tile</h3>
-          <p class="muted small" data-i18n="menu.later">Coming later.</p>
-          <h3 data-i18n="menu.art.heading">Stage artwork</h3>
-          <p class="muted small" data-i18n="menu.later">Coming later.</p>
-          <h3 data-i18n="menu.text.heading">Descriptions and credits</h3>
-          <p class="muted small" data-i18n="menu.later">Coming later.</p>
-        </section>
+        <section id="menu-stages" class="menu-stages" hidden></section>
+        <section id="menu-pictures" class="menu-pictures" hidden></section>
       </div>
       <div class="step-card wide" data-step="8" hidden>
         <h2 data-i18n="install.heading">8 · Install</h2>
@@ -644,6 +639,7 @@
 <script src="install.js"></script>
 <script src="weather.js"></script>
 <script src="logo.js"></script>
+<script src="menu.js"></script>
 <script src="notes.js"></script>
 <script src="replay.js"></script>
 <script src="terrain.js"></script>
