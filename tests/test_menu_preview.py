@@ -133,3 +133,11 @@ def test_no_stage_built_gives_the_location_without_values(monkeypatch):
     out = mp.preview([("SS1", "t_ss1")], {"id": "t", "name": "T"}, {})
     assert out["location"]["description"] == "" and out["location"]["split"] == []
     assert out["stages"][0]["no_ir"]
+
+
+def test_the_info_box_is_installs_text_when_there_is_one(tmp_path, monkeypatch):
+    folder = _write(tmp_path, _ir(sources={"attribution": ["X"]}))
+    monkeypatch.setattr(install.stage_spec, "ir_folder", lambda sid: folder)
+    text = "A road in the hills. Made by A. Maker. Made with ACR Map Generator. Data: X."
+    out = mp.preview([("SS1", "t_ss1")], {"id": "t", "name": "T"}, {"description": text})
+    assert out["location"]["description"] == text

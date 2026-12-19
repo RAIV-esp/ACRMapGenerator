@@ -1418,7 +1418,7 @@ class Api:
         if not self._session:
             return {}
         loc = self._weather_location()
-        options = install.spec_options(loc)
+        options = install.spec_options(loc, [st.stage_id for st in self._session.stages])  # with the info box
         return menu_preview.preview([(st.label, st.stage_id) for st in self._session.stages], loc, options)
 
     @_safe

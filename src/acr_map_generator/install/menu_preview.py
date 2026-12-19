@@ -3,7 +3,7 @@
 
 - the location (gen-ir-spec.ps1): its name up to the first comma, its country's flag, its surface split (MenuSurfaces.cs:
   its stages' surface_mix weighted by their length), the info box's text (gen-ir-spec's default Description: the first
-  stage's place and its sources' attribution, then the credit) and its difficulty, the template's (Alsace, Wales or
+  stage's place and its sources' attribution, then the credit; with Install's text, credits.menu_text, that one) and its difficulty, the template's (Alsace, Wales or
   Livigno by its surface);
 - each stage: its name, its length (km, 3 places), its start as the game writes it (coordinates.start_geo, MenuInfo.cs),
   its sectors (StageRoute.SectorEnds in MenuArt.cs, km to 0.1 as Registry.AddMenu) with the kind of most of each
@@ -228,7 +228,9 @@ def preview(stages: list[tuple[str, str]], location: dict, options: dict) -> dic
         "surface": surface,
         "split": split or [],
         "split_own": split is not None,
-        "description": first["description"] if first else "",
+        # the info box: Install's text for every stage (credits.menu_text, spec_options with the stages), else
+        # gen-ir-spec's default from the first stage
+        "description": options.get("description") or (first["description"] if first else ""),
         "template": LOCATION_TEMPLATE.get(surface, "Wales") if first else "",
     }
     if first:
