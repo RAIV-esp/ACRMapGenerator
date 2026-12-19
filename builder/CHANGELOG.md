@@ -21,6 +21,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Menu (fork extension): the generated location logo comes in eleven styles, picked by the spec's `Location.LogoStyle`
+  (`gen-ir-spec.ps1 -LogoStyle`, `logo_style` in `stages.toml`): charcoal-gold (the default), green-gold, navy-white,
+  petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white and orange-white,
+  one background each in `assets/rally-plate/banner-round-<style>.png`. An unknown style is warned about and gets the
+  default; `gen-ir-spec.ps1` refuses one.
 - IR stages (fork extension): `acr_tape`'s optional `class` names the game's tape to stretch between the poles; besides
   the narrow tape (no `class`, as before), `/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence` is Munster's
   barbed wire, written as Munster's 695 are: its two ties, its end pole and its length (0.96 times the distance), the rest

@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Draws the rally-plate logo (485x218 PNG, transparent) of every new location whose spec has Location.GenLogo:
-  the round banner (assets/rally-plate/banner-round.png, 800x352) with "RALLY" over the location name in white Barlow
+  the round banner of the location's Location.LogoStyle (assets/rally-plate/banner-round-<style>.png, 800x352, default
+  charcoal-gold; an unknown style is warned about and gets the default) with "RALLY" over the location name in white Barlow
   Bold (SIL OFL 1.1, assets/rally-plate/OFL.txt) over a soft shadow, scaled into the logo. A name wider than the banner's slot is squeezed
   horizontally, never made smaller; below 80% a warning suggests an own logo. No third-party marks.
   Read by `acr-additive menu-locations --logo-dir` (docs/menu-images.md). The launcher does the same in tools/launcher/Logos.cs.
@@ -16,6 +17,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $assets = Join-Path $PSScriptRoot '..\assets\rally-plate'
 
 # the round banner's text, in its own pixels
+$DefaultStyle = 'charcoal-gold'
 $RallyPx = 56; $RallyBaseline = 120; $NamePx = 120; $NameBaseline = 241; $NameMaxWidth = 667; $CentreX = 400; $WarnScale = 0.8
 
 $fonts = New-Object System.Drawing.Text.PrivateFontCollection
@@ -66,7 +68,13 @@ foreach ($f in $files) {
     if (-not $loc.GenLogo -or $done[$loc.Row]) { continue }
     $done[$loc.Row] = $true
     $name = $loc.Name.ToUpperInvariant()
-    $banner = New-Object System.Drawing.Bitmap (Join-Path $assets 'banner-round.png')
+    $style = if ($loc.LogoStyle) { [string]$loc.LogoStyle } else { $DefaultStyle }
+    $bg = Join-Path $assets "banner-round-$style.png"
+    if (-not (Test-Path $bg)) {
+        Write-Warning "$($loc.Row): no logo style '$style' (assets/rally-plate/banner-round-$style.png); using $DefaultStyle"
+        $bg = Join-Path $assets "banner-round-$DefaultStyle.png"
+    }
+    $banner = New-Object System.Drawing.Bitmap $bg
     $g = [System.Drawing.Graphics]::FromImage($banner)
     $g.SmoothingMode = 'AntiAlias'
     $text = New-Object System.Drawing.Drawing2D.GraphicsPath

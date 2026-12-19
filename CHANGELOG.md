@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **6 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
+  shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
+  it in the game. A location with a `logo.png` of its own keeps showing that (#424).
 - **Barbed wire net** (3 · Props, Road lines, #441): the game's field fence from its Saverne stage, square wire netting
   with one barbed strand on top, 1.2 m high, in 4 m panels on squared wooden posts, placed by hand along the road
   like the wire and wooden fences. Stage file: `kind = "barbed_net"` runs.

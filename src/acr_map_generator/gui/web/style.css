@@ -1059,3 +1059,22 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 #notes-versions-list li.on .use b { font-weight: 600; }
 #notes-versions-list .use span { color: var(--muted); font-size: 12px; white-space: nowrap; }
 #notes-versions-list input { flex: 1; min-width: 0; margin: 3px 6px; }
+
+/* 6 · Menu: the location logo's styles (logo.js): the list on the left, the picked or pointed one large on the right */
+.menu-card h3 { font-size: 15px; margin: 22px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.menu-logo .notice { color: var(--warn); }
+.logo-pick { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 18px; margin-top: 10px; align-items: start; }
+.logo-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.logo-list.dim, .logo-preview.dim { opacity: .5; }
+.logo-row { display: flex; padding: 4px; font: inherit; background: none; border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
+.logo-row:hover { background: var(--sel); }
+.logo-row.on { border-color: var(--accent); background: var(--sel); }
+.logo-row .logo-thumb { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 485 / 218; }
+.logo-row .logo-thumb img { width: 100%; height: auto; }
+.logo-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 35%, #4a4f57, #1d1f23); }
+.logo-preview .big { display: flex; align-items: center; justify-content: center; min-height: 160px; }
+.logo-preview .big img { width: 100%; max-width: 640px; height: auto; }
+.logo-preview .small-row { display: flex; align-items: center; gap: 12px; color: #c9cbd0; font-size: 12px; }
+.logo-preview .small-row img { width: 200px; height: auto; }
+.logo-preview .caption { color: #e8e8e8; font-size: 13px; font-weight: 600; }

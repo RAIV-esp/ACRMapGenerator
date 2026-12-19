@@ -9,8 +9,8 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from .. import logo_style, weather
 from .. import native_terrain_texturing as ntt
-from .. import weather
 from . import folders, stage_spec
 
 
@@ -204,6 +204,7 @@ def menu_location(location: dict, options: dict, rows: dict) -> dict:
         "country": options.get("country") or "",
         "surfaces": sorted({r["surface"] for r in rows.values() if r.get("surface")}),
         "weather": options.get("weather") or "",
+        "logo_style": options.get("logo_style") or "",
     }
 
 
@@ -296,6 +297,12 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     why.append("the ground's look changed")
                 if options.get("weather") and (s.get("Weather") or weather.TEMPLATE) != options["weather"]:
                     why.append("the weather changed")
+                if (
+                    loc.get("GenLogo")
+                    and options.get("logo_style")
+                    and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]
+                ):
+                    why.append("the logo's style changed")
                 if "EdgePosts" not in s:  # built before the edge posts were off by default: it has them
                     if not options.get("edge_posts"):
                         why.append("the edge posts are now off unless asked for")

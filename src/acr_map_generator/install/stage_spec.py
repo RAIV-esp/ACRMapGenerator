@@ -10,7 +10,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from .. import weather
+from .. import logo_style, weather
 from . import folders
 
 # --- names ---
@@ -51,6 +51,7 @@ def spec_options(location: dict) -> dict:
         "location_row": location_row(location),
         "country": (location.get("country") or "").upper(),
         "weather": weather.region(location),
+        "logo_style": logo_style.style(location),  # the generated logo's (the project file's [location] logo_style)
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
     }
 
@@ -340,6 +341,8 @@ def spec_args(
         args += ["-NativeGround", native]
     if options.get("weather"):
         args += ["-Weather", options["weather"]]
+    if options.get("logo_style"):
+        args += ["-LogoStyle", options["logo_style"]]
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:
