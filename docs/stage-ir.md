@@ -132,8 +132,8 @@ Summary for this producer:
 | `location.country` | flag (ISO 3166 alpha-2) | yes |
 | `surface_mix` | two kinds or more: the menu's split for the stage and its location, and each sector's surface (the kind of most of it); otherwise every sector shows the stage's surface (`location.surface`, else the longest `surface_segments`) | yes (an ACRMG extension) |
 | `surface_segments[]` | the longest `surface` picks the menu surface and the vanilla location copied for it; each stretch's `style` is the road look it is drawn in | yes (an ACRMG extension; `style` from `[route] look` and `[[route.surfaces]] look`) |
-| `sources.attribution[]` | the location's info-box text ("Corsica. Built from …") | from the manifest |
-| `sources.credit` | appended to the info box ("… Made with ACR Map Generator.") | yes |
+| `sources.attribution[]` | the open data's credit in the location's info box, short: without links or download dates, a maker's data named once (`core/credits.py` `menu_text`, from every stage of the project) | from the manifest |
+| `sources.credit` | the builder's own info box, when it is given none (ACRMG gives its own, which says "Made with ACR Map Generator") | yes |
 | `render/vista.glb` | distant terrain ring | when the `vista` step ran |
 | `render/ground_bake/manifest.json` | ground colour tiles on the collision ground (fork extension) | when the `imagery` step ran |
 | `render/land_cover/manifest.json` | the open ground in a texture per class, with `[native_ground] land_cover` (fork extension) | where a land use source serves the stage (France, Estonia) |
@@ -169,8 +169,10 @@ then shifts every later call by one bend (seen on SS8). With the spans, each cor
 
 Optional files, copied into `menu/` when the stage has them (any size, cover-cropped): `menu/logo.png` (location
 plate, 485 × 218, transparent), `menu/tile.png` (portrait location tile, 406 × 737), `menu/art.png` (landscape
-≥ 1920 × 1080, no text near the edges). The builder uses `menu/logo.png` now (`gen-ir-spec.ps1` takes it as the new
-location's logo); `tile.png` and `art.png` are copied for when it draws them (backdrop, banner, lobby thumbnail).
+≥ 1920 × 1080, no text near the edges). The builder uses all three (`gen-ir-spec.ps1`): the logo as the new
+location's logo, the tile as its main-menu card and the art cropped into the stage's backdrop, banner and lobby
+thumbnail. ACR Map Generator's Install passes the project's own files and where to crop them instead
+([menu-images.md](menu-images.md)).
 Stages sharing a location should ship the same logo and tile. Where they come from in this repository:
 [menu-images.md](menu-images.md). The route map, track map and height profile in the menu are made by the builder
 from the centreline.

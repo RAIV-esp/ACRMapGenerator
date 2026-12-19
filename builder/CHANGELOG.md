@@ -21,6 +21,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Menu (fork extension): a stage's own art and a location's own tile. `gen-ir-spec.ps1` passes `<IR>/menu/art.png` and
+  `<IR>/menu/tile.png` (or `-ArtPng` / `-TilePng`) into the spec's `Menu.ArtPng` and `Location.TilePng`, with where to
+  crop them (`-ArtZoom`, `-ArtX`, `-ArtY`, `-TileZoom`, `-TileX`, `-TileY`). `menu-assets --art-png` crops the backdrop,
+  banner and lobby picture from it, `menu-locations` the tile, each the largest crop of its shape around one centre,
+  made smaller by the zoom (`MenuArt.Placed`). Without them the template's pictures stay (#457).
+- Registry (fork extension): a warning when the specs of one new location differ in its name, description or country,
+  naming the stages; the first spec's is used, as before (#413).
+- `verify` (fork extension): a new location's info box (`HistoryAndTrivia`) is the text of one of its specs (#413).
 - Menu (fork extension): the generated location logo comes in eleven styles, picked by the spec's `Location.LogoStyle`
   (`gen-ir-spec.ps1 -LogoStyle`, `logo_style` in `stages.toml`): charcoal-gold (the default), green-gold, navy-white,
   petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white and orange-white,
@@ -65,6 +73,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,
   else the template's stays, with a message; so does a start that is not a place (not finite, or past ±90 / ±180). `verify`
   checks it. DR2-ported stages (`gen-stage-specs.ps1`) have no `Start` and keep the template's (#412).
+
+### Changed
+
+- Registry: the specs are read in ordinal order of their paths, the whole list, not each folder's in the culture's
+  order, so which spec of a location comes first does not depend on the machine (#413).
 
 ### Fixed
 

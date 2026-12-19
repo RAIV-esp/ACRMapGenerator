@@ -9,7 +9,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import logo_style, weather
+from .. import logo_style, menu_pictures, weather
 from .. import native_terrain_texturing as ntt
 from . import folders, stage_spec
 
@@ -295,12 +295,13 @@ def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bo
 
 def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict) -> dict:
     """Per stage (label, stage id): its ACR id, its Stage IR and whether it is installed:
-    - "no_ir": no Stage IR yet (7 · Build makes it);
+    - "no_ir": no Stage IR yet (6 · Build makes it);
     - "none": not installed;
     - "installed": installed from the Stage IR as it is, with these options;
     - "outdated": installed, but the Stage IR was built again since, the project's name changed, its spec has no sky
       of its own place (installed before the sky followed the stage), a new container was built and not installed
-      (an install whose last step failed), or the builder has changed since (an update of the app)."""
+      (an install whose last step failed), the menu's info box changed (the project's description, its author or its
+      stages' data credit), or the builder has changed since (an update of the app)."""
     work, game = folders.work_dir(), folders.game_dir()
     state = read_state(work) if work else {}
     ids = set(state.get("ids") or [])
@@ -347,6 +348,12 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                 marshals = stage_spec.marshals(sid)
             except Exception:  # noqa: BLE001 - as road_look
                 pass
+        art = None  # the stage's own art and its placement (menu_pictures.for_stage); None: not known
+        if not error:
+            try:
+                art = menu_pictures.for_stage(sid)
+            except Exception:  # noqa: BLE001 - as road_look
+                pass
         style = stage_spec.road_style(ir, look) if ir is not None else None
         styles = stage_spec.road_styles(ir, look) if ir is not None else None
         # road_look: the look of the IR's surface (an IR from before the looks per stretch), road_looks: every kind's;
@@ -378,6 +385,8 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                 loc = s.get("Location") or {}
                 if options.get("location_row") and loc.get("Row") != options["location_row"]:
                     why.append("the location row changed")
+                if options.get("description") and loc.get("Description") != options["description"]:
+                    why.append("the menu's info box changed")
                 if (s.get("VisualStyle") or None) != style or (s.get("VisualStyles") or None) != styles:
                     why.append("the road's look changed")
                 if not error and not ntt.spec_matches(s, native):
@@ -414,6 +423,12 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     why.append("the edge posts changed")
                 if marshals is not None and bool(s.get("Marshals")) != marshals:  # a spec without: none
                     why.append("the marshals changed")
+                if art is not None and menu_pictures.spec_changed(s.get("Menu") or {}, "art", *art):
+                    why.append("the stage's menu picture changed")
+                if "tile_png" in options and loc.get("Template") and not loc.get("Tile"):  # a location of the app's
+                    tile = Path(options["tile_png"]) if options["tile_png"] else None
+                    if menu_pictures.spec_changed(loc, "tile", tile, options.get("tile") or {}):
+                        why.append("the location's tile changed")
                 if "Sky" not in s:  # a country's sky section or the host's: before the sky followed the stage
                     why.append("the sky now follows the stage's place")
                 if "ServicePark" not in s:  # built before the service park stood at the start of the road

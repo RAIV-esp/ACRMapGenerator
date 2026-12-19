@@ -1,6 +1,6 @@
-// The location's logo in the game's menu (logo_style.py): 6 · Menu picks the style of the generated rally plate, each
+// The location's logo in the game's menu (logo_style.py): 7 · Menu picks the style of the generated rally plate, each
 // style shown with the location's name as the builder draws it (logo_previews, PowerShell). An image of the user's
-// own, kept as the project's logo.png (choose_own_logo), is used instead: put in the plate of the style (with or without
+// own, kept as the project's logo.png once saved (choose_own_logo, into 7 · Menu's draft), is used instead: put in the plate of the style (with or without
 // the ACRMG band) or fitted as it is (set_logo_frame). Its tile ends the list (a dashed plate to choose one) and the
 // preview shows it as the builder draws it (own_logo_preview). It can be kept, with its style and options, as one of
 // "my templates" (save_logo_template), listed after the styles in every project and used with a click.
@@ -25,7 +25,17 @@ const logo = {
   partLoading: {},
   partViews: {}, // part -> {zoom, x, y, ...} being moved, until saved
   partTimers: {},
+  wheelKey: null, // the editor that takes the wheel ("view" or a part), once clicked
 };
+
+// the editor clicked last (logoEditor's vk), which keeps the wheel when it is drawn again; a click elsewhere drops it
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (!(e.target instanceof Element && e.target.closest("canvas.logo-edit"))) logo.wheelKey = null;
+  },
+  true
+);
 
 function logoInfo() {
   return state.file && state.file.logo;
@@ -258,7 +268,7 @@ logo.loadPlates = async function () {
 logo.setPlateBorder = async function (on) {
   try {
     const r = await api("set_plate_border", on);
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.render();
     setStatus(t("menu.plate.set", { step: `${STEP.install} · ${t("steps.install")}` }));
   } catch (e) {
@@ -282,7 +292,7 @@ logo.set = async function (key) {
   if (logoInfo().choice === key && !logoInfo().own_used) return; // a style over the own image: picked even when the same
   try {
     const r = await api("set_logo_style", key);
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.error = ""; // drawn again
     logo.render();
     setStatus(t("menu.logo.set", { style: t(`menu.logo.style.${key}`), step: `${STEP.install} · ${t("steps.install")}` }));
@@ -382,7 +392,11 @@ function logoEditor(info, L, part) {
     timers[tk] = setTimeout(() => (part ? logo.setPart(part, {}) : logo.setFrame({})), now ? 0 : 500);
   };
   let drag = null;
+  canvas.tabIndex = 0; // clicked, it takes the wheel; left (a click elsewhere), the wheel scrolls the page again
+  if (logo.wheelKey === vk) setTimeout(() => canvas.isConnected && canvas.focus({ preventScroll: true })); // drawn again once saved
   canvas.onpointerdown = (e) => {
+    logo.wheelKey = vk;
+    canvas.focus({ preventScroll: true });
     drag = { px: e.clientX, py: e.clientY, x: v.x, y: v.y };
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("dragging");
@@ -401,6 +415,7 @@ function logoEditor(info, L, part) {
     save(true);
   };
   canvas.onwheel = (e) => {
+    if (document.activeElement !== canvas) return; // not clicked yet: the page scrolls
     e.preventDefault();
     v.zoom *= Math.exp(-e.deltaY * 0.0015);
     draw();
@@ -530,7 +545,7 @@ function wideText(ctx, name, colour, dy) {
 logo.useOwn = async function () {
   try {
     const r = await api("use_own_logo");
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.render();
     setStatus(t("menu.logo.ownSet", { step: `${STEP.install} · ${t("steps.install")}` }));
   } catch (e) {
@@ -541,7 +556,7 @@ logo.useOwn = async function () {
 logo.setFrameStyle = async function (key) {
   try {
     const r = await api("set_frame_style", key);
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.error = "";
     logo.render();
     setStatus(t("menu.logo.ownFrameSet", { step: `${STEP.install} · ${t("steps.install")}` }));
@@ -630,7 +645,7 @@ logo.setPart = async function (part, changes) {
     const r = await api("set_part", part, o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate, o.text, o.text_colour, o.text_y || 0, changes.style || null); // the style only when picked: else it follows the logo's
     logo.error = "";
     logo.partTimers[part] = 0;
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.render();
     setStatus(t("menu.plate.set", { step: `${STEP.install} · ${t("steps.install")}` }));
   } catch (e) {
@@ -643,7 +658,7 @@ logo.choosePart = async function (part) {
     let r = await api("choose_part_image", part);
     if (!r) return; // the dialog was closed
     if (r.svg) r = await api("save_part_png", part, await rasterSvg(r.svg));
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.partViews[part] = null; // a new image starts centred
     logo.render();
     setStatus(t("menu.plate.ownSet", { step: `${STEP.install} · ${t("steps.install")}` }));
@@ -656,7 +671,7 @@ logo.removePart = async function (part) {
   if (!confirm(t("menu.plate.ownRemoveConfirm", { what: t("menu.plate.wide") }))) return;
   try {
     const r = await api("remove_part_image", part);
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.partViews[part] = null;
     logo.render();
     setStatus(t("menu.plate.ownRemoved", { step: `${STEP.install} · ${t("steps.install")}` }));
@@ -686,7 +701,7 @@ logo.setFrame = async function (changes) {
     const r = await api("set_logo_frame", o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate, o.text, o.text_colour, o.text_y || 0);
     logo.error = ""; // drawn again
     logo.saveTimer = 0;
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.render();
     setStatus(t("menu.logo.ownFrameSet", { step: `${STEP.install} · ${t("steps.install")}` }));
   } catch (e) {
@@ -712,7 +727,7 @@ logo.chooseOwn = async function () {
     let r = await api("choose_own_logo");
     if (!r) return; // the dialog was closed
     if (r.svg) r = await api("save_own_logo_png", await rasterSvg(r.svg)); // the builder reads no SVG: a large PNG of it
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.own = null;
     logo.view = null; // a new image starts centred, as the project file has it
     logo.render();
@@ -744,7 +759,7 @@ logo.removeOwn = async function () {
   if (!confirm(t("menu.logo.ownRemoveConfirm"))) return;
   try {
     const r = await api("remove_own_logo");
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.own = null;
     logo.view = null;
     logo.render();
@@ -786,7 +801,7 @@ logo.applyTemplate = async function (tp) {
   if (!confirm(t("menu.logo.templateApply", { name: tp.name, replace: info.own ? t("menu.logo.templateReplace") : "" }))) return;
   try {
     const r = await api("apply_logo_template", tp.id);
-    state.file = r.file;
+    pictures.kept(r.file); // the bar's Save lit: kept in 7 · Menu's draft until saved
     logo.own = null;
     logo.view = null; // as the template has it
     logo.error = "";

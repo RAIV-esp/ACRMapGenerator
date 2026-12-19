@@ -68,6 +68,8 @@ name = "La Fauge"
 country = "FR"                     # import: from the position
 weather = "Alsace"                 # optional, the app's Location panel: the game region whose weather the
                                    # stages draw from (Wales, Greece, Alsace, MonteCarlo, Sweden, Livigno); none: auto
+tile_zoom = 1.3                    # optional, 7 · Menu: where an own tile.png is cropped (docs/menu-images.md)
+tile_x = 0.6
 
 [author]                           # import, and the app's Save: the route file's author (KML atom:author)
 name = "Yi donghoon"
@@ -194,6 +196,9 @@ stage file shared on its own keeps its credit.
 Its `[project]` table holds the location's `description` (the route file's) and `licence`, the licence of the stage
 design: `CC BY-SA 4.0` (a new project's), `CC BY 4.0`, `CC0 1.0`, or none. Each stage's `CREDITS.md` names it
 ([licensing.md](licensing.md#the-stage-designs-licence)).
+
+The `[project]` description and the `[author]` are also the first words of the location's info box in the game's menu
+([licensing.md](licensing.md#crediting-the-tool)); changing them makes the installed stages out of date.
 
 ### `[stage]`
 
@@ -713,7 +718,7 @@ In the app, a change in 5 · Cameras is kept as the Terrain step's are: in the s
 says unsaved), in the stage file on Save, and Build asks to save first. Under the cameras the panel says where the
 changes are on their way to the game: not saved yet; saved but not in the last build (the Stage IR's
 `replay/cameras.json` was placed with another `[replay]`; Build the cameras runs the `replay_cameras` step now, as
-7 · Build does); or in the last build, so that 8 · Install puts them in the game.
+6 · Build does); or in the last build, so that 8 · Install puts them in the game.
 
 ### `[native_ground]` (optional, off unless enabled)
 
@@ -779,7 +784,7 @@ settings draws the patches with hard edges either way.
 | `[[links]]` | `title`, `url`: reference pages about the real stage, carried into the exports, never fetched |
 | `[export.package]` | optional, off unless present: the stage package for the Blender viewer. `id`, `road_width` (fallback) |
 | `[export.stage_ir]` | `id`, `surfaces` (mesh material → surface code overrides), `[[variants]]` (`full`, sections, `fit_host`) |
-| `[install]` | no longer written. An older file's `road_look` (one look per surface kind, `{ Tarmac = "alsace_dark", Gravel = "wales" }`, or one look `"greece"`, which meant gravel only) is moved into the stretches' `look` on load ([Road looks](#road-looks)): each stretch without one takes its kind's |
+| `[install]` | `art`: where the stage's own menu picture (`<stage>.art.png`) is cropped, `{ zoom, x, y }`, only the keys that are not the default (1, 0.5, 0.5) ([menu-images.md](menu-images.md#your-own-tile-and-stage-pictures)). `road_look` is no longer written: an older file's `road_look` (one look per surface kind, `{ Tarmac = "alsace_dark", Gravel = "wales" }`, or one look `"greece"`, which meant gravel only) is moved into the stretches' `look` on load ([Road looks](#road-looks)): each stretch without one takes its kind's |
 
 ## Placement and checks
 

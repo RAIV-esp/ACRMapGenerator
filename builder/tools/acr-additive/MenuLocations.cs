@@ -47,7 +47,7 @@ internal static class MenuLocations
     public static IEnumerable<Image> For(StageSpec.LocationSpec l)
     {
         if (l.Template is null) yield break;
-        if (l.Tile is null && l.TileArt is not null) yield return Tile;
+        if (l.Tile is null && (l.TileArt is not null || l.TilePng is not null)) yield return Tile;
         if (l.Logo is null && (l.GenLogo || l.LogoPng is not null)) yield return Logo;
         if (l.Plates) { yield return Round; yield return Wide; }
     }
@@ -74,7 +74,13 @@ internal static class MenuLocations
             {
                 byte[] rgba;
                 string from;
-                if (img == Tile)
+                if (img == Tile && l.TilePng is not null)
+                {
+                    from = l.TilePng;  // fork extension: the location's own tile, as placed (#457)
+                    var (src, sw, sh) = ReadPng(from);
+                    rgba = MenuArt.Placed(src, sw, sh, img.W, img.H, l.TileZoom ?? 1, l.TileX ?? 0.5, l.TileY ?? 0.5);
+                }
+                else if (img == Tile)
                 {
                     from = Path.Combine(o.Named["art-dir"], l.TileArt + ".tpk");
                     var (src, sw, sh, _) = Menu.Tpk(from);

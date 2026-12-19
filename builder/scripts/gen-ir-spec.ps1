@@ -26,11 +26,19 @@ param(
     [string]$ContentRoot = $(if ($env:ACRXS_CONTENT_ROOT) { $env:ACRXS_CONTENT_ROOT } else { 'AcrXs' }),
     [string]$LocationRow,                       # DT_TracksLocations row (default: the location name in PascalCase)
     [string]$LocationName,                      # menu text (default: location.name up to the first comma)
-    [string]$Description,                       # location info box (default: "<location.name>. Built from <attribution>.")
+    [string]$Description,                       # location info box (default: "<location.name>. Built from <attribution>."; ACRMG passes its own)
     [string]$Country,                           # DT_Countries row (default: from location.country)
     [ValidateSet('Gravel', 'Tarmac', 'Snow')][string]$Surface,
     [string]$Template,                          # vanilla DT_TracksLocations row to copy (default: by surface)
-    [string]$Tile,                              # vanilla DT_TracksLocationsBackgrounds row (default: the template's)
+    [string]$Tile,                              # vanilla DT_TracksLocationsBackgrounds row (default: -TilePng, else the template's)
+    [string]$TilePng,                           # fork extension: the location's own tile, any size (default: <IR>/menu/tile.png when it exists; none: the template's), cropped to 406x737 (MenuArt.Placed)
+    [double]$TileZoom = 1,                      # with a tile image: the crop made smaller by this (1 to 8; 1 = the largest crop)
+    [double]$TileX = 0.5,                       # with a tile image: the crop's centre, a share of the image's width
+    [double]$TileY = 0.5,                       # with a tile image: likewise, of its height
+    [string]$ArtPng,                            # fork extension: the stage's own art, any size (default: <IR>/menu/art.png when it exists; none: the template's pictures): its backdrop, banner and lobby picture
+    [double]$ArtZoom = 1,                       # with art: every crop made smaller by this (1 to 8)
+    [double]$ArtX = 0.5,                        # with art: the crops' centre, a share of the image's width
+    [double]$ArtY = 0.5,                        # with art: likewise, of its height
     [string]$Logo,                              # vanilla DT_TracksLocationsLogos row (default: a generated plate)
     [string]$LogoPng,                           # own logo image, any size (default: <IR>/menu/logo.png when it exists); fitted by scripts/location-logo-png.ps1
     [switch]$NoOwnLogo,                         # the generated plate even when the IR has an own logo (<IR>/menu/logo.png): a style picked over it
@@ -185,6 +193,16 @@ if (-not $Description) {
 $km = [math]::Round([double]$irJson.length_m / 1000, 3)
 $loc = [ordered]@{ Row = $LocationRow; Template = $Template; Name = $LocationName; Description = $Description }
 if ($Tile) { $loc.Tile = $Tile }
+else {
+    # fork extension (#457): the location's own tile, placed as the app shows it
+    if (-not $TilePng -and (Test-Path (Join-Path $irDir 'menu\tile.png'))) { $TilePng = Join-Path $irDir 'menu\tile.png' }
+    if ($TilePng -and $TilePng -ne 'none') {
+        $loc.TilePng = (Resolve-Path $TilePng).Path
+        if ($TileZoom -ne 1) { $loc.TileZoom = $TileZoom }
+        if ($TileX -ne 0.5) { $loc.TileX = $TileX }
+        if ($TileY -ne 0.5) { $loc.TileY = $TileY }
+    }
+}
 if (-not $LogoPng -and -not $NoOwnLogo -and (Test-Path (Join-Path $irDir 'menu\logo.png'))) { $LogoPng = Join-Path $irDir 'menu\logo.png' }
 if ($Logo) { $loc.Logo = $Logo }
 else {
@@ -289,7 +307,17 @@ if ($ReplayCameras) { $spec.ReplayCameras = $true }   # fork extension
 if ($GroundOffset -ne 0) { $spec.GroundOffset = $GroundOffset }
 if ($ServicePark -ne 'none') { $spec.ServicePark = $ServicePark }
 # IR elevations are absolute (metres above sea level), so the menu's min / max / start elevation need no offset
-if (-not $NoMenuImages) { $spec.Menu = [ordered]@{ Images = $true; ElevationOffset = 0 } }
+if (-not $NoMenuImages) {
+    $spec.Menu = [ordered]@{ Images = $true; ElevationOffset = 0 }
+    # fork extension (#457): the stage's own art for its backdrop, banner and lobby picture, placed as the app shows it
+    if (-not $ArtPng -and (Test-Path (Join-Path $irDir 'menu\art.png'))) { $ArtPng = Join-Path $irDir 'menu\art.png' }
+    if ($ArtPng -and $ArtPng -ne 'none') {
+        $spec.Menu.ArtPng = (Resolve-Path $ArtPng).Path
+        if ($ArtZoom -ne 1) { $spec.Menu.ArtZoom = $ArtZoom }
+        if ($ArtX -ne 0.5) { $spec.Menu.ArtX = $ArtX }
+        if ($ArtY -ne 0.5) { $spec.Menu.ArtY = $ArtY }
+    }
+}
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $out = Join-Path $OutDir "$($Id.ToLowerInvariant()).json"
