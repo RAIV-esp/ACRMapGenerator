@@ -76,6 +76,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The terms of use, made clearer** (TERMS.md, README): the app is free under them; a video earning money needs
   the credit as well; the open data's attribution is in the stage's CREDITS.md and owed in videos too; a shared
   stage design keeps its licence, as well as its authors.
+- **The pacenote notation** (4 · Pacenotes: the list, the map's labels, the cards, the legend and the grade list):
+  `/` for into (was `→`), `^` a crest and `^^` a jump, `~` / `~~` bumps, `KNS` / `KNSL` kinks, `SQ` square, `SUD`
+  sudden, `CHQ` chicane, `BR` / `HvBR` / `HBR` brake, heavy brake, handbrake, `SD` slow down, `FLO` flat out, short
+  forms for the long words (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...) and places and things in
+  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around). The wiki's Pacenotes page lists
+  them. The calls the game says are the same.
 
 ## [0.10.1] - 2026-12-19
 
