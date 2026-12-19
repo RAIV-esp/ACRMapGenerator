@@ -63,7 +63,7 @@ const sideName = (s) => (s === "left" || s === "right" ? t(`pacenotes.side.${s}`
 const isTurnWord = (w) => !!(notes.view && notes.view.words && (notes.view.words.TurnDetails || []).includes(w));
 // --- the written note style (the list, the map's labels): as crews write pacenotes, e.g. a club rally's book
 // (6 fastest) and the game's own visual notes (Steam guide): "ᴸᵍ4R / !SqL + 2L<" with landmarks above (@Gate) and the
-// ground below (^ crest, ^^ jump, Bmps). Rules: wiki Pacenotes. into /, and + (on the line), caution ! before, the length (Lg) above
+// ground below (^ crest, ^^ jump, ~~ bumps). Rules: wiki Pacenotes. into /, and + (on the line), caution ! before, the length (Lg) above
 // before, plus / minus above after the side (4L⁺, so the line's + stays "and"), the corner's change after it
 // (> tightens, < opens), the cut, then the words: At... as @..., Over / Into / Through ... below, others above.
 // view.noteStyle false: the game's own words (callText) ---
@@ -83,12 +83,12 @@ const NOTE_WORD = {
   Brake: "BR", HeavyBrake: "HvBR", Handbrake: "HBR", SlowDown: "SD", Slippery: "Slpy", Hidden: "HID", Blind: "BLD", Late: "LT",
   Early: "ERL", Immediate: "IMM", FlatOut: "FL", BadCamber: "-CMB",
   Hole: "HL", Holes: "HL", Pothole1: "HL", Pothole2: "HL", Potholes1: "HL", Potholes2: "HL", Rough: "RGH", Loose: "LSE",
-  Wet: "WET", Mud: "MUD", Ford: "FORD", BigDip: "BigDIP", Ruts: "RUTS", WaterSplash: "SPL",
+  Wet: "WET", Mud: "MUD", Ford: "FORD", Inside: "IN", Outside: "OUT", Plus: "+", Minus: "−", Ruts: "RUTS", WaterSplash: "SPL",
   Gravel: "GRV", Asphalt: "TAR", Snow: "SNW", Ice: "ICE", SnowAndIce: "SNW ICE", Concrete: "CON", Pavement: "PAV", Cobbles: "COB",
   LoseGravel: "LSE GRV", // the game's spelling
   OnGravel: "ON GRV", OnAsphalt: "ON TAR", OnSnow: "ON SNW", OnIce: "ON ICE", OnSnowAndIce: "ON SNW ICE", OnConcrete: "ON CON",
   OnPavement: "ON PAV", OnLooseGravel: "ON LSE GRV", OnCobbles: "ON COB",
-  UpHill: "UP", Up: "UP", Downhill: "DN", Down: "DN", UnderBridge: "UNDER BR", GoLeft: "GO L", GoRight: "GO R", GoStraight: "GO ST",
+  UpHill: "UP", Up: "UP", Downhill: "DN", Down: "DN",  GoLeft: "GO L", GoRight: "GO R", GoStraight: "GO ST",
 };
 // a thing with its side: CautionInside ! IN, DitchOutside DT OUT, NarrowsLeft NAR L (Threes: the game's spelling of trees)
 const NOTE_SIDED = { Caution: "!", Narrows: "NAR", Widens: "WID", Ditch: "DT", Rock: "RK", Rocks: "RK", Logs: "LOG", Tree: "TREE", Threes: "TREE" };
@@ -97,15 +97,22 @@ const sided = (w) => {
   const m = w.match(/^([A-Z][a-z]+)(Inside|Outside|Left|Right)?$/);
   return m && NOTE_SIDED[m[1]] ? NOTE_SIDED[m[1]] + (m[2] ? " " + NOTE_SIDE[m[2]] : "") : null;
 };
-// the place or thing a word names, short (Junction: Jct; a crest ^, a jump ^^), after @ (at), below (over, into, through) or alone
-const NOTE_THING = { Junction: "Jct", Crossroad: "Xrd", Roundabout: "Rbt", Bridge: "Br", Tunnel: "Tnl", Water: "Wtr", Crest: "^", BigCrest: "BIG ^", SmallCrest: "SM ^", FlatCrest: "FL ^", Jump: "^^", BigJump: "BIG ^^", JumpSmall: "SM ^^", JumpBig: "BIG ^^", JumpMaybe: "^^?", Bump: "Bmp", Bumps: "Bmps", Dip: "Dip", Gate: "Gate", Sign: "Sign", Signs: "Signs", House: "House", Tyres: "Tyres", Rail: "Rail", Barrel: "Barrel", Bale: "Bale", Poles: "Poles" };
+// the place or thing a word names, short (Junction JCT; a crest ^, a jump ^^, bumps ~~): after @ (at), AFT (after) or
+// ARND (around) above the corner, alone above, or below it (over, into, through, under)
+const NOTE_THING = {
+  Junction: "JCT", Crossroad: "XRD", Roundabout: "RBT", Bridge: "BRG", Tunnel: "TNL", Gate: "GATE", House: "HOUSE", Rail: "RAIL",
+  Bale: "BALE", Barrel: "BARREL", Tyres: "TYRES", Poles: "POLES", Sign: "SIGN", Signs: "SIGNS", Water: "WTR",
+  Crest: "^", BigCrest: "BIG ^", SmallCrest: "SM ^", FlatCrest: "FL ^", Jump: "^^", BigJump: "BIG ^^", JumpBig: "BIG ^^", JumpSmall: "SM ^^", JumpMaybe: "^^?",
+  Bump: "~", Bumps: "~~", Dip: "DIP", BigDip: "BIG DIP",
+};
 const thing = (t) => NOTE_THING[t] || NOTE_THING[t.replace(/^The/, "")] || wordLabel(t);
 const noteWord = (w) => {
   if (NOTE_WORD[w]) return sup(NOTE_WORD[w]);
   if (sided(w)) return sup(sided(w));
   if (/^Around[A-Z]/.test(w)) return sup("ARND " + thing(w.replace(/^Around/, "")));
   if (/^At(The)?[A-Z]/.test(w)) return sup("@" + thing(w.replace(/^At(The)?/, "")));
-  if (/^After(The)?[A-Z]/.test(w)) return sup("after " + thing(w.replace(/^After(The)?/, "")));
+  if (/^After(The)?[A-Z]/.test(w)) return sup("AFT " + thing(w.replace(/^After(The)?/, "")));
+  if (w === "UnderBridge") return sub("UNDER " + NOTE_THING.Bridge);
   if (/^(Over|Into|Through)[A-Z]/.test(w)) return sub(thing(w.replace(/^(Over|Into|Through)/, "")));
   if (NOTE_THING[w]) return sup(NOTE_THING[w]);
   return sup(wordLabel(w));
