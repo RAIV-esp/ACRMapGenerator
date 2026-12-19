@@ -20,7 +20,7 @@ const logo = {
   templatesLoading: false,
   plates: null, // {key: name|plates_key, round, wide}: the car's rally plates as the builder draws them
   platesLoading: false,
-  // an own image of the car's round sticker ("sticker") or the door's wide banner ("plate"), apart from the logo's
+  // an own image of the door's wide banner ("plate", logo_style.PARTS), apart from the logo's
   partLayers: {}, // part -> {key, image, ...}: as layers
   partLoading: {},
   partViews: {}, // part -> {zoom, x, y, ...} being moved, until saved
@@ -165,17 +165,17 @@ logo.render = function () {
   );
 };
 
-// the car's rally plates (scripts/rally-plates.ps1): the door's wide banner beside the race number and the round
-// sticker, in the logo's style; each may be an image of the user's own instead, moved and zoomed as the logo's
+// the car's rally plates (scripts/rally-plates.ps1): the door's wide banner beside the race number, in the logo's
+// style or an image of the user's own moved and zoomed as the logo's, and the round sticker: the logo as it is
 function plateSection(info, name) {
   const key = `${name}|${info.plates_key}`;
   const have = logo.plates && logo.plates.key === key ? logo.plates : null;
   if (!have && !logo.platesLoading && !logo.error && state.stepNo === STEP.menu) logo.loadPlates();
   const drawn = (k) => (have ? el("img", { src: have[k], alt: t(`menu.plate.${k}`) }) : el("span", { className: "muted small", textContent: logo.platesLoading ? t("menu.logo.drawing") : "" }));
   const editors = {};
-  for (const part of ["plate", "sticker"]) {
+  for (const part of ["plate"]) {
     const p = info[part];
-    if (!p || !p.file || (part === "sticker" && !p.frame)) continue; // fitted as it is: nothing to move
+    if (!p || !p.file) continue;
     const lkey = `${p.key.split("|")[0]}|${p.style}|${name}`;
     const L = logo.partLayers[part] && logo.partLayers[part].key === lkey ? logo.partLayers[part] : null;
     if (!L && !logo.partLoading[part] && state.stepNo === STEP.menu) logo.loadPartLayers(part);
@@ -188,7 +188,7 @@ function plateSection(info, name) {
   };
   const partBlock = (part) => {
     const p = info[part];
-    const what = part === "plate" ? "wide" : "round";
+    const what = "wide";
     const head = el("div", { className: "caption", textContent: t(`menu.plate.${what}`) });
     if (!p.file) {
       const b = el("button", { type: "button", textContent: t("menu.plate.own"), title: t("menu.plate.ownHint") });
@@ -196,10 +196,9 @@ function plateSection(info, name) {
       return el("div", { className: "logo-preview plate-edit" }, head, el("div", { className: "small-row" }, drawn(what), el("span", { textContent: t("menu.plate.style") })), el("div", { className: "opts" }, b));
     }
     const set = (changes) => logo.setPart(part, changes);
-    const framed = part === "plate" || p.frame;
     const colour = el(
       "select",
-      { disabled: !framed || !p.text, title: t("menu.logo.ownTextColour") },
+      { disabled: !p.text, title: t("menu.logo.ownTextColour") },
       el("option", { value: "white", textContent: t("menu.logo.textWhite"), selected: p.text_colour !== "black" }),
       el("option", { value: "black", textContent: t("menu.logo.textBlack"), selected: p.text_colour === "black" })
     );
@@ -216,9 +215,8 @@ function plateSection(info, name) {
       el(
         "div",
         { className: "opts" },
-        ...(part === "sticker" ? [check(t("menu.logo.ownFrame"), p.frame, false, (on) => set({ frame: on }))] : []),
-        check(t("menu.logo.ownTag"), p.tag, !framed, (on) => set({ tag: on })),
-        check(t("menu.logo.ownText"), p.text, !framed, (on) => set({ text: on })),
+        check(t("menu.logo.ownTag"), p.tag, false, (on) => set({ tag: on })),
+        check(t("menu.logo.ownText"), p.text, false, (on) => set({ text: on })),
         colour,
         again,
         rm
@@ -237,10 +235,10 @@ function plateSection(info, name) {
       "div",
       { className: "plate-pics" },
       el("div", { className: "door-plate" }, el("div", { className: "number", textContent: "7" }), el("div", { className: "banner" }, editors.plate ? editors.plate.canvas : drawn("wide"))),
-      el("div", { className: "round-sticker" }, editors.sticker ? editors.sticker.canvas : drawn("round"))
+      el("div", { className: "round-sticker", title: t("menu.plate.roundHint") }, drawn("round"))
     ),
     el("label", { className: "check" }, border, el("span", { textContent: t("menu.plate.border") })),
-    el("div", { className: "plate-parts" }, partBlock("plate"), partBlock("sticker")),
+    el("div", { className: "plate-parts" }, partBlock("plate")),
   ];
 }
 
@@ -308,8 +306,7 @@ function plateOutline() {
 
 // the own image in the plate as scripts/location-logo-frame.ps1 puts it there (the same sums), on a canvas the size
 // of the plate (800x352): dragged to move it, the wheel or the slider to zoom it; saved once it is let go. With part,
-// an own image of the car's plates: the round sticker as the logo, the door's banner (800x240, no mask) as
-// scripts/plate-wide.ps1 draws it; info is then that part's options, with frame_style, styles and border
+// an own image of the door's banner (800x240, no mask) as scripts/plate-wide.ps1 draws it; info is then that part's options, with frame_style, styles and border
 function logoEditor(info, L, part) {
   const views = part ? logo.partViews : logo;
   const vk = part || "view";
@@ -654,7 +651,7 @@ logo.choosePart = async function (part) {
 };
 
 logo.removePart = async function (part) {
-  if (!confirm(t("menu.plate.ownRemoveConfirm", { what: t(`menu.plate.${part === "plate" ? "wide" : "round"}`) }))) return;
+  if (!confirm(t("menu.plate.ownRemoveConfirm", { what: t("menu.plate.wide") }))) return;
   try {
     const r = await api("remove_part_image", part);
     state.file = r.file;

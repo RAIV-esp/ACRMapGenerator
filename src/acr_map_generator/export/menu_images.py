@@ -5,7 +5,7 @@ Lookup, first match wins:
    third-party marks. Never in a project, never released.
 2. the project: images licensed CC BY-SA 4.0 like the stage files.
 
-The location's images are `logo.png` and `tile.png`, and the car's plates' own `sticker.png` and `plate.png` (in the
+The location's images are `logo.png` and `tile.png`, and the door banner's own `plate.png` (in the
 project folder), a stage's art `<stage>.art.png` (the
 stage file's name: ss1.art.png beside ss1.toml, in the stage folder; in local/, in the location's folder).
 
@@ -27,7 +27,6 @@ KINDS = (
     ("logo", "logo.png"),
     ("tile", "tile.png"),
     ("art", "{stage}.art.png"),
-    ("sticker", "sticker.png"),
     ("plate", "plate.png"),
 )
 

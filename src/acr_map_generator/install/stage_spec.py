@@ -371,7 +371,7 @@ def spec_args(
                 args.append(f"{arg}:{float(options[key])!r}")
     if not options.get("plate_border", True):
         args.append("-PlateNoBorder")
-    for part, arg in (("sticker", "-StickerOptions"), ("plate", "-PlateOptions")):
+    for part, arg in (("plate", "-PlateOptions"),):
         if options.get(f"{part}_options"):  # used only with the project's <part>.png, in the Stage IR's menu/
             args += [arg, options[f"{part}_options"]]
     if options.get("edge_posts"):

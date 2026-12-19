@@ -141,18 +141,6 @@ class LocationInfo(_Strict):
     logo_own: bool = True  # an own logo.png used; false: a style picked over it, the image kept
     logo_frame_style: str | None = None  # the frame the own logo is put in (default: logo_style)
     plate_border: bool = True  # the door's rally plate banner with its border in the style's rim colour (logo_style.py)
-    # an own sticker.png as the car's round sticker (logo_style.py PARTS): as the own logo's keys, and the style of its frame
-    sticker_frame: bool = True
-    sticker_tag: bool = True
-    sticker_style: str | None = None
-    sticker_zoom: float = Field(default=1.0, ge=0.1, le=8.0)
-    sticker_x: float = 0.0
-    sticker_y: float = 0.0
-    sticker_rotate: float = Field(default=0.0, ge=-180.0, le=180.0)
-    sticker_text: bool = False
-    sticker_text_colour: Literal["white", "black"] = "white"
-    sticker_text_y: float = Field(default=0.0, ge=-150.0, le=150.0)
-    sticker_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     # an own plate.png as the door's wide banner (logo_style.py PARTS): as the own logo's keys, and the style of its frame
     plate_tag: bool = True
     plate_style: str | None = None

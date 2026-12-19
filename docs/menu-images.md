@@ -111,9 +111,10 @@ their `logo.png`.
 
 The game puts each location's banners on the cars: a wide banner beside the race number on the door's plate
 (800 × 240) and a round sticker (800 × 352). Install draws them for your location in the logo's style, with RALLY and
-the location's name (the builder's `scripts/rally-plates.ps1`): the round one is the generated logo at full size, and
-the wide one has the style's map, an ACRMG tab at the top left and the text on the left. An own logo does not change
-them, but each can have an image of its own, chosen apart from the logo (below).
+the location's name (the builder's `scripts/rally-plates.ps1`). The round one is the location logo above at full
+size, whichever it is: the generated one, or your own image as you put it there (in the plate or fitted as it is).
+The wide one has the style's map, an ACRMG tab at the top left and the text on the left, or an image of your own,
+chosen apart from the logo (below).
 
 6 · Menu shows the door plate under the logo. **Border in the style's rim colour** (on by default) frames the wide
 banner; off, the map runs to its edges. It is kept in the project file only when off:
@@ -123,31 +124,27 @@ banner; off, the map runs to its edges. It is kept in the project file only when
 plate_border = false  # the door's rally plate banner without its border
 ```
 
-### Your own images on the plates
+### Your own image on the door banner
 
-Under the door plate and the round sticker, **+ Your own image…** puts an image of your own (PNG, JPG, SVG, BMP, GIF
-or TIFF) on the **door banner** or on the **round sticker**, each apart from the logo and from the other. It is kept
-in the project's folder, as `plate.png` or `sticker.png`, and copied into the Stage IR's `menu/` folder on export.
+Under the door plate, **+ Your own image…** puts an image of your own (PNG, JPG, SVG, BMP, GIF or TIFF) on the
+**door banner**, apart from the logo. It is kept in the project's folder as `plate.png` and copied into the Stage
+IR's `menu/` folder on export.
 
-Both are moved and zoomed on the picture above, as the logo is: drag the image, the wheel or the slider zooms it,
-Turn rotates it, and the options are the logo's: **With the ACRMG band** (on the door banner, the ACRMG tab at the top
+It is moved and zoomed on the door plate's picture, as the logo is: drag the image, the wheel or the slider zooms
+it, Turn rotates it, and the options are the logo's: **With the ACRMG band** (on the door banner, the ACRMG tab at the top
 left), **Write RALLY and the name** in white or black text, **Text up / down**, **Background** behind the image's
-transparent parts and **Frame**, the style whose plate and rim colours it is drawn in (by default the logo's).
+transparent parts and **Frame**, the style whose plate and rim colours it is drawn in (by default the logo's). The
+image covers the banner (800 × 240), with the border in the frame's rim colour when **Border in the style's rim
+colour** is on.
 
-- The **door banner**'s image covers the banner (800 × 240), with the border in the frame's rim colour when
-  **Border in the style's rim colour** is on.
-- The **round sticker**'s image is put in the plate, as an own logo is; with **Put it in the plate** off it is fitted
-  as it is (800 × 352), without band or text.
-
-They are kept in the project file's `[location]`, `sticker_*` and `plate_*` keys beside the logo's `logo_*` ones (only
-those that differ from the defaults):
+It is kept in the project file's `[location]`, `plate_*` keys beside the logo's `logo_*` ones (only those that
+differ from the defaults):
 
 ```toml
 [location]
 plate_style = "navy-white"  # the frame of the door's wide banner
 plate_text = true
 plate_y = 0.0555
-sticker_frame = false
 ```
 
 Remove takes the image away: the style's banner is drawn again.

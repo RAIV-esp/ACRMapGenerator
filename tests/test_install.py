@@ -39,8 +39,7 @@ def test_spec_options_from_the_location():
         "logo_text_colour": "white",
         "logo_text_y": 0.0,
         "plate_border": True,  # the door's rally plate banner with its border
-        "sticker_options": "style=charcoal-gold",  # how an own sticker.png is drawn: in the logo's style
-        "plate_options": "style=charcoal-gold",  # and an own plate.png
+        "plate_options": "style=charcoal-gold",  # how an own plate.png is drawn: in the logo's style
         "edge_posts": False,  # the builder's check of the road's width: off unless the project file asks
     }
     assert install.spec_options({"id": "x", "name": "X", "edge_posts": True})["edge_posts"] is True
@@ -890,7 +889,7 @@ def test_a_stage_installed_without_or_with_other_rally_plates_is_out_of_date(bui
     args = install.spec_args(builder / "ir", "AcrMgX", {"plate_border": False})
     assert "-PlateNoBorder" in args and "-PlateNoBorder" not in install.spec_args(builder / "ir", "AcrMgX", {})
     args = install.spec_args(builder / "ir", "AcrMgX", {"plate_options": "style=navy-white;zoom=1.5"})
-    assert args[args.index("-PlateOptions") + 1] == "style=navy-white;zoom=1.5" and "-StickerOptions" not in args
+    assert args[args.index("-PlateOptions") + 1] == "style=navy-white;zoom=1.5"
     assert "-NoOwnLogo" in install.spec_args(builder / "ir", "AcrMgX", {"logo_own": False})  # a style over the image
 
 

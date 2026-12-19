@@ -1016,7 +1016,7 @@ class Api:
 
     @_safe
     def choose_part_image(self, part: str) -> dict | None:
-        """An image chosen as the car's round sticker ("sticker") or the door's wide banner ("plate"), kept as
+        """An image chosen as the door's wide banner on the car ("plate", logo_style.PARTS), kept as
         <project>/<part>.png (logo_style.save_part). An SVG comes back as a data URL to draw (save_part_png)."""
         import webview
 

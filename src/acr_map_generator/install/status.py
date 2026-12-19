@@ -232,7 +232,7 @@ def _part_files(location_id: str) -> dict[str, Path | None]:
 
 
 def part_changed(loc: dict, part: str, own: Path | None, args: str) -> bool:
-    """Whether the installed spec's Location.Sticker / Location.Plate shows another image than the project's own
+    """Whether the installed spec's Location.Plate shows another image than the project's own
     <part>.png (None: the style's banner), or shows it another way (args: spec_options' <part>_options)."""
     got = loc.get(part.capitalize()) or {}
     if own is None:
