@@ -62,13 +62,14 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     and appends `AcrXs<Loc>` rows to DT_TracksLocationsBackgrounds / Logos (overridden only then; add-only):
     **Tile** 406x737 (template T_WalesRally) cropped from `tile_art` or the location's first `*_route_0` loading art; **Logo** 485x218
     (template T_RallyWales, full mip chain, box-filtered) from `scripts/menu-location-logos.ps1` (the launcher: `tools/launcher/Logos.cs`):
-    the round rally-plate banner `assets/rally-plate/banner-round.png` (800x352, our own art: a charcoal plate with a gold rim,
-    a map with a faint tulip arrow, a gold ACRMG band at the bottom) with "RALLY" (56 px, centred on x 400, baseline y 120) over
+    the round rally-plate banner of the location's `LogoStyle`, `assets/rally-plate/banner-round-<style>.png` (800x352, our own
+    art: a dark plate with a gold or white rim, a map with a faint tulip arrow, an ACRMG band at the bottom in the rim's
+    colour; ten styles, default charcoal-gold; an unknown one is warned about and gets the default) with "RALLY" (56 px, centred on x 400, baseline y 120) over
     the location name (120 px, centred, baseline y 241), both white Barlow Bold over a soft shadow (black 50%, 4 px down,
     blurred), scaled to 485x213 and centred in the logo's height. A name wider than 667 px is squeezed horizontally, never made
     smaller; below 80% of its width the build warns and suggests an own `logo.png`. Barlow is SIL OFL 1.1
     (`assets/rally-plate/OFL.txt`). No DR2 or WRC marks. `logo_colors` only turns the generated logo on; its colours are no
-    longer used. Previews: `work/acr/menu-preview/locations/`
+    longer used (`logo_style` / `-LogoStyle` pick the style). Previews: `work/acr/menu-preview/locations/`
     (`<Loc>.Tile.png`, `<Loc>.Logo.png`, `selection-strip.png` = rough mock of the rally strip with the vanilla flags).
   - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).
 - `verify`: DT_TracksTextures / Backgrounds / Logos keep every vanilla row identical; each stage texture row resolves to a Texture2D of the

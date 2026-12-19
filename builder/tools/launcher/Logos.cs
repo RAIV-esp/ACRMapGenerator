@@ -8,7 +8,8 @@ using System.Text.Json.Nodes;
 namespace AcrExtraStages;
 
 /// scripts/menu-location-logos.ps1: the rally-plate logo (485x218 PNG) of every new location with Location.GenLogo,
-/// read by `acr-additive menu-locations --logo-dir`. The round banner (assets/rally-plate/banner-round.png, 800x352) with
+/// read by `acr-additive menu-locations --logo-dir`. The round banner of the location's LogoStyle
+/// (assets/rally-plate/banner-round-<style>.png, 800x352, default charcoal-gold) with
 /// "RALLY" and the location name in white Barlow Bold (SIL OFL 1.1, assets/rally-plate/OFL.txt) over a soft shadow,
 /// scaled into the logo.
 /// The assets are embedded in the exe (AcrExtraStages.csproj).
@@ -17,6 +18,7 @@ internal static class Logos
     // the round banner's text, in its own pixels (docs/menu-images.md)
     const float RallyPx = 56, RallyBaseline = 120, NamePx = 120, NameBaseline = 241, NameMaxWidth = 667, CentreX = 400;
     const float WarnScale = 0.8f;
+    const string DefaultStyle = "charcoal-gold";
 
     public static void Write(IEnumerable<string> specFiles, string outDir, TextWriter log)
     {
@@ -29,13 +31,21 @@ internal static class Logos
             var row = loc["Row"]!.ToString();
             if (!done.Add(row)) continue;
             var png = Path.Combine(outDir, row + ".png");
-            var scale = Draw(loc["Name"]!.ToString().ToUpperInvariant(), png);
+            var style = loc["LogoStyle"]?.ToString() ?? DefaultStyle;
+            if (!HasAsset($"banner-round-{style}.png"))
+            {
+                log.WriteLine($"WARN {row}: no logo style '{style}' (assets/rally-plate/banner-round-{style}.png); using {DefaultStyle}");
+                style = DefaultStyle;
+            }
+            var scale = Draw(loc["Name"]!.ToString().ToUpperInvariant(), style, png);
             log.WriteLine($"logo {row} -> {png}");
             if (scale < WarnScale)
                 log.WriteLine($"WARN {row}: the location name is squeezed to {scale:P0} of its width to fit the logo; " +
                               "a shorter name or an own logo.png reads better");
         }
     }
+
+    static bool HasAsset(string name) => typeof(Logos).Assembly.GetManifestResourceInfo("rally-plate/" + name) is not null;
 
     static Stream Asset(string name) =>
         typeof(Logos).Assembly.GetManifestResourceStream("rally-plate/" + name)
@@ -108,10 +118,10 @@ internal static class Logos
         g.InterpolationMode = im; g.PixelOffsetMode = po;
     }
 
-    static float Draw(string name, string png)
+    static float Draw(string name, string style, string png)
     {
         float scale;
-        using var banner = new Bitmap(Asset("banner-round.png"));
+        using var banner = new Bitmap(Asset($"banner-round-{style}.png"));
         using (var g = Graphics.FromImage(banner))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
