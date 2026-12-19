@@ -70,6 +70,9 @@ For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [road
   (download page, release notes or description) you name ACR Map Generator with a link here. Removing the credit is
   not allowed: a stage without it breaks the terms and ends your right to use the official builds. Free
   distribution needs nothing more. Selling needs permission first: ask in an issue.
+- **Credit the tool and the data in videos too.** When you publish a video, a stream or pictures of a stage, write
+  "Made with ACR Map Generator" with a link here, and the open data's attribution from the stage's CREDITS.md, in
+  the description.
 - **Credit the open data too.** Their licences require it; it is not optional. Each stage's `build/manifest.json`
   lists what it needs, e.g. **© IGN – LiDAR HD (Etalab 2.0)** and **© OpenStreetMap contributors (ODbL)**.
 - **Each stage's CREDITS.md** holds all of these credits (who made it, the tool, the design's licence, the open
@@ -241,5 +244,5 @@ folder, never in the repository ([docs/menu-images.md](docs/menu-images.md)).
 - `builder/`: ACR Extra Stages (cherrymcgerry), MIT OR Apache-2.0, under its own licence files in `builder/`.
 - Stage definitions (project files, stage files and routes, `examples/`): [CC BY-SA 4.0](locations/LICENSE).
 - The name "ACR Map Generator" and its logo: not covered by the code licences. A modified version you distribute must use a different name, and may say it is based on ACR Map Generator.
-- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form must credit the tool; selling needs permission first.
+- Official builds (the installer): free to use, under the [terms of use](TERMS.md); a stage distributed in any form, and a video, stream or pictures of one, must credit the tool; selling needs permission first.
 - Stages built with this tool also carry their source data licences. See [docs/licensing.md](docs/licensing.md). Following them, and the game's terms, is the responsibility of whoever distributes a stage ([terms of use](TERMS.md#your-responsibility)).

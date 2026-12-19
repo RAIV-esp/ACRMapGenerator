@@ -394,6 +394,7 @@ const ROADSIDE_COLOURS = {
   rally_white: 0xf2f2f2,
   rally_blue: 0x1e66ff,
   rally_wood: 0x8d6e3f,
+  rally_wire: 0x8f969c, // the barbed wire's
   rally_hay: 0xd4a94a,
   rally_cone: 0xff6d2e,
   rally_person: 0x4f6fb5,
