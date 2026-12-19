@@ -62,7 +62,7 @@ comes from `stage.json` and can be overridden:
 | `-Description` | "<location.name>. Built from <sources.attribution>." |
 | `-Tile`, `-Logo` | a vanilla tile / logo row; default: the template's tile and a generated "RALLY <location>" plate |
 | `-LogoColors` | no longer used (the generated plate's look is `-LogoStyle`); kept so old calls still work |
-| `-LogoStyle` | the generated plate's style, spec `Location.LogoStyle`: `assets/rally-plate/banner-round-<style>.png` (charcoal-gold, green-gold, navy-white, petrol-white, burgundy-gold, charcoal-orange, purple-gold, brown-gold, slate-white, orange-white); default charcoal-gold |
+| `-LogoStyle` | the generated plate's style, spec `Location.LogoStyle`: `assets/rally-plate/banner-round-<style>.png` (charcoal-gold, green-gold, navy-white, petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white, orange-white); default charcoal-gold |
 | (start location) | always from `coordinates.start_geo`: spec `Variants[0].Start` {`Latitude`, `Longitude`} in degrees, the menu's `StartLocation` (fork extension, `MenuInfo.cs`); none in the IR: the template's |
 | `-SkySection` | a `config/sky.toml` section; default: the sun of the stage's own place, from `coordinates.start_geo` (spec `Sky`: a local summer afternoon; none in the IR: the host sky as shipped) |
 | `-SkyTimeZone` | that sun's UTC offset in force there on its date (ACRMG passes the legal one); default: the longitude's hour |
