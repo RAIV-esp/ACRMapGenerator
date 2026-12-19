@@ -63,9 +63,9 @@ const sideName = (s) => (s === "left" || s === "right" ? t(`pacenotes.side.${s}`
 const isTurnWord = (w) => !!(notes.view && notes.view.words && (notes.view.words.TurnDetails || []).includes(w));
 // --- the written note style (the list, the map's labels): as crews write pacenotes, e.g. a club rally's book
 // (6 fastest) and the game's own visual notes (Steam guide): "ᴸᵍ4R / !SqL + 2L<" with landmarks above (@Gate) and the
-// ground below (^Bmps). Rules: wiki Pacenotes. into /, and + (on the line), caution ! before, the length (Lg) above
+// ground below (^ crest, ^^ jump, Bmps). Rules: wiki Pacenotes. into /, and + (on the line), caution ! before, the length (Lg) above
 // before, plus / minus above after the side (4L⁺, so the line's + stays "and"), the corner's change after it
-// (> tightens, < opens), the cut, then the words: At... as @..., Over / Into / Through ... as ^... below, others above.
+// (> tightens, < opens), the cut, then the words: At... as @..., Over / Into / Through ... below, others above.
 // view.noteStyle false: the game's own words (callText) ---
 const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
 const sup = (t) => `<sup>${esc(t)}</sup>`;
@@ -97,8 +97,8 @@ const sided = (w) => {
   const m = w.match(/^([A-Z][a-z]+)(Inside|Outside|Left|Right)?$/);
   return m && NOTE_SIDED[m[1]] ? NOTE_SIDED[m[1]] + (m[2] ? " " + NOTE_SIDE[m[2]] : "") : null;
 };
-// the place or thing a word names, short (Junction: Jct), after @ (at), / (over, into, through) or alone
-const NOTE_THING = { Junction: "Jct", Crossroad: "Xrd", Roundabout: "Rbt", Bridge: "Br", Tunnel: "Tnl", Water: "Wtr", Crest: "Cr", BigCrest: "BigCr", SmallCrest: "SmCr", FlatCrest: "FlCr", Jump: "Jmp", BigJump: "BigJmp", JumpSmall: "SmJmp", JumpBig: "BigJmp", JumpMaybe: "Jmp?", Bump: "Bmp", Bumps: "Bmps", Dip: "Dip", Gate: "Gate", Sign: "Sign", Signs: "Signs", House: "House", Tyres: "Tyres", Rail: "Rail", Barrel: "Barrel", Bale: "Bale", Poles: "Poles" };
+// the place or thing a word names, short (Junction: Jct; a crest ^, a jump ^^), after @ (at), below (over, into, through) or alone
+const NOTE_THING = { Junction: "Jct", Crossroad: "Xrd", Roundabout: "Rbt", Bridge: "Br", Tunnel: "Tnl", Water: "Wtr", Crest: "^", BigCrest: "BIG ^", SmallCrest: "SM ^", FlatCrest: "FL ^", Jump: "^^", BigJump: "BIG ^^", JumpSmall: "SM ^^", JumpBig: "BIG ^^", JumpMaybe: "^^?", Bump: "Bmp", Bumps: "Bmps", Dip: "Dip", Gate: "Gate", Sign: "Sign", Signs: "Signs", House: "House", Tyres: "Tyres", Rail: "Rail", Barrel: "Barrel", Bale: "Bale", Poles: "Poles" };
 const thing = (t) => NOTE_THING[t] || NOTE_THING[t.replace(/^The/, "")] || wordLabel(t);
 const noteWord = (w) => {
   if (NOTE_WORD[w]) return sup(NOTE_WORD[w]);
@@ -106,7 +106,7 @@ const noteWord = (w) => {
   if (/^Around[A-Z]/.test(w)) return sup("ARND " + thing(w.replace(/^Around/, "")));
   if (/^At(The)?[A-Z]/.test(w)) return sup("@" + thing(w.replace(/^At(The)?/, "")));
   if (/^After(The)?[A-Z]/.test(w)) return sup("after " + thing(w.replace(/^After(The)?/, "")));
-  if (/^(Over|Into|Through)[A-Z]/.test(w)) return sub("^" + thing(w.replace(/^(Over|Into|Through)/, "")));
+  if (/^(Over|Into|Through)[A-Z]/.test(w)) return sub(thing(w.replace(/^(Over|Into|Through)/, "")));
   if (NOTE_THING[w]) return sup(NOTE_THING[w]);
   return sup(wordLabel(w));
 };
