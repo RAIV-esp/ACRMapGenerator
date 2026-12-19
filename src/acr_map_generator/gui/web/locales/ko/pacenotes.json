@@ -1,6 +1,6 @@
 {
   "pacenotes.spell": "콜을 말로 풀어 쓰기(처음 하는 사람용)",
-  "pacenotes.spell.title": "코드라이버가 말하는 그대로의 콜. 끄면 페이스노트 표기법(/ into, + and, 4L+ 4L− plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ 장소, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down). 위키의 Pacenotes 페이지에 설명이 있습니다",
+  "pacenotes.spell.title": "코드라이버가 말하는 그대로의 콜. 끄면 페이스노트 표기법(/ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ 장소, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down). 위키의 Pacenotes 페이지에 설명이 있습니다",
   "pacenotes.mode.map": "지도",
   "pacenotes.mode.map.title": "지도 위의 콜: 클릭해서 고칩니다",
   "pacenotes.mode.3d": "3D",

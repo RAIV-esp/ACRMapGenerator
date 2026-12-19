@@ -1,6 +1,6 @@
 {
   "pacenotes.spell": "Spell out the calls (for newcomers)",
-  "pacenotes.spell.title": "The calls in words, as the co-driver says them. Off: the pacenote notation (/ into, + and, 4L+ 4L− plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ places, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down); the wiki's Pacenotes page explains it",
+  "pacenotes.spell.title": "The calls in words, as the co-driver says them. Off: the pacenote notation (/ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, > tightens, < opens, @ places, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down); the wiki's Pacenotes page explains it",
   "pacenotes.mode.map": "Map",
   "pacenotes.mode.map.title": "The calls on the map: click to change them",
   "pacenotes.mode.3d": "3D",
