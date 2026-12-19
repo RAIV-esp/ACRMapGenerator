@@ -360,6 +360,8 @@ function plain(name, box) {
   if (name === "cone") return p.box(-0.17, 0.17, 0, 0.04, -0.17, 0.17, DARK).post(0, 0, 0.04, 0.3, 0.12, 0.085, PAINT.orange).post(0, 0, 0.3, 0.46, 0.085, 0.06, WHITE).post(0, 0, 0.46, y1, 0.06, 0.02, PAINT.orange);
   if (name === "corner_cut") return p.box(-0.14, 0.14, 0, 0.5, -0.14, 0.14, RED).box(-0.11, 0.11, 0.5, 0.51, -0.11, 0.11, METAL).post(0, 0, 0.5, y1, 0.03, 0.03, RED, 6).post(0, 0, y1 - 0.2, y1 - 0.12, 0.032, 0.032, WHITE, 6);
   if (name === "stake") return p.box(x0 * 0.7, x1 * 0.7, y0 - 0.2, y1, z0 * 0.7, z1 * 0.7, WOOD);
+  // the barbed wire's branches and posts (barbed_branch_110 ...; its wires, barbed_<i>, are the Stage IR's own mesh)
+  if (/^barbed_(branch_\d+|post)$/.test(name)) return p.box(x0 * 0.7, x1 * 0.7, y0, y1, z0 * 0.7, z1 * 0.7, WOOD);
   if (name === "arrow_pole") return p.box(x0, x1, y0, y1, z0, z1, 0x7a6d60);
   if (name === "pole") {
     p.box(-0.18, 0.18, 0, 0.06, -0.15, 0.15, DARK);

@@ -838,6 +838,7 @@ def test_roadside_runs_edited_from_the_app(tmp_path, monkeypatch):
         "wooden_fence": 0,
         "crowd_barrier_line": 0,
         "tape_line": 0,
+        "barbed_wire": 0,
     }
     assert s.looks()["SS1 Test"]["placed"] == placed  # Build's panel says so
     raw = _saved(res)
@@ -860,6 +861,11 @@ def test_roadside_runs_edited_from_the_app(tmp_path, monkeypatch):
         {"kind": "wall", "side": "left", "start": run["start"], "end": run["end"]},
         ditch,
     ]
+    # a barbed wire's poles too, the GUI's keys it does not know left out
+    barbed = {"kind": "barbed_wire", "side": "left", "start": run["start"], "end": run["end"], "poles": "post"}
+    s.set_roadside_runs("SS1 Test", [barbed | {"color": None, "i": 3}])
+    assert _saved(res)["roadside"]["runs"] == [barbed]
+    assert s.looks()["SS1 Test"]["placed"]["barbed_wire"] == 1
     s.set_roadside_runs("SS1 Test", None)
     assert "runs" not in _saved(res)["roadside"]
 

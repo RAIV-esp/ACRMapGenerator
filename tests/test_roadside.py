@@ -1138,3 +1138,147 @@ def test_a_tape_along_the_road_has_a_color(monkeypatch):
     stage = type("S", (), {"config": type("C", (), {"roadside": type("R", (), {"runs": [1]})})})
     (tape,) = rs.tape_lines(stage, cl, hw, s, 0.0, 120.0)  # the part built only
     assert (tape["kind"], tape["color"], len(tape["line"])) == ("tape", "green", 6)
+
+
+def _barbed(monkeypatch, poles, seed=1, run=None):
+    """The rally day of a barbed_wire run from 100 to 200 m on the left of a straight road: (its object, the IR block,
+    preview meshes); the ground rises 1 m in 10 m to the east."""
+    from acr_map_generator.export import rally_objects as ro
+    from acr_map_generator.export.rally import Track
+
+    cl, hw, cf = road()
+    s = np.arange(len(cl)) * 2.0
+    run = run or {"kind": "barbed_wire", "side": "left", "from_m": 100.0, "to_m": 200.0, "depth_m": None,
+                  "finish": None, "offset_m": None, "color": None, "poles": poles}  # fmt: skip
+    monkeypatch.setattr(rs, "runs_in_metres", lambda *a: ([run], []))
+    stage = type("S", (), {"config": type("C", (), {"roadside": type("R", (), {"runs": [1]})})})
+    (o,) = rs.tape_lines(stage, cl, hw, s, 0.0, 400.0)
+    track = Track(cl, (hw, hw), cf, Terrain())
+    block, meshes = ro.build([o], track, (OX, OY), seed=seed, stand=lambda xy: Z0 + (xy[:, 0] - OX) / 10)
+    return o, block, meshes
+
+
+def test_barbed_wire_beyond_a_bend_keeps_its_gap():
+    """Beyond the edge of a bend the line's points are a little more than the gap apart (they are a gap apart along
+    the road): the poles are spread along it a gap apart at most, not one more between each two."""
+    from acr_map_generator.export import rally_objects as ro
+    from acr_map_generator.export.rally import Track
+
+    cl, hw, cf = road()
+    gap = rs.BARBED_GAP["post"]
+    a = np.arange(21) * gap * 1.03 / 60.0  # 20 steps of 1.03 gaps on an arc of 60 m
+    line = np.column_stack([OX + 100 + 60 * np.sin(a), OY + 20 + 60 * (1 - np.cos(a))])
+    o = {"kind": "barbed_wire", "line": line, "poles": "post", "run": 0}
+    track = Track(cl, (hw, hw), cf, Terrain())
+    block, _ = ro.build([o], track, (OX, OY), seed=1, stand=lambda xy: np.full(len(xy), Z0))
+    ids = block["templates"]["acrmg_rally_barbed_0"]["acr_tape"]["poles"]
+    inst = {i["id"]: i for i in block["instances"]}
+    foot = np.array([inst[i]["transform"]["position"] for i in ids])
+    d = np.hypot(*np.diff(foot[:, [0, 2]], axis=0).T)
+    assert len(ids) == 22 and d.max() <= gap + 1e-3 and d.min() > 0.9 * gap
+
+
+def _turned(q, v):
+    x, y, z, w = q
+    q, v = np.array([x, y, z]), np.asarray(v, float)
+    return v + 2 * np.cross(q, np.cross(q, v) + w * v)
+
+
+@pytest.mark.parametrize("poles", ["branch", "post", None])
+def test_barbed_wire_is_the_games_on_its_poles(monkeypatch, poles):
+    """A barbed_wire run: its poles every gap m at most, each the game's branch (of three sizes) or post, turned and
+    leant its own way, knocked over; the game's barbed wire tape tied at their tops, a single wire drawn where it is not."""
+    from acr_map_generator.export import rally_objects as ro
+
+    kind = poles or "branch"
+    o, block, meshes = _barbed(monkeypatch, poles)
+    assert (o["kind"], o["poles"], o["run"]) == ("barbed_wire", kind, 0)
+    gap = rs.BARBED_GAP[kind]
+    tpl, inst = block["templates"], {i["id"]: i for i in block["instances"]}
+    assert len(inst) == len(block["instances"]) and set(tpl) == set(meshes)
+    assert block["rally"] == {"barbed_wire": 1}
+    tape = tpl["acrmg_rally_barbed_0"]
+    t = tape["acr_tape"]
+    assert t["class"] == ro.BARBED_CLASS and t["tension"] == 0.6 and "material" not in t
+    assert tape["acr_strip"] | {"line": None} == {"texture": "render/barbed_wire.dds", "height_m": 0.02,
+                                                  "repeat_m": 0.5, "line": None}  # fmt: skip
+    assert meshes["acrmg_rally_barbed_0"][-1] == "rally_wire" and tape["decor"] and "acr_render" not in tape
+    ids = t["poles"]
+    assert ids == [f"rally_barbed_0_{k}" for k in range(len(ids))] and all(i in inst for i in ids)
+    assert np.ceil(100 / gap) + 1 <= len(ids) <= np.ceil(100 / gap) + 2
+    at = inst["rally_barbed_0"]["transform"]["position"]
+    foot = np.array([inst[i]["transform"]["position"] for i in ids])
+    assert np.hypot(*np.diff(foot[:, [0, 2]], axis=0).T).max() <= gap + 1e-3
+    assert np.allclose(foot[:, 1], Z0 + foot[:, 0] / 10, atol=1e-3)  # on the ground
+    assert np.allclose(-foot[:, 2], HW + rs.TAPE_OFFSET, atol=0.05)  # beyond the left edge
+    lean = 8.0 if kind == "branch" else 5.0
+    sizes = set()
+    for k, i in enumerate(ids):
+        p = inst[i]
+        g = tpl[p["template"]]
+        assert g["knock_over"] and g["on_road"] and g["decor"] and p["transform"]["scale"] is None
+        if kind == "branch":
+            sc = int(p["template"].removeprefix("acrmg_rally_barbed_branch_")) / 100
+            sizes.add(sc)
+            r = g["acr_render"]
+            assert r["mesh"] == ro.BRANCH and g["mass_kg"] == 150
+            assert r["transform"]["position"] == pytest.approx([0, 0.53241 * sc, 0], abs=1e-5)
+            assert r["transform"]["scale"] == pytest.approx([sc] * 3)
+            up = 1.06482 * sc
+        else:
+            r = g["acr_render"]
+            assert p["template"] == "acrmg_rally_barbed_post" and "mass_kg" not in g
+            assert r["mesh"].endswith("SM_SmallFencesPole4") and r["transform"]["position"] == [0, 0, 0]
+            assert r["materials"] == ["/Game/Props/Fences/SmallFencesPoles/MI_WoodenFenceXfrobaziySisteron"]
+            up = 1.1285
+        q = p["transform"]["rotation"]
+        tilt = np.degrees(np.arccos(np.clip(_turned(q, [0, 1, 0])[1], -1, 1)))
+        assert tilt <= lean + 1e-3
+        tie = np.array(p["transform"]["position"]) + _turned(q, [0, up, 0])
+        assert np.allclose(np.array(at) + t["ties"][k], tie, atol=1e-3)
+    assert kind != "branch" or len(sizes) > 1
+    # the wire drawn: the top one's line, from the first pole's tie to the last's
+    line = np.array(tape["acr_strip"]["line"])
+    assert np.allclose(line[[0, -1]], np.array(t["ties"])[[0, -1]] - [0, ro.BARBED_ROWS[0] - 0.01, 0], atol=2e-3)
+    # the same for the seed, another for another
+    again = _barbed(monkeypatch, poles)[1]
+    assert again == block
+    other = _barbed(monkeypatch, poles, seed=2)[1]
+    assert [i["transform"]["rotation"] for i in other["instances"]] != [
+        i["transform"]["rotation"] for i in block["instances"]
+    ]
+
+
+def test_barbed_wire_texture_is_written(tmp_path):
+    from acr_map_generator.export import rally_objects as ro
+
+    n = ro.write_barbed(tmp_path)
+    f = tmp_path / "render" / "barbed_wire.dds"
+    assert f.read_bytes()[:4] == b"DDS " and n == f.stat().st_size
+
+
+def test_barbed_wire_keeps_its_poles_from_the_file_to_the_build():
+    from acr_map_generator.core.stage import RoadsideConfig, RoadsideRun, set_roadside_runs
+
+    ends = {"side": "left", "start": [2.0, 45.0], "end": [2.001, 45.0]}
+    text = set_roadside_runs("", [{"kind": "barbed_wire", "poles": "post", "offset_m": 4.0, **ends}])
+    assert 'kind = "barbed_wire"' in text and 'poles = "post"' in text
+    import tomllib
+
+    (run,) = RoadsideConfig(**tomllib.loads(text)["roadside"]).runs
+    assert (run.kind, run.poles, run.offset_m) == ("barbed_wire", "post", 4.0)
+    assert RoadsideRun(kind="barbed_wire", **ends).poles is None  # branches
+    assert RoadsideRun(kind="barbed_wire", offset_m=7.0, **ends).offset_m == 7.0  # as the fences, not the tape
+    with pytest.raises(ValueError):
+        RoadsideRun(kind="tape_line", poles="post", **ends)
+    with pytest.raises(ValueError):
+        RoadsideRun(kind="barbed_wire", poles="pylon", **ends)
+    with pytest.raises(ValueError):
+        RoadsideRun(kind="barbed_wire", offset_m=0.2, **ends)
+    # placed by hand: as it is in the plan, a line on the map, no pieces of the roadside's own
+    cl, hw, cf = road()
+    r = {"kind": "barbed_wire", "side": "right", "from_m": 100.0, "to_m": 140.0, "offset_m": 2.0, "poles": "post"}
+    plan = rs.plan_roadside(Terrain(), cl, hw, cf, RoadsideConfig(enabled=True), runs=[r], rule_kinds=set())
+    assert plan.runs == [r]
+    obj, meshes, lines = rs.build_objects(plan, Terrain(), cl, hw, cf, (OX, OY), 0.0, 400.0)
+    assert obj is None and not meshes and len(lines) == 1 and lines[0]["poles"] == "post"
