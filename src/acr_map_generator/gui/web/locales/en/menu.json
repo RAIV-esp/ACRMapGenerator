@@ -28,10 +28,13 @@
   "menu.logo.ownLocal": "This location has a logo of its own in your local folder ({{file}}): the game shows that, not these styles. Take it away there to use a style.",
   "menu.logo.ownName": "Your own image",
   "menu.logo.ownChoose": "+ Your own image…",
-  "menu.logo.ownHint": "Use an image of your own instead of a style (PNG, JPG, BMP, GIF or TIFF). It is copied into the project's folder as logo.png and fitted into the menu's plate.",
+  "menu.logo.ownHint": "Use an image of your own (PNG, JPG, BMP, GIF or TIFF). It is copied into the project's folder as logo.png and put in the plate, or fitted as it is.",
   "menu.logo.ownAgain": "Choose another image…",
   "menu.logo.ownRemove": "Remove",
   "menu.logo.ownRemoveConfirm": "Remove your own logo (the project's logo.png)? The style picked here is used again.",
   "menu.logo.ownSet": "Your own logo is kept in the project's folder. Install again in {{step}} to see it in the game.",
-  "menu.logo.ownRemoved": "Your own logo was removed: the style is used again. Install again in {{step}} to see it in the game."
+  "menu.logo.ownRemoved": "Your own logo was removed: the style is used again. Install again in {{step}} to see it in the game.",
+  "menu.logo.ownFrame": "Put it in the plate (its frame is the style picked)",
+  "menu.logo.ownTag": "With the ACRMG band",
+  "menu.logo.ownFrameSet": "Logo changed. Install again in {{step}} to see it in the game."
 }

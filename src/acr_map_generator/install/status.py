@@ -219,9 +219,10 @@ def _own_logo(location_id: str) -> Path | None:
     return logo_style.own_logo(project) if stage_mod.is_project(project) else None
 
 
-def logo_changed(loc: dict, own: Path | None) -> bool:
+def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bool:
     """Whether the installed spec's Location shows another logo than the location's own logo.png (own, None: the
-    generated plate): one put in or taken away since, or another image (the spec's LogoPng is the Stage IR's copy)."""
+    generated plate): one put in or taken away since, another image (the spec's LogoPng is the Stage IR's copy), or
+    shown another way (options: spec_options' logo_frame, logo_tag and logo_style)."""
     if loc.get("Logo"):  # a vanilla logo row, given by hand: not the app's
         return False
     png = loc.get("LogoPng")
@@ -229,6 +230,16 @@ def logo_changed(loc: dict, own: Path | None) -> bool:
         return bool(png)
     if not png:
         return True
+    if options is not None:
+        frame = bool(options.get("logo_frame", True))
+        if bool(loc.get("LogoFrame")) != frame:
+            return True
+        if frame:
+            tag = loc.get("LogoTag", True) is not False
+            if tag != bool(options.get("logo_tag", True)):
+                return True
+            if (loc.get("LogoStyle") or logo_style.DEFAULT) != (options.get("logo_style") or logo_style.DEFAULT):
+                return True
     try:
         return Path(png).read_bytes() != own.read_bytes()
     except OSError:
@@ -331,7 +342,7 @@ def stage_states(stages: list[tuple[str, str]], location_id: str, options: dict)
                     and (loc.get("LogoStyle") or logo_style.DEFAULT) != options["logo_style"]
                 ):
                     why.append("the logo's style changed")
-                if logo_changed(loc, own_logo):
+                if logo_changed(loc, own_logo, options):
                     why.append("the logo changed")
                 if "EdgePosts" not in s:  # built before the edge posts were off by default: it has them
                     if not options.get("edge_posts"):

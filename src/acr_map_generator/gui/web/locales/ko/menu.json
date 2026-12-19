@@ -28,10 +28,13 @@
   "menu.logo.ownLocal": "이 location은 로컬 폴더에 직접 넣은 로고가 있습니다 ({{file}}). 게임에는 스타일 대신 그 로고가 나옵니다. 스타일을 쓰려면 그 파일을 치우세요.",
   "menu.logo.ownName": "직접 넣은 이미지",
   "menu.logo.ownChoose": "+ 내 이미지…",
-  "menu.logo.ownHint": "스타일 대신 내 이미지를 씁니다 (PNG, JPG, BMP, GIF, TIFF). 프로젝트 폴더에 logo.png로 복사되고, 메뉴의 판 크기에 맞춰 들어갑니다.",
+  "menu.logo.ownHint": "내 이미지를 씁니다 (PNG, JPG, BMP, GIF, TIFF). 프로젝트 폴더에 logo.png로 복사되고, 판에 넣거나 그대로 맞춰 넣습니다.",
   "menu.logo.ownAgain": "다른 이미지 고르기…",
   "menu.logo.ownRemove": "지우기",
   "menu.logo.ownRemoveConfirm": "직접 넣은 로고(프로젝트의 logo.png)를 지울까요? 여기서 고른 스타일이 다시 쓰입니다.",
   "menu.logo.ownSet": "내 로고를 프로젝트 폴더에 넣었습니다. {{step}}에서 다시 설치하면 게임에 나옵니다.",
-  "menu.logo.ownRemoved": "내 로고를 지웠습니다. 스타일이 다시 쓰입니다. {{step}}에서 다시 설치하면 게임에 나옵니다."
+  "menu.logo.ownRemoved": "내 로고를 지웠습니다. 스타일이 다시 쓰입니다. {{step}}에서 다시 설치하면 게임에 나옵니다.",
+  "menu.logo.ownFrame": "판에 넣기 (테두리는 고른 스타일)",
+  "menu.logo.ownTag": "ACRMG 띠 넣기",
+  "menu.logo.ownFrameSet": "로고를 바꿨습니다. {{step}}에서 다시 설치하면 게임에 나옵니다."
 }

@@ -27,6 +27,8 @@ def test_spec_options_from_the_location():
         "country": "ES",
         "weather": "Greece",  # auto: by the Mediterranean
         "logo_style": "charcoal-gold",  # the generated logo's, by default
+        "logo_frame": True,  # an own logo.png in the plate, by default
+        "logo_tag": True,  # with its ACRMG band
         "edge_posts": False,  # the builder's check of the road's width: off unless the project file asks
     }
     assert install.spec_options({"id": "x", "name": "X", "edge_posts": True})["edge_posts"] is True

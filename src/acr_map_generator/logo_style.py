@@ -1,9 +1,11 @@
 """The style of a location's generated logo in the game's menu: the builder's rally plate (scripts/menu-location-logos.ps1)
 drawn on one of its backgrounds, builder/assets/rally-plate/banner-round-<style>.png, with "RALLY" and the location's
-name. A location with a logo.png of its own (export.menu_images) shows that instead, whatever the style.
+name. A location with a logo.png of its own (export.menu_images) shows that instead: put in the plate of the style
+(scripts/location-logo-frame.ps1, with or without the ACRMG band), or fitted as it is (scripts/location-logo-png.ps1).
 
-The choice is the project's, saved as [location] logo_style in its file; without one, DEFAULT. Install passes it to the
-builder (gen-ir-spec.ps1 -LogoStyle).
+The choices are the project's, saved in its file's [location]: logo_style (without one, DEFAULT), logo_frame and
+logo_tag (written only when false; both on by default). Install passes them to the builder (gen-ir-spec.ps1
+-LogoStyle, -LogoFrame, -LogoNoTag).
 """
 
 from __future__ import annotations
@@ -47,22 +49,58 @@ def style(location: dict) -> str:
     return check(location.get("logo_style") or DEFAULT)
 
 
-def read(project: Path) -> str:
-    """The project file's [location] logo_style (DEFAULT without one)."""
+def frame_options(location: dict) -> dict:
+    """How an own logo is shown: frame (put in the plate) and tag (with its ACRMG band), from [location] logo_frame
+    and logo_tag; both on without them."""
+    return {"frame": location.get("logo_frame", True) is not False, "tag": location.get("logo_tag", True) is not False}
+
+
+def _location(project: Path) -> dict:
     from .core.stage import location_file
 
     path = location_file(project)
     if not path.is_file():
-        return DEFAULT
-    loc = tomllib.loads(path.read_text(encoding="utf-8")).get("location") or {}
-    return str(loc.get("logo_style") or DEFAULT)
+        return {}
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("location") or {}
+
+
+def read_frame(project: Path) -> dict:
+    """The project file's frame_options."""
+    return frame_options(_location(project))
+
+
+def read(project: Path) -> str:
+    """The project file's [location] logo_style (DEFAULT without one)."""
+    return str(_location(project).get("logo_style") or DEFAULT)
 
 
 def write(project: Path, choice: str) -> bool:
     """Keep the choice in the project file's [location] (DEFAULT: the key goes); True when the file changed."""
+    choice = check(choice)
+    line = f'logo_style = "{choice}"  # the generated menu logo\'s style (default: {DEFAULT})\n'
+    return _set(project, {"logo_style": None if choice == DEFAULT else line})
+
+
+def write_frame(project: Path, frame: bool, tag: bool) -> bool:
+    """Keep frame_options in the project file's [location] (on: the key goes); True when the file changed."""
+    return _set(
+        project,
+        {
+            "logo_frame": None
+            if frame
+            else "logo_frame = false  # an own logo.png fitted as it is, not put in the plate\n",
+            "logo_tag": None
+            if tag
+            else "logo_tag = false  # an own logo.png put in the plate without its ACRMG band\n",
+        },
+    )
+
+
+def _set(project: Path, lines: dict[str, str | None]) -> bool:
+    """Each key's line in the project file's [location], after its country (None: the key goes); True when the file
+    changed."""
     from .core.stage import location_file
 
-    choice = check(choice)
     path = location_file(project)
     if not path.is_file():
         raise FileNotFoundError(f"{path}: no project file: save the project first")
@@ -72,12 +110,12 @@ def write(project: Path, choice: str) -> bool:
         raise ValueError(f"{path}: no [location] table")
     end = re.search(r"(?m)^\[", rest)  # the next table
     body, tail = (rest[: end.start()], rest[end.start() :]) if end else (rest, "")
-    body = re.sub(r"(?m)^logo_style = .*\n", "", body)
-    if choice != DEFAULT:
-        line = f'logo_style = "{choice}"  # the generated menu logo\'s style (default: {DEFAULT})\n'
-        body = re.sub(r"(?m)^(country = .*\n)", lambda m: m.group(1) + line, body, count=1)
-        if line not in body:
-            body = body.rstrip("\n") + "\n" + line + ("\n" if tail else "")
+    for key, line in lines.items():
+        body = re.sub(rf"(?m)^{key} = .*\n", "", body)
+        if line is not None:
+            body = re.sub(r"(?m)^(country = .*\n)", lambda m, line=line: m.group(1) + line, body, count=1)
+            if line not in body:
+                body = body.rstrip("\n") + "\n" + line + ("\n" if tail else "")
     new = head + sep + body + tail
     if new == text:
         return False
@@ -107,6 +145,7 @@ def info(project: Path | None) -> dict:
     except ValueError as e:
         choice, error = DEFAULT, str(e)
     own = own_logo(project) if project is not None else None
+    opts = read_frame(project) if project is not None else frame_options({})
     where = None if own is None else ("project" if own.parent == project else "local")
     return {
         "choice": choice,
@@ -115,8 +154,14 @@ def info(project: Path | None) -> dict:
         "styles": STYLES,
         "own": str(own) if own else None,
         "own_where": where,
-        "own_stamp": own.stat().st_mtime if own else None,
+        "own_key": own_key(own, choice, opts) if own else None,
+        **opts,
     }
+
+
+def own_key(own: Path, choice: str, opts: dict) -> str:
+    """What the own logo's preview is drawn from: the image's time, the style and the frame options."""
+    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}"
 
 
 def _pwsh(args: list[str], what: str) -> None:
@@ -151,15 +196,17 @@ def remove_own(project: Path) -> bool:
     return False
 
 
-def own_preview(builder: Path, own: Path) -> str:
-    """The own logo as the builder fits it into the menu's 485x218 plate (scripts/location-logo-png.ps1): a PNG data
-    URL."""
+def own_preview(builder: Path, own: Path, style: str = DEFAULT, frame: bool = True, tag: bool = True) -> str:
+    """The own logo as the builder makes the menu's 485x218 logo of it: put in the plate of the style
+    (scripts/location-logo-frame.ps1) or fitted as it is (scripts/location-logo-png.ps1). A PNG data URL."""
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "logo.png"
-        _pwsh(
-            ["-File", str(builder / "scripts" / "location-logo-png.ps1"), "-In", str(own), "-Out", str(out)],
-            "fitting the logo",
-        )
+        if frame:
+            args = ["-File", str(builder / "scripts" / "location-logo-frame.ps1"), "-Style", check(style)]
+            args += [] if tag else ["-NoTag"]
+        else:
+            args = ["-File", str(builder / "scripts" / "location-logo-png.ps1")]
+        _pwsh([*args, "-In", str(own), "-Out", str(out)], "drawing the logo")
         return "data:image/png;base64," + base64.b64encode(out.read_bytes()).decode("ascii")
 
 

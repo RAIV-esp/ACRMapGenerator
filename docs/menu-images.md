@@ -57,11 +57,26 @@ install's log.
 
 ## Your own logo
 
-6 · Menu's last tile, **+ Your own image…**, takes an image instead of a style: PNG, JPG, BMP, GIF or TIFF, any
-size. The app keeps it as the project's `logo.png` (written as PNG) and shows it as the builder will fit it into the
-menu's 485 × 218 plate (`scripts/location-logo-png.ps1`: a white background touching the border is cleared, the rest
-cropped to what is drawn and scaled to fit). While it is there the game shows it, not the style; **Remove** takes it
-away and the style is used again. Either way, installed stages are out of date until installed again.
+6 · Menu's last tile, the dashed plate **+ Your own image…**, takes an image of your own: PNG, JPG, BMP, GIF or TIFF,
+any size. The app keeps it as the project's `logo.png` (written as PNG) and shows it as the builder will draw it:
+
+- **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
+  under the frame of the style picked (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
+  keeps the band at the bottom of the plate.
+- Off: the image is fitted into the menu's 485 × 218 logo as it is (`scripts/location-logo-png.ps1`: a white
+  background touching the border is cleared, the rest cropped to what is drawn and scaled to fit), for an image that
+  is a logo already. The styles are not used.
+
+Both are kept in the project file, written only when off:
+
+```toml
+[location]
+logo_frame = false  # an own logo.png fitted as it is, not put in the plate
+logo_tag = false    # an own logo.png put in the plate without its ACRMG band
+```
+
+**Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
+until installed again.
 
 A `logo.png` in `local/` (below) wins over the project's: 6 · Menu says so, and it is taken away by hand.
 

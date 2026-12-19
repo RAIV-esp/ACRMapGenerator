@@ -52,6 +52,9 @@ def spec_options(location: dict) -> dict:
         "country": (location.get("country") or "").upper(),
         "weather": weather.region(location),
         "logo_style": logo_style.style(location),  # the generated logo's (the project file's [location] logo_style)
+        # an own logo.png put in the plate ([location] logo_frame), with its ACRMG band (logo_tag)
+        "logo_frame": logo_style.frame_options(location)["frame"],
+        "logo_tag": logo_style.frame_options(location)["tag"],
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
     }
 
@@ -343,6 +346,8 @@ def spec_args(
         args += ["-Weather", options["weather"]]
     if options.get("logo_style"):
         args += ["-LogoStyle", options["logo_style"]]
+    if options.get("logo_frame", True):  # used only with an own logo
+        args += ["-LogoFrame"] + ([] if options.get("logo_tag", True) else ["-LogoNoTag"])
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:

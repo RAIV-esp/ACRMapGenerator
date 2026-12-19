@@ -54,7 +54,8 @@ def test_info_shows_an_unknown_choice_as_the_default(tmp_path):
     assert i["choice"] == logo_style.DEFAULT and "mars" in i["error"] and i["own"] is None
     (project / "logo.png").write_bytes(b"png")
     i = logo_style.info(project)
-    assert i["own"].endswith("logo.png") and i["own_where"] == "project" and i["own_stamp"]
+    assert i["own"].endswith("logo.png") and i["own_where"] == "project" and i["own_key"]
+    assert i["frame"] and i["tag"]
     assert logo_style.remove_own(project) and logo_style.info(project)["own"] is None
     assert not logo_style.remove_own(project)
 
@@ -71,8 +72,25 @@ def test_an_own_image_is_kept_as_the_projects_logo_png(tmp_path):
     assert dst == project / "logo.png" and not (project / "logo.png.part").exists()
     with Image.open(dst) as im:
         assert im.format == "PNG" and im.size == (300, 120)
-    url = logo_style.own_preview(Path(__file__).parents[1] / "builder", dst)
-    assert url.startswith("data:image/png;base64,")
+    builder = Path(__file__).parents[1] / "builder"
+    for opts in ({}, {"frame": False}, {"style": "navy-white", "tag": False}):
+        assert logo_style.own_preview(builder, dst, **opts).startswith("data:image/png;base64,")
+
+
+def test_how_an_own_logo_is_shown_is_kept_in_the_project_file(tmp_path):
+    project = tmp_path / "p"
+    project.mkdir()
+    f = stage_mod.location_file(project)
+    f.write_text('[location]\nid = "p"\nname = "P"\ncountry = "EE"\n\n[install]\nedge_posts = true\n', encoding="utf-8")
+    before = f.read_text(encoding="utf-8")
+    assert logo_style.read_frame(project) == {"frame": True, "tag": True}
+    assert logo_style.write_frame(project, True, False)
+    assert logo_style.read_frame(project) == {"frame": True, "tag": False}
+    assert logo_style.write(project, "navy-white") and logo_style.write_frame(project, False, False)
+    assert logo_style.read_frame(project) == {"frame": False, "tag": False} and logo_style.read(project) == "navy-white"
+    assert "[install]\nedge_posts = true" in f.read_text(encoding="utf-8")
+    assert logo_style.write_frame(project, True, True) and logo_style.write(project, logo_style.DEFAULT)
+    assert f.read_text(encoding="utf-8") == before
 
 
 def test_install_sees_an_own_logo_put_in_or_taken_away(tmp_path):
@@ -89,6 +107,23 @@ def test_install_sees_an_own_logo_put_in_or_taken_away(tmp_path):
     own.write_bytes(b"two")
     assert logo_changed({"LogoPng": str(copy)}, own)  # another image
     assert not logo_changed({"Logo": "Sweden"}, own)  # a vanilla row given by hand
+    copy.write_bytes(b"two")
+    framed = {"LogoPng": str(copy), "LogoFrame": True, "LogoTag": True, "LogoStyle": "navy-white"}
+    opts = {"logo_frame": True, "logo_tag": True, "logo_style": "navy-white"}
+    assert not logo_changed(framed, own, opts)
+    assert logo_changed(framed, own, {**opts, "logo_tag": False})
+    assert logo_changed(framed, own, {**opts, "logo_style": "slate-white"})
+    assert logo_changed(framed, own, {**opts, "logo_frame": False})
+    assert not logo_changed({"LogoPng": str(copy)}, own, {**opts, "logo_frame": False, "logo_style": "slate-white"})
+
+
+def test_install_passes_how_an_own_logo_is_shown():
+    loc = {"id": "vissi", "name": "Vissi", "country": "EE"}
+    o = stage_spec.spec_options(loc)
+    assert o["logo_frame"] and o["logo_tag"]
+    o = stage_spec.spec_options({**loc, "logo_tag": False})
+    assert not o["logo_tag"]
+    assert not stage_spec.spec_options({**loc, "logo_frame": False})["logo_frame"]
 
 
 def test_install_passes_the_style_to_the_builder():

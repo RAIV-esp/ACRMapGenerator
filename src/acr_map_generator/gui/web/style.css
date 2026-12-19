@@ -1079,7 +1079,15 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .logo-preview .small-row img { width: 200px; height: auto; }
 .logo-preview .caption { color: #e8e8e8; font-size: 13px; font-weight: 600; }
 .logo-row.dim { opacity: .45; }
-.logo-row.add .logo-thumb { border: 2px dashed var(--border, #888); border-radius: 6px; color: var(--muted, #888); font-size: 12px; text-align: center; padding: 0 6px; }
-.logo-row.add:hover .logo-thumb { color: inherit; border-color: var(--accent); }
+.logo-row.add .logo-thumb { position: relative; color: var(--muted); font-size: 12px; text-align: center; }
+.logo-row.add .plate-outline { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo-row.add .plate-outline path { fill: none; stroke: var(--muted); stroke-width: 6; stroke-dasharray: 18 12; }
+.logo-row.add:hover .plate-outline path { stroke: var(--accent); }
+.logo-row.add:hover .logo-thumb { color: inherit; }
+.logo-row.add .add-label { position: relative; padding-top: 8%; }
 .logo-preview p { margin: 0; color: #a9abb0; word-break: break-all; }
-.logo-preview .acts { display: flex; gap: 8px; }
+.logo-preview .big { position: relative; }
+.logo-preview .acts { position: absolute; top: 0; right: 0; display: flex; gap: 8px; }
+.logo-preview .opts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: #e8e8e8; font-size: 13px; }
+.logo-preview .opts .check { display: flex; align-items: center; gap: 6px; }
+.logo-preview .opts .check.muted { color: #8a8d93; }

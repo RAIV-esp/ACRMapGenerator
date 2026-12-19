@@ -788,6 +788,7 @@ class Api:
             **loc,
             "weather": weather.read(project),
             "logo_style": logo_style.read(project),
+            **{f"logo_{k}": v for k, v in logo_style.read_frame(project).items()},
             "edge_posts": stage_mod.read_edge_posts(project),
         }
 
@@ -824,6 +825,13 @@ class Api:
         logo_style.write(project, choice)
         return {"file": self._file_info()}
 
+    @_safe
+    def set_logo_frame(self, frame: bool, tag: bool) -> dict:
+        """How the location's own logo is shown (logo_style.write_frame): put in the plate or fitted as it is, with or
+        without the plate's ACRMG band; installed stages are out of date until installed again."""
+        logo_style.write_frame(self._logo_project(), bool(frame), bool(tag))
+        return {"file": self._file_info()}
+
     def _logo_project(self) -> Path:
         from ..core import stage as stage_mod
 
@@ -857,16 +865,22 @@ class Api:
 
     @_safe
     def own_logo_preview(self) -> dict:
-        """The location's own logo as the builder fits it into the menu's plate (logo_style.own_preview)."""
+        """The location's own logo as the builder makes the menu's logo of it, with the project's style and frame options
+        (logo_style.own_preview)."""
         from ..core import stage as stage_mod
         from ..install import folders
 
         if self._session is None:
             raise RuntimeError("open a project first")
-        own = logo_style.own_logo(stage_mod.project_dir(self._session.location["id"]))
+        project = stage_mod.project_dir(self._session.location["id"])
+        own = logo_style.own_logo(project)
         if own is None:
             return {"path": None, "preview": None}
-        return {"path": str(own), "stamp": own.stat().st_mtime, "preview": logo_style.own_preview(folders.BUILDER, own)}
+        choice = logo_style.read(project)
+        choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT  # as info() shows it
+        opts = logo_style.read_frame(project)
+        preview = logo_style.own_preview(folders.BUILDER, own, choice, **opts)
+        return {"path": str(own), "key": logo_style.own_key(own, choice, opts), "preview": preview}
 
     @_safe
     def logo_previews(self) -> dict:
