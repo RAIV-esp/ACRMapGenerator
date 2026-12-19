@@ -36,6 +36,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   location name over it as the generated logo has them, in white with its shadow or in black (`-LogoTextColour`,
   `Location.LogoTextColour`), moved up or down by `-LogoTextOffsetY` (`Location.LogoTextOffsetY`, pixels of the plate); both logos draw the text with `scripts/rally-plate-text.ps1`. The frames are
   `assets/rally-plate/frame-<style>.png`, `band-<style>.png` and `frame-mask.png`.
+- Menu (fork extension): `gen-ir-spec.ps1 -NoOwnLogo` writes the generated plate even when the IR has an own logo
+  (`<IR>/menu/logo.png`), for a style picked over it.
 - Cars (fork extension): a new location's rally plates. With the spec's `Location.Plates` (written by `gen-ir-spec.ps1`
   unless `-NoPlates`) the registry adds a `DT_StickersTrackLogos` row for the location, so the cars carry its banners
   instead of an empty plate: the wide banner beside the race number on the door (800x240) and the round sticker

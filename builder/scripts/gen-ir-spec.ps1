@@ -33,6 +33,7 @@ param(
     [string]$Tile,                              # vanilla DT_TracksLocationsBackgrounds row (default: the template's)
     [string]$Logo,                              # vanilla DT_TracksLocationsLogos row (default: a generated plate)
     [string]$LogoPng,                           # own logo image, any size (default: <IR>/menu/logo.png when it exists); fitted by scripts/location-logo-png.ps1
+    [switch]$NoOwnLogo,                         # the generated plate even when the IR has an own logo (<IR>/menu/logo.png): a style picked over it
     [string]$LogoColors = '#1F3A93,#FFFFFF',    # no longer used (the generated plate's look is -LogoStyle); kept so old calls still work
     [string]$LogoStyle,                         # the generated plate's style: assets/rally-plate/banner-round-<style>.png (default: charcoal-gold); also the frame's of -LogoFrame
     [switch]$LogoFrame,                         # an own logo (-LogoPng) is put in the plate of -LogoStyle (scripts/location-logo-frame.ps1), not fitted as it is
@@ -182,7 +183,7 @@ if (-not $Description) {
 $km = [math]::Round([double]$irJson.length_m / 1000, 3)
 $loc = [ordered]@{ Row = $LocationRow; Template = $Template; Name = $LocationName; Description = $Description }
 if ($Tile) { $loc.Tile = $Tile }
-if (-not $LogoPng -and (Test-Path (Join-Path $irDir 'menu\logo.png'))) { $LogoPng = Join-Path $irDir 'menu\logo.png' }
+if (-not $LogoPng -and -not $NoOwnLogo -and (Test-Path (Join-Path $irDir 'menu\logo.png'))) { $LogoPng = Join-Path $irDir 'menu\logo.png' }
 if ($Logo) { $loc.Logo = $Logo }
 else {
     if ($LogoStyle -and -not (Test-Path (Join-Path $PSScriptRoot "..\assets\rally-plate\banner-round-$LogoStyle.png"))) { throw "-LogoStyle ${LogoStyle}: no assets/rally-plate/banner-round-$LogoStyle.png" }
