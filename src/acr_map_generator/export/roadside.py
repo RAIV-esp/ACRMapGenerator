@@ -196,8 +196,8 @@ class LineProp:
 # that run into the next post, 1.2 m high, the post 0.25 m into the ground; pieces are cut FINE apart); the service park's crowd barrier 2.1 m (x -1.1..1.0,
 # feet +-0.3 m, 1.1 m high), a piece every 2.0 m so they meet. The barbed wire net (Saverne's field fence, the only
 # place the game has it): a 4.03 m panel (x -0.07..3.96, square netting 0.32..1.1 m and one barbed strand on top,
-# 1.22 m) with a 0.98 m squared wooden post (base at 0) at each end, the post and the panel on the same ground point as
-# there, a piece every 4.0 m. Beyond the verge: they stand on the ground, not on the shoulder.
+# 1.22 m) with a 0.98 m squared wooden post (base at 0) at each end, the post and the panel's origin on the same
+# ground point as there (no shift: the panel reaches 7 cm behind its post), a piece every 4.0 m. Beyond the verge: they stand on the ground, not on the shoulder.
 LINE_PROPS = {
     "wire_fence": LineProp(
         "/Game/Props/AlsaceProps/FenceModularA/SM_FenceModularPole2Module2m1", 0.0, 2.0, VERGE + 0.3, 1.7, 0.1, 0.05,
@@ -211,7 +211,7 @@ LINE_PROPS = {
         "/Game/Props/ServicePark/CrowdBarrier1/SM_CrowdBarrier", 1.05, 2.0, VERGE, 1.1, 0.6, 0.0, "sArmco", feet=0.3
     ),
     "barbed_net": LineProp(
-        "/Game/Props/Fences/SmallFencesA/SM_SmallFencesSquareNet", 0.068, 4.0, VERGE + 0.3, 1.22, 0.1, 0.0, "sArmco",
+        "/Game/Props/Fences/SmallFencesA/SM_SmallFencesSquareNet", 0.0, 4.0, VERGE + 0.3, 1.22, 0.1, 0.0, "sArmco",
         post="/Game/Props/Fences/SmallFencesA/SM_SM_SmallFencesWoodSqPole", post_height=0.98,
     ),
 }  # fmt: skip

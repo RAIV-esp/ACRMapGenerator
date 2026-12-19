@@ -607,9 +607,13 @@ def test_a_barbed_wire_net_stands_on_posts_where_its_panels_meet():
     assert len(net) == 25 and len(posts) == 26  # 100 m in 4 m panels, a post at each end of each
     tpl, post = obj["templates"]["acrmg_line_barbed_net"], obj["templates"]["acrmg_line_barbed_net_post"]
     assert tpl["acr_render"]["mesh"].endswith("SM_SmallFencesSquareNet")
-    assert tpl["acr_render"]["transform"]["position"][0] == pytest.approx(0.068)
+    assert not (tpl["acr_render"].get("transform") or {}).get("position", [0])[0]  # its origin on its post's
     assert post["acr_render"]["mesh"].endswith("SM_SM_SmallFencesWoodSqPole")
-    assert post["bodies"][0]["shapes"][0]["shape_class"] == "sLogWood"
+    shape = post["bodies"][0]["shapes"][0]
+    assert shape["shape_class"] == "sLogWood"
+    assert shape["dimensions"]["height"] == pytest.approx(0.98) and shape["transform"]["position"][1] == pytest.approx(
+        0.49
+    )
     starts = sorted(round(i["transform"]["position"][0], 2) for i in net)
     at = sorted(round(i["transform"]["position"][0], 2) for i in posts)
     assert set(starts) <= set(at)  # a post where each panel starts (and one where the last ends)
@@ -623,6 +627,12 @@ def test_a_barbed_wire_net_stands_on_posts_where_its_panels_meet():
     assert mat == "fence_wire" and pos[:, 1].max() == pytest.approx(1.23) and pos[:, 0].max() <= lp.seg + 0.1
     assert meshes["acrmg_line_barbed_net_post"][3] == "fence_wood"
     assert [r["kind"] for r in obj["runs"]] == ["barbed_net"]
+    # a post is turned along the line it stands on: x along it (IR x east, z south), upright
+    for de, dn in ((1.0, 0.0), (1.0, 1.0), (-2.0, 1.0), (0.0, -1.0)):
+        q = rs.post_transform(np.zeros(3), np.zeros(2), np.array([de, dn]))["rotation"]
+        x, y, z, w = q
+        ax = np.array([1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)])  # the rotated x axis
+        assert ax == pytest.approx(np.array([de, 0.0, -dn]) / np.hypot(de, dn), abs=1e-5)
     # a fence without posts gets no post template
     assert not any(k.endswith(rs.POST_TEMPLATE) for k in rs.templates() if "wire_fence" in k)
 
