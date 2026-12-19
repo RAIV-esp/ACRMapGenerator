@@ -35,6 +35,7 @@ internal sealed class StageSpec
         public string? TileArt;            // new location: DR2 loading art (work/dr2/menu-art/.../<TileArt>.tpk) for a generated tile
         public bool GenLogo;               // new location: rally plate logo drawn by scripts/menu-location-logos.ps1 (<logo dir>/<Row>.png)
         public string? LogoPng;            // new location: own logo image (any size; build.ps1 fits it into <logo dir>/<Row>.png, scripts/location-logo-png.ps1)
+        public bool Plates;                // new location: the car's rally plate banners (scripts/rally-plates.ps1, <logo dir>/<Row>.round.png and .wide.png) in DT_StickersTrackLogos
         public string? Surface;            // Gravel / Tarmac / Snow: location SurfaceTypesData and every variant's surfaces + tyres (MenuLocations.Surfaces)
         [JsonIgnore] public string Root = DefaultRoot;   // content root of the owning spec (set by Load), for the generated tile / logo
     }
@@ -142,6 +143,8 @@ internal static class Registry
         if (AnyMenuImages(specs)) t.Add(TexturesTable);
         if (MenuLocations.Any(specs))
             t.AddRange(MenuLocations.All.Where(i => MenuLocations.NewLocations(specs).Any(l => MenuLocations.For(l).Contains(i))).Select(i => (i.Table, i.File, "DBTexture")));
+        if (MenuLocations.NewLocations(specs).Any(l => MenuLocations.For(l).Contains(MenuLocations.Round)))
+            t.Add((MenuLocations.Round.Table, MenuLocations.Round.File, "DBTrackLogoTextures"));
         return t.ToArray();
     }
 
@@ -219,7 +222,7 @@ internal static class Registry
         if (s.Location.Country is not null) l.Set(I("DBTrackLocation", "Country"), locs.DbRef("Countries", s.Location.Country));
         if (s.Location.Tile is not null) l.Set(I("DBTrackLocation", "BackgroundImage"), locs.DbRef("TracksLocationsBackgrounds", s.Location.Tile));
         if (s.Location.Logo is not null) l.Set(I("DBTrackLocation", "Logo"), locs.DbRef("TracksLocationsLogos", s.Location.Logo));
-        foreach (var img in MenuLocations.For(s.Location))
+        foreach (var img in MenuLocations.For(s.Location).Where(i => MenuLocations.All.Contains(i)))
         {
             var key = MenuLocations.Row(s.Location);
             NewRow(s.Id, img.Table, key, t, vanilla);
@@ -228,6 +231,19 @@ internal static class Registry
             row.Set(I("DBTexture", "Value"), tex.SoftPath(MenuLocations.ObjectPath(s.Location, img.Kind)));
             tex.Rows.Add(row);
             l.Set(I("DBTrackLocation", img.Field), locs.DbRef(img.Table, key));
+        }
+        var plates = MenuLocations.For(s.Location).Where(i => MenuLocations.Plates.Contains(i)).ToList();
+        if (plates.Count > 0)
+        {
+            // the car's rally plates: a row like vanilla's Default, its textures our own
+            var st = t[MenuLocations.Round.Table];
+            foreach (var key in MenuLocations.PlateRows(s.Location).Distinct())
+            {
+                NewRow(s.Id, MenuLocations.Round.Table, key, t, vanilla);
+                var row = st["Default"].Clone(key);
+                foreach (var img in plates) row.Set(I("DBTrackLogoTextures", img.Field), st.SoftPath(MenuLocations.ObjectPath(s.Location, img.Kind)));
+                st.Rows.Add(row);
+            }
         }
         if (s.Location.Surface is { } surface)
         {

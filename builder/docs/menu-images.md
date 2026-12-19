@@ -82,12 +82,27 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     (`assets/rally-plate/styles.json`). With `Location.LogoText` "RALLY" and the location name are written over it as
     on the generated logo, white with its shadow or black (`LogoTextColour`), moved down by `LogoTextOffsetY` pixels (up when negative); both scripts draw the text with
     `scripts/rally-plate-text.ps1`. The launcher does not read own logos yet.
+  - Rally plates on the cars (`Location.Plates`, written by `gen-ir-spec.ps1` unless `-NoPlates`): the game shows a
+    location's banners from **DT_StickersTrackLogos** (`/Game/Data/Database/Main/Customization/`, row struct
+    `DBTrackLogoTextures {round, Wide}`): **Wide** 800x240, opaque, beside the race number on the door's plate, and
+    **round** 800x352, a sticker. `scripts/rally-plates.ps1` draws them in the location's `LogoStyle` into the logo
+    folder as `<Loc>.round.png` (the round banner and its text at full size, as the menu logo before scaling) and
+    `<Loc>.wide.png` (`assets/rally-plate/banner-wide-<style>.png`: the template's wide map in the style's colours and
+    an ACRMG tab at the top left in the rim's colour; "RALLY" 56 px at x 54, baseline y 102, the name 111 px, baseline
+    y 201, squeezed past 618 px, white with the shadow; an 8 px border in the rim's colour, `styles.json` `rim`, unless
+    `Location.PlateBorder` is false). `menu-locations` writes them as `/Game/AcrXs/Locations/<Loc>/T_<Loc>_{Round,Wide}`
+    over vanilla `T_GreeceRound_B` / `T_GreeceWide_B` (B8G8R8A8, the same sizes) into the registry container, and the
+    registry appends a row cloned from `Default` pointing at them (the table is overridden only then; add-only). Which
+    key the game looks the row up by is not known yet: the row is written as the location's row (`<Loc>`, as vanilla
+    names its rows Wales, Greece) and as its logo row (`AcrXs<Loc>`). An own logo does not change them. The launcher
+    does not write them yet. Background: the notes repo's `devnote/research/rally-plates/README.md`.
   - `description` -> HistoryAndTrivia (info-box text). Difficulty (DifficultyLevelData) is still the Wales clone (6, Medium).
 - `verify`: DT_TracksTextures / Backgrounds / Logos keep every vanilla row identical; each stage texture row resolves to a Texture2D of the
   expected format / size in exactly that stage's container and not in vanilla; the track / variant fields point at them (or at the template's
   when there is no art); sectors add up to the stage length; variant surface fields equal the vanilla surface variant's. Per new location:
   Country is the configured vanilla row; tile / logo are the configured vanilla row or a B8G8R8A8 texture of the template size only in the
-  registry container; SurfaceTypesData equals the vanilla surface location's. The registry container holds exactly the overridden tables
+  registry container; SurfaceTypesData equals the vanilla surface location's; with plates, both DT_StickersTrackLogos rows
+  point at a B8G8R8A8 round / wide texture of vanilla's size only in the registry container. The registry container holds exactly the overridden tables
   plus the generated location textures, and all of them survive the retoc round trip byte-identical.
 - Alternative tile source (not used yet, needs a decision): DR2's frontend bundles `b_locations_{non,}persistent_{base,patch}.pssg` hold
   ground-level location photos like ACR's own tiles (`s_<loc>_l` 608x400, `panel_<loc>` 352x240; USA = `s_michigan`, Scotland =

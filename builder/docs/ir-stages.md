@@ -65,6 +65,8 @@ comes from `stage.json` and can be overridden:
 | `-LogoStyle` | the generated plate's style, spec `Location.LogoStyle`: `assets/rally-plate/banner-round-<style>.png` (charcoal-gold, green-gold, navy-white, petrol-white, burgundy-gold, maroon-white, charcoal-orange, purple-gold, brown-gold, slate-white, orange-white); default charcoal-gold. With `-LogoFrame` also the frame's |
 | `-LogoFrame` | an own logo (`-LogoPng` or `<IR>/menu/logo.png`) is put in the rally plate of `-LogoStyle`, spec `Location.LogoFrame` (`scripts/location-logo-frame.ps1`): it covers the plate's inside, centred, under the style's frame. Without it the image is fitted as it is (`scripts/location-logo-png.ps1`) |
 | `-LogoNoTag` | with `-LogoFrame`: the plate without its ACRMG band, spec `Location.LogoTag` false |
+| `-NoPlates` | no rally plate banners on the cars. By default the spec has `Location.Plates`: the location's round sticker and the door's wide banner, in `-LogoStyle` (`scripts/rally-plates.ps1`, `DT_StickersTrackLogos`) |
+| `-PlateNoBorder` | the door's wide banner without its border in the style's rim colour, spec `Location.PlateBorder` false |
 | `-LogoZoom` | with `-LogoFrame`: the image's size, 1 (the default) covering the plate's inside, 0.1 to 8; smaller shows the background around it. Spec `Location.LogoZoom` |
 | `-LogoText` | with `-LogoFrame`: "RALLY" and the location name written over the image as the generated logo has them (`scripts/rally-plate-text.ps1`), spec `Location.LogoText` |
 | `-LogoTextOffsetY` | with `-LogoText`: the text moved down by pixels of the 800x352 plate, up when negative (default 0), spec `Location.LogoTextOffsetY` |

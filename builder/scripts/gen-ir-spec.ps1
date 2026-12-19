@@ -45,6 +45,8 @@ param(
     [ValidateSet('white', 'black')][string]$LogoTextColour = 'white',  # with -LogoText: the text's colour
     [double]$LogoTextOffsetY = 0,               # with -LogoText: the text moved down by pixels of the 800x352 plate (up when negative)
     [string]$LogoBackground,                    # with -LogoFrame: #rrggbb behind the image's transparent parts (default: the style's plate colour)
+    [switch]$NoPlates,                          # no rally plate banners on the cars (by default the location's round sticker and the door's wide banner, scripts/rally-plates.ps1)
+    [switch]$PlateNoBorder,                     # the door's wide banner without its border in the style's rim colour
     [string]$SkySection,                        # config/sky.toml section (default: the sun of the IR's start, coordinates.start_geo)
     [Nullable[double]]$SkyTimeZone,             # that sun's UTC offset in force there on its date (default: the longitude's hour)
     [string]$VisualStyle,                       # config/visuals.toml [textured.<style>]: tarmac_montecarlo, tarmac_alsace, tarmac_alsace_dark, tarmac_greece, gravel_hard (Hafren), gravel_fine (Loutraki), gravel_elatia, gravel_dirt, gravel_dirt_stony, gravel_dirt_dark, gravel_dirt_red (dirt roads), snow_vargasen (default: gravel_fine for a mostly GravelFine gravel stage, else by surface)
@@ -207,6 +209,11 @@ else {
         $loc.GenLogo = $true; $loc.LogoColors = $LogoColors
         if ($LogoStyle) { $loc.LogoStyle = $LogoStyle }
     }
+}
+if (-not $NoPlates) {
+    $loc.Plates = $true
+    if ($PlateNoBorder) { $loc.PlateBorder = $false }
+    if (-not $Logo -and $LogoStyle -and -not $loc.LogoStyle) { $loc.LogoStyle = $LogoStyle }   # the plates follow the style
 }
 if ($Country) { $loc.Country = $Country }
 $loc.Surface = $Surface
