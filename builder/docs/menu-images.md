@@ -94,9 +94,9 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
     y 201, squeezed past 618 px, white with the shadow; an 8 px border in the rim's colour, `styles.json` `rim`, unless
     `Location.PlateBorder` is false). `menu-locations` writes them as `/Game/AcrXs/Locations/<Loc>/T_<Loc>_{Round,Wide}`
     over vanilla `T_GreeceRound_B` / `T_GreeceWide_B` (B8G8R8A8, the same sizes) into the registry container, and the
-    registry appends a row cloned from `Default` pointing at them (the table is overridden only then; add-only). Which
-    key the game looks the row up by is not known yet: the row is written as the location's row (`<Loc>`, as vanilla
-    names its rows Wales, Greece) and as its logo row (`AcrXs<Loc>`). The wide banner can have an own image, apart
+    registry appends a row cloned from `Default` pointing at them (the table is overridden only then; add-only), keyed
+    by the location's row (`<Loc>`, as vanilla names its rows Wales, Greece): the game looks the plates up by it, not
+    by the logo row (`AcrXs<Loc>`), as checked in the game. The wide banner can have an own image, apart
     from the logo (`gen-ir-spec.ps1 -PlatePng`, by default `<IR>/menu/plate.png`, with `-PlateOptions` "key=value;...";
     spec `Location.Plate` {Png, Tag, Style, Zoom, OffsetX, OffsetY, Rotate, Background, Text, TextColour,
     TextOffsetY}): the wide banner covered by it (`scripts/plate-wide.ps1`: zoomed, moved, turned over

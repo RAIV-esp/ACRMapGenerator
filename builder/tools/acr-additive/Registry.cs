@@ -237,7 +237,7 @@ internal static class Registry
         {
             // the car's rally plates: a row like vanilla's Default, its textures our own
             var st = t[MenuLocations.Round.Table];
-            foreach (var key in MenuLocations.PlateRows(s.Location).Distinct())
+            foreach (var key in new[] { MenuLocations.PlateRow(s.Location) })
             {
                 NewRow(s.Id, MenuLocations.Round.Table, key, t, vanilla);
                 var row = st["Default"].Clone(key);

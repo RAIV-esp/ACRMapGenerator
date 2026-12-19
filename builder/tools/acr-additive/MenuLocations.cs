@@ -26,9 +26,9 @@ internal static class MenuLocations
     public static readonly Image Wide = new("Wide", "StickersTrackLogos", "Customization/DT_StickersTrackLogos", "Wide",
         "/Game/VehiclesShared/Textures/RallyPlates/T_GreeceWide_B", 800, 240);
     public static readonly Image[] Plates = [Round, Wide];
-    /// The DT_StickersTrackLogos rows a location's plates are written under: its DT_TracksLocations row (as vanilla names
-    /// them: Wales, Greece) and its logo row (<RootName><Row>), until the game's key is known.
-    public static string[] PlateRows(StageSpec.LocationSpec l) => [l.Row, Row(l)];
+    /// The DT_StickersTrackLogos row a location's plates are written under: its DT_TracksLocations row, as vanilla names
+    /// them (Wales, Greece), which is the key the game looks them up by (checked in the game; not the logo row).
+    public static string PlateRow(StageSpec.LocationSpec l) => l.Row;
 
     /// Vanilla rows whose surface data a location / its variants copy (SurfaceTypesData; SurfaceTypes, CarSetupDefaultSurfaceType, TireCompounds).
     public static readonly Dictionary<string, (string location, string variant)> Surfaces = new()

@@ -46,8 +46,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it is), and the wide one from `assets/rally-plate/banner-wide-<style>.png` (the map and an ACRMG tab in
   the rim's colour) with "RALLY" and the name left-aligned in white and a border in the rim's colour
   (`assets/rally-plate/styles.json` `rim`; left out with `-PlateNoBorder`, `Location.PlateBorder` false). `menu-locations`
-  writes them over vanilla Greece's textures into the registry container. The row is written under both the location's
-  row and its logo row until the game's key is known. `verify` checks both. The wide banner can have an own image
+  writes them over vanilla Greece's textures into the registry container. The row is keyed by the location's row, which
+  the game looks the plates up by (checked in the game), and `verify` checks it. The wide banner can have an own image
   instead, apart from the logo (`-PlatePng` with `-PlateOptions`, spec `Location.Plate`): it covers the banner, with
   the border, tab and text over it (`scripts/plate-wide.ps1`, `assets/rally-plate/wide-tab-<style>.png`) (#424).
 - Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in

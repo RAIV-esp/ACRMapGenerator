@@ -245,12 +245,12 @@ internal static class Verify
             else ok = false;
             C(ok, $"  location {l.Row}.{img.Field} -> {img.Table}[{got}] -> {asset} in {string.Join(",", owners)}: {what}");
         }
-        // the car's rally plates (Location.Plates): DT_StickersTrackLogos rows (MenuLocations.PlateRows) -> our round / wide textures
+        // the car's rally plates (Location.Plates): the DT_StickersTrackLogos row (MenuLocations.PlateRow) -> our round / wide textures
         var plates = generated.Where(i => MenuLocations.Plates.Contains(i)).ToList();
         if (plates.Count > 0)
         {
             var stickers = Rows(mod, "/Game/Data/Database/Main/" + MenuLocations.Round.File);
-            foreach (var key in MenuLocations.PlateRows(l).Distinct())
+            foreach (var key in new[] { MenuLocations.PlateRow(l) })
             {
                 var row = stickers.TryGetValue(key, out var js) ? Newtonsoft.Json.Linq.JObject.Parse(js) : null;
                 foreach (var img in plates)
