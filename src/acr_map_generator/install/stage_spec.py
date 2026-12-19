@@ -51,9 +51,14 @@ def spec_options(location: dict) -> dict:
         "location_row": location_row(location),
         "country": (location.get("country") or "").upper(),
         "weather": weather.region(location),
-        "logo_style": logo_style.style(location),  # the generated logo's (the project file's [location] logo_style)
+        "logo_style": logo_style.install_style(location),  # the generated logo's, or an own logo's frame
+        "logo_own": logo_style.own_used(location),  # an own logo.png used ([location] logo_own)
         # an own logo.png put in the plate ([location] logo_frame), with its ACRMG band (logo_tag)
         **{f"logo_{k}": v for k, v in logo_style.frame_options(location).items()},  # and zoomed and moved in it
+        "plate_border": logo_style.plate_border(
+            location
+        ),  # the door's rally plate banner's border ([location] plate_border)
+        **{f"{p}_options": logo_style.part_args(location, p) for p in logo_style.PARTS},  # own images of the plates
         "edge_posts": bool(location.get("edge_posts")),  # the project file's [install] edge_posts
     }
 
@@ -345,6 +350,8 @@ def spec_args(
         args += ["-Weather", options["weather"]]
     if options.get("logo_style"):
         args += ["-LogoStyle", options["logo_style"]]
+    if not options.get("logo_own", True):
+        args.append("-NoOwnLogo")  # a style picked over the own logo.png
     if options.get("logo_frame", True):  # used only with an own logo
         args += ["-LogoFrame"] + ([] if options.get("logo_tag", True) else ["-LogoNoTag"])
         if options.get("logo_text"):
@@ -362,6 +369,11 @@ def spec_args(
         for key, arg, default in moves:
             if options.get(key, default) != default:  # one argument: a negative value is not read as a parameter
                 args.append(f"{arg}:{float(options[key])!r}")
+    if not options.get("plate_border", True):
+        args.append("-PlateNoBorder")
+    for part, arg in (("plate", "-PlateOptions"),):
+        if options.get(f"{part}_options"):  # used only with the project's <part>.png, in the Stage IR's menu/
+            args += [arg, options[f"{part}_options"]]
     if options.get("edge_posts"):
         args.append("-EdgePosts")
     if marshals:

@@ -267,6 +267,10 @@ if (@($specs | ? { $_.Menu -and $_.Menu.Images -and $_.Menu.Art })) {
 if (@($specs | ? { $_.Location.Template -and ($_.Location.TileArt -or $_.Location.GenLogo) })) {
     $filters += @('Data/UITextures/Tracks/T_WalesRally', 'Data/UITextures/Tracks/T_RallyWales')
 }
+# templates of the car's rally plate banners (MenuLocations.cs Round, Wide)
+if (@($specs | ? { $_.Location.Template -and $_.Location.Plates })) {
+    $filters += @('VehiclesShared/Textures/RallyPlates/T_GreeceRound_B', 'VehiclesShared/Textures/RallyPlates/T_GreeceWide_B')
+}
 foreach ($s in $specs) {
     # fork extension: the service park level of an IR spec, for stage-build's copy
     if ($s.IrDir -and $s.ServicePark) { $filters += "Levels/$($s.ServicePark)" }
@@ -348,6 +352,9 @@ if (-not $SkipRegistry) {
     $logoDir = Join-Path $work 'location-logos'
     & pwsh -NoProfile -File (Join-Path $root 'scripts\menu-location-logos.ps1') -Specs ($regSpecs -join ';') -Out $logoDir | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'menu-location-logos.ps1 failed' }
+    # the car's rally plates (Location.Plates): <Row>.round.png and <Row>.wide.png, written into DT_StickersTrackLogos
+    & pwsh -NoProfile -File (Join-Path $root 'scripts\rally-plates.ps1') -Specs ($regSpecs -join ';') -Out $logoDir | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'rally-plates.ps1 failed' }
     # own logo images (Location.LogoPng): fitted into the logo, or with Location.LogoFrame put in the plate of its
     # LogoStyle (with the ACRMG band unless LogoTag is false); either replaces a generated one of the same row
     $ownLogos = @{}

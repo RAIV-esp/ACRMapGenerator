@@ -14,7 +14,8 @@
     -NoTag, the band with ACRMG (band-<style>.png). An unknown style is warned about and gets the default.
   - With -Text, "RALLY" and that name are written over it as the generated logo has them (scripts/rally-plate-text.ps1),
     in white with a soft shadow or in black (-TextColour), moved up or down by -TextOffsetY.
-  - The 800x352 plate is scaled to the logo's width (485x213), centred in its height.
+  - The 800x352 plate is scaled to the logo's width (485x213), centred in its height; with -Full it is written as it is
+    (the car's round sticker, scripts/rally-plates.ps1).
 #>
 param(
     [Parameter(Mandatory)][string]$In,
@@ -28,7 +29,8 @@ param(
     [double]$Rotate = 0,
     [string]$Text,                                  # "RALLY" and this name over it, as the generated logo (upper case it)
     [ValidateSet('white', 'black')][string]$TextColour = 'white',
-    [double]$TextOffsetY = 0                        # the text moved down by these pixels of the 800x352 plate (up when negative)
+    [double]$TextOffsetY = 0,                       # the text moved down by these pixels of the 800x352 plate (up when negative)
+    [switch]$Full                                   # the 800x352 plate itself, not scaled into the logo
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -137,6 +139,12 @@ if ($Text) {
     if ($scale -lt 0.8) { Write-Warning ("the location name is squeezed to {0:P0} of its width to fit the logo" -f $scale) }
 }
 $g.Dispose()
+if ($Full) {
+    $plate.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
+    $plate.Dispose(); $wrap.Dispose()
+    Write-Host ("plate {0}: {1}x{2} in the plate ({3}{4}) -> {5}" -f (Split-Path $inPath -Leaf), $iw, $ih, $Style, $(if ($NoTag) { ', no ACRMG band' } else { '' }), $outPath)
+    return
+}
 
 # the 800x352 plate scaled to the logo's width (485x213), centred in its height, as menu-location-logos.ps1
 $bmp = [System.Drawing.Bitmap]::new(485, 218, $fmt)

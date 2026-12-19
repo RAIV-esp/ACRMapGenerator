@@ -27,6 +27,7 @@ def test_spec_options_from_the_location():
         "country": "ES",
         "weather": "Greece",  # auto: by the Mediterranean
         "logo_style": "charcoal-gold",  # the generated logo's, by default
+        "logo_own": True,  # an own logo.png used when there is one
         "logo_frame": True,  # an own logo.png in the plate, by default
         "logo_tag": True,  # with its ACRMG band
         "logo_zoom": 1.0,  # covering the plate
@@ -37,9 +38,12 @@ def test_spec_options_from_the_location():
         "logo_text": False,
         "logo_text_colour": "white",
         "logo_text_y": 0.0,
+        "plate_border": True,  # the door's rally plate banner with its border
+        "plate_options": "style=charcoal-gold",  # how an own plate.png is drawn: in the logo's style
         "edge_posts": False,  # the builder's check of the road's width: off unless the project file asks
     }
     assert install.spec_options({"id": "x", "name": "X", "edge_posts": True})["edge_posts"] is True
+    assert install.spec_options({"id": "x", "name": "X", "plate_border": False})["plate_border"] is False
     assert install.spec_options({"id": "x", "name": "X", "country": "ES", "weather": "Sweden"})["weather"] == "Sweden"
     assert install.spec_options({"id": "x", "name": "Côte d'Or"})["location_row"] == "AcrMgCoteDOr"
     assert install.spec_options({"id": "x", "name": "?"})["location_row"] == ""  # no name: gen-ir-spec refuses it
@@ -149,13 +153,14 @@ def _installed(
     park: bool = True,
     posts: bool | None = False,
     record: bool = True,
+    location: dict | None = None,
 ) -> None:
     """sky: a sky.toml section, as installed before the sky followed the stage; None: the stage's own (spec Sky).
     park: False as installed before the service park. posts: the spec's EdgePosts (None: none, as before it).
     record: what it was built from, without the Stage IR's content (as of another folder: its dates count)."""
     work, mods = root / "work", install.mods_dir(root / "game")
     spec = {"Id": acr, "IrDir": str(ir), "Level": f"/Game/AcrMg/Stages/{acr}/{acr}"}
-    spec["Location"] = {"Row": "AcrMgPerafort", "Template": "Alsace"}
+    spec["Location"] = {"Row": "AcrMgPerafort", "Template": "Alsace", "Plates": True, **(location or {})}
     if posts is not None:
         spec["EdgePosts"] = posts
     if park:
@@ -865,6 +870,27 @@ def test_a_stage_installed_with_other_edge_posts_is_out_of_date(builder):
     got = install.stage_states(stages, "perafort", opts)
     assert got["SS1"]["why"] == ["the edge posts are now off unless asked for"]
     assert install.stage_states(stages, "perafort", {**opts, "edge_posts": True})["SS1"]["state"] == "installed"
+
+
+def test_a_stage_installed_without_or_with_other_rally_plates_is_out_of_date(builder):
+    now = time.time()
+    ir = _ir(builder, "perafort_ss1", now - 100)
+    stages, opts = [("SS1", "perafort_ss1")], {"location_row": "AcrMgPerafort", "logo_style": "charcoal-gold"}
+    _installed(builder, "AcrMgPerafortSS1", ir, now - 50, location={"Plates": False})  # installed before them
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["why"] == [
+        "the cars now carry the location's rally plates"
+    ]
+    _installed(builder, "AcrMgPerafortSS1", ir, now - 50, location={"PlateBorder": False})
+    assert install.stage_states(stages, "perafort", {**opts, "plate_border": False})["SS1"]["state"] == "installed"
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["why"] == ["the door plate's border changed"]
+    _installed(builder, "AcrMgPerafortSS1", ir, now - 50, location={"LogoPng": "x.png", "LogoStyle": "navy-white"})
+    got = install.stage_states(stages, "perafort", opts)["SS1"]["why"]
+    assert "the rally plates' style changed" in got  # an own logo fitted as it is: the plates still follow the style
+    args = install.spec_args(builder / "ir", "AcrMgX", {"plate_border": False})
+    assert "-PlateNoBorder" in args and "-PlateNoBorder" not in install.spec_args(builder / "ir", "AcrMgX", {})
+    args = install.spec_args(builder / "ir", "AcrMgX", {"plate_options": "style=navy-white;zoom=1.5"})
+    assert args[args.index("-PlateOptions") + 1] == "style=navy-white;zoom=1.5"
+    assert "-NoOwnLogo" in install.spec_args(builder / "ir", "AcrMgX", {"logo_own": False})  # a style over the image
 
 
 def test_the_edge_posts_are_kept_in_the_project_file(tmp_path):

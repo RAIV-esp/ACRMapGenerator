@@ -36,6 +36,20 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   location name over it as the generated logo has them, in white with its shadow or in black (`-LogoTextColour`,
   `Location.LogoTextColour`), moved up or down by `-LogoTextOffsetY` (`Location.LogoTextOffsetY`, pixels of the plate); both logos draw the text with `scripts/rally-plate-text.ps1`. The frames are
   `assets/rally-plate/frame-<style>.png`, `band-<style>.png` and `frame-mask.png`.
+- Menu (fork extension): `gen-ir-spec.ps1 -NoOwnLogo` writes the generated plate even when the IR has an own logo
+  (`<IR>/menu/logo.png`), for a style picked over it.
+- Cars (fork extension): a new location's rally plates. With the spec's `Location.Plates` (written by `gen-ir-spec.ps1`
+  unless `-NoPlates`) the registry adds a `DT_StickersTrackLogos` row for the location, so the cars carry its banners
+  instead of an empty plate: the wide banner beside the race number on the door (800x240) and the round sticker
+  (800x352). `scripts/rally-plates.ps1` draws them in the location's `LogoStyle`: the round sticker is the location's
+  menu logo at full size (the generated one, or an own `LogoPng` put in the plate with its `Logo*` options or fitted as
+  it is), and the wide one from `assets/rally-plate/banner-wide-<style>.png` (the map and an ACRMG tab in
+  the rim's colour) with "RALLY" and the name left-aligned in white and a border in the rim's colour
+  (`assets/rally-plate/styles.json` `rim`; left out with `-PlateNoBorder`, `Location.PlateBorder` false). `menu-locations`
+  writes them over vanilla Greece's textures into the registry container. The row is keyed by the location's row, which
+  the game looks the plates up by (checked in the game), and `verify` checks it. The wide banner can have an own image
+  instead, apart from the logo (`-PlatePng` with `-PlateOptions`, spec `Location.Plate`): it covers the banner, with
+  the border, tab and text over it (`scripts/plate-wide.ps1`, `assets/rally-plate/wide-tab-<style>.png`) (#424).
 - IR stages (fork extension): `acr_tape`'s optional `class` names the game's tape to stretch between the poles; besides
   the narrow tape (no `class`, as before), `/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence` is Munster's
   barbed wire, written as Munster's 695 are: its two ties, its end pole and its length (0.96 times the distance), the rest

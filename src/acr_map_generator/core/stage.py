@@ -138,6 +138,20 @@ class LocationInfo(_Strict):
     logo_text_colour: Literal["white", "black"] = "white"
     logo_text_y: float = Field(default=0.0, ge=-150.0, le=150.0)  # the text moved down, pixels of the 800x352 plate
     logo_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    logo_own: bool = True  # an own logo.png used; false: a style picked over it, the image kept
+    logo_frame_style: str | None = None  # the frame the own logo is put in (default: logo_style)
+    plate_border: bool = True  # the door's rally plate banner with its border in the style's rim colour (logo_style.py)
+    # an own plate.png as the door's wide banner (logo_style.py PARTS): as the own logo's keys, and the style of its frame
+    plate_tag: bool = True
+    plate_style: str | None = None
+    plate_zoom: float = Field(default=1.0, ge=0.1, le=8.0)
+    plate_x: float = 0.0
+    plate_y: float = 0.0
+    plate_rotate: float = Field(default=0.0, ge=-180.0, le=180.0)
+    plate_text: bool = False
+    plate_text_colour: Literal["white", "black"] = "white"
+    plate_text_y: float = Field(default=0.0, ge=-150.0, le=150.0)
+    plate_background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class StageInfo(_Strict):

@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it in the game. A location with a `logo.png` of its own keeps showing that (#424).
 - **6 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, SVG, BMP, GIF or TIFF) from the
   dashed plate at the end of the styles: it is kept in the project's folder as `logo.png` and put in the rally plate,
-  framed by the style picked, with or without the ACRMG band. Drag it to move it, zoom it in or out, turn it, pick
+  in a frame of any style's colours, with or without the ACRMG band. Clicking a style's tile uses that style instead and keeps the image for later. Drag it to move it, zoom it in or out, turn it, pick
   the colour behind it and write "RALLY" and the location's name over it in white or black; or, unticked, fit it as it
   is. The preview shows it as the game
   will, and Remove goes back to the generated plate. Install marks the installed stages out of date when the logo or
@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **6 · Menu: your own logo kept as a template.** Save as my template… keeps the image, the style and how it is
   shown under a name; it is listed after the styles in every project, used for a location with a click and deleted
   from its tile (#424).
+- **Rally plates on the cars.** Your location's banner now sits beside the race number on the car's door, and its
+  round sticker on the car, instead of an empty plate: the logo's style with RALLY and the location's name. 6 · Menu
+  shows the door plate and has its border on or off. Install again to see it in the game (#424).
+- **6 · Menu: your own image on the car's door banner.** The door banner can have an image of your own, apart from
+  the logo: moved, zoomed and turned on the door plate's picture as the logo is, with the ACRMG band, RALLY and the
+  name in white or black, a background and the frame's colours to pick. The round sticker is the location logo as it
+  is, your own logo too. Install again to see it in the game (#424).
 - **Barbed wire net** (3 · Props, Road lines, #441): the game's field fence from its Saverne stage, square wire netting
   with one barbed strand on top, 1.2 m high, in 4 m panels on squared wooden posts, placed by hand along the road
   like the wire and wooden fences. Stage file: `kind = "barbed_net"` runs.

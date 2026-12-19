@@ -18,6 +18,13 @@ const logo = {
   saveTimer: 0,
   templates: null, // [{id, name, style, preview, ...frame options}]: "my templates", the app's, not the project's
   templatesLoading: false,
+  plates: null, // {key: name|plates_key, round, wide}: the car's rally plates as the builder draws them
+  platesLoading: false,
+  // an own image of the door's wide banner ("plate", logo_style.PARTS), apart from the logo's
+  partLayers: {}, // part -> {key, image, ...}: as layers
+  partLoading: {},
+  partViews: {}, // part -> {zoom, x, y, ...} being moved, until saved
+  partTimers: {},
 };
 
 function logoInfo() {
@@ -33,8 +40,8 @@ logo.render = function () {
   const have = logo.previews && logo.previews.name === name ? logo.previews.previews : null;
   if (!have && !logo.loading && !logo.error && state.stepNo === STEP.menu) logo.load(); // PowerShell: only when shown
   const ownPic = info.own && logo.own && logo.own.key === info.own_key ? logo.own.preview : null;
-  const framed = !!info.own && info.frame; // the styles pick the plate's frame; not used when it is fitted as it is
-  const layersKey = info.own ? `${info.own_key.split("|")[0]}|${info.choice}|${name}` : "";
+  const framed = !!info.own_used && info.frame; // an own image in use, put in the plate of its frame style
+  const layersKey = info.own ? `${info.own_key.split("|")[0]}|${info.frame_style}|${name}` : "";
   const layers = framed && logo.layers && logo.layers.key === layersKey ? logo.layers : null;
   if (framed && !layers && !logo.layersLoading && state.stepNo === STEP.menu) logo.loadLayers();
   if (info.own && !ownPic && !logo.ownLoading && !logo.error && state.stepNo === STEP.menu) logo.loadOwn();
@@ -89,15 +96,18 @@ logo.render = function () {
       el("div", { className: "big" + (edit ? " editing" : "") }, edit ? edit.canvas : ownImg(), ...acts),
       ...(edit ? [edit.tools] : []),
       el("div", { className: "small-row" }, ownImg(), el("span", { textContent: t("menu.logo.menuSize") })),
-      el("div", { className: "caption", textContent: `${t("menu.logo.ownName")} · ${t("menu.logo.picked")}` + (framed ? ` · ${label(info.choice)}` : "") }),
+      el("div", { className: "caption", textContent: t("menu.logo.ownName") + (info.own_used ? ` · ${t("menu.logo.picked")}` : "") + (framed ? ` · ${label(info.frame_style)}` : "") }),
       opts,
       el("p", { className: "muted small", textContent: info.own })
     );
   };
+  const inUse = (key) => !info.own_used && key === info.choice; // a style is not in use while the own image is
+  // pointing at a tile shows it on the right, but not while the own image's editor is there (it would jump): the
+  // tile's name is on hover, and a click picks it
+  const point = (fn) => () => !info.own_used && fn();
   const show = (key) => {
-    if (framed) return showOwn(); // the style is the plate's frame: the own logo shows it
-    preview.classList.toggle("dim", !!info.own); // a style is not used while there is an own logo fitted as it is
-    const tags = [key === info.choice ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
+    preview.classList.remove("dim");
+    const tags = [inUse(key) ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
     preview.replaceChildren(
       el("div", { className: "big" }, pic(key)),
       el("div", { className: "small-row" }, pic(key), el("span", { textContent: t("menu.logo.menuSize") })),
@@ -116,46 +126,144 @@ logo.render = function () {
   };
   const rows = Object.keys(info.styles).map((key) => {
     // a thumbnail only; its name (and in use, default) on hover
-    const tags = [key === info.choice ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
+    const tags = [inUse(key) ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
     const b = el(
       "button",
-      { type: "button", className: "logo-row" + (info.choice === key ? " on" : ""), title: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : ""), "aria-label": label(key) },
+      { type: "button", className: "logo-row" + (inUse(key) ? " on" : ""), title: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : ""), "aria-label": label(key) },
       el("span", { className: "logo-thumb" }, pic(key))
     );
-    b.onmouseenter = () => show(key);
-    b.onfocus = () => show(key);
+    b.onmouseenter = b.onfocus = point(() => show(key));
     b.onclick = () => logo.set(key);
     return b;
   });
   // the own image: its tile when there is one (in use), else a tile to choose one
   const ownTile = info.own
-    ? el("button", { type: "button", className: "logo-row own on", title: `${t("menu.logo.ownName")} · ${t("menu.logo.picked")}` }, el("span", { className: "logo-thumb" }, ownImg()))
+    ? el("button", { type: "button", className: "logo-row own" + (info.own_used ? " on" : ""), title: t("menu.logo.ownName") + (info.own_used ? ` · ${t("menu.logo.picked")}` : "") }, el("span", { className: "logo-thumb" }, ownImg()))
     : el("button", { type: "button", className: "logo-row own add", title: t("menu.logo.ownHint") }, el("span", { className: "logo-thumb" }, plateOutline(), el("span", { className: "add-label", textContent: t("menu.logo.ownChoose") })));
-  ownTile.onmouseenter = ownTile.onfocus = () => (info.own ? showOwn() : show(info.choice));
-  ownTile.onclick = () => (info.own ? showOwn() : logo.chooseOwn());
-  if (info.own && !framed) for (const r of rows) r.classList.add("dim");
+  ownTile.onmouseenter = ownTile.onfocus = point(() => (info.own ? showOwn() : show(info.choice)));
+  ownTile.onclick = () => (!info.own ? logo.chooseOwn() : info.own_used ? showOwn() : logo.useOwn());
   const tplRows = (logo.templates || []).map((tp) => {
     const b = el(
       "button",
       { type: "button", className: "logo-row", title: `${tp.name} · ${t("menu.logo.templateMine")}`, "aria-label": tp.name },
       el("span", { className: "logo-thumb" }, tp.preview ? el("img", { src: tp.preview, alt: tp.name }) : el("span", { className: "muted small", textContent: tp.name }))
     );
-    b.onmouseenter = b.onfocus = () => showTemplate(tp);
+    b.onmouseenter = b.onfocus = point(() => showTemplate(tp));
     b.onclick = () => logo.applyTemplate(tp);
     const del = el("button", { type: "button", className: "tpl-del", title: t("menu.logo.templateDelete"), "aria-label": t("menu.logo.templateDelete"), textContent: "×" });
     del.onclick = () => logo.deleteTemplate(tp);
     return el("span", { className: "logo-tpl" }, b, del);
   });
   const list = el("div", { className: "logo-list" }, ...rows, ...tplRows, ownTile);
-  const rest = () => (info.own ? showOwn() : show(info.choice));
-  list.onmouseleave = rest;
+  const rest = () => (info.own_used ? showOwn() : show(info.choice));
+  list.onmouseleave = point(rest);
   rest();
   box.replaceChildren(
     el("h3", { textContent: t("menu.logo.heading") }),
     el("p", { className: "muted small", textContent: t("menu.logo.intro") }),
     ...notes,
-    el("div", { className: "logo-pick" }, list, preview)
+    el("div", { className: "logo-pick" }, list, preview),
+    ...plateSection(info, name)
   );
+};
+
+// the car's rally plates (scripts/rally-plates.ps1): the door's wide banner beside the race number, in the logo's
+// style or an image of the user's own moved and zoomed as the logo's, and the round sticker: the logo as it is
+function plateSection(info, name) {
+  const key = `${name}|${info.plates_key}`;
+  const have = logo.plates && logo.plates.key === key ? logo.plates : null;
+  if (!have && !logo.platesLoading && !logo.error && state.stepNo === STEP.menu) logo.loadPlates();
+  const drawn = (k) => (have ? el("img", { src: have[k], alt: t(`menu.plate.${k}`) }) : el("span", { className: "muted small", textContent: logo.platesLoading ? t("menu.logo.drawing") : "" }));
+  const editors = {};
+  for (const part of ["plate"]) {
+    const p = info[part];
+    if (!p || !p.file) continue;
+    const lkey = `${p.key.split("|")[0]}|${p.style}|${name}`;
+    const L = logo.partLayers[part] && logo.partLayers[part].key === lkey ? logo.partLayers[part] : null;
+    if (!L && !logo.partLoading[part] && state.stepNo === STEP.menu) logo.loadPartLayers(part);
+    if (L) editors[part] = logoEditor({ ...p, frame_style: p.style, styles: info.styles, border: info.plate_border }, L, part);
+  }
+  const check = (label, on, disabled, change) => {
+    const box = el("input", { type: "checkbox", checked: on, disabled });
+    box.onchange = () => change(box.checked);
+    return el("label", { className: "check" + (disabled ? " muted" : "") }, box, el("span", { textContent: label }));
+  };
+  const partBlock = (part) => {
+    const p = info[part];
+    const what = "wide";
+    const head = el("div", { className: "caption", textContent: t(`menu.plate.${what}`) });
+    if (!p.file) {
+      const b = el("button", { type: "button", textContent: t("menu.plate.own"), title: t("menu.plate.ownHint") });
+      b.onclick = () => logo.choosePart(part);
+      return el("div", { className: "logo-preview plate-edit" }, head, el("div", { className: "small-row" }, drawn(what), el("span", { textContent: t("menu.plate.style") })), el("div", { className: "opts" }, b));
+    }
+    const set = (changes) => logo.setPart(part, changes);
+    const colour = el(
+      "select",
+      { disabled: !p.text, title: t("menu.logo.ownTextColour") },
+      el("option", { value: "white", textContent: t("menu.logo.textWhite"), selected: p.text_colour !== "black" }),
+      el("option", { value: "black", textContent: t("menu.logo.textBlack"), selected: p.text_colour === "black" })
+    );
+    colour.onchange = () => set({ text_colour: colour.value });
+    const again = el("button", { type: "button", textContent: t("menu.logo.ownAgain") });
+    again.onclick = () => logo.choosePart(part);
+    const rm = el("button", { type: "button", textContent: t("menu.logo.ownRemove") });
+    rm.onclick = () => logo.removePart(part);
+    const ed = editors[part];
+    return el(
+      "div",
+      { className: "logo-preview plate-edit" },
+      head,
+      el(
+        "div",
+        { className: "opts" },
+        check(t("menu.logo.ownTag"), p.tag, false, (on) => set({ tag: on })),
+        check(t("menu.logo.ownText"), p.text, false, (on) => set({ text: on })),
+        colour,
+        again,
+        rm
+      ),
+      ...(ed ? [ed.tools] : []),
+      el("div", { className: "small-row" }, drawn(what), el("span", { textContent: t("menu.plate.drawn") })),
+      el("p", { className: "muted small", textContent: p.file })
+    );
+  };
+  const border = el("input", { type: "checkbox", checked: info.plate_border });
+  border.onchange = () => logo.setPlateBorder(border.checked);
+  return [
+    el("h3", { textContent: t("menu.plate.heading") }),
+    el("p", { className: "muted small", textContent: t("menu.plate.intro") }),
+    el(
+      "div",
+      { className: "plate-pics" },
+      el("div", { className: "door-plate" }, el("div", { className: "number", textContent: "7" }), el("div", { className: "banner" }, editors.plate ? editors.plate.canvas : drawn("wide"))),
+      el("div", { className: "round-sticker", title: t("menu.plate.roundHint") }, drawn("round"))
+    ),
+    el("label", { className: "check" }, border, el("span", { textContent: t("menu.plate.border") })),
+    el("div", { className: "plate-parts" }, partBlock("plate")),
+  ];
+}
+
+logo.loadPlates = async function () {
+  logo.platesLoading = true;
+  try {
+    logo.plates = await api("plate_previews");
+  } catch (e) {
+    logo.error = e.message;
+  }
+  logo.platesLoading = false;
+  logo.render();
+};
+
+logo.setPlateBorder = async function (on) {
+  try {
+    const r = await api("set_plate_border", on);
+    state.file = r.file;
+    logo.render();
+    setStatus(t("menu.plate.set", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
 };
 
 logo.load = async function () {
@@ -171,7 +279,7 @@ logo.load = async function () {
 };
 
 logo.set = async function (key) {
-  if (logoInfo().choice === key) return;
+  if (logoInfo().choice === key && !logoInfo().own_used) return; // a style over the own image: picked even when the same
   try {
     const r = await api("set_logo_style", key);
     state.file = r.file;
@@ -199,16 +307,20 @@ function plateOutline() {
 }
 
 // the own image in the plate as scripts/location-logo-frame.ps1 puts it there (the same sums), on a canvas the size
-// of the plate (800x352): dragged to move it, the wheel or the slider to zoom it; saved once it is let go
-function logoEditor(info, L) {
-  const v = logo.view || (logo.view = { zoom: info.zoom, x: info.x, y: info.y, rotate: info.rotate, background: info.background, text_y: info.text_y });
-  const canvas = el("canvas", { width: L.frame.width, height: L.frame.height, className: "logo-edit", title: t("menu.logo.moveHint") });
+// of the plate (800x352): dragged to move it, the wheel or the slider to zoom it; saved once it is let go. With part,
+// an own image of the door's banner (800x240, no mask) as scripts/plate-wide.ps1 draws it; info is then that part's options, with frame_style, styles and border
+function logoEditor(info, L, part) {
+  const views = part ? logo.partViews : logo;
+  const vk = part || "view";
+  const v = views[vk] || (views[vk] = { zoom: info.zoom, x: info.x, y: info.y, rotate: info.rotate, background: info.background, text_y: info.text_y });
+  const wide = !L.frame; // the door's banner
+  const canvas = el("canvas", { width: wide ? 800 : L.frame.width, height: wide ? 240 : L.frame.height, className: "logo-edit", title: t("menu.logo.moveHint") });
   const ctx = canvas.getContext("2d");
   const off = document.createElement("canvas");
   off.width = canvas.width;
   off.height = canvas.height;
   const octx = off.getContext("2d");
-  const b = L.box;
+  const b = L.box || { x: 0, y: 0, w: canvas.width, h: canvas.height };
   const clamp = () => {
     v.zoom = Math.min(8, Math.max(0.1, v.zoom));
     const s = Math.max(b.w / L.image.width, b.h / L.image.height) * v.zoom;
@@ -239,21 +351,35 @@ function logoEditor(info, L) {
     octx.rotate((v.rotate * Math.PI) / 180);
     octx.drawImage(L.image, -dw / 2, -dh / 2, dw, dh);
     octx.restore();
-    octx.globalCompositeOperation = "destination-in";
-    octx.drawImage(L.mask, 0, 0);
+    if (L.mask) {
+      octx.globalCompositeOperation = "destination-in";
+      octx.drawImage(L.mask, 0, 0);
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(off, 0, 0);
-    ctx.drawImage(L.frame, 0, 0);
-    if (info.tag) ctx.drawImage(L.band, 0, 0);
-    if (info.text) plateText(ctx, L.name, info.text_colour, v.text_y);
+    if (wide) {
+      if (info.border) {
+        ctx.strokeStyle = L.rim; // 8 px inside the edge
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+      }
+      if (info.tag) ctx.drawImage(L.tab, 0, 0, canvas.width, canvas.height);
+      if (info.text) wideText(ctx, L.name, info.text_colour, v.text_y);
+    } else {
+      ctx.drawImage(L.frame, 0, 0);
+      if (info.tag) ctx.drawImage(L.band, 0, 0);
+      if (info.text) plateText(ctx, L.name, info.text_colour, v.text_y);
+    }
     zoom.value = String(Math.log2(v.zoom));
     turn.value = String(v.rotate);
     if (document.activeElement !== turnText) turnText.value = String(Math.round(v.rotate * 10) / 10);
     textY.value = String(v.text_y || 0);
   };
   const save = (now) => {
-    clearTimeout(logo.saveTimer);
-    logo.saveTimer = setTimeout(() => logo.setFrame({}), now ? 0 : 500);
+    const timers = part ? logo.partTimers : logo;
+    const tk = part || "saveTimer";
+    clearTimeout(timers[tk]);
+    timers[tk] = setTimeout(() => (part ? logo.setPart(part, {}) : logo.setFrame({})), now ? 0 : 500);
   };
   let drag = null;
   canvas.onpointerdown = (e) => {
@@ -299,7 +425,7 @@ function logoEditor(info, L) {
   turn.oninput = () => setTurn(turn.value, true);
   turnText.onchange = () => setTurn(turnText.value, false);
   // the text up or down (pixels of the plate), when it is written
-  const textY = el("input", { type: "range", min: "-150", max: "150", step: "1", value: String(v.text_y || 0), disabled: !info.text });
+  const textY = el("input", { type: "range", min: wide ? "-100" : "-150", max: wide ? "100" : "150", step: "1", value: String(v.text_y || 0), disabled: !info.text });
   textY.oninput = () => {
     v.text_y = Math.abs(Number(textY.value)) <= 3 ? 0 : Number(textY.value); // stops at its place
     draw();
@@ -326,6 +452,15 @@ function logoEditor(info, L) {
     save(true);
   };
   colour.addEventListener("input", () => (plate.disabled = false));
+  // the frame: one swatch per style (its plate in its rim), apart from the style tiles
+  const swatches = Object.keys(info.styles).map((key) => {
+    const c = (L.colours || {})[key] || {};
+    const b = el("button", { type: "button", className: "swatch" + (key === info.frame_style ? " on" : ""), title: t(`menu.logo.style.${key}`), "aria-label": t(`menu.logo.style.${key}`) });
+    b.style.background = c.plate || "#444";
+    b.style.borderColor = c.rim || "#fff";
+    b.onclick = () => key !== info.frame_style && (part ? logo.setPart(part, { style: key }) : logo.setFrameStyle(key));
+    return b;
+  });
   const tools = el(
     "div",
     { className: "move-tools" },
@@ -344,7 +479,10 @@ function logoEditor(info, L) {
     el("span", { className: "break" }),
     el("span", { textContent: t("menu.logo.background") }),
     colour,
-    plate
+    plate,
+    el("span", { className: "break" }),
+    el("span", { textContent: t("menu.logo.frameColour") }),
+    el("span", { className: "swatches" }, ...swatches)
   );
   draw();
   return { canvas, tools };
@@ -369,54 +507,162 @@ function plateText(ctx, name, colour, dy) {
   ctx.restore();
 }
 
+// "RALLY" over the name on the door's 800x240 banner as WideText (scripts/rally-plate-text.ps1) writes them:
+// left-aligned, the name squeezed past 618 px
+function wideText(ctx, name, colour, dy) {
+  ctx.save();
+  ctx.fillStyle = colour === "black" ? "#000" : "#fff";
+  if (colour !== "black") Object.assign(ctx, { shadowColor: "rgba(0,0,0,.5)", shadowOffsetY: 4, shadowBlur: 8 });
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = "bold 56px AcrmgBarlow";
+  ctx.translate(0, dy || 0);
+  ctx.fillText("RALLY", 54, 102);
+  ctx.font = "bold 111px AcrmgBarlow";
+  const w = ctx.measureText(name).width;
+  ctx.translate(54, 201);
+  if (w > 618) ctx.scale(618 / w, 1);
+  ctx.fillText(name, 0, 0);
+  ctx.restore();
+}
+
+// the own image used again over the style picked, and the frame it is put in (apart from the style tiles)
+logo.useOwn = async function () {
+  try {
+    const r = await api("use_own_logo");
+    state.file = r.file;
+    logo.render();
+    setStatus(t("menu.logo.ownSet", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+logo.setFrameStyle = async function (key) {
+  try {
+    const r = await api("set_frame_style", key);
+    state.file = r.file;
+    logo.error = "";
+    logo.render();
+    setStatus(t("menu.logo.ownFrameSet", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+// what an editor draws from (own_logo_layers, part_layers): the images read, the font added, the mask's white as alpha
+// and the box it fills (as the builder finds it: red over 8)
+async function readLayers(r) {
+  const load = (src) =>
+    new Promise((ok, bad) => {
+      const im = new Image();
+      im.onload = () => ok(im);
+      im.onerror = () => bad(new Error("an image could not be read"));
+      im.src = src;
+    });
+  const names = ["image", "frame", "band", "mask", "tab"].filter((k) => r[k]);
+  const pics = Object.fromEntries(await Promise.all(names.map(async (k) => [k, await load(r[k])])));
+  if (![...document.fonts].some((f) => f.family === "AcrmgBarlow")) {
+    const font = new FontFace("AcrmgBarlow", `url(${r.font})`, { weight: "bold" });
+    document.fonts.add(await font.load());
+  }
+  let mask = null,
+    box = null;
+  if (pics.mask) {
+    const maskPng = pics.mask;
+    mask = document.createElement("canvas");
+    mask.width = maskPng.width;
+    mask.height = maskPng.height;
+    const mctx = mask.getContext("2d");
+    mctx.drawImage(maskPng, 0, 0);
+    const d = mctx.getImageData(0, 0, mask.width, mask.height);
+    let x0 = mask.width,
+      y0 = mask.height,
+      x1 = -1,
+      y1 = -1;
+    for (let y = 0; y < mask.height; y++)
+      for (let x = 0; x < mask.width; x++) {
+        const i = (y * mask.width + x) * 4,
+          a = d.data[i];
+        d.data[i + 3] = a;
+        if (a > 8) {
+          if (x < x0) x0 = x;
+          if (y < y0) y0 = y;
+          if (x > x1) x1 = x;
+          if (y > y1) y1 = y;
+        }
+      }
+    mctx.putImageData(d, 0, 0);
+    box = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+  return { key: r.key, name: r.name, plate: r.plate, rim: r.rim, colours: r.colours, ...pics, mask, box };
+}
+
 logo.loadLayers = async function () {
   logo.layersLoading = true;
   try {
     const r = await api("own_logo_layers");
-    if (r.image) {
-      const load = (src) =>
-        new Promise((ok, bad) => {
-          const im = new Image();
-          im.onload = () => ok(im);
-          im.onerror = () => bad(new Error("an image could not be read"));
-          im.src = src;
-        });
-      const [image, frame, band, maskPng] = await Promise.all([load(r.image), load(r.frame), load(r.band), load(r.mask)]);
-      if (![...document.fonts].some((f) => f.family === "AcrmgBarlow")) {
-        const font = new FontFace("AcrmgBarlow", `url(${r.font})`, { weight: "bold" });
-        document.fonts.add(await font.load());
-      }
-      // the mask's white as alpha, and the box it fills (as the builder finds it: red over 8)
-      const mask = document.createElement("canvas");
-      mask.width = maskPng.width;
-      mask.height = maskPng.height;
-      const mctx = mask.getContext("2d");
-      mctx.drawImage(maskPng, 0, 0);
-      const d = mctx.getImageData(0, 0, mask.width, mask.height);
-      let x0 = mask.width,
-        y0 = mask.height,
-        x1 = -1,
-        y1 = -1;
-      for (let y = 0; y < mask.height; y++)
-        for (let x = 0; x < mask.width; x++) {
-          const i = (y * mask.width + x) * 4,
-            a = d.data[i];
-          d.data[i + 3] = a;
-          if (a > 8) {
-            if (x < x0) x0 = x;
-            if (y < y0) y0 = y;
-            if (x > x1) x1 = x;
-            if (y > y1) y1 = y;
-          }
-        }
-      mctx.putImageData(d, 0, 0);
-      logo.layers = { key: r.key, name: r.name, plate: r.plate, image, frame, band, mask, box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
-    } else logo.layers = null;
+    logo.layers = r.image ? await readLayers(r) : null;
   } catch (e) {
     logo.error = e.message;
   }
   logo.layersLoading = false;
   logo.render();
+};
+
+logo.loadPartLayers = async function (part) {
+  logo.partLoading[part] = true;
+  try {
+    const r = await api("part_layers", part);
+    logo.partLayers[part] = r.image ? await readLayers(r) : null;
+  } catch (e) {
+    logo.error = e.message;
+  }
+  logo.partLoading[part] = false;
+  logo.render();
+};
+
+// changes to how a plate's own image is shown, over the project file's (and what is being moved), or its frame's style
+logo.setPart = async function (part, changes) {
+  const p = logoInfo()[part];
+  const o = { ...p, ...(logo.partViews[part] || {}), ...changes };
+  try {
+    const r = await api("set_part", part, o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate, o.text, o.text_colour, o.text_y || 0, changes.style || null); // the style only when picked: else it follows the logo's
+    logo.error = "";
+    logo.partTimers[part] = 0;
+    state.file = r.file;
+    logo.render();
+    setStatus(t("menu.plate.set", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+logo.choosePart = async function (part) {
+  try {
+    let r = await api("choose_part_image", part);
+    if (!r) return; // the dialog was closed
+    if (r.svg) r = await api("save_part_png", part, await rasterSvg(r.svg));
+    state.file = r.file;
+    logo.partViews[part] = null; // a new image starts centred
+    logo.render();
+    setStatus(t("menu.plate.ownSet", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
+logo.removePart = async function (part) {
+  if (!confirm(t("menu.plate.ownRemoveConfirm", { what: t("menu.plate.wide") }))) return;
+  try {
+    const r = await api("remove_part_image", part);
+    state.file = r.file;
+    logo.partViews[part] = null;
+    logo.render();
+    setStatus(t("menu.plate.ownRemoved", { step: `${STEP.install} · ${t("steps.install")}` }));
+  } catch (e) {
+    reportError(e.message);
+  }
 };
 
 // changes to how the own logo is shown, over the project file's (and what is being moved, logo.view)
@@ -565,5 +811,6 @@ logo.deleteTemplate = async function (tp) {
 logo.enter = function () {
   logo.error = ""; // try again: PowerShell may have been installed since
   if (!logo.saveTimer) logo.view = null; // as the project file has it (another project may be open)
+  for (const part of Object.keys(logo.partViews)) if (!logo.partTimers[part]) logo.partViews[part] = null;
   logo.render();
 };

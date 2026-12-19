@@ -62,7 +62,7 @@ TIFF, any size. The app keeps it as the project's `logo.png` (written as PNG; an
 side) and shows it as the builder will draw it:
 
 - **Put it in the plate** (on by default): the image covers the inside of the rally plate, centred, the rest cut off,
-  under the frame of the style picked (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
+  under the frame picked in **Frame** below the preview, one swatch per style (`scripts/location-logo-frame.ps1`). **With the ACRMG band** (on by default)
   keeps the band at the bottom of the plate. In the large preview, drag the image to move it, zoom it with the
   wheel or the slider (from a tenth to 8 times covering the plate) and turn it with the second slider (it stops at 0°;
   the box beside it takes an exact angle). A larger image
@@ -90,20 +90,66 @@ logo_text_colour = "black"  # white (the default) or black
 logo_text_y = -20.0 # the text moved down, pixels of the 800 x 352 plate (up when negative)
 ```
 
-**Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
+Clicking a style's tile uses that style's generated plate instead; the image stays in the project, with its frame and
+options, and clicking its tile uses it again (`logo_own = false` while a style is used over it; the frame is
+`logo_frame_style`). **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
 until installed again.
 
 A `logo.png` in `local/` (below) wins over the project's: 6 · Menu says so, and it is taken away by hand.
 
 ### My templates
 
-**Save as my template…** over the large preview keeps the image, the style picked and how it is shown (every option
+**Save as my template…** over the large preview keeps the image, its frame and how it is shown (every option
 above) under a name, to use again for other locations. Templates are the app's, not a project's: they are kept in
 `logo-templates/<name>/` in the app data folder (`logo.png`, `template.json` and `preview.png`, the menu's logo as it
 was saved) and listed after the styles in every project. Clicking one copies its image into the project as
 `logo.png` and writes its style and options into the project file, in place of an own image already there; it can be
 moved and changed from there as any own image. The **×** on a template's tile deletes it; projects that used it keep
 their `logo.png`.
+
+## Rally plates on the cars
+
+The game puts each location's banners on the cars: a wide banner beside the race number on the door's plate
+(800 × 240) and a round sticker (800 × 352). Install draws them for your location in the logo's style, with RALLY and
+the location's name (the builder's `scripts/rally-plates.ps1`). The round one is the location logo above at full
+size, whichever it is: the generated one, or your own image as you put it there (in the plate or fitted as it is).
+The wide one has the style's map, an ACRMG tab at the top left and the text on the left, or an image of your own,
+chosen apart from the logo (below).
+
+6 · Menu shows the door plate under the logo. **Border in the style's rim colour** (on by default) frames the wide
+banner; off, the map runs to its edges. It is kept in the project file only when off:
+
+```toml
+[location]
+plate_border = false  # the door's rally plate banner without its border
+```
+
+### Your own image on the door banner
+
+Under the door plate, **+ Your own image…** puts an image of your own (PNG, JPG, SVG, BMP, GIF or TIFF) on the
+**door banner**, apart from the logo. It is kept in the project's folder as `plate.png` and copied into the Stage
+IR's `menu/` folder on export.
+
+It is moved and zoomed on the door plate's picture, as the logo is: drag the image, the wheel or the slider zooms
+it, Turn rotates it, and the options are the logo's: **With the ACRMG band** (on the door banner, the ACRMG tab at the top
+left), **Write RALLY and the name** in white or black text, **Text up / down**, **Background** behind the image's
+transparent parts and **Frame**, the style whose plate and rim colours it is drawn in (by default the logo's). The
+image covers the banner (800 × 240), with the border in the frame's rim colour when **Border in the style's rim
+colour** is on.
+
+It is kept in the project file's `[location]`, `plate_*` keys beside the logo's `logo_*` ones (only those that
+differ from the defaults):
+
+```toml
+[location]
+plate_style = "navy-white"  # the frame of the door's wide banner
+plate_text = true
+plate_y = 0.0555
+```
+
+Remove takes the image away: the style's banner is drawn again.
+
+Stages installed before the plates, or with another border, style or image, show as out of date until installed again.
 
 ## Local-only images
 

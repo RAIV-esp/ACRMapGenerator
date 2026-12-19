@@ -4,6 +4,7 @@ come back as {"error": message} so the page can show them."""
 from __future__ import annotations
 
 import base64
+import json
 import os
 import time
 import traceback
@@ -788,8 +789,7 @@ class Api:
         return {
             **loc,
             "weather": weather.read(project),
-            "logo_style": logo_style.read(project),
-            **{f"logo_{k}": v for k, v in logo_style.read_frame(project).items()},
+            **logo_style.location_keys(project),  # the logo's and the rally plates' keys, as written
             "edge_posts": stage_mod.read_edge_posts(project),
         }
 
@@ -824,6 +824,20 @@ class Api:
         if not stage_mod.is_project(project):
             raise RuntimeError("save the project first (Ctrl+S): the logo's style is kept in its project file")
         logo_style.write(project, choice)
+        if logo_style.own_logo(project) is not None:
+            logo_style.write_own_used(project, False)  # a style picked over the own image, which is kept
+        return {"file": self._file_info()}
+
+    @_safe
+    def use_own_logo(self) -> dict:
+        """The own logo.png used again, over the style picked."""
+        logo_style.write_own_used(self._logo_project(), True)
+        return {"file": self._file_info()}
+
+    @_safe
+    def set_frame_style(self, choice: str) -> dict:
+        """The frame the own logo is put in (logo_style.write_frame_style), apart from the style tiles."""
+        logo_style.write_frame_style(self._logo_project(), choice)
         return {"file": self._file_info()}
 
     @_safe
@@ -884,12 +898,14 @@ class Api:
         if src.suffix.lower() == ".svg":  # the builder reads no SVG: the app draws it, then save_own_logo_png
             return {"svg": "data:image/svg+xml;base64," + base64.b64encode(src.read_bytes()).decode("ascii")}
         logo_style.save_own(project, src)
+        logo_style.write_own_used(project, True)  # a new image is used
         return {"file": self._file_info()}
 
     @_safe
     def save_own_logo_png(self, data_url: str) -> dict:
         """A PNG the app drew of a chosen SVG (a data URL), kept as the project's logo.png."""
         logo_style.save_own_png(self._logo_project(), data_url)
+        logo_style.write_own_used(self._logo_project(), True)
         return {"file": self._file_info()}
 
     @_safe
@@ -941,8 +957,7 @@ class Api:
         own = logo_style.own_logo(project)
         if own is None:
             return {"path": None, "preview": None}
-        choice = logo_style.read(project)
-        choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT  # as info() shows it
+        choice = logo_style.info(project)["frame_style"]  # the frame it is put in
         opts = logo_style.read_frame(project)
         from ..install import stage_spec
 
@@ -963,13 +978,111 @@ class Api:
         own = logo_style.own_logo(project)
         if own is None:
             return {"image": None}
-        choice = logo_style.read(project)
-        choice = choice if choice in logo_style.STYLES else logo_style.DEFAULT
+        choice = logo_style.info(project)["frame_style"]
         from ..install import stage_spec
 
         layers = logo_style.frame_layers(folders.BUILDER, own, choice)
         name = stage_spec.menu_name(self._session.location).upper()
-        return {"key": f"{own.stat().st_mtime}|{choice}|{name}", "name": name, **layers}
+        colours = json.loads((folders.BUILDER / "assets" / "rally-plate" / "styles.json").read_text(encoding="utf-8"))
+        return {"key": f"{own.stat().st_mtime}|{choice}|{name}", "name": name, "colours": colours, **layers}
+
+    @_safe
+    def set_plate_border(self, border: bool) -> dict:
+        """The door's rally plate banner with or without its border (logo_style.write_plate_border); installed stages
+        are out of date until installed again."""
+        logo_style.write_plate_border(self._logo_project(), bool(border))
+        return {"file": self._file_info()}
+
+    @_safe
+    def plate_previews(self) -> dict:
+        """The car's rally plate banners with the location's menu name, its style, border and own images, drawn by the
+        builder (logo_style.plate_previews): {key, round, wide}; key: the name and logo_style.plates_key. Kept until one
+        of them changes."""
+        from ..core import stage as stage_mod
+        from ..install import folders, stage_spec
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        project = project if stage_mod.is_project(project) else None
+        loc = logo_style.location_keys(project) if project is not None else {}
+        name = stage_spec.menu_name(self._session.location).upper()
+        key = f"{name}|{logo_style.plates_key(project)}"
+        cached = getattr(self, "_plate_previews", None)
+        if not cached or cached[0] != key:
+            style, border = logo_style.install_style(loc), logo_style.plate_border(loc)
+            self._plate_previews = (key, logo_style.plate_previews(folders.BUILDER, name, style, border, project))
+        return {"key": key, **self._plate_previews[1]}
+
+    @_safe
+    def choose_part_image(self, part: str) -> dict | None:
+        """An image chosen as the door's wide banner on the car ("plate", logo_style.PARTS), kept as
+        <project>/<part>.png (logo_style.save_part). An SVG comes back as a data URL to draw (save_part_png)."""
+        import webview
+
+        project = self._logo_project()
+        paths = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=IMAGE_FILES)
+        if not paths:
+            return None
+        src = Path(paths[0])
+        if src.suffix.lower() == ".svg":
+            return {"svg": "data:image/svg+xml;base64," + base64.b64encode(src.read_bytes()).decode("ascii")}
+        logo_style.save_part(project, part, src=src)
+        return {"file": self._file_info()}
+
+    @_safe
+    def save_part_png(self, part: str, data_url: str) -> dict:
+        """A PNG the app drew of a chosen SVG, kept as the project's <part>.png."""
+        logo_style.save_part(self._logo_project(), part, data_url=data_url)
+        return {"file": self._file_info()}
+
+    @_safe
+    def remove_part_image(self, part: str) -> dict:
+        """Take a plate's own image away: the style's banner is used again (Install again)."""
+        logo_style.remove_part(self._logo_project(), part)
+        return {"file": self._file_info()}
+
+    @_safe
+    def set_part(  # noqa: PLR0913 - every way the image is shown
+        self,
+        part: str,
+        frame: bool = True,
+        tag: bool = True,
+        zoom: float = 1.0,
+        x: float = 0.0,
+        y: float = 0.0,
+        background: str | None = None,
+        rotate: float = 0.0,
+        text: bool = False,
+        text_colour: str = "white",
+        text_y: float = 0.0,
+        style: str | None = None,
+    ) -> dict:
+        """How a plate's own image is shown (logo_style.write_part), as set_logo_frame, and the style of its frame."""
+        logo_style.write_part(
+            self._logo_project(), part, style or None, frame=bool(frame), tag=bool(tag), zoom=float(zoom), x=float(x),
+            y=float(y), background=background or None, rotate=float(rotate), text=bool(text), text_colour=text_colour,
+            text_y=float(text_y),
+        )  # fmt: skip
+        return {"file": self._file_info()}
+
+    @_safe
+    def part_layers(self, part: str) -> dict:
+        """What a plate's own image is moved and zoomed in (logo_style.part_layers), with the location's menu name."""
+        from ..core import stage as stage_mod
+        from ..install import folders, stage_spec
+
+        if self._session is None:
+            raise RuntimeError("open a project first")
+        project = stage_mod.project_dir(self._session.location["id"])
+        f = logo_style.part_file(project, part) if stage_mod.is_project(project) else None
+        if f is None:
+            return {"image": None}
+        style = logo_style.part_options(logo_style.location_keys(project), part)["style"]
+        name = stage_spec.menu_name(self._session.location).upper()
+        colours = json.loads((folders.BUILDER / "assets" / "rally-plate" / "styles.json").read_text(encoding="utf-8"))
+        layers = logo_style.part_layers(folders.BUILDER, part, f, style)
+        return {"key": f"{f.stat().st_mtime}|{style}|{name}", "name": name, "colours": colours, **layers}
 
     @_safe
     def logo_previews(self) -> dict:
