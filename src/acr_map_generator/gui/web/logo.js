@@ -1,4 +1,4 @@
-// The location's logo in the game's menu (logo_style.py): 6 · Menu picks the style of the generated rally plate, each
+// The location's logo in the game's menu (logo_style.py): 7 · Menu picks the style of the generated rally plate, each
 // style shown with the location's name as the builder draws it (logo_previews, PowerShell). An image of the user's
 // own, kept as the project's logo.png (choose_own_logo), is used instead: put in the plate of the style (with or without
 // the ACRMG band) or fitted as it is (set_logo_frame). Its tile ends the list (a dashed plate to choose one) and the

@@ -1,4 +1,4 @@
-"""6 · Menu's preview (install/menu_preview.py): the values the builder puts in the game's menu, worked out the same way
+"""7 · Menu's preview (install/menu_preview.py): the values the builder puts in the game's menu, worked out the same way
 (builder/tools/acr-additive MenuArt.cs StageRoute, MenuSurfaces.cs, Registry.AddMenu; scripts/gen-ir-spec.ps1)."""
 
 import json

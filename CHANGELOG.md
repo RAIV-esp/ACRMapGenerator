@@ -9,27 +9,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **6 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
+- **7 · Menu: the location logo's style.** Pick one of eleven styles for the location's logo in the game's menus, each
   shown with your location's name (charcoal and gold by default). It is kept in the project file; install again to see
   it in the game. A location with a `logo.png` of its own keeps showing that (#424).
-- **6 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, SVG, BMP, GIF or TIFF) from the
+- **7 · Menu: your own image as the location's logo.** Choose an image (PNG, JPG, SVG, BMP, GIF or TIFF) from the
   dashed plate at the end of the styles: it is kept in the project's folder as `logo.png` and put in the rally plate,
   in a frame of any style's colours, with or without the ACRMG band. Clicking a style's tile uses that style instead and keeps the image for later. Drag it to move it, zoom it in or out, turn it, pick
   the colour behind it and write "RALLY" and the location's name over it in white or black; or, unticked, fit it as it
   is. The preview shows it as the game
   will, and Remove goes back to the generated plate. Install marks the installed stages out of date when the logo or
   how it is shown changes (#424).
-- **6 · Menu: your own logo kept as a template.** Save as my template… keeps the image, the style and how it is
+- **7 · Menu: your own logo kept as a template.** Save as my template… keeps the image, the style and how it is
   shown under a name; it is listed after the styles in every project, used for a location with a click and deleted
   from its tile (#424).
 - **Rally plates on the cars.** Your location's banner now sits beside the race number on the car's door, and its
-  round sticker on the car, instead of an empty plate: the logo's style with RALLY and the location's name. 6 · Menu
+  round sticker on the car, instead of an empty plate: the logo's style with RALLY and the location's name. 7 · Menu
   shows the door plate and has its border on or off. Install again to see it in the game (#424).
-- **6 · Menu: your own image on the car's door banner.** The door banner can have an image of your own, apart from
+- **7 · Menu: your own image on the car's door banner.** The door banner can have an image of your own, apart from
   the logo: moved, zoomed and turned on the door plate's picture as the logo is, with the ACRMG band, RALLY and the
   name in white or black, a background and the frame's colours to pick. The round sticker is the location logo as it
   is, your own logo too. Install again to see it in the game (#424).
-- **6 · Menu: what the game's menu will show.** The step lists, read only, what the menu will carry for the project,
+- **7 · Menu: what the game's menu will show.** The step lists, read only, what the menu will carry for the project,
   worked out from the Stage IRs as Install does: the location's name, flag, surface split and info box text, and for
   each stage its length, start, sectors with their length and surface, surface split and elevation. The values that
   still come from the template the builder copies (the difficulties, the road width, the menu's pictures) are marked
@@ -46,6 +46,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Build comes before Menu.** The steps are now 6 · Build, 7 · Menu, 8 · Install (Ctrl+6 and
+  Ctrl+7 follow): the menu shows what Build measured (each stage's length and sectors), and what you
+  set there is used by Install.
 - **The location's logo in the game's menu**, when you give none of your own, is a new rally plate: charcoal with a gold
   rim, a map behind "RALLY" and the location's name in white (#424). A long name is made narrower, never smaller. One
   squeezed below 80% of its width gets a warning in the install's log, suggesting a `logo.png` of your own. Install

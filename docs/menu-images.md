@@ -19,9 +19,9 @@ no files.
 Any size is accepted. The builder cover-crops each image (centred, aspect kept) to its targets, so leave margins.
 Use 8-bit RGB or RGBA PNG, under 1 MB each.
 
-## What 6 · Menu shows
+## What 7 · Menu shows
 
-Above the logo, 6 · Menu lists what the game's menu will carry for the project, worked out from the Stage IRs the way
+Above the logo, 7 · Menu lists what the game's menu will carry for the project, worked out from the Stage IRs the way
 Install does. It is read only; a stage not built yet says it is measured at Build.
 
 - **The location:** its name (up to the first comma), its country's flag, its surface split (its stages' split weighted
@@ -57,7 +57,7 @@ tile. When a file is missing:
 ## The generated logo's style
 
 Without a `logo.png`, the builder draws the location's logo: a rally plate with "RALLY" and the location's name.
-6 · Menu shows it in each of its eleven styles, drawn with the location's name as the builder will (it needs PowerShell
+7 · Menu shows it in each of its eleven styles, drawn with the location's name as the builder will (it needs PowerShell
 7, as Install does), and keeps the one picked in the project file:
 
 ```toml
@@ -72,7 +72,7 @@ install's log.
 
 ## Your own logo
 
-6 · Menu's last tile, the dashed plate **+ Your own image…**, takes an image of your own: PNG, JPG, SVG, BMP, GIF or
+7 · Menu's last tile, the dashed plate **+ Your own image…**, takes an image of your own: PNG, JPG, SVG, BMP, GIF or
 TIFF, any size. The app keeps it as the project's `logo.png` (written as PNG; an SVG is drawn 2400 px on its longer
 side) and shows it as the builder will draw it:
 
@@ -110,7 +110,7 @@ options, and clicking its tile uses it again (`logo_own = false` while a style i
 `logo_frame_style`). **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date
 until installed again.
 
-A `logo.png` in `local/` (below) wins over the project's: 6 · Menu says so, and it is taken away by hand.
+A `logo.png` in `local/` (below) wins over the project's: 7 · Menu says so, and it is taken away by hand.
 
 ### My templates
 
@@ -131,7 +131,7 @@ size, whichever it is: the generated one, or your own image as you put it there 
 The wide one has the style's map, an ACRMG tab at the top left and the text on the left, or an image of your own,
 chosen apart from the logo (below).
 
-6 · Menu shows the door plate under the logo. **Border in the style's rim colour** (on by default) frames the wide
+7 · Menu shows the door plate under the logo. **Border in the style's rim colour** (on by default) frames the wide
 banner; off, the map runs to its edges. It is kept in the project file only when off:
 
 ```toml
