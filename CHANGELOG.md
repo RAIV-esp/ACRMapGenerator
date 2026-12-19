@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **The 3D view shows Ground look** (6 · Build, 3D): a stage drawn in the game's own textures (2 · Terrain, Ground
+  look) shows its ground in their colours, not the aerial imagery: grass, banks and rock by their slope, the verge and
+  the ditches, the land cover map's fields and forest floor. Plain colours, to see where each goes before Install;
+  untick "ground look" for the aerial imagery.
 - **A difficulty of the stage's own in the game's menu.** Build estimates it (1-10) from the stage's pacenotes: tight
   corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
   game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 7 · Menu
