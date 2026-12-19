@@ -102,6 +102,9 @@ logo.render = function () {
     );
   };
   const inUse = (key) => !info.own_used && key === info.choice; // a style is not in use while the own image is
+  // pointing at a tile shows it on the right, but not while the own image's editor is there (it would jump): the
+  // tile's name is on hover, and a click picks it
+  const point = (fn) => () => !info.own_used && fn();
   const show = (key) => {
     preview.classList.remove("dim");
     const tags = [inUse(key) ? t("menu.logo.picked") : "", key === info.default ? t("menu.logo.default") : ""].filter(Boolean);
@@ -129,8 +132,7 @@ logo.render = function () {
       { type: "button", className: "logo-row" + (inUse(key) ? " on" : ""), title: label(key) + (tags.length ? ` · ${tags.join(" · ")}` : ""), "aria-label": label(key) },
       el("span", { className: "logo-thumb" }, pic(key))
     );
-    b.onmouseenter = () => show(key);
-    b.onfocus = () => show(key);
+    b.onmouseenter = b.onfocus = point(() => show(key));
     b.onclick = () => logo.set(key);
     return b;
   });
@@ -138,7 +140,7 @@ logo.render = function () {
   const ownTile = info.own
     ? el("button", { type: "button", className: "logo-row own" + (info.own_used ? " on" : ""), title: t("menu.logo.ownName") + (info.own_used ? ` · ${t("menu.logo.picked")}` : "") }, el("span", { className: "logo-thumb" }, ownImg()))
     : el("button", { type: "button", className: "logo-row own add", title: t("menu.logo.ownHint") }, el("span", { className: "logo-thumb" }, plateOutline(), el("span", { className: "add-label", textContent: t("menu.logo.ownChoose") })));
-  ownTile.onmouseenter = ownTile.onfocus = () => (info.own ? showOwn() : show(info.choice));
+  ownTile.onmouseenter = ownTile.onfocus = point(() => (info.own ? showOwn() : show(info.choice)));
   ownTile.onclick = () => (!info.own ? logo.chooseOwn() : info.own_used ? showOwn() : logo.useOwn());
   const tplRows = (logo.templates || []).map((tp) => {
     const b = el(
@@ -146,7 +148,7 @@ logo.render = function () {
       { type: "button", className: "logo-row", title: `${tp.name} · ${t("menu.logo.templateMine")}`, "aria-label": tp.name },
       el("span", { className: "logo-thumb" }, tp.preview ? el("img", { src: tp.preview, alt: tp.name }) : el("span", { className: "muted small", textContent: tp.name }))
     );
-    b.onmouseenter = b.onfocus = () => showTemplate(tp);
+    b.onmouseenter = b.onfocus = point(() => showTemplate(tp));
     b.onclick = () => logo.applyTemplate(tp);
     const del = el("button", { type: "button", className: "tpl-del", title: t("menu.logo.templateDelete"), "aria-label": t("menu.logo.templateDelete"), textContent: "×" });
     del.onclick = () => logo.deleteTemplate(tp);
@@ -154,7 +156,7 @@ logo.render = function () {
   });
   const list = el("div", { className: "logo-list" }, ...rows, ...tplRows, ownTile);
   const rest = () => (info.own_used ? showOwn() : show(info.choice));
-  list.onmouseleave = rest;
+  list.onmouseleave = point(rest);
   rest();
   box.replaceChildren(
     el("h3", { textContent: t("menu.logo.heading") }),
