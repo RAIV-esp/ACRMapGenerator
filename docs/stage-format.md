@@ -713,7 +713,7 @@ In the app, a change in 5 · Cameras is kept as the Terrain step's are: in the s
 says unsaved), in the stage file on Save, and Build asks to save first. Under the cameras the panel says where the
 changes are on their way to the game: not saved yet; saved but not in the last build (the Stage IR's
 `replay/cameras.json` was placed with another `[replay]`; Build the cameras runs the `replay_cameras` step now, as
-7 · Build does); or in the last build, so that 8 · Install puts them in the game.
+6 · Build does); or in the last build, so that 8 · Install puts them in the game.
 
 ### `[native_ground]` (optional, off unless enabled)
 

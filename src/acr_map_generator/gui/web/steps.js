@@ -1,5 +1,5 @@
 "use strict";
-// --- steps: 1 Route, 2 Terrain, 3 Props, 4 Pacenotes, 5 Cameras, 6 Menu, 7 Build, 8 Install (STEP); the stage tree stays, the
+// --- steps: 1 Route, 2 Terrain, 3 Props, 4 Pacenotes, 5 Cameras, 6 Build, 7 Menu, 8 Install (STEP); the stage tree stays, the
 // toolbar and the main view change ---
 function setStep(n) {
   if (n !== STEP.route) {
