@@ -8,7 +8,8 @@ logo_tag (written only when false; both on by default), and logo_zoom, logo_x, l
 larger or smaller, moved and turned: logo_rotate; written only when not 1, 0, 0, 0), and logo_background (#rrggbb behind its transparent parts; without
 one, the style's plate colour). Install passes them to the builder (gen-ir-spec.ps1 -LogoStyle, -LogoFrame,
 -LogoNoTag, -LogoZoom, -LogoOffsetX, -LogoOffsetY, -LogoBackground), and logo_text, logo_text_colour ("RALLY" and the
-location's name over it, white or black: -LogoText, -LogoTextColour).
+location's name over it, white or black: -LogoText, -LogoTextColour) and logo_text_y (the text moved down by pixels
+of the plate: -LogoTextOffsetY).
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ def style(location: dict) -> str:
 
 ZOOM_MIN = 0.1  # the image in the plate at least this share of covering it (smaller: the background around it)
 ZOOM_MAX = 8.0  # and at most this much larger
+TEXT_Y_MAX = 150.0  # the text moved up or down at most these pixels of the 800x352 plate
 OFFSET_MAX = 4.0  # its centre moved at most this many times the plate's inside (the builder holds it covering anyway)
 
 
@@ -82,6 +84,7 @@ def frame_options(location: dict) -> dict:
         "background": bg.lower() if isinstance(bg, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", bg) else None,
         "text": location.get("logo_text") is True,
         "text_colour": "black" if location.get("logo_text_colour") == "black" else "white",
+        "text_y": _num(location.get("logo_text_y", 0), 0.0, -TEXT_Y_MAX, TEXT_Y_MAX),
     }
 
 
@@ -129,6 +132,7 @@ def write_frame(
     rotate: float = 0.0,
     text: bool = False,
     text_colour: str = "white",
+    text_y: float = 0.0,
 ) -> bool:
     """Keep frame_options in the project file's [location] (on, 1, 0 and None: the key goes); True when the file
     changed. A background that is not #rrggbb is refused."""
@@ -136,7 +140,8 @@ def write_frame(
         raise ValueError(f"logo background {background!r}: #rrggbb")
     if text_colour not in ("white", "black"):
         raise ValueError(f"logo text colour {text_colour!r}: white or black")
-    o = frame_options({"logo_zoom": zoom, "logo_x": x, "logo_y": y, "logo_rotate": rotate})
+    o = frame_options({"logo_zoom": zoom, "logo_x": x, "logo_y": y, "logo_rotate": rotate, "logo_text_y": text_y})
+    text_y = round(o["text_y"], 1)
     zoom, x, y, rotate = round(o["zoom"], 4), round(o["x"], 4), round(o["y"], 4), round(o["rotate"], 2)
     return _set(
         project,
@@ -159,6 +164,9 @@ def write_frame(
             "logo_text": "logo_text = true  # RALLY and the location's name over the own logo\n" if text else None,
             "logo_text_colour": 'logo_text_colour = "black"  # the text over the own logo\n'
             if text and text_colour == "black"
+            else None,
+            "logo_text_y": f"logo_text_y = {text_y}  # the text moved down, pixels of the plate (up when negative)\n"
+            if text and text_y
             else None,
         },
     )
@@ -229,7 +237,7 @@ def info(project: Path | None) -> dict:
 
 def own_key(own: Path, choice: str, opts: dict) -> str:
     """What the own logo's preview is drawn from: the image's time, the style and the frame options."""
-    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}|{opts['zoom']}|{opts['x']}|{opts['y']}|{opts['rotate']}|{opts['background']}|{opts['text']}|{opts['text_colour']}"
+    return f"{own.stat().st_mtime}|{choice}|{opts['frame']}|{opts['tag']}|{opts['zoom']}|{opts['x']}|{opts['y']}|{opts['rotate']}|{opts['background']}|{opts['text']}|{opts['text_colour']}|{opts['text_y']}"
 
 
 def _pwsh(args: list[str], what: str) -> None:
@@ -238,7 +246,8 @@ def _pwsh(args: list[str], what: str) -> None:
         capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
     )  # fmt: skip
     if run.returncode != 0:
-        raise RuntimeError(f"{what} failed: {(run.stderr or run.stdout).strip()[-400:]}")
+        text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", run.stderr or run.stdout)  # PowerShell's colours
+        raise RuntimeError(f"{what} failed: {text.strip()[-400:]}")
 
 
 def save_own(project: Path, src: Path) -> Path:
@@ -292,6 +301,7 @@ def own_preview(  # noqa: PLR0913 - every way the own logo is shown
     rotate: float = 0.0,
     text: bool = False,
     text_colour: str = "white",
+    text_y: float = 0.0,
     name: str = "",
 ) -> str:
     """The own logo as the builder makes the menu's 485x218 logo of it: put in the plate of the style
@@ -304,7 +314,11 @@ def own_preview(  # noqa: PLR0913 - every way the own logo is shown
             args += ["-Zoom", repr(float(zoom)), "-OffsetX", repr(float(x)), "-OffsetY", repr(float(y))]
             args += ["-Background", background] if background else []
             args += [f"-Rotate:{float(rotate)!r}"]  # one argument: a negative value is not read as a parameter
-            args += ["-Text", name.upper(), "-TextColour", text_colour] if text and name else []
+            args += (
+                ["-Text", name.upper(), "-TextColour", text_colour, f"-TextOffsetY:{float(text_y)!r}"]
+                if text and name
+                else []
+            )
         else:
             args = ["-File", str(builder / "scripts" / "location-logo-png.ps1")]
         _pwsh([*args, "-In", str(own), "-Out", str(out)], "drawing the logo")

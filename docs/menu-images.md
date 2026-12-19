@@ -69,7 +69,7 @@ side) and shows it as the builder will draw it:
   always covers the plate and a smaller one stays inside it. **Background** is the colour around a smaller image and
   behind transparent parts (**Plate colour**: the style's). **Reset** puts the image back, centred, covering the
   plate, unturned. **Write RALLY and the name** puts the generated logo's text over it, in white (with its shadow) or
-  black.
+  black; **Text up / down** moves it.
 - Off: the image is fitted into the menu's 485 × 218 logo as it is (`scripts/location-logo-png.ps1`: a white
   background touching the border is cleared, the rest cropped to what is drawn and scaled to fit), for an image that
   is a logo already. The styles are not used.
@@ -87,6 +87,7 @@ logo_rotate = -12.0 # turned clockwise, in degrees (anticlockwise when negative)
 logo_background = "#ffffff"  # behind it (default: the style's plate colour)
 logo_text = true    # "RALLY" and the location's name over it
 logo_text_colour = "black"  # white (the default) or black
+logo_text_y = -20.0 # the text moved down, pixels of the 800 x 352 plate (up when negative)
 ```
 
 **Remove** takes the image away and the generated plate is used again. Any change marks installed stages out of date

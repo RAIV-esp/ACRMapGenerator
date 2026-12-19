@@ -349,6 +349,8 @@ def spec_args(
         args += ["-LogoFrame"] + ([] if options.get("logo_tag", True) else ["-LogoNoTag"])
         if options.get("logo_text"):
             args += ["-LogoText", "-LogoTextColour", options.get("logo_text_colour") or "white"]
+            if options.get("logo_text_y"):
+                args.append(f"-LogoTextOffsetY:{float(options['logo_text_y'])!r}")
         if options.get("logo_background"):
             args += ["-LogoBackground", options["logo_background"]]
         moves = (

@@ -48,5 +48,6 @@
   "menu.logo.ownTextColour": "글자 색",
   "menu.logo.textWhite": "흰 글자",
   "menu.logo.textBlack": "검은 글자",
-  "menu.logo.rotateExact": "각도 (도)"
+  "menu.logo.rotateExact": "각도 (도)",
+  "menu.logo.textY": "글자 위/아래"
 }

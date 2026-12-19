@@ -148,6 +148,7 @@ logo.set = async function (key) {
   try {
     const r = await api("set_logo_style", key);
     state.file = r.file;
+    logo.error = ""; // drawn again
     logo.render();
     setStatus(t("menu.logo.set", { style: t(`menu.logo.style.${key}`), step: `${STEP.install} · ${t("steps.install")}` }));
   } catch (e) {
@@ -173,7 +174,7 @@ function plateOutline() {
 // the own image in the plate as scripts/location-logo-frame.ps1 puts it there (the same sums), on a canvas the size
 // of the plate (800x352): dragged to move it, the wheel or the slider to zoom it; saved once it is let go
 function logoEditor(info, L) {
-  const v = logo.view || (logo.view = { zoom: info.zoom, x: info.x, y: info.y, rotate: info.rotate, background: info.background });
+  const v = logo.view || (logo.view = { zoom: info.zoom, x: info.x, y: info.y, rotate: info.rotate, background: info.background, text_y: info.text_y });
   const canvas = el("canvas", { width: L.frame.width, height: L.frame.height, className: "logo-edit", title: t("menu.logo.moveHint") });
   const ctx = canvas.getContext("2d");
   const off = document.createElement("canvas");
@@ -217,10 +218,11 @@ function logoEditor(info, L) {
     ctx.drawImage(off, 0, 0);
     ctx.drawImage(L.frame, 0, 0);
     if (info.tag) ctx.drawImage(L.band, 0, 0);
-    if (info.text) plateText(ctx, L.name, info.text_colour);
+    if (info.text) plateText(ctx, L.name, info.text_colour, v.text_y);
     zoom.value = String(Math.log2(v.zoom));
     turn.value = String(v.rotate);
     if (document.activeElement !== turnText) turnText.value = String(Math.round(v.rotate * 10) / 10);
+    textY.value = String(v.text_y || 0);
   };
   const save = (now) => {
     clearTimeout(logo.saveTimer);
@@ -269,6 +271,13 @@ function logoEditor(info, L) {
   };
   turn.oninput = () => setTurn(turn.value, true);
   turnText.onchange = () => setTurn(turnText.value, false);
+  // the text up or down (pixels of the plate), when it is written
+  const textY = el("input", { type: "range", min: "-150", max: "150", step: "1", value: String(v.text_y || 0), disabled: !info.text });
+  textY.oninput = () => {
+    v.text_y = Math.abs(Number(textY.value)) <= 3 ? 0 : Number(textY.value); // stops at its place
+    draw();
+    save(false);
+  };
   const reset = el("button", { type: "button", textContent: t("menu.logo.moveReset") });
   reset.onclick = () => {
     Object.assign(v, { zoom: 1, x: 0, y: 0, rotate: 0 });
@@ -303,6 +312,9 @@ function logoEditor(info, L) {
     turnText,
     el("span", { textContent: "°" }),
     el("span", { className: "break" }),
+    el("span", { className: info.text ? "" : "muted", textContent: t("menu.logo.textY") }),
+    textY,
+    el("span", { className: "break" }),
     el("span", { textContent: t("menu.logo.background") }),
     colour,
     plate
@@ -313,13 +325,14 @@ function logoEditor(info, L) {
 
 // "RALLY" over the name on the 800x352 plate as scripts/rally-plate-text.ps1 writes them (Barlow Bold, the same
 // sizes and baselines, a long name squeezed); white with a soft shadow, or black
-function plateText(ctx, name, colour) {
+function plateText(ctx, name, colour, dy) {
   ctx.save();
   ctx.fillStyle = colour === "black" ? "#000" : "#fff";
   if (colour !== "black") Object.assign(ctx, { shadowColor: "rgba(0,0,0,.5)", shadowOffsetY: 4, shadowBlur: 8 });
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.font = "bold 56px AcrmgBarlow";
+  ctx.translate(0, dy || 0);
   ctx.fillText("RALLY", 400, 120);
   ctx.font = "bold 120px AcrmgBarlow";
   const w = ctx.measureText(name).width;
@@ -392,11 +405,13 @@ logo.setFrame = async function (changes) {
     background: info.background,
     text: info.text,
     text_colour: info.text_colour,
+    text_y: info.text_y,
     ...(logo.view || {}),
     ...changes,
   };
   try {
-    const r = await api("set_logo_frame", o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate, o.text, o.text_colour);
+    const r = await api("set_logo_frame", o.frame, o.tag, o.zoom, o.x, o.y, o.background || null, o.rotate, o.text, o.text_colour, o.text_y || 0);
+    logo.error = ""; // drawn again
     logo.saveTimer = 0;
     state.file = r.file;
     logo.render();

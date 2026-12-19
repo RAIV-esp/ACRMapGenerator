@@ -838,6 +838,7 @@ class Api:
         rotate: float = 0.0,
         text: bool = False,
         text_colour: str = "white",
+        text_y: float = 0.0,
     ) -> dict:
         """How the location's own logo is shown (logo_style.write_frame): put in the plate or fitted as it is, with or
         without the plate's ACRMG band, zoomed and moved in it, over a colour (None: the style's plate colour);
@@ -853,6 +854,7 @@ class Api:
             float(rotate),
             bool(text),
             text_colour,
+            float(text_y),
         )
         return {"file": self._file_info()}
 

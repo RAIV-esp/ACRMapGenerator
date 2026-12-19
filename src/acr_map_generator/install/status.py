@@ -248,6 +248,8 @@ def logo_changed(loc: dict, own: Path | None, options: dict | None = None) -> bo
                 text and loc.get("LogoTextColour", "white") != options.get("logo_text_colour", "white")
             ):
                 return True
+            if text and abs(float(loc.get("LogoTextOffsetY", 0)) - float(options.get("logo_text_y", 0))) > 1e-6:
+                return True
             for spec, key, default in (
                 ("LogoZoom", "logo_zoom", 1),
                 ("LogoOffsetX", "logo_x", 0),

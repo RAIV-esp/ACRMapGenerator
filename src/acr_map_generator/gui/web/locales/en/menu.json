@@ -48,5 +48,6 @@
   "menu.logo.ownTextColour": "The text's colour",
   "menu.logo.textWhite": "White text",
   "menu.logo.textBlack": "Black text",
-  "menu.logo.rotateExact": "The angle in degrees"
+  "menu.logo.rotateExact": "The angle in degrees",
+  "menu.logo.textY": "Text up / down"
 }

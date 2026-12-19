@@ -36,6 +36,7 @@ def test_spec_options_from_the_location():
         "logo_background": None,  # the style's plate colour
         "logo_text": False,
         "logo_text_colour": "white",
+        "logo_text_y": 0.0,
         "edge_posts": False,  # the builder's check of the road's width: off unless the project file asks
     }
     assert install.spec_options({"id": "x", "name": "X", "edge_posts": True})["edge_posts"] is True

@@ -100,6 +100,7 @@ def test_how_an_own_logo_is_shown_is_kept_in_the_project_file(tmp_path):
         "background": None,
         "text": False,
         "text_colour": "white",
+        "text_y": 0.0,
     }
     assert logo_style.read_frame(project) == on
     assert logo_style.write_frame(project, True, False, 1.5, -0.25, 0.123456, "#FFAA00", -30, True, "black")
