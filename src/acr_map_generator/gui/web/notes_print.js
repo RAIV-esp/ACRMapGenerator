@@ -35,14 +35,9 @@ notes.printRows = function (v) {
   for (const c of v.calls) byCall.set(c.call, [...(byCall.get(c.call) || []), c]);
   const rows = [];
   for (const [n, cs] of byCall) {
-    // a note of warnings only said right before a corner is that corner's warning ("! 3L", not "! / 3L")
-    const spots = [];
-    for (const c of cs.filter(isSpot)) {
-      const prev = spots[spots.length - 1];
-      if (prev && prev.kind === "note" && !(prev.extras || []).length && c.kind === "corner") {
-        spots[spots.length - 1] = { ...c, pre: [...(prev.pre || []), ...(c.pre || [])], link: prev.link };
-      } else spots.push(c);
-    }
+    // the call as it is: a note of words alone linked to the corner after it stays so ("! / 3L"), as the list shows
+    // it and the game says it
+    const spots = cs.filter(isSpot);
     const dist = cs.find((c) => c.kind === "distance");
     const fin = cs.find((c) => c.kind === "finish");
     const first = spots[0] || fin || cs[0];
