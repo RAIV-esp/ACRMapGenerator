@@ -28,7 +28,7 @@ const RALLY = {
   distance_sign: { name: "Distance board", plural: "Distance boards", color: "#f2f2f2", size: [0.48, 0.1] },
   jump_measure: { name: "Jump measure", plural: "Jump measures", color: "#f2f2f2", size: [0.35, 0.1] },
   corner_cut: { name: "Corner cut pole", plural: "Corner cut poles", color: "#d32f2f", size: [0.28, 0.28] },
-  canopy_tent: { name: "Canopy tent", plural: "Canopy tents", color: "#f2f2f2", size: [3.2, 3.2] },
+  canopy_tent: { name: "Canopy tent", plural: "Canopy tents", color: "#f2f2f2", size: [4.2, 4.2] },
   plastic_barrier: { name: "Plastic barrier", plural: "Plastic barriers", color: "#eceff1", size: [1.52, 0.54] },
   hay_bale: { name: "Wrapped bale, lying", plural: "Wrapped bales, lying", color: "#4a4d50", size: [1.5, 1.75], upright: "hay_bale_standing" },
   hay_bale_standing: { name: "Wrapped bale, standing", plural: "Wrapped bales, standing", color: "#4a4d50", size: [1.52, 1.52], upright: "hay_bale" },

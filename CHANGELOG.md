@@ -9,8 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Canopy tent** (3 · Props, Start, finish and STOP; #448): the game's white canopy tent of a control, 3.2 m square
-  and 3 m high. It comes with the start and STOP signs: placing them by rules puts one over the desk at the STOP, on the
+- **Canopy tent** (3 · Props, Start, finish and STOP; #448): the game's white canopy tent of a control, drawn 1.3
+  times as big (4.2 m square, 3.9 m high), so the desk and its marshals fit under it. It comes with the start and STOP signs: placing them by rules puts one over the desk at the STOP, on the
   right edge of the road, as the game's own stages have it; none at the start, where the game has its own start and
   the service park beside it. More by hand anywhere (the map's Control signs tool). As in the game, the car hits
   its legs and goes under its roof. Stage file: `kind = "canopy_tent"`. A stage whose signs were placed before has no

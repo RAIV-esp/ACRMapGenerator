@@ -91,8 +91,12 @@ CAR_FOOT = (3.0, 1.3, 4.6, 4.5)  # m: half its length and width, its footprint c
 # the STOP and TENT_EDGE m beyond the right edge, its legs on the road's side at the edge, square with the road, the
 # desk under its roof. None at the start: the game has its own start there, and the service park beside it with its
 # tents
-TENT_AT, TENT_EDGE = 2.0, 1.5
-TENT_HALF = 1.6  # m: half its side
+TENT_SCALE = 1.3  # the game's 3 m tent drawn this much bigger: 4.2 m square, 3.9 m high, its eave at 3 m
+TENT_HALF = round(1.6 * TENT_SCALE, 3)  # m: half its side
+TENT_LEG = round(1.535 * TENT_SCALE, 3)  # m from its middle to a leg's, along and across
+# its legs 0.4 m before the STOP and 3.6 m after it, the road's side ones at the edge: the desk (0.5 m after the STOP)
+# and a marshal (1.9 m) between them, the next marshal (4.2 m) clear
+TENT_AT, TENT_EDGE = 1.6, TENT_LEG
 TENT_CLEAR = 3.0  # m a spectator stands from its middle at least
 # m clear of a building's walls, as [scenery] draws it (#275): a spectator, a vehicle's footprint, a sign beside the road
 PERSON_CLEAR, CAR_CLEAR, SIGN_CLEAR = 1.0, 0.5, 0.5

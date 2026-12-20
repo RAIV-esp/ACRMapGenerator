@@ -25,7 +25,7 @@ import numpy as np
 
 from ..core.rally import GROUPS, LINES, MODELS, RallyConfig, livery_of
 from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
-from .rally import SideRoads, Track, Where, in_buildings, place
+from .rally import TENT_LEG, TENT_SCALE, SideRoads, Track, Where, in_buildings, place
 from .roadside import BARBED_GAP, BARBED_WIRE, LINE_PROPS, feet_height, line_prop_mesh, piece_transform, tape_lines
 
 PROPS = "/Game/Props/RallyProps/"
@@ -108,11 +108,20 @@ PIECES: dict[str, Piece] = {
         solid=("sHaybail", HAY), tilt=True, round=True,
     ),
     # the white canopy tent of a control (BC_CanopyTent: the game's stages have it fixed, its legs metal poles and its
-    # roof cloth): what the car hits is its legs, 2.3 m of 0.09 m tube at its corners; the roof is above any car
+    # roof cloth): what the car hits is its legs, tube at its corners; the roof is above any car. The game's 3 m tent
+    # drawn TENT_SCALE times as big, so the desk and marshals the builder stands at the STOP are under it, between its
+    # legs (rally.py tents)
     "canopy_tent": Piece(
-        PROPS + "CanopyTent/SM_CanopyTent3mt", (-1.6, 1.6, 0.0, 2.99, -1.6, 1.6), "rally_white",
+        PROPS + "CanopyTent/SM_CanopyTent3mt",
+        tuple(round(v * TENT_SCALE, 3) for v in (-1.6, 1.6, 0.0, 2.99, -1.6, 1.6)),
+        "rally_white",
         solid=("sMetalHollowSmall", "PM_WallMetalPole"),
-        shapes=tuple(("cylinder", {"radius": 0.045, "height": 2.33}, (x, 1.165, z)) for x in (-1.535, 1.535) for z in (-1.535, 1.535)),
+        place=((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), TENT_SCALE),
+        shapes=tuple(
+            ("cylinder", {"radius": round(0.045 * TENT_SCALE, 3), "height": round(2.33 * TENT_SCALE, 3)},
+             (x, round(1.165 * TENT_SCALE, 3), z))
+            for x in (-TENT_LEG, TENT_LEG) for z in (-TENT_LEG, TENT_LEG)
+        ),
     ),
     "intervention_car": Piece(
         CARS + "SuvA/SM_SuvA", (-2.55, 2.55, 0.0, 1.88, -1.19, 1.19), "rally_red", "x", 2, ("sMetalCar", BODY), True

@@ -693,15 +693,18 @@ def test_the_marshals_are_the_installs_not_the_builds(example_location):
 
 def test_the_canopy_tent_stops_the_car_at_its_legs_only():
     """#448: the game's canopy tent (BC_CanopyTent) is fixed, its legs metal poles: a thin cylinder at each corner, 2.33 m
-    high, and nothing under its roof."""
+    high in the game's 3 m tent, drawn 1.3 times as big; nothing under its roof."""
     assert "canopy_tent" in GROUPS["signs"]  # it comes with the start and the STOP
     tpl = ro.templates({"canopy_tent"}, ())["acrmg_rally_canopy_tent"]
     legs = tpl["bodies"][0]["shapes"]
     assert len(legs) == 4 and len({c["id"] for c in legs}) == 4
-    assert all(c["kind"] == "cylinder" and c["dimensions"]["height"] == 2.33 for c in legs)
+    assert all(
+        c["kind"] == "cylinder" and c["dimensions"]["height"] == pytest.approx(2.33 * 1.3, abs=0.01) for c in legs
+    )
+    assert tpl["acr_render"]["transform"]["scale"] == [1.3, 1.3, 1.3]
     assert all(c["acr_wall"] == "PM_WallMetalPole" for c in legs) and "knock_over" not in tpl
     corners = sorted((c["transform"]["position"][0], c["transform"]["position"][2]) for c in legs)
-    assert corners == [(-1.535, -1.535), (-1.535, 1.535), (1.535, -1.535), (1.535, 1.535)]
+    assert corners == [(-1.996, -1.996), (-1.996, 1.996), (1.996, -1.996), (1.996, 1.996)]
 
 
 def test_a_canopy_tent_stands_over_the_stop_desk_and_none_at_the_start():
@@ -711,8 +714,8 @@ def test_a_canopy_tent_stands_over_the_stop_desk_and_none_at_the_start():
     tents = of(objs, "canopy_tent")
     m, lat, off = t.locate([o["xy"] for o in tents])
     assert len(tents) == 1 and not notes
-    assert m[0] == pytest.approx(4902.0, abs=0.5)  # the STOP at 4900; the game has its own start
-    assert lat[0] < 0 and off[0] == pytest.approx(1.5, abs=0.1)  # right of the way of travel
+    assert m[0] == pytest.approx(4901.6, abs=0.5)  # the STOP at 4900; the game has its own start
+    assert lat[0] < 0 and off[0] == pytest.approx(2.0, abs=0.1)  # right of the way of travel, its legs at the edge
     assert tents[0]["heading"] == pytest.approx(float(t.heading(m[0])), abs=1.0)
     _, crowd, _ = rules(max_spectators=400)
     people = np.array([o["xy"] for o in of(crowd, "spectator")])

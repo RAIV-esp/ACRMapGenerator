@@ -362,9 +362,10 @@ function plain(name, box) {
   if (name === "hay_bale_standing") return p.post(0, 0, 0, y1, x1, x1, 0x3d4043, 20).post(0, 0, y1, y1 + 0.01, x1 * 0.8, x1 * 0.8, 0x5c6165, 20);
   if (name === "straw_bale_standing") return p.post(0, 0, 0, y1, x1, x1, 0xd4a94a, 20).post(0, 0, y1, y1 + 0.01, x1 * 0.72, x1 * 0.72, 0xb98d35, 20).post(0, 0, y1 + 0.01, y1 + 0.02, x1 * 0.32, x1 * 0.32, 0x9c7428, 16);
   if (name === "canopy_tent") {
-    // its legs at the corners, the valance round the top and the roof up to its peak
-    const e = x1 - 0.06, low = 2.33, eave = 2.6;
-    for (const [x, z] of [[-e, -e], [e, -e], [e, e], [-e, e]]) p.post(x, z, 0, low, 0.045, 0.045, METAL, 6);
+    // its legs at the corners, the valance round the top and the roof up to its peak (the game's 3 m tent, as big as
+    // its box: rally_objects.py TENT_SCALE)
+    const k = x1 / 1.6, e = x1 - 0.06 * k, low = 2.33 * k, eave = 2.6 * k;
+    for (const [x, z] of [[-e, -e], [e, -e], [e, e], [-e, e]]) p.post(x, z, 0, low, 0.045 * k, 0.045 * k, METAL, 6);
     p.box(x0, x1, low, eave, z0, z0 + 0.02, WHITE).box(x0, x1, low, eave, z1 - 0.02, z1, WHITE).box(x0, x0 + 0.02, low, eave, z0, z1, WHITE).box(x1 - 0.02, x1, low, eave, z0, z1, WHITE);
     const top = [0, y1, 0], c = [[x0, eave, z0], [x1, eave, z0], [x1, eave, z1], [x0, eave, z1]];
     for (let k = 0; k < 4; k++) p.tri(c[k], c[(k + 1) % 4], top, k % 2 ? 0xe6e8ea : WHITE);
