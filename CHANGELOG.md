@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF
   (`<location>-<stage>-a4.pdf`). The page does not turn between linked corners. The title is set in Barlow, now
   shipped with the app (#475).
+- **The 3D view shows Ground look** (6 · Build, 3D): the ground in the colours of the game's own textures (2 · Terrain,
+  Ground look), not the aerial imagery: grass, banks and rock by their slope, the verge and the ditches, the land cover
+  map's fields and forest floor. Plain colours, so the ditches, walls and the rest beside the road stand out. The
+  legend's "ground" buttons switch between "aerial" and "game"; the view starts as the stage's own Ground look setting.
 - **A difficulty of the stage's own in the game's menu.** Build estimates it (1-10) from the stage's pacenotes: tight
   corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
   game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 7 · Menu
