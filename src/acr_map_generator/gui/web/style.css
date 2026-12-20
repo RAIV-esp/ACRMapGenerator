@@ -465,6 +465,10 @@ body.step-install #step-pane { padding: 16px 20px; }
 .inst-ok { color: #2e9d47; }
 .inst-old { color: var(--warn); }
 .inst-location { margin: 8px 0 6px; font-size: 14px; }
+/* after an install, for a few seconds (install.js CREDITS_NOTE_S): crediting the stage where it is shown */
+.inst-credits-note { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 13px; transition: opacity .4s; }
+.inst-credits-note.fading { opacity: 0; }
 .inst-location .inst-posts { margin-left: 16px; font-size: 13px; }
 .inst-table select { font: inherit; font-size: 12px; padding: 1px 4px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
 .inst-spec { margin-top: 10px; border: 1px solid var(--line); border-radius: 4px; }
