@@ -49,6 +49,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
   game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 7 · Menu
   shows it, with its inputs; stages built before keep the template's 7 until built again (Build, then Install) (#415).
+- **The stage's own road width in the game's menu.** The stage selection's "Road Width" is the median width of the
+  stage's timed road, measured by Build, instead of 4.5 m on every stage. The game's own stages show widths set by
+  hand (4.3 to 8 m); a measured one is often narrower. Stages built before keep 4.5 m until built again (Build, then
+  Install) (#418).
 - **7 · Menu: your own location tile and stage pictures.** Choose an image for the location's card on the main menu
   and one for each stage (PNG, JPG, WebP, SVG, BMP, GIF or TIFF, any size). The stage's backdrop, banner and lobby
   picture are all cut from its picture. Frames show what the game will show of it: drag them, zoom in, and see each

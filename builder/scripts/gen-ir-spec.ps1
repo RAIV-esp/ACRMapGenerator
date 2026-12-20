@@ -292,6 +292,13 @@ if ($irJson.difficulty -and $null -ne $irJson.difficulty.level) {
     if ($level -lt 1 -or $level -gt 10) { throw "difficulty.level must be 1-10: $level" }
     $spec.Variants[0].DifficultyLevel = $level
 }
+# the menu's road width (fork extension, MenuRoadWidth.cs): the IR's median width of the timed gates, to 0.1 m as the game
+# shows it; without one, Hafren's 4.5
+if ($irJson.difficulty -and $null -ne $irJson.difficulty.width_m) {
+    $width = [math]::Round([double]$irJson.difficulty.width_m, 1)
+    if ($width -le 0 -or $width -gt 50) { throw "difficulty.width_m must be 0-50 m: $width" }
+    $spec.Variants[0].RoadWidth = $width
+}
 if ($SkySection) { $spec.SkySection = $SkySection }
 elseif ($irJson.coordinates.start_geo) {
     # the sun of the stage's own place, as config/sky.toml's fields: a local summer afternoon. The time zone: the legal

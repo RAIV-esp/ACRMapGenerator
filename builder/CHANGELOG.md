@@ -18,6 +18,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `DifficultyLevelData` is the mean of its stages' rounded half up, in its Easy / Medium / Hard band, instead of the
   surface template's. Round-trip self-checks against the templates' own values; `verify` checks the levels, the
   location's value and band, and the bands against the game's `DT_TracksDifficultiesRanges`.
+- Menu (fork extension, `MenuRoadWidth.cs`): an IR stage's own road width. `gen-ir-spec.ps1` passes the Stage IR's
+  `difficulty.width_m` (the median width of the timed gates, to 0.1 m) as the variant's `RoadWidth`, written to
+  `AverageRoadWidness` (the stage selection's "Road Width") instead of Hafren South's 4.5. A round-trip self-check
+  against the template's own value; `verify` checks it.
 
 ### Changed
 

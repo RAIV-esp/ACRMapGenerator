@@ -122,6 +122,7 @@ internal static class Verify
             Weather.Check(s, tr, vr, Rows(van, DbTables[1]), Rows(van, DbTables[2]), C);   // fork extension: the region's weather (Weather.cs)
             MenuInfo.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's own start location (MenuInfo.cs)
             MenuDifficulty.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's difficulty (MenuDifficulty.cs)
+            MenuRoadWidth.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's road width (MenuRoadWidth.cs)
             if (s.Location.Surface is { } surface)
             {
                 var src = Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[MenuLocations.Surfaces[surface].variant]);
