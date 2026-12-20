@@ -30,7 +30,7 @@ Kind = Literal[
     "spectator",
 ]  # fmt: skip
 GROUPS: dict[str, tuple[str, ...]] = {
-    # the control signs, and the canopy tent near the start and the STOP that comes with them
+    # the control signs, and the canopy tent near the STOP that comes with them
     "signs": (
         "start",
         "time_control",

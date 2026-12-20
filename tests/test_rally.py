@@ -704,12 +704,12 @@ def test_the_canopy_tent_stops_the_car_at_its_legs_only():
     assert corners == [(-1.535, -1.535), (-1.535, 1.535), (1.535, -1.535), (1.535, 1.535)]
 
 
-def test_a_canopy_tent_stands_near_the_start_and_near_the_stop_off_the_road():
+def test_a_canopy_tent_stands_near_the_stop_off_the_road_and_none_at_the_start():
     t, objs, notes = rules(max_spectators=0)
     tents = of(objs, "canopy_tent")
     m, _, off = t.locate([o["xy"] for o in tents])
-    assert len(tents) == 2 and not notes
-    assert 90 <= sorted(m)[0] <= 125 and 4890 <= sorted(m)[1] <= 4940  # the start at 100 m, the STOP at 4900
+    assert len(tents) == 1 and not notes
+    assert 4890 <= m[0] <= 4940  # the STOP at 4900; the game has its own start
     assert all(3.0 - 0.1 <= o <= 8.0 + 0.1 for o in off)
     # clear of the vehicles placed after them
     cars = [o["xy"] for o in of(objs, "ambulance", "intervention_car")]

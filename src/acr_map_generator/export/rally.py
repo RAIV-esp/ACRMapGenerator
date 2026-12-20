@@ -86,12 +86,12 @@ STRAIGHT = 1 / 57.0  # 1/m: the mean curvature over 20 m of a stretch that count
 CAR_OFF = (6.0, 14.0)  # m beyond the edge where an ambulance may stand (its middle)
 CAR_LEVEL = 0.5  # m its footprint may rise or fall
 CAR_FOOT = (3.0, 1.3, 4.6, 4.5)  # m: half its length and width, its footprint clear of the edge and of a tree trunk
-# the canopy tent of a control, one near the start and one near the STOP: 3.2 m square, its middle 3 to 8 m beyond
-# the edge (a metre of ground between it and the road at least), as the game's own stages have it near their ends
+# the canopy tent of a control near the STOP: 3.2 m square, its middle 3 to 8 m beyond the edge (a metre of ground
+# between it and the road at least), as the game's own stages have it near their ends. None at the start: the game
+# has its own start there, and the service park beside it with its tents
 TENT_OFF = (3.0, 8.0)
 TENT_FOOT = (1.6, 1.6, 1.0, 2.5)
-TENT_START = (-10.0, 25.0)  # m about the start where it may stand
-TENT_STOP = (-10.0, 40.0)  # about the STOP
+TENT_STOP = (-10.0, 40.0)  # m about the STOP where it may stand
 # m clear of a building's walls, as [scenery] draws it (#275): a spectator, a vehicle's footprint, a sign beside the road
 PERSON_CLEAR, CAR_CLEAR, SIGN_CLEAR = 1.0, 0.5, 0.5
 TAPE_CLEAR, TAPE_MIN = 0.3, 2.0  # m: a tape stops this far from a wall; a piece of it shorter than this is dropped
@@ -349,17 +349,17 @@ class _Placer:
             self.notes.append(f"the STOP is only {stop - w.finish:.0f} m after the finish")
 
     def tents(self) -> None:
-        """A canopy tent near the start and one near the STOP, on level ground off the road."""
-        stop = self.stop_at()
-        for what, m, (a, b) in (("start", self.w.start, TENT_START), ("STOP", stop, TENT_STOP)):
-            if m is None:
-                continue
-            at = self.parking(m + a, m + b, offs=TENT_OFF, foot=TENT_FOOT, aim=TENT_OFF[0])
-            if at is None:
-                self.notes.append(f"no level ground for the canopy tent at the {what} ({m:.0f} m)")
-                continue
-            self.put("canopy_tent", at[2], self.t.heading(at[0]))
-            self.taken.append((at[2], np.hypot(*TENT_FOOT[:2])))
+        """A canopy tent near the STOP, on level ground off the road."""
+        m = self.stop_at()
+        if m is None:
+            return
+        a, b = TENT_STOP
+        at = self.parking(m + a, m + b, offs=TENT_OFF, foot=TENT_FOOT, aim=TENT_OFF[0])
+        if at is None:
+            self.notes.append(f"no level ground for the canopy tent at the STOP ({m:.0f} m)")
+            return
+        self.put("canopy_tent", at[2], self.t.heading(at[0]))
+        self.taken.append((at[2], np.hypot(*TENT_FOOT[:2])))
 
     def stop_at(self) -> float | None:
         w = self.w
