@@ -107,7 +107,8 @@ src/acr_map_generator/
                    background thread, progress, cancel), view_cache.py (Viewer: an image remade only when its step
                    was built again; map overlays), map_views.py (built_view: LiDAR centre line, width, grade,
                    timing, where the start goes; the IR, point cloud, terrain, surface, canopy, land cover, road edges),
-                   scene3d.py (the 3D view's scene), pacenotes.py (the calls for the map, their edits and versions),
+                   scene3d.py (the 3D view's scene), ground_look.py (its Ground look colours), pacenotes.py (the
+                   calls for the map, their edits and versions),
                    replay.py (the replay's cameras, placed again at each change by hand)
   install/         8 · Install: the ACR mod built by builder/ and installed in the game; folders.py (the game, the
                    builder's work folder, ~mods), stage_spec.py (a stage's ACR id, sky, weather, road look, the spec's
