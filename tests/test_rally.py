@@ -596,6 +596,14 @@ def test_placing_some_kinds_again_keeps_the_others(monkeypatch):
     mine = {"kind": "corner_cut", "at": [1.7, 41.0], "heading": 0.0}  # no rule: the group placed again keeps it
     stage.config.rally = RallyConfig(objects=[mine])
     assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])[0]] == ["corner_cut", "distance_sign"]
+    # the canopy tents come with the start and STOP signs: placed again by rules, the old ones (by hand too) go
+    old = {"kind": "canopy_tent", "at": [1.9, 41.0], "heading": 0.0}
+    tent = {"kind": "canopy_tent", "at": [1.95, 41.0], "heading": 0.0}
+    monkeypatch.setattr(
+        rally_view, "generate", lambda stage, course=False: (new + [o("distance_sign", 1.8)] * course + [tent], [])
+    )
+    stage.config.rally = RallyConfig(objects=[old])
+    assert [x["at"][0] for x in rally_view.replaced(stage, GROUPS["signs"])[0] if x["kind"] == "canopy_tent"] == [1.95]
     stage.config.rally = RallyConfig()
     assert rally_view.replaced(stage, ["start"])[0] == new[:1]  # nothing placed yet: what was asked for only
     assert [x["kind"] for x in rally_view.replaced(stage, GROUPS["course"])[0]] == ["distance_sign"]
