@@ -759,7 +759,8 @@ green and ripe fields, bare soil, meadow, forest floor, scrub, yards and wetland
 `native_terrain_texturing.py`). Banks, steep faces and the verge stay as they are. The textures go with the regional
 style, with Greece's own soil, meadow and needles and Monte Carlo's needles; for a mix of your own, with the style most of it is from.
 
-**In the 3D view** (6 · Build, 3D; the tick box "ground look", shown for a stage with `enabled = true`): the terrain in
+**In the 3D view** (6 · Build, 3D; the legend's "ground" buttons, "aerial" or "game": it starts in "game" for a stage with
+`enabled = true`, else in "aerial"): the terrain in
 plain colours, sorted as the builder sorts it: the road, the verge and the ditches by their surface code, then banks and
 steep faces by `dirt_slope_deg` and `rock_slope_deg`, then the land cover map (with `land_cover`), then `grass`. Each
 colour is the one the game draws that texture in (its mean colour, saturation and tint from the builder's

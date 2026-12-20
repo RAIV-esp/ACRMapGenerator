@@ -124,7 +124,9 @@ async function show(keys) {
   v3.root = new THREE.Group();
   v3.scene.add(v3.root);
   document.getElementById("v3-rally").hidden = true; // until a stage has rally items
-  document.getElementById("v3-ground").hidden = !scs.some((sc) => sc.native_ground); // a stage drawn in the game's textures
+  document.getElementById("v3-ground").hidden = !scs.some((sc) => sc.native_ground); // the game's Ground look to switch to
+  v3.groundChoice = null; // each stage as its own Ground look setting, until a button says otherwise
+  v3.groundOwn = scs.some((sc) => sc.native_ground && sc.native_ground.enabled);
   const groups = scs.map((sc) => {
     const g = new THREE.Group();
     g.position.set(sc.origin.easting - o0.easting, 0, -(sc.origin.northing - o0.northing));
@@ -187,7 +189,7 @@ async function show(keys) {
         o.material = aerial;
         if (ng) {
           groundColours(g, code, ng, cover, sc.gates);
-          o.userData.looks = { aerial, native: new THREE.MeshLambertMaterial({ vertexColors: true, ...stencil }) };
+          o.userData.looks = { aerial, native: new THREE.MeshLambertMaterial({ vertexColors: true, ...stencil }), own: ng.enabled };
         }
         o.renderOrder = 0;
       });
@@ -399,15 +401,15 @@ function groundColours(g, code, ng, cover, gates) {
   g.setAttribute("color", new THREE.BufferAttribute(out, 3));
 }
 
-// the Ground look toggle: the game's textures as plain colours, or the aerial imagery
-const GROUND_KEY = "acrmg.v3.ground";
-function groundShown() {
-  return localStorage.getItem(GROUND_KEY) !== "0";
-}
+// the ground: the game's Ground look as plain colours, or the aerial imagery. Each stage starts as its own setting
+// (2 · Terrain); a button shows every stage the other way, until the view loads again
 function applyGround() {
-  const box = document.querySelector("#v3-ground input");
-  if (box) box.checked = groundShown();
-  if (v3.root) v3.root.traverse((o) => o.userData.looks && (o.material = groundShown() ? o.userData.looks.native : o.userData.looks.aerial));
+  const native = v3.groundChoice ?? v3.groundOwn;
+  document.querySelectorAll("#v3-ground button").forEach((b) => b.classList.toggle("on", (b.dataset.look === "native") === native));
+  if (v3.root) v3.root.traverse((o) => {
+    const l = o.userData.looks;
+    if (l) o.material = (v3.groundChoice ?? l.own) ? l.native : l.aerial;
+  });
 }
 
 // planar UVs: the aerial texture is north up over bounds (x0, z0, x1, z1)
@@ -1865,10 +1867,10 @@ function wireHud() {
   document.querySelector("#v3-rally input").onchange = (e) => setBox("rally", e.target.checked);
   document.querySelector("#v3-scenery input").onchange = (e) => setBox("scenery", e.target.checked);
   document.querySelector("#v3-edges input").onchange = (e) => setBox("edges", e.target.checked);
-  document.querySelector("#v3-ground input").onchange = (e) => {
-    localStorage.setItem(GROUND_KEY, e.target.checked ? "1" : "0");
+  document.querySelectorAll("#v3-ground button").forEach((b) => (b.onclick = () => {
+    v3.groundChoice = b.dataset.look === "native";
     applyGround();
-  };
+ }));
   window.applyBoxes3d();
   icon("v3-start", "start");
   icon("v3-countdown", "countdown");

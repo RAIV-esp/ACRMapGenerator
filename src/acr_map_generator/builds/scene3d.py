@@ -142,7 +142,8 @@ def ir_scene(stage_id: str, variant: str | None = None) -> dict:
 
 
 def _native_ground(stage_id: str, st, ir: dict, ir_dir: Path) -> dict | None:
-    """The stage's Ground look for the 3D view (builds/ground_look.py), None when it draws the aerial imagery. Read from
+    """The stage's Ground look for the 3D view (builds/ground_look.py), `enabled` when the stage has it on (the view
+    starts in it then, else in the aerial imagery, and switches between the two). Read from
     the stage file with its Terrain draft (as the Terrain step shows it): Install takes it from the stage file, and the
     Stage IR needs no new build for it. `cover`: the land cover map's picture (path, bounds_xz), with land_cover and a
     map in the Stage IR, else None."""
@@ -150,11 +151,9 @@ def _native_ground(stage_id: str, st, ir: dict, ir_dir: Path) -> dict | None:
     from . import ground_look
 
     cfg = read(terrain_text(stage_id))
-    if not cfg["enabled"]:
-        return None
     from ..install.stage_spec import road_style
 
-    out = ground_look.look(cfg) | ground_look.worn_edges(ir, road_style(ir_dir))
+    out = {"enabled": cfg["enabled"]} | ground_look.look(cfg) | ground_look.worn_edges(ir, road_style(ir_dir))
     colours = out.pop("cover")
     out["cover"] = ground_look.cover_image(ir_dir, colours, st.area.data_dir / "viewer") if cfg["land_cover"] else None
     return out

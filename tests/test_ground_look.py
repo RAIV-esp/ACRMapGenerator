@@ -78,7 +78,7 @@ def test_the_scene_has_a_ground_look_only_when_the_stage_draws_the_games_texture
 
     st = SimpleNamespace(area=SimpleNamespace(data_dir=tmp_path / "data"))
     monkeypatch.setattr(scene3d, "terrain_text", lambda _id: "")
-    assert scene3d._native_ground("x", st, {}, tmp_path / "ir") is None
+    assert scene3d._native_ground("x", st, {}, tmp_path / "ir")["enabled"] is False  # the view can still switch to it
     monkeypatch.setattr(scene3d, "terrain_text", lambda _id: '[native_ground]\nenabled = true\nrock = "lichen"\n')
     got = scene3d._native_ground("x", st, {}, tmp_path / "ir")
     assert got["cover"] is None and got["rock_slope_deg"] == DEFAULTS["rock_slope_deg"] and got["worn"] == []
