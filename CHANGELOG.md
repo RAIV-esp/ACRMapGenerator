@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the service park beside it. More by hand anywhere (the map's Control signs tool). As in the game, the car hits
   its legs and goes under its roof. Stage file: `kind = "canopy_tent"`. A stage whose signs were placed before has no
   tent until you place that group by rules again (it places its signs again too).
+- **Safety netting** (3 · Props, Road lines; #448): the game's orange safety netting along the road, drawn by hand as
+  the tape, 1.8 m beyond the edge unless you set it. A wooden stake every 6 m, each leaning a little its own way, the
+  netting tied 1 m up and hanging to 0.2 m, as in the game's own stages. The car knocks the stakes over and the netting
+  with them. Stage file: `[roadside]` run `kind = "safety_net"`.
 - **Straw bale, and bales standing on end** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in
   Alsace's fields, by hand anywhere, on the road too, solid as the other bale. Both bales come lying on their side or
   standing on end, each its own tool, and a bale's card switches it between the two. Stage file: `straw_bale`,

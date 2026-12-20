@@ -423,6 +423,21 @@ const TAPE_REPEAT = 0.4; // m, rally_objects.py
 async function tape(node) {
   const color = { rally_tape_red: 0xc4161c, rally_tape_green: 0x2c6e2c }[node.material?.name];
   if (color !== undefined) return [{ geometry: node.geometry, material: lit({ color }) }];
+  const map = await picture(svg(64, 16, '<path d="M0 0h64v16H0z" fill="#e8e8e4"/><path d="M0 16L12 0H44L32 16z" fill="#c4161c"/>'));
+  return [{ geometry: along(node, TAPE_REPEAT), material: lit({ map }) }];
+}
+
+// --- the safety netting: the Stage IR's own band, 0.8 m high, orange cords in a diamond mesh (0.5 m a repeat) ---
+const NET_REPEAT = 0.5; // m, rally_objects.py
+async function net(node) {
+  // the cords white on black: what is seen of it (alphaMap), all of it orange
+  const cords = Array.from({ length: 5 }, (_, i) => `M${i * 16 - 32} 64l32-64M${i * 16} 64l-32-64`).join("");
+  const alphaMap = await picture(svg(40, 64, `<path d="M0 0h40v64H0z"/><path d="${cords}" stroke="#fff" stroke-width="3.2" fill="none"/><path d="M0 1.5h40M0 62.5h40" stroke="#fff" stroke-width="3"/>`));
+  return [{ geometry: along(node, NET_REPEAT), material: Object.assign(lit({ color: 0xe85c10 }), { alphaMap, alphaTest: 0.3 }) }];
+}
+
+// a band's geometry with its picture along it, `repeat` m a time
+function along(node, repeat) {
   // how far along each corner is: its quads (start, end, end lower, start lower) one after the other, each twice
   const p = node.geometry.getAttribute("position"),
     uv = new Float32Array(p.count * 2);
@@ -432,12 +447,11 @@ async function tape(node) {
     const a = far.get(key(i)) ?? 0;
     const b = a + Math.hypot(p.getX(i + 1) - p.getX(i), p.getY(i + 1) - p.getY(i), p.getZ(i + 1) - p.getZ(i));
     if (!far.has(key(i + 1))) far.set(key(i + 1), b);
-    uv.set([a, 1, b, 1, b, 0, a, 0].map((v, k) => (k % 2 ? v : v / TAPE_REPEAT)), i * 2);
+    uv.set([a, 1, b, 1, b, 0, a, 0].map((v, k) => (k % 2 ? v : v / repeat)), i * 2);
   }
   const geometry = node.geometry.clone();
   geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  const map = await picture(svg(64, 16, '<path d="M0 0h64v16H0z" fill="#e8e8e4"/><path d="M0 16L12 0H44L32 16z" fill="#c4161c"/>'));
-  return [{ geometry, material: lit({ map }) }];
+  return geometry;
 }
 
 const solid = (p) => ({ geometry: p.geometry(), material: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) });
@@ -446,6 +460,7 @@ const faced = async (geometry, art) => ({ geometry, material: lit({ map: await p
 // it (its box says the size); null: no shape of its own
 export async function rallyShape(name, node) {
   if (/^tape_\d+$/.test(name)) return tape(node);
+  if (/^net_\d+$/.test(name)) return net(node);
   node.geometry.computeBoundingBox();
   const { min, max } = node.geometry.boundingBox;
   const box = [min.x, max.x, min.y, max.y, min.z, max.z];
