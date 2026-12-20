@@ -356,7 +356,11 @@ function plain(name, box) {
   const [x0, x1, y0, y1, z0, z1] = box;
   const p = new Parts();
   if (name === "plastic_barrier") return p.loft([[z0, y0], [z1, y0], [z1 * 0.9, y0 + 0.28 * y1], [z1 * 0.35, y0 + 0.62 * y1], [z1 * 0.35, y1], [z0 * 0.35, y1], [z0 * 0.35, y0 + 0.62 * y1], [z0 * 0.9, y0 + 0.28 * y1]], x0, x1, 0xe4e8ea); // along z: turned below
-  if (name === "hay_bale") return p.wheel(0, y1 / 2, z0, z1, y1 / 2, 0xd4a94a, 12).wheel(0, y1 / 2, z0 - 0.01, z1 + 0.01, y1 * 0.33, 0xb98d35, 12);
+  // the bales: the wrapped one dark with a lighter face, the straw one with its rings; lying along z or standing on end
+  if (name === "hay_bale") return p.wheel(0, y1 / 2, z0, z1, y1 / 2, 0x3d4043, 20).wheel(0, y1 / 2, z0 - 0.01, z1 + 0.01, y1 * 0.4, 0x5c6165, 20);
+  if (name === "straw_bale") return p.wheel(0, y1 / 2, z0, z1, y1 / 2, 0xd4a94a, 20).wheel(0, y1 / 2, z0 - 0.01, z1 + 0.01, y1 * 0.36, 0xb98d35, 20).wheel(0, y1 / 2, z0 - 0.02, z1 + 0.02, y1 * 0.16, 0x9c7428, 16);
+  if (name === "hay_bale_standing") return p.post(0, 0, 0, y1, x1, x1, 0x3d4043, 20).post(0, 0, y1, y1 + 0.01, x1 * 0.8, x1 * 0.8, 0x5c6165, 20);
+  if (name === "straw_bale_standing") return p.post(0, 0, 0, y1, x1, x1, 0xd4a94a, 20).post(0, 0, y1, y1 + 0.01, x1 * 0.72, x1 * 0.72, 0xb98d35, 20).post(0, 0, y1 + 0.01, y1 + 0.02, x1 * 0.32, x1 * 0.32, 0x9c7428, 16);
   if (name === "canopy_tent") {
     // its legs at the corners, the valance round the top and the roof up to its peak
     const e = x1 - 0.06, low = 2.33, eave = 2.6;

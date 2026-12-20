@@ -1,7 +1,7 @@
 """A stage file's [rally]: what a rally day puts along the stage (the app's 3 · Props, Rally day).
 
 Control signs (start, flying finish, STOP and their warnings), radio and medical points, red and white tape, no-public
-signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons, cones, hay bales and lines
+signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons, cones, wrapped and straw bales and lines
 of crowd barriers, anywhere on the map. export/rally.py places them by its rules (the ones of the FIA and RFEDA safety guides the game has the pieces
 for) and makes the Stage IR's objects of them.
 
@@ -23,7 +23,7 @@ Kind = Literal[
     "tape", "crowd_barrier",
     "no_public",
     "junction_arrow", "distance_sign", "jump_measure", "corner_cut",
-    "plastic_barrier", "hay_bale",
+    "plastic_barrier", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing",
     "ambulance", "intervention_car", "service_car",
     "parked_car", "crew_van", "recovery_tractor",
     "bale_left", "bale_right", "chevron_left", "chevron_right", "cone",
@@ -39,7 +39,17 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "barriers": ("plastic_barrier",),
     "vehicles": ("ambulance", "intervention_car", "service_car"),
     "parked": ("parked_car", "crew_van", "recovery_tractor"),
-    "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
+    "chicane": (
+        "bale_left",
+        "bale_right",
+        "chevron_left",
+        "chevron_right",
+        "cone",
+        "hay_bale",
+        "hay_bale_standing",
+        "straw_bale",
+        "straw_bale_standing",
+    ),
     "public": ("spectator",),
     "tents": ("canopy_tent",),
 }
