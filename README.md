@@ -70,8 +70,9 @@ and satellite imagery elsewhere. All of it: [docs/data-sources.md](docs/data-sou
 
 ## Status
 
-Still in development, but tested all the way, from drawing a Route on the map to driving the stage in the game. The
-menu's own pictures are still to come, and each release improves how the stages look.<br/>
+Still in development, but tested all the way, from drawing a Route on the map to driving the stage in the game, with
+the location's own logo, tile, stage pictures and rally plates in the game's menu. Each release improves how the stages
+look.<br/>
 For what changed, see the [CHANGELOG](CHANGELOG.md); for what is next, the [roadmap](docs/roadmap.md).
 
 ## Credit and licences
