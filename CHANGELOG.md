@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The app in Spanish** (Settings, Language: Español), translated by @RAIV-esp (#445).
+
 ## [0.11.0] - 2026-12-21
 
 ### Added
