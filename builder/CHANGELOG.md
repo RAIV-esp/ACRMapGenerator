@@ -93,6 +93,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Registry (fork extension): a new location's `Discipline` is Rally whatever it is cloned from. A Snow location, cloned
+  from Livigno (the game's one circuit), was listed as a circuit. `verify` checks it (ACRMG #419).
 - Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a
   Tarmac or Snow stage's sectors showed gravel in the menu. Every stage with a `Location.Surface` (IR stages, and DR2 France,
   Germany, Spain and Sweden) gets its kind now (`MenuSurfaces.cs`), checked first by a round trip of the game's own sector

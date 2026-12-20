@@ -246,6 +246,8 @@ internal static class Registry
         var l = locs[s.Location.Template!].Clone(locRow);
         l.Set(I("DBTrackLocation", "Name"), DbTable.InvariantText(s.Location.Name ?? locRow));
         l.Set(I("DBTrackLocation", "HistoryAndTrivia"), DbTable.InvariantText(s.Location.Description ?? ""));
+        // fork extension: a rally whatever its template; Snow's, Livigno, is the game's one circuit (ACRMG #419)
+        l.Set(I("DBTrackLocation", "Discipline"), locs.DbRef("Disciplines", "Rally"));
         if (s.Location.Country is not null) l.Set(I("DBTrackLocation", "Country"), locs.DbRef("Countries", s.Location.Country));
         if (s.Location.Tile is not null) l.Set(I("DBTrackLocation", "BackgroundImage"), locs.DbRef("TracksLocationsBackgrounds", s.Location.Tile));
         if (s.Location.Logo is not null) l.Set(I("DBTrackLocation", "Logo"), locs.DbRef("TracksLocationsLogos", s.Location.Logo));
