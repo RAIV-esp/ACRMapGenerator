@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Canopy tent** (3 · Props, Start, finish and STOP; #448): the game's white canopy tent of a control, drawn 1.3
+  times as big (4.2 m square, 3.9 m high), so the desk and its marshals fit under it. It comes with the start and STOP signs: placing them by rules puts one over the desk at the STOP, on the
+  right edge of the road, as the game's own stages have it; none at the start, where the game has its own start and
+  the service park beside it. More by hand anywhere (the map's Control signs tool). As in the game, the car hits
+  its legs and goes under its roof. Stage file: `kind = "canopy_tent"`. A stage whose signs were placed before has no
+  tent until you place that group by rules again (it places its signs again too).
 - **Straw bale, and bales standing on end** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in
   Alsace's fields, by hand anywhere, on the road too, solid as the other bale. Both bales come lying on their side or
   standing on end, each its own tool, and a bale's card switches it between the two. Stage file: `straw_bale`,
