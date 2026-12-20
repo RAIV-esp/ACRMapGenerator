@@ -1,6 +1,6 @@
 {
   "pacenotes.spell": "Escribir las notas con palabras (para principiantes)",
-  "pacenotes.spell.title": "Las notas con palabras, tal como las dice el copiloto. Desactivado: la notación de las notas (pacenotes) (→ enlaza con, + y, ⁺ ⁻ más / menos, ! precaución, ᴸᵍ larga, > se cierra, < se abre, @ en, / sobre); la página Pacenotes de la wiki lo explica",
+  "pacenotes.spell.title": "Las notas con palabras, tal como las dice el copiloto. Desactivado: la notación de las notas (pacenotes) (/ enlaza con, + y, ⁺ ⁻ más / menos, ! precaución, ᴸᵍ larga, > se cierra, < se abre, @ en, ^ cambio de rasante, ^^ salto, KNS curvas leves, BR frenada, SD reduce); la página Pacenotes de la wiki lo explica",
   "pacenotes.mode.map": "Mapa",
   "pacenotes.mode.map.title": "Las notas en el mapa: haz clic para cambiarlas",
   "pacenotes.mode.3d": "3D",
@@ -79,8 +79,8 @@
   "pacenotes.next.title": "Cómo sigue la curva siguiente a esta: en la misma nota (enlaza con / y), o en una nota propia",
   "pacenotes.next.wordsTitle": "Cómo sigue la curva siguiente a estas palabras: en la misma nota (enlaza con / y), o en una nota propia",
   "pacenotes.next.auto": "siguiente: automático",
-  "pacenotes.next.into": "→ enlaza con la siguiente",
-  "pacenotes.next.and": "→ y siguiente",
+  "pacenotes.next.into": "siguiente: / enlaza con",
+  "pacenotes.next.and": "siguiente: + y",
   "pacenotes.next.own": "siguiente: nota propia",
   "pacenotes.suggest.wider": "Radio {{radius}} m: más ancha que la mayoría de las horquillas, como las {{name}} de los tramos propios del juego. Haz clic para llamarla así.",
   "pacenotes.suggest.tighter": "Radio {{radius}} m: más cerrada que la mayoría de las horquillas, como las {{name}} de los tramos propios del juego. Haz clic para llamarla así.",

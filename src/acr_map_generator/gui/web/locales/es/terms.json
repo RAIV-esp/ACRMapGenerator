@@ -26,7 +26,7 @@
   "terms.fetch": "Fetch",
   "terms.fetch.note": "La acción del paso 1: descargar los datos abiertos alrededor de un trazado",
   "terms.build": "Build",
-  "terms.build.note": "La acción del paso 7: crear el Stage IR a partir del proyecto",
+  "terms.build.note": "La acción del paso 6: crear el Stage IR a partir del proyecto",
   "terms.install": "Install",
   "terms.install.note": "La acción del paso 8: crear el mod y ponerlo en el juego",
   "terms.stageIr": "Stage IR",
