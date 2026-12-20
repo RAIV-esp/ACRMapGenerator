@@ -22,6 +22,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it waits for the project's Save, and the editor moving and zooming it looked only at what was saved, so a new image
   seemed not to be taken.
 
+### Changed
+
+- **The car in the 3D view is a low-poly rally hatchback** (4 · Pacenotes, playing the stage): solid and blue instead
+  of see-through red, with wide arches, a roof scoop, a rear wing with "ACRMG" on it, a front lip, a diffuser and
+  lit headlights. A rally hatchback's proportions (3.57 m long, 2.23 m wheelbase), not any maker's design.
+
 ## [0.11.0] - 2026-12-21
 
 ### Added
