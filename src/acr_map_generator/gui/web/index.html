@@ -510,6 +510,27 @@
     <div class="actions"><button id="about-close" class="primary" data-i18n="common.close">Close</button></div>
   </div>
 </dialog>
+<dialog id="welcome-dialog" tabindex="-1">
+  <div class="wc-head">
+    <img src="icon.svg" alt="">
+    <div><h2 id="welcome-title">ACR Map Generator</h2><p id="welcome-sub"></p></div>
+  </div>
+  <div class="wc-tile">
+    <span class="ic">📋</span>
+    <div><b data-i18n="welcome.credits">Credit the stage when you publish or show it</b>
+      <div class="muted"><div data-i18n="welcome.credits.where">Put the tool and the open data's sources in a video's, a stream's or pictures' description.</div>
+      <div data-i18n="welcome.credits.why">The map data's licences and this app's terms of use require it.</div>
+      <div data-i18n="welcome.credits.copy">[📋 Copy credits] in Build or Install copies the text to paste.</div></div></div>
+  </div>
+  <div class="wc-tile support">
+    <span class="ic">♥</span>
+    <div><b data-i18n="welcome.support">ACRMG is free and open source</b>
+      <div class="muted"><div data-i18n="welcome.support.work">It is the work of its developer's time, passion and effort.</div>
+      <div data-i18n="welcome.support.ask">If it has helped you, please consider supporting it.</div></div>
+      <div class="wc-links"><button id="welcome-kofi" type="button">Ko-fi</button><button id="welcome-sponsors" type="button">GitHub Sponsors</button></div></div>
+  </div>
+  <div class="wc-foot"><button id="welcome-close" class="primary wc-close" type="button" disabled><span id="welcome-close-text"></span><span class="fill"></span></button></div>
+</dialog>
 <dialog id="update-dialog">
   <div class="about">
     <h2 id="update-title"></h2>
@@ -639,6 +660,7 @@
 <script src="line.js"></script>
 <script src="steps.js"></script>
 <script src="wiring.js"></script>
+<script src="welcome.js"></script>
 <script src="edges.js"></script>
 <script src="build.js"></script>
 <script src="install.js"></script>

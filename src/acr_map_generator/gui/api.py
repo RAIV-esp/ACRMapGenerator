@@ -130,6 +130,7 @@ def _language() -> str:
     return code if code in languages() else "en"
 
 
+WELCOME_SETTING = "welcome_seen"  # settings.json: the app's version whose welcome card was shown (Api.welcome)
 THEME_SETTING = "theme"  # settings.json: the app's colours, one of THEMES (the system's when not set)
 THEMES = ("system", "light", "dark")
 
@@ -274,6 +275,27 @@ class Api:
         from ..core.stage import new_project
 
         return self.open_file(str(new_project(name, country)))
+
+    def welcome(self) -> dict | None:
+        """The welcome card, once after the app is installed or updated: {version}; None once its version's card was
+        shown (welcome_seen), or in a source tree that is not installed (no version)."""
+        from ..core import paths
+
+        version = paths.app_version()
+        s = paths.load_settings()
+        if not version or s.get(WELCOME_SETTING) == version:
+            return None
+        return {"version": version}
+
+    @_safe
+    def welcome_seen(self) -> dict:
+        """The welcome card closed: not shown again until the next version (welcome)."""
+        from ..core import paths
+
+        s = paths.load_settings()
+        s[WELCOME_SETTING] = paths.app_version()
+        paths.save_settings(s)
+        return {}
 
     def check_update(self) -> dict | None:
         """A newer release than the app, as the app starts (core/update.py): {current, latest, url, name}, or None."""

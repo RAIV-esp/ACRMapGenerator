@@ -259,3 +259,21 @@ def test_the_theme_setting():
     assert a.info()["theme"] == "light"
     assert "error" in a.set_theme("pink")
     assert a.settings()["theme"] == "light"
+
+
+def test_the_welcome_card_once_a_version(monkeypatch):
+    """The welcome card: on the first start of a version, again until it is closed, not again for that version, again
+    after an update; never in a source tree that is not installed (no version)."""
+    from acr_map_generator.core import paths
+    from acr_map_generator.gui import api as api_mod
+
+    a = api_mod.Api()
+    monkeypatch.setattr(paths, "app_version", lambda: "0.11.0")
+    assert a.welcome() == {"version": "0.11.0"}
+    assert a.welcome() is not None  # shown until it is closed
+    a.welcome_seen()
+    assert a.welcome() is None
+    monkeypatch.setattr(paths, "app_version", lambda: "0.12.0")
+    assert a.welcome() == {"version": "0.12.0"}
+    monkeypatch.setattr(paths, "app_version", lambda: "")
+    assert a.welcome() is None
