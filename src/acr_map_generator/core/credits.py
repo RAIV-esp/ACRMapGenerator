@@ -187,6 +187,38 @@ def stage_credits(stage: Stage, files: str | None = None) -> str:
     return "\n".join(lines) + "\n"
 
 
+HASHTAGS = "#AssettoCorsaRally #ACRMG #ACRMapGenerator"
+
+
+def video_text(stage: Stage) -> str:
+    """The stage's credits for a video's, a stream's or pictures' description (#438): a few plain lines to paste, short
+    as the game's info box gives them (each maker named once, without dates; each licence's link once), the full
+    credit staying in CREDITS.md; then hashtags. The author by name and website, not email: a description is read by
+    many. No Markdown, and no angle brackets: YouTube refuses them in a description."""
+    project = stage.path.parent.parent
+    loc = stage.config.location
+    author = _author(stage, project)
+    licence = read_project_licence(project)
+    place = f"{loc.name} ({loc.country})" if loc.country else loc.name
+    lines = [f"{stage.config.stage.name}, {place}: a rally stage for Assetto Corsa Rally."]
+    if author:
+        lines.append("Made by " + " — ".join(author[k] for k in ("name", "url") if author.get(k)))
+    lines.append(f"{manifest.TOOL_CREDIT}, an open-source tool: {manifest.TOOL_URL}")
+    if licence:
+        url = LICENCES.get(licence)
+        lines.append(f"Stage design: {licence}" + (f" {url}" if url else ""))
+    osm = "© OpenStreetMap contributors (ODbL)"  # the route's, always
+    full = [
+        str(x["attribution"]) for x in (manifest.load(stage.area).get("layers") or {}).values() if x.get("attribution")
+    ]
+    full = [a for a in full if "openstreetmap" not in a.lower()]
+    data = _by_maker(sorted({s for s in map(short_attribution, full) if s}))
+    links = sorted({u for a in full for u in re.findall(r"\((https?://[^)\s]+)\)", a)})
+    lines.append("Data: " + "; ".join([osm, *data]) + "." + (" Licence: " + " ".join(links) if links else ""))
+    lines += ["", HASHTAGS]
+    return "\n".join(re.sub(r"[<>]", "", s) for s in lines) + "\n"
+
+
 def write(stage: Stage, path: Path, files: str | None = None) -> Path:
     path.write_text(stage_credits(stage, files), encoding="utf-8", newline="\n")
     return path

@@ -84,5 +84,8 @@
   "update.heading": "ACR Map Generator v{{version}} 출시",
   "update.thisOne": "지금 버전은 v{{current}}입니다.",
   "update.whatsNew": "새로운 점:",
-  "update.whatsNewSince_other": "지난 버전 이후 {{count}}개의 새로운 기능:"
+  "update.whatsNewSince_other": "지난 버전 이후 {{count}}개의 새로운 기능:",
+  "credits.copy": "📋 복사",
+  "credits.copy.title": "영상, 스트림, 사진 설명란에 넣을 스테이지 크레딧을 평문으로 복사합니다: 도구, 공개 데이터, 해시태그. 스테이지를 보여줄 때 설명란에 꼭 넣어 주세요",
+  "credits.copied": "{{stage}} 크레딧 복사됨: 설명란에 붙여 넣으세요"
 }

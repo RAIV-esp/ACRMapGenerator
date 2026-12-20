@@ -356,7 +356,7 @@ function rowActions(o, s) {
   return out;
 }
 
-// Credits: the stage's CREDITS.md opened, the one installed beside its files in ~mods (s.credits), else its Stage
+// Credits: copied as plain text for a video's description; the stage's CREDITS.md opened, the one installed beside its files in ~mods (s.credits), else its Stage
 // IR's (installed before the credits were written, or not installed); its folder button: the folder shown, the file
 // selected
 function creditsButtons(o, s) {
@@ -370,7 +370,7 @@ function creditsButtons(o, s) {
   file.onclick = open(false);
   const folder = el("button", { textContent: "📁", title: t("install.credits.folder.title", { where }) });
   folder.onclick = open(true);
-  return [file, folder];
+  return [file, folder, videoCreditsButton(o.stage_id, shown(o))];
 }
 
 // The sky the builder gives a stage (install.stage_sky): the sun of its start on a summer day at the game's 15:59
