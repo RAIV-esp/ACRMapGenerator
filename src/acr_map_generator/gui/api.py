@@ -61,14 +61,23 @@ def _safe(fn):
     def call(self, *args):
         try:
             return fn(self, *args)
-        except Exception as e:  # shown in the page; the traceback goes to the console
+        except Exception as e:  # shown in the page; the traceback to the console and, short, to the app's Log
             traceback.print_exc()
             msg = e.args[0] if isinstance(e, KeyError) and e.args else str(e)
+            self._errors.extend(error_lines(fn.__name__, e))
             return {"error": msg or type(e).__name__}
 
     call.__name__ = fn.__name__
     call.__doc__ = fn.__doc__
     return call
+
+
+def error_lines(call: str, e: BaseException, frames: int = 4) -> list[str]:
+    """An error of a call from the page, for the app's Log (what a bug report pastes): the call, the last frames as
+    file name, line and function (no folders: the user's name stays out of a report), the error's type and message."""
+    tb = traceback.extract_tb(e.__traceback__)[-frames:]
+    where = [f"  at {Path(f.filename).name}:{f.lineno} {f.name}" for f in tb]
+    return [f"error in {call}: {type(e).__name__}: {e}", *where]
 
 
 def _app_info() -> dict:
@@ -151,6 +160,7 @@ class Api:
         self._job = None  # the running or last BuildJob
         self._install = None  # the running or last install.InstallJob (8 · Install)
         self._files = None  # the local file server (map overlays, 3D view, voices): _file_server()
+        self._errors = []  # list[str]: errors since the Log last read them, a project open or not (error_lines)
 
     def _opts(self, opts: dict | None) -> dict:
         opts = opts or {}
@@ -1966,14 +1976,17 @@ class Api:
         stop()
 
     def page_error(self, message: str) -> None:
-        """A script error in the page, printed to the console (where the GUI was started)."""
+        """An error the page shows (a script's, or a call's it reports), printed to the console (where the GUI was
+        started) and kept for the app's Log."""
         print(f"[page] {message}", flush=True)
+        self._errors.append(f"[page] {message}")
 
     @_safe
     def log(self) -> dict:
-        """Log lines since the last call (OSM download, matching), and the OSM roads being downloaded now (the app
-        says it waits for them, #220)."""
+        """Log lines since the last call (OSM download, matching, and the errors of calls and of the page, error_lines),
+        and the OSM roads being downloaded now (the app says it waits for them, #220)."""
+        errors, self._errors[:] = list(self._errors), []
         if not self._session:
-            return {"lines": [], "downloads": []}
+            return {"lines": errors, "downloads": []}
         lines, self._session.log[:] = list(self._session.log), []
-        return {"lines": lines, "downloads": self._session.downloads()}
+        return {"lines": lines + errors, "downloads": self._session.downloads()}
