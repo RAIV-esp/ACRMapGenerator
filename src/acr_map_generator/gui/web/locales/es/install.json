@@ -48,6 +48,7 @@
   "install.fix.mappings.title": "acr-mappings dump: inicia el juego, lee sus tipos y lo cierra, luego los comprueba (unos minutos)",
   "install.fix.extract": "Extraer",
   "install.fix.extract.title": "mods/stage/build.ps1 -ExtractOnly: el nivel host y las plantillas de textura de los archivos del juego",
+  "install.fix.after": "Primero: {{what}} (arriba)",
   "install.lost.button": "Sacar del juego",
   "install.lost.button.title": "Sacar {{ids}} del juego (los demás tramos se quedan; el juego debe estar cerrado)",
   "install.lost.confirm": "¿Sacar {{ids}} del juego? Los demás tramos se quedan instalados.",

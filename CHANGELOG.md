@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Read them and Extract wait for what they need** (8 · Install, What the builder needs; #484): Read them is greyed
+  until acr-mappings and the .NET SDK are there, and Extract until retoc, the .NET SDK, PowerShell 7 and the mappings
+  are; the button's tip names the row to do first. Extract pressed before the mappings stopped with an error about a
+  `C:\Dumper-7\...usmap` file nobody had been told about.
+
 ## [0.11.1] - 2026-12-21
 
 ### Added
