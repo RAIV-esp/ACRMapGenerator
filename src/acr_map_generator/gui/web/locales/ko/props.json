@@ -47,7 +47,7 @@
   "props.group.public": "관중",
   "props.group.public.title": "테이프 뒤 안전한 곳에 무리 지어: 도로와 같은 높이면 25 m, 1 m 높으면 10 m, 2 m 높으면 3 m 떨어져서. 커브 바깥쪽이나 언덕 마루 뒤에는 두지 않습니다",
   "props.group.tents": "텐트",
-  "props.group.tents.title": "직접 배치: 지도의 통제 표지판 도구. 통제소의 흰 캐노피 텐트를 원하는 곳에 놓습니다",
+  "props.group.tents.title": "출발 근처와 STOP 근처에 하나씩, 도로에서 3~8 m 떨어진 평평한 땅에, 나무·건물·차량을 피해서. 더 놓으려면 지도의 통제 표지판 도구로",
   "props.card.looks": "방향",
   "props.card.heading.title": "앞면이 보는 방향: 0 북쪽, 90 동쪽. Q와 E로 5°씩, Shift를 누르면 1°씩 돌립니다",
   "props.card.close": "닫기 (Esc)",

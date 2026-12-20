@@ -685,10 +685,8 @@ def test_the_marshals_are_the_installs_not_the_builds(example_location):
 
 def test_the_canopy_tent_stops_the_car_at_its_legs_only():
     """#448: the game's canopy tent (BC_CanopyTent) is fixed, its legs metal poles: a thin cylinder at each corner, 2.33 m
-    high, and nothing under its roof. By hand only, a group of its own."""
-    from acr_map_generator.core.rally import BY_HAND
-
-    assert GROUPS["tents"] == ("canopy_tent",) and "tents" in BY_HAND
+    high, and nothing under its roof."""
+    assert GROUPS["tents"] == ("canopy_tent",)
     tpl = ro.templates({"canopy_tent"}, ())["acrmg_rally_canopy_tent"]
     legs = tpl["bodies"][0]["shapes"]
     assert len(legs) == 4 and len({c["id"] for c in legs}) == 4
@@ -696,3 +694,15 @@ def test_the_canopy_tent_stops_the_car_at_its_legs_only():
     assert all(c["acr_wall"] == "PM_WallMetalPole" for c in legs) and "knock_over" not in tpl
     corners = sorted((c["transform"]["position"][0], c["transform"]["position"][2]) for c in legs)
     assert corners == [(-1.535, -1.535), (-1.535, 1.535), (1.535, -1.535), (1.535, 1.535)]
+
+
+def test_a_canopy_tent_stands_near_the_start_and_near_the_stop_off_the_road():
+    t, objs, notes = rules(max_spectators=0)
+    tents = of(objs, "canopy_tent")
+    m, _, off = t.locate([o["xy"] for o in tents])
+    assert len(tents) == 2 and not notes
+    assert 90 <= sorted(m)[0] <= 125 and 4890 <= sorted(m)[1] <= 4940  # the start at 100 m, the STOP at 4900
+    assert all(3.0 - 0.1 <= o <= 8.0 + 0.1 for o in off)
+    # clear of the vehicles placed after them
+    cars = [o["xy"] for o in of(objs, "ambulance", "intervention_car")]
+    assert all(np.hypot(*(np.subtract(c, o["xy"]))) > 5 for c in cars for o in tents)

@@ -43,7 +43,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "public": ("spectator",),
     "tents": ("canopy_tent",),
 }
-BY_HAND = ("chicane", "crowd_barriers", "parked", "tents")  # groups with no rule
+BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
 HAND_KINDS = (
     "jump_measure",
     "corner_cut",

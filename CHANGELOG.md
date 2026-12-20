@@ -9,9 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Canopy tent** (3 · Props, Tents; the map's Control signs tool; #448): the game's white canopy tent of a control, 3.2 m square
-  and 3 m high, placed by hand anywhere and turned on its card. As in the game's own stages, the car hits its legs and
-  goes under its roof. Stage file: `kind = "canopy_tent"`.
+- **Canopy tent** (3 · Props, Tents; #448): the game's white canopy tent of a control, 3.2 m square and 3 m high.
+  Place by rules puts one near the start and one near the STOP, on level ground off the road, as the game's own stages
+  have them near their ends; more by hand anywhere (the map's Control signs tool). As in the game, the car hits its
+  legs and goes under its roof. Stage file: `kind = "canopy_tent"`.
 - **Print the pacenotes** (4 · Pacenotes, Print…, A4 or A5): the stage's calls as a co-driver's pacenote book, in
   the notation and with your edits, one call per line with the distance to the next corner after it, START and
   FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF

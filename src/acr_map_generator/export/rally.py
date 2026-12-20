@@ -85,6 +85,13 @@ STRAIGHT = 1 / 57.0  # 1/m: the mean curvature over 20 m of a stretch that count
 
 CAR_OFF = (6.0, 14.0)  # m beyond the edge where an ambulance may stand (its middle)
 CAR_LEVEL = 0.5  # m its footprint may rise or fall
+CAR_FOOT = (3.0, 1.3, 4.6, 4.5)  # m: half its length and width, its footprint clear of the edge and of a tree trunk
+# the canopy tent of a control, one near the start and one near the STOP: 3.2 m square, its middle 3 to 8 m beyond
+# the edge (a metre of ground between it and the road at least), as the game's own stages have it near their ends
+TENT_OFF = (3.0, 8.0)
+TENT_FOOT = (1.6, 1.6, 1.0, 2.5)
+TENT_START = (-10.0, 25.0)  # m about the start where it may stand
+TENT_STOP = (-10.0, 40.0)  # about the STOP
 # m clear of a building's walls, as [scenery] draws it (#275): a spectator, a vehicle's footprint, a sign beside the road
 PERSON_CLEAR, CAR_CLEAR, SIGN_CLEAR = 1.0, 0.5, 0.5
 TAPE_CLEAR, TAPE_MIN = 0.3, 2.0  # m: a tape stops this far from a wall; a piece of it shorter than this is dropped
@@ -214,6 +221,7 @@ class _Placer:
         self.out: list[dict] = []
         self.notes: list[str] = []
         self.signs: list[np.ndarray] = []  # where the control, radio and medical signs stand
+        self.taken: list[tuple[np.ndarray, float]] = []  # (middle, radius) of the tents and vehicles placed
         t, s = track, track.s
         bridge = np.zeros(len(s), bool)
         for st in where.structures:
@@ -340,6 +348,19 @@ class _Placer:
         if stop - w.finish < 100:
             self.notes.append(f"the STOP is only {stop - w.finish:.0f} m after the finish")
 
+    def tents(self) -> None:
+        """A canopy tent near the start and one near the STOP, on level ground off the road."""
+        stop = self.stop_at()
+        for what, m, (a, b) in (("start", self.w.start, TENT_START), ("STOP", stop, TENT_STOP)):
+            if m is None:
+                continue
+            at = self.parking(m + a, m + b, offs=TENT_OFF, foot=TENT_FOOT, aim=TENT_OFF[0])
+            if at is None:
+                self.notes.append(f"no level ground for the canopy tent at the {what} ({m:.0f} m)")
+                continue
+            self.put("canopy_tent", at[2], self.t.heading(at[0]))
+            self.taken.append((at[2], np.hypot(*TENT_FOOT[:2])))
+
     def stop_at(self) -> float | None:
         w = self.w
         stop = w.stop if w.stop is not None else min(w.finish + DEFAULT_STOP, w.s1 - 15)
@@ -373,22 +394,29 @@ class _Placer:
             return
         pm, side, xy = at
         self.put("ambulance", xy, self.t.heading(pm))
+        self.taken.append((xy, np.hypot(*CAR_FOOT[:2])))
         if self.sign("medical_point", pm - 12, POINT_OFF, (side,)) is not None and warn:
             self.sign("medical_warning", pm - 12 - WARNING, POINT_OFF, (side,))
         if car:
             b = self.parking(pm + 8, pm + 60, away_from=xy)
             if b is not None:
                 self.put("intervention_car", b[2], self.t.heading(b[0]))
+                self.taken.append((b[2], np.hypot(*CAR_FOOT[:2])))
 
-    def parking(self, a: float, b: float, away_from=None) -> tuple[float, str, np.ndarray] | None:
-        """The best place for a vehicle between a and b m along: level, off the road, clear of trees; near a, and at a
-        side road's mouth when there is one."""
+    def parking(
+        self, a: float, b: float, away_from=None, offs=CAR_OFF, foot=CAR_FOOT, aim: float = 10.0
+    ) -> tuple[float, str, np.ndarray] | None:
+        """The best place for a vehicle between a and b m along: level, off the road, clear of trees and of the tents
+        and vehicles already placed; near a, and at a side road's mouth when there is one. offs: the range of its
+        middle beyond the edge, aim the best of them; foot: half its length and width, how far its footprint stays
+        off the road and from a tree."""
         t = self.t
         b = min(b, self.w.s1 - 10)
         if b <= a:
             return None
         ms = np.arange(a, b, 4.0)
-        offs = np.arange(CAR_OFF[0], CAR_OFF[1] + 0.1, 1.0)
+        half_l, half_w, clear, trunk = foot
+        offs = np.arange(offs[0], offs[1] + 0.1, 1.0)
         mm, oo = (x.ravel() for x in np.meshgrid(ms, offs, indexing="ij"))
         f = np.radians(t.heading(mm))
         fwd, out = np.column_stack([np.sin(f), np.cos(f)]), np.column_stack([np.cos(f), -np.sin(f)])
@@ -397,20 +425,24 @@ class _Placer:
         best = None
         for side in SIDES:
             p = t.point(mm, side, oo)
-            foot = np.stack([p + fwd * u + out * v for u in (-3, 0, 3) for v in (-1.3, 1.3)])  # (6, n, 2)
+            foot = np.stack(
+                [p + fwd * u + out * v for u in (-half_l, 0, half_l) for v in (-half_w, half_w)]
+            )  # (6, n, 2)
             z = np.asarray(t.ground.sample(foot[..., 0].ravel(), foot[..., 1].ravel()), float).reshape(6, -1)
             rise = z.max(0) - z.min(0)  # nan: no terrain
             edge = t.locate(foot.reshape(-1, 2))[2].reshape(6, -1).min(0)
-            ok = (rise <= CAR_LEVEL) & (edge >= 4.6) & (np.abs(z.mean(0) - deck) < 1.5) & ~self.bridge[j]
+            ok = (rise <= CAR_LEVEL) & (edge >= clear) & (np.abs(z.mean(0) - deck) < 1.5) & ~self.bridge[j]
             ok &= ~self.solid[side][j] & ~self.rail[side][j] & ~self.far[side][j]
             if self.tree is not None:
-                ok &= self.tree.query(p)[0] > 4.5
+                ok &= self.tree.query(p)[0] > trunk
             ok &= ~self.in_building(foot.reshape(-1, 2), CAR_CLEAR).reshape(6, -1).any(0)
             if away_from is not None:
                 ok &= np.hypot(*(p - away_from).T) > 7.0
+            for xy, r in self.taken:
+                ok &= np.hypot(*(p - xy).T) > r + np.hypot(half_l, half_w)
             if not ok.any():
                 continue
-            cost = 6 * rise + 0.15 * np.abs(oo - 10) + 0.02 * (mm - a) - 2.0 * self.mouth[side][j]
+            cost = 6 * rise + 0.15 * np.abs(oo - aim) + 0.02 * (mm - a) - 2.0 * self.mouth[side][j]
             cost = np.where(ok, cost, np.inf)
             i = int(np.argmin(cost))
             if best is None or cost[i] < best[0]:
@@ -703,6 +735,7 @@ def place(track: Track, where: Where, cfg, course: bool = False) -> tuple[list[d
     """Everything the rules place (see the module), and notes on what had no room. course: the course marking too."""
     p = _Placer(track, where, cfg)
     p.controls()
+    p.tents()
     p.points()
     p.side_roads()
     p.bends()
