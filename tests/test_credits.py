@@ -204,7 +204,8 @@ def test_the_info_box_names_the_project_its_author_the_tool_and_the_data(tmp_pat
 
 def test_the_video_text_is_short_plain_and_ends_with_the_hashtags(example_location):
     """#438: a few plain lines for a video's description: the author by name and website (no email), the tool and
-    its link, the design's licence, the open data short (each maker once, no dates, each licence's link once), OSM
+    its link, the design's licence, the open data short (each maker once, each licence's link once) but with the
+    date the data was obtained, which Estonia's licence asks for, OSM
     once, no Markdown and no angle brackets (YouTube refuses them), then the three hashtags."""
     board = "Republic of Estonia Land and Spatial Development Board (https://geoportaal.maaruum.ee/opendata-licence)"
     ee = {"licence": "EE open data", "url": "https://geoportaal.maaruum.ee/x"}
@@ -226,7 +227,10 @@ def test_the_video_text_is_short_plain_and_ends_with_the_hashtags(example_locati
     assert "Stage design: CC BY-SA 4.0" in text
     data = next(x for x in lines if x.startswith("Data: "))
     assert data.count("OpenStreetMap") == 1 and "© IGN – LiDAR HD (Etalab 2.0)" in data
-    assert "Republic of Estonia Land and Spatial Development Board: Elevation data, Orthophoto" in data
-    assert "2026" not in data and data.count("https://geoportaal.maaruum.ee/opendata-licence") == 1
+    assert (
+        "Republic of Estonia Land and Spatial Development Board: Elevation data 18.12.2026, Orthophoto 18.12.2026"
+        in data
+    )
+    assert data.count("https://geoportaal.maaruum.ee/opendata-licence") == 1
     assert "<" not in text and ">" not in text and "**" not in text
     assert lines[-1] == "#AssettoCorsaRally #ACRMG #ACRMapGenerator"

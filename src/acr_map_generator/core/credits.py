@@ -63,12 +63,14 @@ def _open_data(layers: dict) -> list[str]:
     return out
 
 
-def short_attribution(text: str) -> str:
+def short_attribution(text: str, dates: bool = False) -> str:
     """An attribution as the game's info box gives it: names of the data and their makers, without links or the date
-    the data was fetched ("Elevation data 18.12.2026, Board (https://...)" -> "Elevation data, Board")."""
+    the data was fetched ("Elevation data 18.12.2026, Board (https://...)" -> "Elevation data, Board"); with dates,
+    the date kept, as a licence that asks for it wants it wherever the data is credited (Estonia's)."""
     t = re.sub(r"\s*\(https?://[^)]*\)", "", text)
     t = re.sub(r"\bhttps?://[^\s,;)]+", "", t)
-    t = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{4}\b", "", t)
+    if not dates:
+        t = re.sub(r"\b\d{1,2}\.\d{1,2}\.\d{4}\b", "", t)
     t = re.sub(r"\s+([,;])", r"\1", t)
     t = re.sub(r"[,;]\s*(?=\()", " ", t)  # a separator the date stood after: "BCAE 2; 17.12.2026 (Etalab 2.0)"
     t = re.sub(r"[,;]\s*(?=[,;]|$)", "", t)
@@ -192,7 +194,8 @@ HASHTAGS = "#AssettoCorsaRally #ACRMG #ACRMapGenerator"
 
 def video_text(stage: Stage) -> str:
     """The stage's credits for a video's, a stream's or pictures' description (#438): a few plain lines to paste, short
-    as the game's info box gives them (each maker named once, without dates; each licence's link once), the full
+    as the game's info box gives them (each maker named once, the dates a licence asks for kept; each licence's link
+    once), the full
     credit staying in CREDITS.md; then hashtags. The author by name and website, not email: a description is read by
     many. No Markdown, and no angle brackets: YouTube refuses them in a description."""
     project = stage.path.parent.parent
@@ -212,7 +215,7 @@ def video_text(stage: Stage) -> str:
         str(x["attribution"]) for x in (manifest.load(stage.area).get("layers") or {}).values() if x.get("attribution")
     ]
     full = [a for a in full if "openstreetmap" not in a.lower()]
-    data = _by_maker(sorted({s for s in map(short_attribution, full) if s}))
+    data = _by_maker(sorted({s for s in (short_attribution(a, dates=True) for a in full) if s}))
     links = sorted({u for a in full for u in re.findall(r"\((https?://[^)\s]+)\)", a)})
     lines.append("Data: " + "; ".join([osm, *data]) + "." + (" Licence: " + " ".join(links) if links else ""))
     lines += ["", HASHTAGS]
