@@ -437,6 +437,19 @@ async function startInstallJob(call, ...args) {
   inst.timer = setInterval(pollInstall, 1000);
 }
 
+// after a stage is installed, a short note on crediting it where it is shown (TERMS.md, #438), then it goes
+const CREDITS_NOTE_S = 3;
+function creditsNote() {
+  const n = $("inst-credits-note");
+  clearTimeout(n._timer);
+  n.classList.remove("fading");
+  n.hidden = false;
+  n._timer = setTimeout(() => {
+    n.classList.add("fading");
+    n._timer = setTimeout(() => (n.hidden = true), 400);
+  }, CREDITS_NOTE_S * 1000);
+}
+
 async function pollInstall() {
   let j;
   try {
@@ -470,6 +483,7 @@ async function pollInstall() {
   setStatus(error ? t("install.status.doneError", { what: msg, seconds: j.seconds, error }) : t("install.status.done", { what: msg, seconds: j.seconds }));
   $("inst-error").textContent = error ? t("install.error.seeLog", { error }) : "";
   $("inst-error").hidden = !error;
+  if (j.kind === "install" && j.state === "done") creditsNote();
   await inst.refresh();
 }
 

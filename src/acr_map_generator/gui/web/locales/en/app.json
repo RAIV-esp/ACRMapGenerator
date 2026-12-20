@@ -86,7 +86,7 @@
   "update.whatsNew": "What is new:",
   "update.whatsNewSince_one": "What is new in the release since:",
   "update.whatsNewSince_other": "What is new in the {{count}} releases since:",
-  "credits.copy": "📋 Copy",
+  "credits.copy": "📋 Copy credits",
   "credits.copy.title": "Copy the stage's credits as plain text for a video's, a stream's or pictures' description: the tool, the open data and hashtags. Credit them there when you show the stage",
   "credits.copied": "Credits of {{stage}} copied: paste them in the description"
 }
