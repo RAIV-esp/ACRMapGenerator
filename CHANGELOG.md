@@ -96,7 +96,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `/` for into (was `→`), `^` a crest and `^^` a jump, `~` / `~~` bumps, `KNS` / `KNSL` kinks, `SQ` square, `SUD`
   sudden, `CHQ` chicane, `BR` / `HvBR` / `HBR` brake, heavy brake, handbrake, `SD` slow down, `FLO` flat out, short
   forms for the long words (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...) and places and things in
-  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around). A word said before the corner
+  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around, `UND BRG` under). A word said before the corner
   takes the same short form as after it (`SD 2R`, not `Slow Down 2R`). The wiki's Pacenotes page lists them. The
   calls the game says are the same.
 
