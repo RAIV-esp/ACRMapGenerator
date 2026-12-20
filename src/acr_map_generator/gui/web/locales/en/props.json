@@ -26,7 +26,7 @@
   "props.row.clear.confirm_other": "Remove the {{count}} on the map ({{name}})? They are not built then. Ctrl+Z brings them back.",
   "props.row.byHand": "by hand, with the map's tool",
   "props.group.signs": "Start, finish and STOP",
-  "props.group.signs.title": "Start, end of control, flying finish with its warning 100 m before, STOP with its three boards before it, on both sides. Beside the road where the ground is level with it, else just beyond its edge, on a bridge on the asphalt's edge. The car knocks them over A canopy tent near the STOP (the game has its own start), on level ground 3 to 8 m off the road (more by hand: the map's Control signs tool).",
+  "props.group.signs.title": "Start, end of control, flying finish with its warning 100 m before, STOP with its three boards before it, on both sides. Beside the road where the ground is level with it, else just beyond its edge, on a bridge on the asphalt's edge. The car knocks them over A canopy tent over the STOP's desk, on the right edge of the road; none at the start, where the game has its own (more by hand: the map's Control signs tool).",
   "props.group.points": "Radio and medical",
   "props.group.points.title": "Radio points at the start, the finish and every 2 km at most, a medical point by each ambulance; each warned 100 m before. Beside the road where the ground is level with it, else just beyond its edge, on a bridge on the asphalt's edge. The car knocks them over",
   "props.group.tape": "Tape",

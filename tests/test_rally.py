@@ -704,13 +704,19 @@ def test_the_canopy_tent_stops_the_car_at_its_legs_only():
     assert corners == [(-1.535, -1.535), (-1.535, 1.535), (1.535, -1.535), (1.535, 1.535)]
 
 
-def test_a_canopy_tent_stands_near_the_stop_off_the_road_and_none_at_the_start():
+def test_a_canopy_tent_stands_over_the_stop_desk_and_none_at_the_start():
+    """The builder stands the game's desk on the right edge just after the STOP: the tent over it, its legs on the
+    road's side at the edge, square with the road; spectators keep out of it."""
     t, objs, notes = rules(max_spectators=0)
     tents = of(objs, "canopy_tent")
-    m, _, off = t.locate([o["xy"] for o in tents])
+    m, lat, off = t.locate([o["xy"] for o in tents])
     assert len(tents) == 1 and not notes
-    assert 4890 <= m[0] <= 4940  # the STOP at 4900; the game has its own start
-    assert all(3.0 - 0.1 <= o <= 8.0 + 0.1 for o in off)
+    assert m[0] == pytest.approx(4902.0, abs=0.5)  # the STOP at 4900; the game has its own start
+    assert lat[0] < 0 and off[0] == pytest.approx(1.5, abs=0.1)  # right of the way of travel
+    assert tents[0]["heading"] == pytest.approx(float(t.heading(m[0])), abs=1.0)
+    _, crowd, _ = rules(max_spectators=400)
+    people = np.array([o["xy"] for o in of(crowd, "spectator")])
+    assert np.hypot(*(people - of(crowd, "canopy_tent")[0]["xy"]).T).min() > 3.0
     # clear of the vehicles placed after them
     cars = [o["xy"] for o in of(objs, "ambulance", "intervention_car")]
     assert all(np.hypot(*(np.subtract(c, o["xy"]))) > 5 for c in cars for o in tents)

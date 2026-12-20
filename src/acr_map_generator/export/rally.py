@@ -86,12 +86,14 @@ STRAIGHT = 1 / 57.0  # 1/m: the mean curvature over 20 m of a stretch that count
 CAR_OFF = (6.0, 14.0)  # m beyond the edge where an ambulance may stand (its middle)
 CAR_LEVEL = 0.5  # m its footprint may rise or fall
 CAR_FOOT = (3.0, 1.3, 4.6, 4.5)  # m: half its length and width, its footprint clear of the edge and of a tree trunk
-# the canopy tent of a control near the STOP: 3.2 m square, its middle 3 to 8 m beyond the edge (a metre of ground
-# between it and the road at least), as the game's own stages have it near their ends. None at the start: the game
-# has its own start there, and the service park beside it with its tents
-TENT_OFF = (3.0, 8.0)
-TENT_FOOT = (1.6, 1.6, 1.0, 2.5)
-TENT_STOP = (-10.0, 40.0)  # m about the STOP where it may stand
+# the canopy tent of a control over the STOP's desk: the builder stands the game's desk and its marshals on the right
+# edge of the road from the STOP to 6 m after it (builder Marshals.cs, as Hafren's); the tent's middle TENT_AT m after
+# the STOP and TENT_EDGE m beyond the right edge, its legs on the road's side at the edge, square with the road, the
+# desk under its roof. None at the start: the game has its own start there, and the service park beside it with its
+# tents
+TENT_AT, TENT_EDGE = 2.0, 1.5
+TENT_HALF = 1.6  # m: half its side
+TENT_CLEAR = 3.0  # m a spectator stands from its middle at least
 # m clear of a building's walls, as [scenery] draws it (#275): a spectator, a vehicle's footprint, a sign beside the road
 PERSON_CLEAR, CAR_CLEAR, SIGN_CLEAR = 1.0, 0.5, 0.5
 TAPE_CLEAR, TAPE_MIN = 0.3, 2.0  # m: a tape stops this far from a wall; a piece of it shorter than this is dropped
@@ -349,17 +351,17 @@ class _Placer:
             self.notes.append(f"the STOP is only {stop - w.finish:.0f} m after the finish")
 
     def tents(self) -> None:
-        """A canopy tent near the STOP, on level ground off the road."""
-        m = self.stop_at()
-        if m is None:
+        """A canopy tent over the STOP's desk, on the right edge of the road."""
+        stop = self.stop_at()
+        if stop is None:
             return
-        a, b = TENT_STOP
-        at = self.parking(m + a, m + b, offs=TENT_OFF, foot=TENT_FOOT, aim=TENT_OFF[0])
-        if at is None:
-            self.notes.append(f"no level ground for the canopy tent at the STOP ({m:.0f} m)")
+        m = min(stop + TENT_AT, self.w.s1)
+        xy = self.t.point(m, "right", TENT_EDGE)[0]
+        if self.in_building(xy[None], TENT_HALF).any():
+            self.notes.append(f"no room for the canopy tent at the STOP ({stop:.0f} m): a building")
             return
-        self.put("canopy_tent", at[2], self.t.heading(at[0]))
-        self.taken.append((at[2], np.hypot(*TENT_FOOT[:2])))
+        self.put("canopy_tent", xy, self.t.heading(m))
+        self.taken.append((xy, TENT_HALF * np.sqrt(2)))
 
     def stop_at(self) -> float | None:
         w = self.w
@@ -685,6 +687,8 @@ class _Placer:
         left = most
         cars = [x["xy"] for x in self.out if x["kind"] in ("ambulance", "intervention_car")]
         cars = cKDTree(cars) if cars else None
+        tents = [x["xy"] for x in self.out if x["kind"] == "canopy_tent"]
+        tents = cKDTree(tents) if tents else None
         group = 0  # the same number on a group's people and tape: one on the app's map
         for i in chosen:
             n = min(int(rng.integers(*GROUP)), left)
@@ -699,6 +703,8 @@ class _Placer:
             fine = self.may_stand(q, np.full(n, k[i]), at)
             if cars is not None:
                 fine &= cars.query(q)[0] > 6
+            if tents is not None:
+                fine &= tents.query(q)[0] > TENT_CLEAR
             if fine.sum() < min(3, n):
                 continue
             group += 1
