@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Straw bale, and bales standing on end** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in
+  Alsace's fields, by hand anywhere, on the road too, solid as the other bale. Both bales come lying on their side or
+  standing on end, each its own tool, and a bale's card switches it between the two. Stage file: `straw_bale`,
+  `straw_bale_standing`, `hay_bale_standing`.
 - **Print the pacenotes** (4 · Pacenotes, Print…, A4 or A5): the stage's calls as a co-driver's pacenote book, in
   the notation and with your edits, one call per line with the distance to the next corner after it, START and
   FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF
@@ -74,6 +78,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Hay bale is now called Wrapped bale**, dark grey on the map, its card and in the 3D view: it was always the game's
+  wrapped silage bale from Wales, which the game draws dark, not a straw one (#448). Stages with `hay_bale` are as they
+  were.
 - **The app's icon in stronger colours**, so it reads in the taskbar and at small sizes: the same
   map and tulip, the call in fluorescent orange, written 3R (grade first, as the pacenote notation writes it), and
   the tulip's road ending at the map's edges.

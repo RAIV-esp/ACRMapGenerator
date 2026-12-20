@@ -497,6 +497,7 @@ const ROADSIDE_COLOURS = {
   rally_wood: 0x8d6e3f,
   rally_wire: 0x8f969c, // the barbed wire's
   rally_hay: 0xd4a94a,
+  rally_wrapped: 0x4a4d50, // the wrapped bale's
   rally_cone: 0xff6d2e,
   rally_person: 0x4f6fb5,
   // the parked vehicles' (rally_kinds.js RALLY_PAINT)

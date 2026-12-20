@@ -681,3 +681,34 @@ def test_the_marshals_are_the_installs_not_the_builds(example_location):
     assert stage_spec.marshals("x_t")
     assert "-Marshals" in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"), marshals=True)
     assert "-Marshals" not in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"))
+
+
+def test_the_bales_lie_or_stand_wrapped_or_of_straw():
+    """#448: hay_bale is Wales' wrapped (silage) bale, drawn dark; straw_bale the straw-coloured round bale of Alsace.
+    Each lying or standing (_standing), by hand in the chicane group, solid hay on the ground's slope; standing ones a
+    cylinder collider."""
+    pieces = {k: ro.PIECES[k] for k in ("hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing")}
+    assert pieces["straw_bale"].mesh.endswith("RoundHayBaleRlCay/SM_RoundHayBaleRlCay")
+    assert pieces["straw_bale_standing"].mesh.endswith("RoundHayBaleRlCay/SM_RoundHayBaleClosedRlCay")
+    assert pieces["hay_bale"].mesh == pieces["hay_bale_standing"].mesh == ro.WRAPPED
+    for k, p in pieces.items():
+        assert p.solid == ("sHaybail", ro.HAY) and p.tilt and not p.loose and p.round == k.endswith("_standing")
+        assert p.look == ("rally_wrapped" if k.startswith("hay") else "rally_hay")
+    assert set(pieces) <= set(GROUPS["chicane"])
+    tpl = ro.templates(set(pieces), ())
+    assert not any("knock_over" in tpl[f"acrmg_rally_{k}"] for k in pieces)
+
+
+def test_the_wrapped_bale_stood_up_is_on_the_ground_over_its_place():
+    """The game has the wrapped bale only lying (its length along z): turned 90 degrees about x, it stands on the ground,
+    its middle over the place, within its collider."""
+    from scipy.spatial.transform import Rotation
+
+    lo, hi = np.array([-0.76, -0.01, -0.98]), np.array([0.75, 1.5, 0.83])  # the mesh's bounds (meshdump, m)
+    at, rot, k = ro.PIECES["hay_bale_standing"].place
+    corners = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+    got = Rotation.from_quat(rot).apply(corners * k) + at
+    x0, x1, y0, y1, z0, z1 = ro.PIECES["hay_bale_standing"].size
+    assert got[:, 1].min() == pytest.approx(0.0, abs=0.02) and got[:, 1].max() == pytest.approx(y1, abs=0.02)
+    assert abs(got[:, 0].mean()) < 0.02 and abs(got[:, 2].mean()) < 0.05
+    assert got[:, 0].min() >= x0 - 0.02 and got[:, 2].max() <= z1 + 0.02 and got[:, 2].min() >= z0 - 0.02

@@ -40,6 +40,8 @@ TAPE_TEXTURE = {
 TAPE_RGB = {"red": (196, 22, 28), "green": (44, 110, 44), "white": (232, 232, 228)}
 
 HAY, BODY = "PM_WallHayBale", "PM_WallBasic"
+WRAPPED = "/Game/Props/WalesProps/WalHafHaybaleA/SM_WalHafHaybaleA1"
+STRAW = "/Game/Props/Misc/RoundHayBaleRlCay/"
 BARRIER = LINE_PROPS["crowd_barrier_line"]
 
 
@@ -86,9 +88,23 @@ PIECES: dict[str, Piece] = {
         PROPS + "PlasticBarrierA/SM_PlasticBarrierAFix", (-0.76, 0.76, 0.0, 0.81, -0.27, 0.27), "rally_white",
         tilt=True, loose=True,
     ),
+    # Wales' wrapped (silage) bale, dark grey, and the straw one of Alsace's fields, each lying on its side or standing
+    # on end. The game has the straw one both ways; the wrapped one only lying, so it is stood up here: turned 90°
+    # about x (its length, z -0.98..0.83, then up from the ground) and its middle brought back over the place
     "hay_bale": Piece(
-        "/Game/Props/WalesProps/WalHafHaybaleA/SM_WalHafHaybaleA1", (-0.75, 0.75, 0.0, 1.5, -0.92, 0.83), "rally_hay",
-        solid=("sHaybail", HAY), tilt=True,
+        WRAPPED, (-0.75, 0.75, 0.0, 1.5, -0.92, 0.83), "rally_wrapped", solid=("sHaybail", HAY), tilt=True,
+    ),
+    "hay_bale_standing": Piece(
+        WRAPPED, (-0.76, 0.76, 0.0, 1.81, -0.76, 0.76), "rally_wrapped", solid=("sHaybail", HAY), tilt=True, round=True,
+        place=((0.0, 0.83, -0.75), (0.7071068, 0.0, 0.0, 0.7071068), 1.0),
+    ),
+    "straw_bale": Piece(
+        STRAW + "SM_RoundHayBaleRlCay", (-0.79, 0.81, 0.0, 1.42, -0.62, 0.7), "rally_hay", solid=("sHaybail", HAY),
+        tilt=True,
+    ),
+    "straw_bale_standing": Piece(
+        STRAW + "SM_RoundHayBaleClosedRlCay", (-0.77, 0.77, 0.0, 1.2, -0.77, 0.77), "rally_hay",
+        solid=("sHaybail", HAY), tilt=True, round=True,
     ),
     "intervention_car": Piece(
         CARS + "SuvA/SM_SuvA", (-2.55, 2.55, 0.0, 1.88, -1.19, 1.19), "rally_red", "x", 2, ("sMetalCar", BODY), True
