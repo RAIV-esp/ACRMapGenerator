@@ -344,6 +344,28 @@ body.resizing-log { cursor: row-resize; user-select: none; }
 #about-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; background: var(--panel); color: var(--text);
   width: min(560px, 90vw); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 #about-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+/* the welcome card (welcome.js): once after the app is installed or updated */
+#welcome-dialog { border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--panel); color: var(--text);
+  width: min(580px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.4); word-break: keep-all; }
+#welcome-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+#welcome-dialog:focus { outline: none; }
+.wc-head { display: flex; align-items: center; gap: 14px; padding: 20px 22px 14px; }
+.wc-head img { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+.wc-head h2 { margin: 0 0 2px; font-size: 18px; }
+.wc-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.wc-tile { display: flex; gap: 12px; margin: 0 22px 10px; padding: 12px 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent); font-size: 13px; line-height: 1.45; }
+.wc-tile.support { background: color-mix(in srgb, #e25b6a 9%, transparent); }
+.wc-tile .ic { font-size: 20px; line-height: 1; }
+.wc-tile.support .ic { color: #e25b6a; }
+.wc-tile b { display: block; margin-bottom: 2px; font-size: 13.5px; }
+.wc-tile .muted { color: var(--muted); }
+.wc-links { display: flex; gap: 8px; margin-top: 8px; }
+.wc-links button { font-size: 12px; padding: 3px 10px; }
+.wc-foot { display: flex; justify-content: flex-end; padding: 6px 22px 18px; }
+.wc-close { position: relative; overflow: hidden; min-width: 96px; }
+.wc-close .fill { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: rgba(255,255,255,.75); }
+.wc-close:not(:disabled) .fill { display: none; }
 #update-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; background: var(--panel); color: var(--text);
   width: min(680px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 #update-dialog::backdrop { background: rgba(0, 0, 0, .55); }

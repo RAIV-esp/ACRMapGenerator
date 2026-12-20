@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **A welcome card once after the app is installed or updated**: a thank-you, how to credit a stage you publish or
+  show (the tool and the open data in the description, 📋 Copy in Build or Install), and a word on supporting the
+  app (Ko-fi, GitHub Sponsors). It can be closed after a 5 second countdown and does not come back until the next
+  version.
 - **Credits for a video's description** (6 · Build and 8 · Install, 📋 Copy beside Credits; #438): the stage's
   credits as a few plain lines on the clipboard, to paste in a video's, a stream's or pictures' description: the
   stage, who made it, "Made with ACR Map Generator" and its link, the design's licence and the open data, short,
