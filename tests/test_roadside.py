@@ -1307,7 +1307,6 @@ def test_safety_net_is_the_games_netting_on_wooden_stakes(monkeypatch):
     """A safety_net run: a wooden stake every 6 m at most, turned and leant a little its own way, knocked over; the
     game's safety netting (BC_LargeTapeActor, its own orange) tied 1 m above the ground on each, a band drawn where it
     is not."""
-    from acr_map_generator.export import rally_objects as ro
 
     run = {"kind": "safety_net", "side": "left", "from_m": 100.0, "to_m": 200.0, "depth_m": None, "finish": None,
            "offset_m": None, "color": None, "poles": None}  # fmt: skip
