@@ -92,7 +92,7 @@
   "welcome.credits": "스테이지를 공개하거나 보여줄 때는 크레딧을 표시해야 합니다",
   "welcome.credits.where": "영상, 스트림, 사진의 설명란에 도구와 공개 데이터의 출처를 붙여 주세요.",
   "welcome.credits.why": "지도 데이터의 라이선스와 이 앱의 사용 조건이 이 표기를 요구합니다.",
-  "welcome.credits.copy": "Build나 Install의 [📋 복사]를 누르면 붙여 넣을 텍스트를 복사해 줍니다.",
+  "welcome.credits.copy": "Build나 Install의 [📋 크레딧 복사]를 누르면 붙여 넣을 텍스트를 복사해 줍니다.",
   "welcome.support": "ACRMG는 무료 오픈소스입니다",
   "welcome.support.work": "이 프로젝트는 개발자의 시간과 열정이 담긴 결과물입니다.",
   "welcome.support.ask": "도움이 됐다면 후원을 고려해 보세요.",
