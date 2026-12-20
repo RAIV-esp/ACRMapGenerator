@@ -327,15 +327,7 @@ What was found in it stays, so its stages still build. It is downloaded again on
   // the log, whole, to the clipboard (to paste in an issue); the old way when the page may not use the clipboard API
   $("log-copy").onclick = async () => {
     const text = $("log").textContent;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const t = el("textarea", { value: text });
-      document.body.append(t);
-      t.select();
-      document.execCommand("copy");
-      t.remove();
-    }
+    await copyText(text);
     setStatus(t("map.log.copied", { count: text.split("\n").filter(Boolean).length }));
   };
   // the projects in the old folder go with it: move or copy, asked

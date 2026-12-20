@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Credits for a video's description** (6 · Build and 8 · Install, 📋 Copy beside Credits; #438): the stage's
+  credits as a few plain lines on the clipboard, to paste in a video's, a stream's or pictures' description: the
+  stage, who made it, "Made with ACR Map Generator" and its link, the design's licence and the open data, short,
+  then `#AssettoCorsaRally #ACRMG #ACRMapGenerator`. The full credit stays in CREDITS.md.
 - **Canopy tent** (3 · Props, Start, finish and STOP; #448): the game's white canopy tent of a control, drawn 1.3
   times as big (4.2 m square, 3.9 m high), so the desk and its marshals fit under it. It comes with the start and STOP signs: placing them by rules puts one over the desk at the STOP, on the
   right edge of the road, as the game's own stages have it; none at the start, where the game has its own start and

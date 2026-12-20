@@ -1547,6 +1547,13 @@ class Api:
         return _open_path(path, folder)
 
     @_safe
+    def video_credits(self, stage_id: str) -> dict:
+        """The stage's credits as plain text for a video's description (core.credits.video_text), to copy: {text}."""
+        from ..core import credits
+
+        return {"text": credits.video_text(load_stage(stage_id))}
+
+    @_safe
     def set_road_look(self, key: str, kind: str, look: str) -> dict:
         """The stage's road look for a surface kind (Tarmac, Gravel, Snow: auto or one of core.stage.ROAD_LOOKS), kept
         in its stage file's [install] (the same as the Terrain step's Road); the install states again."""
