@@ -1,5 +1,5 @@
 {
-  "menu.heading": "7 · Menú",
+  "menu.heading": "7 · Menu",
   "menu.intro": "Lo que muestran los menús del juego: el lugar y su logotipo, y de cada tramo su longitud, salida, sectores y superficies, y las imágenes.",
   "menu.preview.location": "Lugar",
   "menu.preview.intro": "Lo que mostrarán los menús del juego para este proyecto, calculado a partir de sus Stage IR como hace Install. Solo lectura: un valor en gris aún viene del lugar o del tramo original que copia el builder.",

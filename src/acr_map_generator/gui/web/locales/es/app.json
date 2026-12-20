@@ -29,7 +29,7 @@
   "steps.pacenotes.title": "Las notas (pacenotes) del copiloto, a partir del trazado del tramo tal como quedó tras Fetch, editadas en el mapa (Ctrl+4)",
   "steps.cameras": "Cámaras",
   "steps.cameras.title": "Las cámaras de la repetición junto a la carretera: dónde está cada una y qué filma, colocadas donde ven el coche (Ctrl+5)",
-  "steps.menu": "Menú",
+  "steps.menu": "Menu",
   "steps.menu.title": "El logotipo del lugar, las placas de rally y lo que mostrará el menú del juego (Ctrl+7)",
   "steps.build": "Build",
   "steps.build.title": "El Stage IR de cada tramo, con sus notas y su menú: aquello a partir de lo que el builder crea el mod (Ctrl+6)",
