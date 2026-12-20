@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF
   (`<location>-<stage>-a4.pdf`). The page does not turn between linked corners. The title is set in Barlow, now
   shipped with the app (#475).
+- **A note before the stage** (4 · Pacenotes, under Print…): your own note for the stage ("wet patch after the
+  fence"), printed under the header of the pacenote book. It is kept with the stage's pacenotes (`"memo"` in
+  `<stage>.pacenotes.json`), the same for every version, and like the calls it waits for Save (#475).
 - **The 3D view shows Ground look** (6 · Build, 3D): the ground in the colours of the game's own textures (2 · Terrain,
   Ground look), not the aerial imagery: grass, banks and rock by their slope, the verge and the ditches, the land cover
   map's fields and forest floor. Plain colours, so the ditches, walls and the rest beside the road stand out. The
