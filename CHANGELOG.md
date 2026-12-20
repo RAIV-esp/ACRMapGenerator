@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Print the pacenotes** (4 · Pacenotes, Print…, A4 or A5): the stage's calls as a co-driver's pacenote book, in
+  the notation and with your edits, one call per line with the distance to the next corner after it, START and
+  FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF
+  (`<location>-<stage>-a4.pdf`). The page does not turn between linked corners. The title is set in Barlow, now
+  shipped with the app (#475).
 - **The 3D view shows Ground look** (6 · Build, 3D): the ground in the colours of the game's own textures (2 · Terrain,
   Ground look), not the aerial imagery: grass, banks and rock by their slope, the verge and the ditches, the land cover
   map's fields and forest floor. Plain colours, so the ditches, walls and the rest beside the road stand out. The
