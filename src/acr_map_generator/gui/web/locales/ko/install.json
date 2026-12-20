@@ -134,5 +134,6 @@
   "install.on.failed": "빼지 못했습니다: {{error}}",
   "install.on.done": "옛 스테이지를 게임에서 뺐습니다: 프로젝트마다 스테이지를 다시 설치하세요(8 · 설치).",
   "install.on.later": "나중에",
-  "install.on.go": "빼기"
+  "install.on.go": "빼기",
+  "install.creditsNote": "설치되었습니다. 영상, 스트림, 사진으로 보여줄 때는 설명란에 크레딧을 붙여 주세요: 스테이지 줄의 📋 크레딧 복사."
 }

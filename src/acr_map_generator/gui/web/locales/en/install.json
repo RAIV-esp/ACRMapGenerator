@@ -138,5 +138,6 @@
   "install.on.failed": "Not taken out: {{error}}",
   "install.on.done": "The old stages are out of the game: install each project's stages again (8 · Install).",
   "install.on.later": "Later",
-  "install.on.go": "Take them out"
+  "install.on.go": "Take them out",
+  "install.creditsNote": "Installed. Showing it in a video, a stream or pictures? Put its credits in the description: 📋 Copy credits in the stage's row."
 }

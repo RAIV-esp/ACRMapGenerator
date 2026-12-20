@@ -9,7 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Credits for a video's description** (6 · Build and 8 · Install, 📋 Copy beside Credits; #438): the stage's
+- **After a stage is installed, a short note** (8 · Install; #438): for 3 seconds, on crediting the stage in a
+  video's, a stream's or pictures' description, with 📋 Copy credits in its row.
+- **Credits for a video's description** (6 · Build and 8 · Install, 📋 Copy credits beside Credits; #438): the stage's
   credits as a few plain lines on the clipboard, to paste in a video's, a stream's or pictures' description: the
   stage, who made it, "Made with ACR Map Generator" and its link, the design's licence and the open data, short,
   then `#AssettoCorsaRally #ACRMG #ACRMapGenerator`. The full credit stays in CREDITS.md.
