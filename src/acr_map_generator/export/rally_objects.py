@@ -60,6 +60,7 @@ class Piece:
     materials: tuple[str | None, ...] = ()  # in place of the mesh's own, by its slots (None: its own)
     place: tuple | None = None  # the mesh's (position, rotation, scale) in the template's frame, when it is not as made
     mass: float | None = None  # kg, when loose: in place of what the game makes of its size
+    shapes: tuple = ()  # colliders ((kind, dims, centre), solid's class and wall) in place of the one over its size
 
 
 def _sign(name: str, half: float = 0.38, top: float = 0.73, look: str = "rally_sign", bottom: float = 0.0) -> Piece:
@@ -89,6 +90,13 @@ PIECES: dict[str, Piece] = {
     "hay_bale": Piece(
         "/Game/Props/WalesProps/WalHafHaybaleA/SM_WalHafHaybaleA1", (-0.75, 0.75, 0.0, 1.5, -0.92, 0.83), "rally_hay",
         solid=("sHaybail", HAY), tilt=True,
+    ),
+    # the white canopy tent of a control (BC_CanopyTent: the game's stages have it fixed, its legs metal poles and its
+    # roof cloth): what the car hits is its legs, 2.3 m of 0.09 m tube at its corners; the roof is above any car
+    "canopy_tent": Piece(
+        PROPS + "CanopyTent/SM_CanopyTent3mt", (-1.6, 1.6, 0.0, 2.99, -1.6, 1.6), "rally_white",
+        solid=("sMetalHollowSmall", "PM_WallMetalPole"),
+        shapes=tuple(("cylinder", {"radius": 0.045, "height": 2.33}, (x, 1.165, z)) for x in (-1.535, 1.535) for z in (-1.535, 1.535)),
     ),
     "intervention_car": Piece(
         CARS + "SuvA/SM_SuvA", (-2.55, 2.55, 0.0, 1.88, -1.19, 1.19), "rally_red", "x", 2, ("sMetalCar", BODY), True
@@ -311,7 +319,10 @@ def _crowd(name: str, pose: str) -> dict:
 def _template(key: str, p: Piece, game: dict) -> dict:
     x0, x1, y0, y1, z0, z1 = p.size
     shapes = []
-    if p.solid:
+    if p.solid and p.shapes:
+        for k, (kind, dims, c) in enumerate(p.shapes):
+            shapes.append(collider(f"{key}_{k}", kind, dims, list(c), *p.solid))
+    elif p.solid:
         c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
         kind = "cylinder" if p.round else "box"
         dims = (

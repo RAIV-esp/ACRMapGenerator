@@ -357,6 +357,15 @@ function plain(name, box) {
   const p = new Parts();
   if (name === "plastic_barrier") return p.loft([[z0, y0], [z1, y0], [z1 * 0.9, y0 + 0.28 * y1], [z1 * 0.35, y0 + 0.62 * y1], [z1 * 0.35, y1], [z0 * 0.35, y1], [z0 * 0.35, y0 + 0.62 * y1], [z0 * 0.9, y0 + 0.28 * y1]], x0, x1, 0xe4e8ea); // along z: turned below
   if (name === "hay_bale") return p.wheel(0, y1 / 2, z0, z1, y1 / 2, 0xd4a94a, 12).wheel(0, y1 / 2, z0 - 0.01, z1 + 0.01, y1 * 0.33, 0xb98d35, 12);
+  if (name === "canopy_tent") {
+    // its legs at the corners, the valance round the top and the roof up to its peak
+    const e = x1 - 0.06, low = 2.33, eave = 2.6;
+    for (const [x, z] of [[-e, -e], [e, -e], [e, e], [-e, e]]) p.post(x, z, 0, low, 0.045, 0.045, METAL, 6);
+    p.box(x0, x1, low, eave, z0, z0 + 0.02, WHITE).box(x0, x1, low, eave, z1 - 0.02, z1, WHITE).box(x0, x0 + 0.02, low, eave, z0, z1, WHITE).box(x1 - 0.02, x1, low, eave, z0, z1, WHITE);
+    const top = [0, y1, 0], c = [[x0, eave, z0], [x1, eave, z0], [x1, eave, z1], [x0, eave, z1]];
+    for (let k = 0; k < 4; k++) p.tri(c[k], c[(k + 1) % 4], top, k % 2 ? 0xe6e8ea : WHITE);
+    return p;
+  }
   if (name === "cone") return p.box(-0.17, 0.17, 0, 0.04, -0.17, 0.17, DARK).post(0, 0, 0.04, 0.3, 0.12, 0.085, PAINT.orange).post(0, 0, 0.3, 0.46, 0.085, 0.06, WHITE).post(0, 0, 0.46, y1, 0.06, 0.02, PAINT.orange);
   if (name === "corner_cut") return p.box(-0.14, 0.14, 0, 0.5, -0.14, 0.14, RED).box(-0.11, 0.11, 0.5, 0.51, -0.11, 0.11, METAL).post(0, 0, 0.5, y1, 0.03, 0.03, RED, 6).post(0, 0, y1 - 0.2, y1 - 0.12, 0.032, 0.032, WHITE, 6);
   if (name === "stake") return p.box(x0 * 0.7, x1 * 0.7, y0 - 0.2, y1, z0 * 0.7, z1 * 0.7, WOOD);

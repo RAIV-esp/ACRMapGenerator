@@ -681,3 +681,18 @@ def test_the_marshals_are_the_installs_not_the_builds(example_location):
     assert stage_spec.marshals("x_t")
     assert "-Marshals" in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"), marshals=True)
     assert "-Marshals" not in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"))
+
+
+def test_the_canopy_tent_stops_the_car_at_its_legs_only():
+    """#448: the game's canopy tent (BC_CanopyTent) is fixed, its legs metal poles: a thin cylinder at each corner, 2.33 m
+    high, and nothing under its roof. By hand only, a group of its own."""
+    from acr_map_generator.core.rally import BY_HAND
+
+    assert GROUPS["tents"] == ("canopy_tent",) and "tents" in BY_HAND
+    tpl = ro.templates({"canopy_tent"}, ())["acrmg_rally_canopy_tent"]
+    legs = tpl["bodies"][0]["shapes"]
+    assert len(legs) == 4 and len({c["id"] for c in legs}) == 4
+    assert all(c["kind"] == "cylinder" and c["dimensions"]["height"] == 2.33 for c in legs)
+    assert all(c["acr_wall"] == "PM_WallMetalPole" for c in legs) and "knock_over" not in tpl
+    corners = sorted((c["transform"]["position"][0], c["transform"]["position"][2]) for c in legs)
+    assert corners == [(-1.535, -1.535), (-1.535, 1.535), (1.535, -1.535), (1.535, 1.535)]

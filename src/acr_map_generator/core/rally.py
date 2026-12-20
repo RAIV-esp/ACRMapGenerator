@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # the kinds by group: what the app lists, places by the rules and clears together
 Kind = Literal[
-    "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop",
+    "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop", "canopy_tent",
     "radio_warning", "radio_point", "medical_warning", "medical_point",
     "tape", "crowd_barrier",
     "no_public",
@@ -41,9 +41,14 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "parked": ("parked_car", "crew_van", "recovery_tractor"),
     "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
     "public": ("spectator",),
+    "tents": ("canopy_tent",),
 }
-BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
-HAND_KINDS = ("jump_measure", "corner_cut")  # kinds with no rule in a group that has them: placing it keeps these
+BY_HAND = ("chicane", "crowd_barriers", "parked", "tents")  # groups with no rule
+HAND_KINDS = (
+    "jump_measure",
+    "corner_cut",
+    "canopy_tent",
+)  # kinds with no rule in a group that has them: placing it keeps these
 # the kinds there are several of: kind -> model (a board's number, an arrow's way) -> the colours the game has it in. Without a model or a
 # color: the first; an ambulance without a model: LIVERY's
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {
