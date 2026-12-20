@@ -1055,6 +1055,9 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 #download-notice .muted { color: #c9d1d9; margin-top: 2px; }
 
 /* Pacenotes: the stage's versions of its calls, one of them in use */
+.notes-memo { display: flex; flex-direction: column; gap: 3px; margin: 8px 0; color: var(--muted); }
+.notes-memo textarea { font: inherit; font-size: 13px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 4px; padding: 4px 6px; resize: vertical; }
 #notes-versions { margin: 8px 0; }
 #notes-versions[hidden] { display: none; }
 #notes-versions-list { list-style: none; margin: 4px 0 6px; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }

@@ -140,6 +140,7 @@ def pacenote_view(stage_id: str) -> dict:
         "surfaces": surfaces,
         "crests": crests,  # crests and jumps among the automatic calls (not in calls edited before there were any)
         "versions": pacenote_versions(stage_id),  # the list: this one's name and place, and the others
+        "memo": pacenote_memo(stage_id),  # the note before the stage, printed under the header
         "unsaved": draft is not None,  # changes not saved yet (the draft): Save puts them in use
     }
 
@@ -217,6 +218,28 @@ def pacenote_crests(stage_id: str) -> bool:
     return load_stage(stage_id).config.pacenotes.crests if data is None else _crests_of(data)
 
 
+MEMO_MAX = 600  # characters: a few lines under the printed notes' header
+
+
+def pacenote_memo(stage_id: str) -> str:
+    """The stage's note before the stage ("remember the wet patch after the fence"), printed under the header of its
+    pacenotes: one per stage, whichever version is in use. Of the edits not saved yet when there are, else saved."""
+    from ..core.stage import pacenotes_draft_path, read_pacenotes_file
+
+    data = read_pacenotes_file(pacenotes_draft_path(stage_id))
+    return _saved_memo(stage_id) if data is None else _norm_memo(data.get("memo"))
+
+
+def _saved_memo(stage_id: str) -> str:
+    from ..core.stage import pacenotes_path, read_pacenotes_file
+
+    return _norm_memo((read_pacenotes_file(pacenotes_path(stage_id)) or {}).get("memo"))
+
+
+def _norm_memo(memo) -> str:
+    return str(memo or "").replace("\r\n", "\n").strip()[:MEMO_MAX]
+
+
 def _norm_edits(edits) -> list[dict]:
     from ..core.stage import PacenoteEdit
 
@@ -231,19 +254,20 @@ def pacenote_draft(stage_id: str) -> list[dict] | None:
     return None if data is None else data.get("edits", [])
 
 
-def change_pacenote_edits(stage_id: str, edits: list[dict], versions=KEEP, crests=KEEP) -> Path | None:
+def change_pacenote_edits(stage_id: str, edits: list[dict], versions=KEEP, crests=KEEP, memo=KEEP) -> Path | None:
     """An edit in the app: into the edits not saved yet (the draft, <stage>.pacenotes.~draft.json), for the app's one
     Save (save_pacenote_drafts) to put in use. Back to the edits in use (Ctrl+Z): the draft goes, None."""
     from ..core.stage import load_stage
 
     versions = pacenote_versions(stage_id) if versions is KEEP else _norm_versions(versions)
     crests = pacenote_crests(stage_id) if crests is KEEP else bool(crests)
+    memo = pacenote_memo(stage_id) if memo is KEEP else _norm_memo(memo)
     saved = load_stage(stage_id).config.pacenotes
-    same = _norm_edits(edits) == _norm_edits(saved.edits) and crests == saved.crests
+    same = _norm_edits(edits) == _norm_edits(saved.edits) and crests == saved.crests and memo == _saved_memo(stage_id)
     if same and versions == _saved_versions(stage_id):
         discard_pacenote_draft(stage_id)
         return None
-    return set_pacenote_edits(stage_id, edits, draft=True, versions=versions, crests=crests)
+    return set_pacenote_edits(stage_id, edits, draft=True, versions=versions, crests=crests, memo=memo)
 
 
 def discard_pacenote_draft(stage_id: str) -> None:
@@ -253,12 +277,15 @@ def discard_pacenote_draft(stage_id: str) -> None:
     pacenotes_draft_path(stage_id).unlink(missing_ok=True)
 
 
-def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, versions=KEEP, crests=KEEP) -> Path:
+def set_pacenote_edits(
+    stage_id: str, edits: list[dict], draft: bool = False, versions=KEEP, crests=KEEP, memo=KEEP
+) -> Path:
     """Write the stage's pacenote edits (each {at: [lon, lat], severity?, direction?, cut?, plus_minus?, extras?, no_words?,
     delete?, add?}) to <stage>.pacenotes.json beside its stage file, the ones in use (the next Stage IR export applies them), or
     with draft, to the edits not saved yet (<stage>.pacenotes.~draft.json). Edits still in the stage file
     ([[pacenotes.edits]], the earlier place) move out of it. versions: the list of versions (pacenote_versions),
-    None for none but this. crests: crests and jumps among the automatic calls."""
+    None for none but this. crests: crests and jumps among the automatic calls. memo: the note before the stage
+    (pacenote_memo), one for every version."""
     from ..core.files import write_atomic
     from ..core.pacenote_words import PRE_WORDS
     from ..core.stage import PacenoteEdit, pacenotes_draft_path, pacenotes_path, parse_stage_file, stage_path
@@ -276,6 +303,7 @@ def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, ve
 
     versions = pacenote_versions(stage_id) if versions is KEEP else _norm_versions(versions)
     crests = pacenote_crests(stage_id) if crests is KEEP else bool(crests)
+    memo = pacenote_memo(stage_id) if memo is KEEP else _norm_memo(memo)
     head = {
         "schema": "acrmg/pacenotes",
         "version": 1,
@@ -283,6 +311,7 @@ def set_pacenote_edits(stage_id: str, edits: list[dict], draft: bool = False, ve
         **({"draft": True} if draft else {}),
         "note": "The co-driver's calls changed by hand (the app's Pacenotes step): the corner at each point.",
         "crests": crests,
+        **({"memo": memo} if memo else {}),
     }
     body = "".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)},\n" for k, v in head.items())
     text = "{\n" + body + '  "edits": [' + rows_of(edits) + "]"

@@ -13,6 +13,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Alsace's fields, by hand anywhere, on the road too, solid as the other bale. Both bales come lying on their side or
   standing on end, each its own tool, and a bale's card switches it between the two. Stage file: `straw_bale`,
   `straw_bale_standing`, `hay_bale_standing`.
+- **Print the pacenotes** (4 · Pacenotes, Print…, A4 or A5): the stage's calls as a co-driver's pacenote book, in
+  the notation and with your edits, one call per line with the distance to the next corner after it, START and
+  FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF
+  (`<location>-<stage>-a4.pdf`). The page does not turn between linked corners. The title is set in Barlow, now
+  shipped with the app (#475).
+- **A note before the stage** (4 · Pacenotes, under Print…): your own note for the stage ("wet patch after the
+  fence"), printed under the header of the pacenote book. It is kept with the stage's pacenotes (`"memo"` in
+  `<stage>.pacenotes.json`), the same for every version, and like the calls it waits for Save (#475).
 - **The 3D view shows Ground look** (6 · Build, 3D): the ground in the colours of the game's own textures (2 · Terrain,
   Ground look), not the aerial imagery: grass, banks and rock by their slope, the verge and the ditches, the land cover
   map's fields and forest floor. Plain colours, so the ditches, walls and the rest beside the road stand out. The
@@ -74,7 +82,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   wrapped silage bale from Wales, which the game draws dark, not a straw one (#448). Stages with `hay_bale` are as they
   were.
 - **The app's icon in stronger colours**, so it reads in the taskbar and at small sizes: the same
-  map and tulip, the R3 in fluorescent orange.
+  map and tulip, the call in fluorescent orange, written 3R (grade first, as the pacenote notation writes it), and
+  the tulip's road ending at the map's edges.
 - **7 · Menu: the logo and the door plate wait for the project's Save.** The style, your own logo and how it is shown,
   the door plate's border and image, and a logo template used are kept when the project is saved (Save or Ctrl+S, or
   Discard to drop them), as the menu's pictures are; until then the menu shows them as they will be and install uses
@@ -97,7 +106,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `/` for into (was `→`), `^` a crest and `^^` a jump, `~` / `~~` bumps, `KNS` / `KNSL` kinks, `SQ` square, `SUD`
   sudden, `CHQ` chicane, `BR` / `HvBR` / `HBR` brake, heavy brake, handbrake, `SD` slow down, `FLO` flat out, short
   forms for the long words (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...) and places and things in
-  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around). A word said before the corner
+  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around, `UND BRG` under). A word said before the corner
   takes the same short form as after it (`SD 2R`, not `Slow Down 2R`). The wiki's Pacenotes page lists them. The
   calls the game says are the same.
 
