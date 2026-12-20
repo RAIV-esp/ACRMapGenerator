@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Print the pacenotes** (4 · Pacenotes, Print…, A4 or A5): the stage's calls as a co-driver's pacenote book, in
+  the notation and with your edits, one call per line with the distance to the next corner after it, START and
+  FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF
+  (`<location>-<stage>-a4.pdf`). The page does not turn between linked corners. The title is set in Barlow, now
+  shipped with the app (#475).
 - **A difficulty of the stage's own in the game's menu.** Build estimates it (1-10) from the stage's pacenotes: tight
   corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
   game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 7 · Menu

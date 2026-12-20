@@ -317,6 +317,7 @@
         </div>
       </div>
       <label class="small" data-i18n-title="pacenotes.spell.title" title="The calls in words, as the co-driver says them. Off: the pacenote notation (/ into, + and, ⁺ ⁻ plus / minus, ! caution, ᴸᵍ long, &gt; tightens, &lt; opens, @ places, ^ crest, ^^ jump, KNS kinks, BR brake, SD slow down); the wiki's Pacenotes page explains it"><input type="checkbox" id="notes-spell"> <span data-i18n="pacenotes.spell">Spell out the calls (for newcomers)</span></label>
+      <div class="notes-print small"><button type="button" id="notes-print" data-i18n="pacenotes.print" data-i18n-title="pacenotes.print.title" title="The stage's pacenotes as a pacenote book, in the notation, with your edits: print it, or save it as a PDF in the print dialog">Print…</button> <select id="notes-print-paper" data-i18n-title="pacenotes.print.paper.title" title="The paper: A4, or A5 for a smaller notebook"><option>A4</option><option>A5</option></select></div>
       <ol id="notes-list" class="list notes"></ol>
     </section>
     <section id="replay-box" hidden>
@@ -643,6 +644,7 @@
 <script src="menu.js"></script>
 <script src="pictures.js"></script>
 <script src="notes.js"></script>
+<script src="notes_print.js"></script>
 <script src="replay.js"></script>
 <script src="terrain.js"></script>
 <script src="native_ground.js"></script>
