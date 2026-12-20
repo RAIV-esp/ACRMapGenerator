@@ -23,7 +23,7 @@ Kind = Literal[
     "tape", "crowd_barrier",
     "no_public",
     "junction_arrow", "distance_sign", "jump_measure", "corner_cut",
-    "plastic_barrier", "hay_bale", "straw_bale",
+    "plastic_barrier", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing",
     "ambulance", "intervention_car", "service_car",
     "parked_car", "crew_van", "recovery_tractor",
     "bale_left", "bale_right", "chevron_left", "chevron_right", "cone",
@@ -39,7 +39,17 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "barriers": ("plastic_barrier",),
     "vehicles": ("ambulance", "intervention_car", "service_car"),
     "parked": ("parked_car", "crew_van", "recovery_tractor"),
-    "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale", "straw_bale"),
+    "chicane": (
+        "bale_left",
+        "bale_right",
+        "chevron_left",
+        "chevron_right",
+        "cone",
+        "hay_bale",
+        "hay_bale_standing",
+        "straw_bale",
+        "straw_bale_standing",
+    ),
     "public": ("spectator",),
 }
 BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule

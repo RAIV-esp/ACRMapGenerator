@@ -9,8 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Straw bale** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in Alsace's fields, by hand
-  anywhere, on the road too. Solid, as the other bale. Stage file: `kind = "straw_bale"`.
+- **Straw bale, and bales standing on end** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in
+  Alsace's fields, by hand anywhere, on the road too, solid as the other bale. Both bales come lying on their side or
+  standing on end, each its own tool, and a bale's card switches it between the two. Stage file: `straw_bale`,
+  `straw_bale_standing`, `hay_bale_standing`.
 - **The 3D view shows Ground look** (6 · Build, 3D): the ground in the colours of the game's own textures (2 · Terrain,
   Ground look), not the aerial imagery: grass, banks and rock by their slope, the verge and the ditches, the land cover
   map's fields and forest floor. Plain colours, so the ditches, walls and the rest beside the road stand out. The
