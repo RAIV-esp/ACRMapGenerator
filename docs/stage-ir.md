@@ -138,6 +138,7 @@ Summary for this producer:
 | `surface_mix` | two kinds or more: the menu's split for the stage and its location, and each sector's surface (the kind of most of it); otherwise every sector shows the stage's surface (`location.surface`, else the longest `surface_segments`) | yes (an ACRMG extension) |
 | `surface_segments[]` | the longest `surface` picks the menu surface and the vanilla location copied for it; each stretch's `style` is the road look it is drawn in | yes (an ACRMG extension; `style` from `[route] look` and `[[route.surfaces]] look`) |
 | `difficulty.level` | the stage's menu difficulty (`DifficultyLevel`); a new location's is the mean of its stages' rounded half up, in its band (fork extension, `MenuDifficulty.cs`). Without it: Hafren South's 7, and the location's template's | yes (an ACRMG extension) |
+| `difficulty.width_m` | the menu's "Road Width" (`AverageRoadWidness`), to 0.1 m (fork extension, `MenuRoadWidth.cs`). Without it: Hafren South's 4.5 m | yes (an ACRMG extension) |
 | `sources.attribution[]` | the open data's credit in the location's info box, short: without links or download dates, a maker's data named once (`core/credits.py` `menu_text`, from every stage of the project) | from the manifest |
 | `sources.credit` | the builder's own info box, when it is given none (ACRMG gives its own, which says "Made with ACR Map Generator") | yes |
 | `render/vista.glb` | distant terrain ring | when the `vista` step ran |
