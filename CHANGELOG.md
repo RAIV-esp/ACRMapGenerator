@@ -13,7 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and 3 m high. It comes with the start and STOP signs: placing them by rules puts one near the start and one near
   the STOP, on level ground off the road, as the game's own stages have them near their ends. More by hand anywhere
   (the map's Control signs tool). As in the game, the car hits its legs and goes under its roof. Stage file:
-  `kind = "canopy_tent"`.
+  `kind = "canopy_tent"`. A stage whose signs were placed before has no tents until you place that group by rules
+  again (it places its signs again too).
 - **Straw bale, and bales standing on end** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in
   Alsace's fields, by hand anywhere, on the road too, solid as the other bale. Both bales come lying on their side or
   standing on end, each its own tool, and a bale's card switches it between the two. Stage file: `straw_bale`,
