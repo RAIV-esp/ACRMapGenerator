@@ -228,6 +228,7 @@ internal static class Verify
         // when they differ)
         var box = (string?)loc["HistoryAndTrivia"]?["CultureInvariantString"] ?? (string?)loc["HistoryAndTrivia"]?["SourceString"] ?? "";
         C(texts.Contains(box), $"  location {l.Row}: info box {box.Length} characters" + (texts.Contains(box) ? "" : ", not any of its specs' text"));
+        C((string?)loc["Discipline"]?["Row"] == "Rally", $"  location {l.Row}: Discipline -> {loc["Discipline"]?["Row"]}");   // fork extension (ACRMG #419)
         if (l.Country is not null)
             C((string)loc["Country"]!["Row"]! == l.Country && Rows(van, "/Game/Data/Database/Main/Common/DT_Countries").ContainsKey(l.Country),
               $"  location {l.Row}: Country -> {loc["Country"]!["Row"]} (vanilla row)");

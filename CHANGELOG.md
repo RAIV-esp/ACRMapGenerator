@@ -132,6 +132,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A snow stage's location is a rally, not a circuit** (8 · Install; #419): the game's menu took the location's
+  discipline from Livigno, the game's snow circuit, which the builder copies a snow location from. Every new location
+  is now a rally. Install the stage again to update it.
 - **A stage renamed since its Build no longer shows its old name.** 7 · Menu listed the name the stage was built
   with, a stage the project no longer has, and Install put that name in the game. Now 7 · Menu shows the stage's name
   and says it was built as the old one, and 8 · Install asks for Build again (only its last step reruns) before

@@ -53,6 +53,8 @@ Spec block `"Menu": { "Images": true, "Art": "<DR2 loading tpk>", "ElevationOffs
 - Locations (`[locations.*]` in `config/stages.toml`; Wales and Greece stages join the vanilla rows, the others are new rows cloned from Wales):
   - `country` = a vanilla DT_Countries row (flag via its Icon -> DT_CountryFlags, and the "Nation" text). There is no Scotland row, so
     Scotland uses UnitedKingdom; Monte Carlo uses Monaco like ACR's own. Note the row spellings `FinlAnd` / `PolAnd`.
+  - `Discipline` (fork extension, ACRMG #419): Rally (DT_Disciplines) for every new location, whatever it is cloned from. The game's
+    one circuit is Livigno, the Snow template, whose clone was listed as a circuit; `verify` checks it.
   - `surface` = Gravel / Tarmac / Snow: the location's SurfaceTypesData (info-box surface %) comes from Wales / Alsace / Livigno, and every
     variant's SurfaceTypes, CarSetupDefaultSurfaceType and TireCompounds from WelesS4HafrenSouth / AlsaceS2Munster / LivignoTestTrack01
     (GravelOnly / TarmacSnow / FullSnow). Matches `config/surface-map.toml` (tarmac: Germany, Spain, Monte Carlo; snow: Sweden).
