@@ -26,7 +26,7 @@ import numpy as np
 
 from ..core.rally import GROUPS, LINES, MODELS, RallyConfig, livery_of
 from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
-from .rally import SideRoads, Track, Where, in_buildings, place
+from .rally import TENT_LEG, TENT_SCALE, SideRoads, Track, Where, in_buildings, place
 from .roadside import (
     BARBED_GAP,
     BARBED_WIRE,
@@ -73,6 +73,7 @@ class Piece:
     materials: tuple[str | None, ...] = ()  # in place of the mesh's own, by its slots (None: its own)
     place: tuple | None = None  # the mesh's (position, rotation, scale) in the template's frame, when it is not as made
     mass: float | None = None  # kg, when loose: in place of what the game makes of its size
+    shapes: tuple = ()  # colliders ((kind, dims, centre), solid's class and wall) in place of the one over its size
 
 
 def _sign(name: str, half: float = 0.38, top: float = 0.73, look: str = "rally_sign", bottom: float = 0.0) -> Piece:
@@ -116,6 +117,22 @@ PIECES: dict[str, Piece] = {
     "straw_bale_standing": Piece(
         STRAW + "SM_RoundHayBaleClosedRlCay", (-0.77, 0.77, 0.0, 1.2, -0.77, 0.77), "rally_hay",
         solid=("sHaybail", HAY), tilt=True, round=True,
+    ),
+    # the white canopy tent of a control (BC_CanopyTent: the game's stages have it fixed, its legs metal poles and its
+    # roof cloth): what the car hits is its legs, tube at its corners; the roof is above any car. The game's 3 m tent
+    # drawn TENT_SCALE times as big, so the desk and marshals the builder stands at the STOP are under it, between its
+    # legs (rally.py tents)
+    "canopy_tent": Piece(
+        PROPS + "CanopyTent/SM_CanopyTent3mt",
+        tuple(round(v * TENT_SCALE, 3) for v in (-1.6, 1.6, 0.0, 2.99, -1.6, 1.6)),
+        "rally_white",
+        solid=("sMetalHollowSmall", "PM_WallMetalPole"),
+        place=((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), TENT_SCALE),
+        shapes=tuple(
+            ("cylinder", {"radius": round(0.045 * TENT_SCALE, 3), "height": round(2.33 * TENT_SCALE, 3)},
+             (x, round(1.165 * TENT_SCALE, 3), z))
+            for x in (-TENT_LEG, TENT_LEG) for z in (-TENT_LEG, TENT_LEG)
+        ),
     ),
     "intervention_car": Piece(
         CARS + "SuvA/SM_SuvA", (-2.55, 2.55, 0.0, 1.88, -1.19, 1.19), "rally_red", "x", 2, ("sMetalCar", BODY), True
@@ -348,7 +365,10 @@ def _crowd(name: str, pose: str) -> dict:
 def _template(key: str, p: Piece, game: dict) -> dict:
     x0, x1, y0, y1, z0, z1 = p.size
     shapes = []
-    if p.solid:
+    if p.solid and p.shapes:
+        for k, (kind, dims, c) in enumerate(p.shapes):
+            shapes.append(collider(f"{key}_{k}", kind, dims, list(c), *p.solid))
+    elif p.solid:
         c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
         kind = "cylinder" if p.round else "box"
         dims = (
