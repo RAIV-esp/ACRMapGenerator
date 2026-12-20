@@ -226,6 +226,7 @@ notes.none = function (keepView = true) {
   $("notes-title").textContent = "Pacenotes";
   $("notes-meta").replaceChildren(el("div", { className: "muted", textContent: t("pacenotes.pickStage") }));
   $("notes-list").replaceChildren();
+  notes.showMemo();
   stageLines(notes.layer, notes.select, keepView);
 };
 
@@ -249,6 +250,7 @@ notes.select = async function (o, keepView = false) {
     notes.showVersions();
     notes.layer.clearLayers();
     $("notes-list").replaceChildren();
+    notes.showMemo();
     $("notes-timeline").hidden = true;
     if (!keepView && o.trace && o.trace.length) map.fitBounds(L.latLngBounds(o.trace.map(ll)).pad(0.08));
     return;
@@ -390,6 +392,7 @@ notes.draw = function () {
   if (!v || !v.built) {
     $("notes-meta").replaceChildren(el("div", { className: "muted", textContent: t("pacenotes.noLine") }));
     $("notes-list").replaceChildren();
+    notes.showMemo();
     $("legend").hidden = true;
     return;
   }
@@ -497,6 +500,7 @@ notes.draw = function () {
     })
   );
   $("notes-spell").checked = !noteStyle();
+  notes.showMemo();
   notes.legend();
   $("legend").hidden = notes.drive;
   if (state.stage) edgeEdit.showFor(state.stage);

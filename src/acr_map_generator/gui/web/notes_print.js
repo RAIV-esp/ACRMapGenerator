@@ -103,10 +103,11 @@ body { font: 700 ${p.call}/1.5 "JetBrains Mono", Consolas, monospace; }
 .r { display: flex; align-items: center; position: relative; padding: 1.5mm 0 1.5mm 4mm; line-height: 1.6; word-spacing: -0.3em; }
 .r .n { font: 400 11pt "JetBrains Mono", Consolas, monospace; color: #777; position: absolute; top: 1mm; right: 0; word-spacing: 0; }
 .dist { margin-left: 0.9em; }
+.memo { font: 400 10.5pt/1.45 Inter, sans-serif; white-space: pre-wrap; border-left: 2pt solid #111; padding: 0.5mm 0 0.5mm 3mm; margin-top: 2.5mm; }
 </style></head><body>
 <div class="head"><h1>${esc(title)}</h1>
 <div class="meta">${esc(meta.join(" · "))}</div>
-<div class="legend">${esc(t("pacenotes.print.legend"))}</div></div>
+<div class="legend">${esc(t("pacenotes.print.legend"))}</div>${v.memo ? `<div class="memo">${esc(v.memo)}</div>` : ""}</div>
 ${body}
 </body></html>`;
 };
@@ -153,7 +154,32 @@ notes.print = async function (paper) {
   document.body.append(frame);
 };
 
+// the note before the stage: shown as the stage's pacenotes have it, unless it is being written
+notes.showMemo = function () {
+  const box = $("notes-memo");
+  box.disabled = !(notes.view && notes.view.built);
+  if (document.activeElement !== box) box.value = (notes.view && notes.view.memo) || "";
+};
+
+// kept like the calls' edits: in the draft until Save, the same for every version; not a step of Ctrl+Z
+notes.setMemo = async function (text) {
+  const o = state.stage,
+    v = notes.view;
+  if (!o || !v || text.trim() === (v.memo || "")) return;
+  try {
+    const nv = await api("set_pacenote_edits", o.label, notes.plain(v.edits), v.versions || null, !!v.crests, text);
+    if (state.stage !== o) return;
+    notes.view = nv;
+    notes.showSaved();
+    refreshStates();
+  } catch (e) {
+    reportError(e.message);
+  }
+};
+
 window.addEventListener("pywebviewready", () => {
+  const memo = $("notes-memo");
+  memo.onchange = () => notes.setMemo(memo.value);
   const pick = $("notes-print-paper");
   pick.value = PRINT_PAPER[view.printPaper] ? view.printPaper : "A4";
   pick.onchange = () => {

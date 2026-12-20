@@ -378,7 +378,8 @@ the same file: `"name"` is the one in use, whose `"edits"` the build reads, `"ot
 "crests": true, "edits": [...]}`), `"at"` the place of the one in use in the app's list. The named versions an earlier
 app kept beside it (`<stage>.pacenotes.<name>.json`) stay on disk but are not read, and Export this project
 leaves them out; to use one, copy its content into `<stage>.pacenotes.json`. A `"based_on"` key an earlier app wrote
-is ignored. Edits from the earlier place, `[[pacenotes.edits]]` in the stage file, still
+is ignored. `"memo"` is the stage's note before the stage (4 · Pacenotes, at most 600 characters), the same for
+every version: the printed pacenotes show it under the header; the build does not read it. Edits from the earlier place, `[[pacenotes.edits]]` in the stage file, still
 load and move to the JSON file the first time the app saves.
 
 ### `[junctions]` (optional, written by `import-route` and the app)
