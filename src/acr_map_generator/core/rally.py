@@ -30,7 +30,19 @@ Kind = Literal[
     "spectator",
 ]  # fmt: skip
 GROUPS: dict[str, tuple[str, ...]] = {
-    "signs": ("start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"),
+    # the control signs, and the canopy tent near the start and the STOP that comes with them
+    "signs": (
+        "start",
+        "time_control",
+        "zone_end",
+        "finish_warning",
+        "finish",
+        "stop_3",
+        "stop_2",
+        "stop_1",
+        "stop",
+        "canopy_tent",
+    ),  # fmt: skip
     "points": ("radio_warning", "radio_point", "medical_warning", "medical_point"),
     "tape": ("tape",),
     "crowd_barriers": ("crowd_barrier",),
@@ -51,7 +63,6 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "straw_bale_standing",
     ),
     "public": ("spectator",),
-    "tents": ("canopy_tent",),
 }
 BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
 HAND_KINDS = (

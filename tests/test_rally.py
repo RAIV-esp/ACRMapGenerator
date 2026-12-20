@@ -90,7 +90,7 @@ def test_every_kind_has_a_group_and_a_piece():
 
 def test_start_finish_and_stop_with_their_warnings():
     t, objs, notes = rules(max_spectators=0)
-    at = {k: t.locate([o["xy"] for o in of(objs, k)])[0] for g in ("signs",) for k in GROUPS[g]}
+    at = {k: t.locate([o["xy"] for o in of(objs, k)])[0] for k in GROUPS["signs"] if k != "canopy_tent"}
     assert all(len(v) == 2 for v in at.values())  # one on each side
     for kind, m in {
         "time_control": 75, "start": 100, "zone_end": 125, "finish_warning": 4600, "finish": 4700,
@@ -521,7 +521,7 @@ def test_an_ambulance_has_the_countrys_livery_or_the_one_chosen():
 def test_the_car_knocks_over_what_the_game_has_loose():
     loose = {k for k, p in ro.PIECES.items() if p.loose}
     assert loose == {
-        *GROUPS["signs"],
+        *(k for k in GROUPS["signs"] if k != "canopy_tent"),
         *GROUPS["points"],
         "no_public",
         "chevron_left",
@@ -686,7 +686,7 @@ def test_the_marshals_are_the_installs_not_the_builds(example_location):
 def test_the_canopy_tent_stops_the_car_at_its_legs_only():
     """#448: the game's canopy tent (BC_CanopyTent) is fixed, its legs metal poles: a thin cylinder at each corner, 2.33 m
     high, and nothing under its roof."""
-    assert GROUPS["tents"] == ("canopy_tent",)
+    assert "canopy_tent" in GROUPS["signs"]  # it comes with the start and the STOP
     tpl = ro.templates({"canopy_tent"}, ())["acrmg_rally_canopy_tent"]
     legs = tpl["bodies"][0]["shapes"]
     assert len(legs) == 4 and len({c["id"] for c in legs}) == 4

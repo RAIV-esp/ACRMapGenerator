@@ -149,7 +149,6 @@ const RALLY_GROUPS = {
   parked: "parked_car",
   chicane: "bale_left",
   public: "spectator",
-  tents: "canopy_tent",
 };
 
 // --- the pictures, as terrain.js ROADSIDE_PICTURE: [text, svg], 1 m = 20 px, the road on the left ---
