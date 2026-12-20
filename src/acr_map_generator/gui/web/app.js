@@ -16,7 +16,8 @@
 const $ = (id) => document.getElementById(id);
 function reportError(msg) {
   try {
-    window.pywebview && window.pywebview.api.page_error(String(msg));
+    // kept for the Log too (Copy, for a bug report), and shown there now
+    window.pywebview && window.pywebview.api.page_error(String(msg)).then(pullLog, () => {});
   } catch (_) {}
   const s = document.getElementById("status");
   // in the language chosen once its text is in (an error can come before)

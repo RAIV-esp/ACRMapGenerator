@@ -7,9 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-21
+
 ### Added
 
 - **The app in Spanish** (Settings, Language: Español), translated by @RAIV-esp (#445).
+- **Errors in the Log** (Log at the top, or Ctrl+\`): an error the app shows at the bottom of the window is also
+  written in the Log, with where it came from (file names and lines, no folders), so Log, Copy gives a bug report what
+  is needed to find it. Before, it went only to a console the installed app does not have (#499).
+
+### Fixed
+
+- **An own image of the car's door banner is shown again as soon as it is chosen** (7 · Menu; #499): since 0.11.0
+  it waits for the project's Save, and the editor moving and zooming it looked only at what was saved, so a new image
+  seemed not to be taken.
 
 ### Changed
 
