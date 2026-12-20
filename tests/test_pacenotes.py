@@ -261,6 +261,29 @@ def test_a_change_back_to_the_edits_in_use_drops_the_draft(example_location):
     assert builds.pacenote_draft("x_t") is None and builds.unsaved_pacenotes() == []
 
 
+def test_the_note_before_the_stage_waits_for_save_and_stays_with_every_version(example_location):
+    from acr_map_generator import builds
+    from acr_map_generator.builds.pacenotes import KEEP, MEMO_MAX, pacenote_memo
+
+    example_location()
+    one = [{"at": [3.09, 44.87], "severity": "3"}]
+    builds.change_pacenote_edits("x_t", [], KEEP, KEEP, "  Wet patch after the fence\r\n")
+    assert pacenote_memo("x_t") == "Wet patch after the fence"  # shown before Save, trimmed, one kind of line end
+    assert builds.unsaved_pacenotes() == ["x_t"]
+    builds.change_pacenote_edits("x_t", [], KEEP, KEEP, "")  # back as saved: the draft goes
+    assert builds.pacenote_draft("x_t") is None
+    builds.change_pacenote_edits("x_t", [], KEEP, KEEP, "Wet patch after the fence")
+    builds.save_pacenote_drafts(["x_t"])
+    assert pacenote_memo("x_t") == "Wet patch after the fence" and builds.unsaved_pacenotes() == []
+    # a change of the calls, or another version put in use, keeps it (KEEP); it is the stage's, not a version's
+    builds.change_pacenote_edits("x_t", one)
+    builds.change_pacenote_edits("x_t", [], {"name": "Fast", "at": 0, "others": [{"name": "Mine", "edits": one}]})
+    builds.save_pacenote_drafts(["x_t"])
+    assert pacenote_memo("x_t") == "Wet patch after the fence"
+    builds.change_pacenote_edits("x_t", [], KEEP, KEEP, "x" * (MEMO_MAX + 50))
+    assert len(pacenote_memo("x_t")) == MEMO_MAX
+
+
 def test_edits_of_before_take_the_cut_and_drop_gone_words():
     from acr_map_generator.core.stage import PacenoteEdit
 

@@ -84,6 +84,34 @@ function el(tag, props = {}, ...children) {
   return e;
 }
 const km = (v) => `${v.toFixed(2)} km`;
+// text to the clipboard; the old way when the page may not use the clipboard API
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const a = el("textarea", { value: text });
+    document.body.append(a);
+    a.select();
+    document.execCommand("copy");
+    a.remove();
+  }
+}
+// a stage's credits as plain text for a video's description (#438), to the clipboard; the status bar says so
+async function copyVideoCredits(stageId, stage) {
+  const r = await api("video_credits", stageId);
+  if (!r || r.error) return alert((r && r.error) || "no credits");
+  await copyText(r.text);
+  setStatus(t("credits.copied", { stage }));
+}
+// its button: 📋, its tooltip says where to paste it
+function videoCreditsButton(stageId, stage) {
+  const b = el("button", { textContent: t("credits.copy"), title: t("credits.copy.title") });
+  b.onclick = (e) => {
+    e.stopPropagation();
+    copyVideoCredits(stageId, stage);
+  };
+  return b;
+}
 // Markdown as the release notes write it, built as nodes (never as HTML): headings, "- " lists, paragraphs, and
 // **bold**, `code` and [links](https://...) inside them; a link opens in the system browser
 function markdownNodes(text) {

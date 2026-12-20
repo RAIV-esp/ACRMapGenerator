@@ -72,3 +72,14 @@ def test_gen_ir_spec_reads_the_difficulty_the_app_writes():
     text = (BUILDER / "scripts" / "gen-ir-spec.ps1").read_text(encoding="utf-8")
     _one(r"\$level = \[int\]\$irJson\.difficulty\.level", text)
     _one(r"\$spec\.Variants\[0\]\.DifficultyLevel = \$level", text)
+
+
+def test_gen_ir_spec_reads_the_road_width_the_app_writes():
+    """gen-ir-spec.ps1 passes the Stage IR's difficulty.width_m (export/difficulty.py) as the variant's RoadWidth, the
+    menu's AverageRoadWidness (MenuRoadWidth.cs)."""
+    text = (BUILDER / "scripts" / "gen-ir-spec.ps1").read_text(encoding="utf-8")
+    _one(r"\$width = \[math\]::Round\(\[double\]\$irJson\.difficulty\.width_m, 1\)", text)
+    _one(r"\$spec\.Variants\[0\]\.RoadWidth = \$width", text)
+    additive = BUILDER / "tools" / "acr-additive"
+    _one(r'"AverageRoadWidness"\);', (additive / "MenuRoadWidth.cs").read_text(encoding="utf-8"))
+    _one(r"MenuRoadWidth\.Apply\(", (additive / "Registry.cs").read_text(encoding="utf-8"))

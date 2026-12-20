@@ -1,7 +1,7 @@
 """A stage file's [rally]: what a rally day puts along the stage (the app's 3 · Props, Rally day).
 
 Control signs (start, flying finish, STOP and their warnings), radio and medical points, red and white tape, no-public
-signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons, cones, hay bales and lines
+signs, barriers, the ambulance, spectators; and, by hand only, chicane bales with chevrons, cones, wrapped and straw bales and lines
 of crowd barriers, anywhere on the map. export/rally.py places them by its rules (the ones of the FIA and RFEDA safety guides the game has the pieces
 for) and makes the Stage IR's objects of them.
 
@@ -18,19 +18,31 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # the kinds by group: what the app lists, places by the rules and clears together
 Kind = Literal[
-    "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop",
+    "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop", "canopy_tent",
     "radio_warning", "radio_point", "medical_warning", "medical_point",
     "tape", "crowd_barrier",
     "no_public",
     "junction_arrow", "distance_sign", "jump_measure", "corner_cut",
-    "plastic_barrier", "hay_bale",
+    "plastic_barrier", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing",
     "ambulance", "intervention_car", "service_car",
     "parked_car", "crew_van", "recovery_tractor",
     "bale_left", "bale_right", "chevron_left", "chevron_right", "cone",
     "spectator",
 ]  # fmt: skip
 GROUPS: dict[str, tuple[str, ...]] = {
-    "signs": ("start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"),
+    # the control signs, and the canopy tent near the STOP that comes with them
+    "signs": (
+        "start",
+        "time_control",
+        "zone_end",
+        "finish_warning",
+        "finish",
+        "stop_3",
+        "stop_2",
+        "stop_1",
+        "stop",
+        "canopy_tent",
+    ),  # fmt: skip
     "points": ("radio_warning", "radio_point", "medical_warning", "medical_point"),
     "tape": ("tape",),
     "crowd_barriers": ("crowd_barrier",),
@@ -39,11 +51,24 @@ GROUPS: dict[str, tuple[str, ...]] = {
     "barriers": ("plastic_barrier",),
     "vehicles": ("ambulance", "intervention_car", "service_car"),
     "parked": ("parked_car", "crew_van", "recovery_tractor"),
-    "chicane": ("bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale"),
+    "chicane": (
+        "bale_left",
+        "bale_right",
+        "chevron_left",
+        "chevron_right",
+        "cone",
+        "hay_bale",
+        "hay_bale_standing",
+        "straw_bale",
+        "straw_bale_standing",
+    ),
     "public": ("spectator",),
 }
 BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
-HAND_KINDS = ("jump_measure", "corner_cut")  # kinds with no rule in a group that has them: placing it keeps these
+HAND_KINDS = (
+    "jump_measure",
+    "corner_cut",
+)  # kinds with no rule in a group that has them: placing it keeps these
 # the kinds there are several of: kind -> model (a board's number, an arrow's way) -> the colours the game has it in. Without a model or a
 # color: the first; an ambulance without a model: LIVERY's
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {

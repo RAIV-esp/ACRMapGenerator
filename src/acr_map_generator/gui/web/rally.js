@@ -243,7 +243,7 @@ rally.icon = function (o, picked) {
   const d = RALLY[o.kind];
   const cat = RALLY_CATEGORIES[rallyCategory(o.kind)] || { color: d.color, ink: "#fff" };
   const sel = picked ? " sel" : "";
-  const nose = ["cone", "hay_bale", "corner_cut"].includes(o.kind) ? "" : "<i></i>";
+  const nose = ["cone", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing", "corner_cut", "canopy_tent"].includes(o.kind) ? "" : "<i></i>";
   const turn = `rotate(${o.heading || 0}deg)`;
   if (map.getZoom() < RALLY_FAR) return L.divIcon({ className: `rally-mk rk-dot${sel}`, iconSize: [20, 20], html: `<b style="background:${cat.color}"></b>` });
   const px = 1 / metresPerPixel();
@@ -493,6 +493,20 @@ rally.card = function (i) {
       }
       rows.unshift(kinds);
     }
+  }
+  if (d.upright) {
+    // a bale lying on its side or standing on end: the same bale, the other kind
+    const lies = !o.kind.endsWith("_standing");
+    const ways = el("div", { className: "row tight" }, t("props.card.bale"), " ");
+    for (const [key, kind] of [["lying", lies ? o.kind : d.upright], ["standing", lies ? d.upright : o.kind]]) {
+      const b = el("button", { textContent: t(`props.card.${key}`), disabled: kind === o.kind, title: t(`props.card.${key}.title`) });
+      b.onclick = () => {
+        rally.change((a) => (a[i].kind = kind), RALLY[kind].name);
+        rally.card(i);
+      };
+      ways.append(b);
+    }
+    rows.unshift(ways);
   }
   if (d.other) {
     const arrows = el("div", { className: "row tight" }, t("props.card.arrows"), " ");

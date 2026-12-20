@@ -10,10 +10,55 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **The app in Spanish** (Settings, Language: Español), translated by @RAIV-esp (#445).
+
+## [0.11.0] - 2026-12-21
+
+### Added
+
+- **A welcome card once after the app is installed or updated**: a thank-you, how to credit a stage you publish or
+  show (the tool and the open data in the description, 📋 Copy credits in Build or Install), and a word on supporting the
+  app (Ko-fi, GitHub Sponsors). It can be closed after a 5 second countdown and does not come back until the next
+  version.
+- **After a stage is installed, a short note** (8 · Install; #438): for 3 seconds, on crediting the stage in a
+  video's, a stream's or pictures' description, with 📋 Copy credits in its row.
+- **Credits for a video's description** (6 · Build and 8 · Install, 📋 Copy credits beside Credits; #438): the stage's
+  credits as a few plain lines on the clipboard, to paste in a video's, a stream's or pictures' description: the
+  stage, who made it, "Made with ACR Map Generator" and its link, the design's licence and the open data, short,
+  then `#AssettoCorsaRally #ACRMG #ACRMapGenerator`. The full credit stays in CREDITS.md.
+- **Canopy tent** (3 · Props, Start, finish and STOP; #448): the game's white canopy tent of a control, drawn 1.3
+  times as big (4.2 m square, 3.9 m high), so the desk and its marshals fit under it. It comes with the start and STOP signs: placing them by rules puts one over the desk at the STOP, on the
+  right edge of the road, as the game's own stages have it; none at the start, where the game has its own start and
+  the service park beside it. More by hand anywhere (the map's Control signs tool). As in the game, the car hits
+  its legs and goes under its roof. Stage file: `kind = "canopy_tent"`. A stage whose signs were placed before has no
+  tent until you place that group by rules again (it places its signs again too).
+- **Safety netting** (3 · Props, Road lines; #448): the game's orange safety netting along the road, drawn by hand as
+  the tape, 1.8 m beyond the edge unless you set it. A wooden stake every 6 m, each leaning a little its own way, the
+  netting tied 1 m up and hanging to 0.2 m, as in the game's own stages. The car knocks the stakes over and the netting
+  with them. Stage file: `[roadside]` run `kind = "safety_net"`.
+- **Straw bale, and bales standing on end** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in
+  Alsace's fields, by hand anywhere, on the road too, solid as the other bale. Both bales come lying on their side or
+  standing on end, each its own tool, and a bale's card switches it between the two. Stage file: `straw_bale`,
+  `straw_bale_standing`, `hay_bale_standing`.
+- **Print the pacenotes** (4 · Pacenotes, Print…, A4 or A5): the stage's calls as a co-driver's pacenote book, in
+  the notation and with your edits, one call per line with the distance to the next corner after it, START and
+  FINISH, the km of each corner and room to write. The print dialog prints it or saves it as a PDF
+  (`<location>-<stage>-a4.pdf`). The page does not turn between linked corners. The title is set in Barlow, now
+  shipped with the app (#475).
+- **A note before the stage** (4 · Pacenotes, under Print…): your own note for the stage ("wet patch after the
+  fence"), printed under the header of the pacenote book. It is kept with the stage's pacenotes (`"memo"` in
+  `<stage>.pacenotes.json`), the same for every version, and like the calls it waits for Save (#475).
+- **The 3D view shows Ground look** (6 · Build, 3D): the ground in the colours of the game's own textures (2 · Terrain,
+  Ground look), not the aerial imagery: grass, banks and rock by their slope, the verge and the ditches, the land cover
+  map's fields and forest floor. Plain colours, so the ditches, walls and the rest beside the road stand out. The
+  legend's "ground" buttons switch between "aerial" and "game"; the view starts as the stage's own Ground look setting.
 - **A difficulty of the stage's own in the game's menu.** Build estimates it (1-10) from the stage's pacenotes: tight
   corners and corners per km, more on snow, on a road whose surface changes and on a narrow road. Fitted on the
   game's own stages, seven of nine exact and all within one step. The location's is the mean of its stages'. 7 · Menu
   shows it, with its inputs; stages built before keep the template's 7 until built again (Build, then Install) (#415).
+- **The stage's own road width in the game's menu.** The stage selection's "Road Width" is the median width of the
+  stage's timed road, measured by Build, instead of 4.5 m on every stage. The game's own stages show widths set by
+  hand (4.3 to 8 m); a measured one is often narrower. Stages built before keep 4.5 m until built again (Build, then
+  Install) (#418).
 - **7 · Menu: your own location tile and stage pictures.** Choose an image for the location's card on the main menu
   and one for each stage (PNG, JPG, WebP, SVG, BMP, GIF or TIFF, any size). The stage's backdrop, banner and lobby
   picture are all cut from its picture. Frames show what the game will show of it: drag them, zoom in, and see each
@@ -63,8 +108,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Hay bale is now called Wrapped bale**, dark grey on the map, its card and in the 3D view: it was always the game's
+  wrapped silage bale from Wales, which the game draws dark, not a straw one (#448). Stages with `hay_bale` are as they
+  were.
 - **The app's icon in stronger colours**, so it reads in the taskbar and at small sizes: the same
-  map and tulip, the R3 in fluorescent orange.
+  map and tulip, the call in fluorescent orange, written 3R (grade first, as the pacenote notation writes it), and
+  the tulip's road ending at the map's edges.
 - **7 · Menu: the logo and the door plate wait for the project's Save.** The style, your own logo and how it is shown,
   the door plate's border and image, and a logo template used are kept when the project is saved (Save or Ctrl+S, or
   Discard to drop them), as the menu's pictures are; until then the menu shows them as they will be and install uses
@@ -87,12 +136,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `/` for into (was `→`), `^` a crest and `^^` a jump, `~` / `~~` bumps, `KNS` / `KNSL` kinks, `SQ` square, `SUD`
   sudden, `CHQ` chicane, `BR` / `HvBR` / `HBR` brake, heavy brake, handbrake, `SD` slow down, `FLO` flat out, short
   forms for the long words (`! IN` caution inside, `NAR`, `DT`, `RK`, `ON GRV`, ...) and places and things in
-  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around). A word said before the corner
+  capitals (`JCT`, `BRG` bridge, `@JCT` at, `AFT JCT` after, `ARND BALE` around, `UND BRG` under). A word said before the corner
   takes the same short form as after it (`SD 2R`, not `Slow Down 2R`). The wiki's Pacenotes page lists them. The
   calls the game says are the same.
 
 ### Fixed
 
+- **A snow stage's location is a rally, not a circuit** (8 · Install; #419): the game's menu took the location's
+  discipline from Livigno, the game's snow circuit, which the builder copies a snow location from. Every new location
+  is now a rally. Install the stage again to update it.
 - **A stage renamed since its Build no longer shows its old name.** 7 · Menu listed the name the stage was built
   with, a stage the project no longer has, and Install put that name in the game. Now 7 · Menu shows the stage's name
   and says it was built as the old one, and 8 · Install asks for Build again (only its last step reruns) before

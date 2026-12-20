@@ -122,6 +122,7 @@ internal static class Verify
             Weather.Check(s, tr, vr, Rows(van, DbTables[1]), Rows(van, DbTables[2]), C);   // fork extension: the region's weather (Weather.cs)
             MenuInfo.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's own start location (MenuInfo.cs)
             MenuDifficulty.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's difficulty (MenuDifficulty.cs)
+            MenuRoadWidth.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's road width (MenuRoadWidth.cs)
             if (s.Location.Surface is { } surface)
             {
                 var src = Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[MenuLocations.Surfaces[surface].variant]);
@@ -228,6 +229,7 @@ internal static class Verify
         // when they differ)
         var box = (string?)loc["HistoryAndTrivia"]?["CultureInvariantString"] ?? (string?)loc["HistoryAndTrivia"]?["SourceString"] ?? "";
         C(texts.Contains(box), $"  location {l.Row}: info box {box.Length} characters" + (texts.Contains(box) ? "" : ", not any of its specs' text"));
+        C((string?)loc["Discipline"]?["Row"] == "Rally", $"  location {l.Row}: Discipline -> {loc["Discipline"]?["Row"]}");   // fork extension (ACRMG #419)
         if (l.Country is not null)
             C((string)loc["Country"]!["Row"]! == l.Country && Rows(van, "/Game/Data/Database/Main/Common/DT_Countries").ContainsKey(l.Country),
               $"  location {l.Row}: Country -> {loc["Country"]!["Row"]} (vanilla row)");

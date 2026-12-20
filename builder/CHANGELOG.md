@@ -9,11 +9,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Tapes (fork extension, `GameMeshInstances.Tape.cs`): `acr_tape`'s `class` may be
+  `/Game/Data/Environments/Common/BC_LargeTapeActor`, the game's safety netting (`AcrMgSafetyNet_<n>`): written as the
+  barbed wire, with its `InitialParticlesPositions` too (three rows of 11 points, 40 cm apart), as the game's stages
+  have them. `stage-check` reads them back as the other tapes.
 - Menu (fork extension, `MenuDifficulty.cs`): an IR stage's own difficulty. `gen-ir-spec.ps1` passes the Stage IR's
   `difficulty.level` (1-10) as the variant's `DifficultyLevel`, instead of Hafren South's 7; a new location's
   `DifficultyLevelData` is the mean of its stages' rounded half up, in its Easy / Medium / Hard band, instead of the
   surface template's. Round-trip self-checks against the templates' own values; `verify` checks the levels, the
   location's value and band, and the bands against the game's `DT_TracksDifficultiesRanges`.
+- Menu (fork extension, `MenuRoadWidth.cs`): an IR stage's own road width. `gen-ir-spec.ps1` passes the Stage IR's
+  `difficulty.width_m` (the median width of the timed gates, to 0.1 m) as the variant's `RoadWidth`, written to
+  `AverageRoadWidness` (the stage selection's "Road Width") instead of Hafren South's 4.5. A round-trip self-check
+  against the template's own value; `verify` checks it.
 
 ### Changed
 
@@ -89,6 +97,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Registry (fork extension): a new location's `Discipline` is Rally whatever it is cloned from. A Snow location, cloned
+  from Livigno (the game's one circuit), was listed as a circuit. `verify` checks it (ACRMG #419).
 - Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a
   Tarmac or Snow stage's sectors showed gravel in the menu. Every stage with a `Location.Surface` (IR stages, and DR2 France,
   Germany, Spain and Sweden) gets its kind now (`MenuSurfaces.cs`), checked first by a round trip of the game's own sector

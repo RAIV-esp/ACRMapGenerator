@@ -356,7 +356,7 @@ function rowActions(o, s) {
   return out;
 }
 
-// Credits: the stage's CREDITS.md opened, the one installed beside its files in ~mods (s.credits), else its Stage
+// Credits: copied as plain text for a video's description; the stage's CREDITS.md opened, the one installed beside its files in ~mods (s.credits), else its Stage
 // IR's (installed before the credits were written, or not installed); its folder button: the folder shown, the file
 // selected
 function creditsButtons(o, s) {
@@ -370,7 +370,7 @@ function creditsButtons(o, s) {
   file.onclick = open(false);
   const folder = el("button", { textContent: "📁", title: t("install.credits.folder.title", { where }) });
   folder.onclick = open(true);
-  return [file, folder];
+  return [file, folder, videoCreditsButton(o.stage_id, shown(o))];
 }
 
 // The sky the builder gives a stage (install.stage_sky): the sun of its start on a summer day at the game's 15:59
@@ -437,6 +437,19 @@ async function startInstallJob(call, ...args) {
   inst.timer = setInterval(pollInstall, 1000);
 }
 
+// after a stage is installed, a short note on crediting it where it is shown (TERMS.md, #438), then it goes
+const CREDITS_NOTE_S = 3;
+function creditsNote() {
+  const n = $("inst-credits-note");
+  clearTimeout(n._timer);
+  n.classList.remove("fading");
+  n.hidden = false;
+  n._timer = setTimeout(() => {
+    n.classList.add("fading");
+    n._timer = setTimeout(() => (n.hidden = true), 400);
+  }, CREDITS_NOTE_S * 1000);
+}
+
 async function pollInstall() {
   let j;
   try {
@@ -470,6 +483,7 @@ async function pollInstall() {
   setStatus(error ? t("install.status.doneError", { what: msg, seconds: j.seconds, error }) : t("install.status.done", { what: msg, seconds: j.seconds }));
   $("inst-error").textContent = error ? t("install.error.seeLog", { error }) : "";
   $("inst-error").hidden = !error;
+  if (j.kind === "install" && j.state === "done") creditsNote();
   await inst.refresh();
 }
 

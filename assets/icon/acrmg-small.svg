@@ -8,7 +8,9 @@
     <path d="M42 34 C47 29 55 30 57 35 L57 49 L46 53 C40 48 38 39 42 34 Z" fill="#3f7f37"/>
     <path d="M5 50 C14 44 12 36 20 32 S30 30 33 24 S40 12 50 10" fill="none" stroke="#2a7cc7" stroke-width="3.5" stroke-linecap="round"/>
   </g>
-  <path d="M22 32 L22 8" stroke="#121418" stroke-width="3.5"/>
-  <path d="M22 52 L22 32 L38.5 24.5" fill="none" stroke="#121418" stroke-width="7"/>
-  <path d="M52 18.2 L41.8 32.1 L34.9 16.6 Z" fill="#121418"/>
+  <g clip-path="url(#map)"><!-- the road ends at the map's edges, as in the big icon -->
+    <path d="M22 32 L22 8" stroke="#121418" stroke-width="3.5"/>
+    <path d="M22 52 L22 32 L38.5 24.5" fill="none" stroke="#121418" stroke-width="7"/>
+  </g>
+  <path d="M52.08 18.38 L41.88 32.28 L34.98 16.78 Z" fill="#121418"/>
 </svg>

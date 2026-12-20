@@ -130,6 +130,7 @@ def _language() -> str:
     return code if code in languages() else "en"
 
 
+WELCOME_SETTING = "welcome_seen"  # settings.json: the app's version whose welcome card was shown (Api.welcome)
 THEME_SETTING = "theme"  # settings.json: the app's colours, one of THEMES (the system's when not set)
 THEMES = ("system", "light", "dark")
 
@@ -274,6 +275,27 @@ class Api:
         from ..core.stage import new_project
 
         return self.open_file(str(new_project(name, country)))
+
+    def welcome(self) -> dict | None:
+        """The welcome card, once after the app is installed or updated: {version}; None once its version's card was
+        shown (welcome_seen), or in a source tree that is not installed (no version)."""
+        from ..core import paths
+
+        version = paths.app_version()
+        s = paths.load_settings()
+        if not version or s.get(WELCOME_SETTING) == version:
+            return None
+        return {"version": version}
+
+    @_safe
+    def welcome_seen(self) -> dict:
+        """The welcome card closed: not shown again until the next version (welcome)."""
+        from ..core import paths
+
+        s = paths.load_settings()
+        s[WELCOME_SETTING] = paths.app_version()
+        paths.save_settings(s)
+        return {}
 
     def check_update(self) -> dict | None:
         """A newer release than the app, as the app starts (core/update.py): {current, latest, url, name}, or None."""
@@ -1547,6 +1569,13 @@ class Api:
         return _open_path(path, folder)
 
     @_safe
+    def video_credits(self, stage_id: str) -> dict:
+        """The stage's credits as plain text for a video's description (core.credits.video_text), to copy: {text}."""
+        from ..core import credits
+
+        return {"text": credits.video_text(load_stage(stage_id))}
+
+    @_safe
     def set_road_look(self, key: str, kind: str, look: str) -> dict:
         """The stage's road look for a surface kind (Tarmac, Gravel, Snow: auto or one of core.stage.ROAD_LOOKS), kept
         in its stage file's [install] (the same as the Terrain step's Road); the install states again."""
@@ -1737,13 +1766,17 @@ class Api:
         return pacenote_guess(self._session.stage(key).stage_id, tuple(lonlat))
 
     @_safe
-    def set_pacenote_edits(self, key: str, edits: list, versions: dict | None = None, crests: bool = True) -> dict:
+    def set_pacenote_edits(
+        self, key: str, edits: list, versions: dict | None = None, crests: bool = True, memo: str | None = None
+    ) -> dict:
         """The stage's pacenote edits, into its draft until Save (builds.change_pacenote_edits), with the
-        list of versions (builds.pacenotes.pacenote_versions) and whether the automatic ones have crests; returns the calls again."""
+        list of versions (builds.pacenotes.pacenote_versions) and whether the automatic ones have crests; memo: the
+        note before the stage (None: as it is). Returns the calls again."""
         from ..builds import change_pacenote_edits, pacenote_view
+        from ..builds.pacenotes import KEEP
 
         st = self._session.stage(key)
-        change_pacenote_edits(st.stage_id, edits, versions, crests)
+        change_pacenote_edits(st.stage_id, edits, versions, crests, KEEP if memo is None else memo)
         return pacenote_view(st.stage_id)
 
     @_safe
@@ -1887,6 +1920,9 @@ class Api:
             sc["roadside"]["file"] = base + sc["roadside"]["file"]
         if sc["ground"]:
             sc["ground"]["url"] = self._file_server().file_url(sc["ground"].pop("path"))
+        if (sc.get("native_ground") or {}).get("cover"):
+            cover = sc["native_ground"]["cover"]
+            cover["url"] = self._file_server().file_url(cover.pop("path"))
         return sc
 
     @_safe
