@@ -1106,17 +1106,18 @@ class Api:
 
     @_safe
     def part_layers(self, part: str) -> dict:
-        """What a plate's own image is moved and zoomed in (logo_style.part_layers), with the location's menu name."""
+        """What a plate's own image is moved and zoomed in (logo_style.part_layers), with the location's menu name; as
+        7 · Menu shows it, its draft over what is saved."""
         from ..core import stage as stage_mod
         from ..install import folders, stage_spec
 
         if self._session is None:
             raise RuntimeError("open a project first")
         project = stage_mod.project_dir(self._session.location["id"])
-        f = logo_style.part_file(project, part) if stage_mod.is_project(project) else None
+        f = logo_style.part_file(project, part, draft=True) if stage_mod.is_project(project) else None
         if f is None:
             return {"image": None}
-        style = logo_style.part_options(logo_style.location_keys(project), part)["style"]
+        style = logo_style.part_options(logo_style.location_keys(project, draft=True), part)["style"]
         name = stage_spec.menu_name(self._session.location).upper()
         colours = json.loads((folders.BUILDER / "assets" / "rally-plate" / "styles.json").read_text(encoding="utf-8"))
         layers = logo_style.part_layers(folders.BUILDER, part, f, style)
