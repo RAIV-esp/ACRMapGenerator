@@ -9,6 +9,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Tapes (fork extension, `GameMeshInstances.Tape.cs`): `acr_tape`'s `class` may be
+  `/Game/Data/Environments/Common/BC_LargeTapeActor`, the game's safety netting (`AcrMgSafetyNet_<n>`): written as the
+  barbed wire, with its `InitialParticlesPositions` too (three rows of 11 points, 40 cm apart), as the game's stages
+  have them. `stage-check` reads them back as the other tapes.
 - Menu (fork extension, `MenuDifficulty.cs`): an IR stage's own difficulty. `gen-ir-spec.ps1` passes the Stage IR's
   `difficulty.level` (1-10) as the variant's `DifficultyLevel`, instead of Hafren South's 7; a new location's
   `DifficultyLevelData` is the mean of its stages' rounded half up, in its Easy / Medium / Hard band, instead of the
