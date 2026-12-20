@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Straw bale** (3 · Props, Chicanes and bales; #448): the game's round straw bale, as in Alsace's fields, by hand
+  anywhere, on the road too. Solid, as the other bale. Stage file: `kind = "straw_bale"`.
 - **The 3D view shows Ground look** (6 · Build, 3D): the ground in the colours of the game's own textures (2 · Terrain,
   Ground look), not the aerial imagery: grass, banks and rock by their slope, the verge and the ditches, the land cover
   map's fields and forest floor. Plain colours, so the ditches, walls and the rest beside the road stand out. The
@@ -66,6 +68,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Hay bale is now called Wrapped bale**, dark grey on the map, its card and in the 3D view: it was always the game's
+  wrapped silage bale from Wales, which the game draws dark, not a straw one (#448). Stages with `hay_bale` are as they
+  were.
 - **The app's icon in stronger colours**, so it reads in the taskbar and at small sizes: the same
   map and tulip, the R3 in fluorescent orange.
 - **7 · Menu: the logo and the door plate wait for the project's Save.** The style, your own logo and how it is shown,

@@ -86,8 +86,13 @@ PIECES: dict[str, Piece] = {
         PROPS + "PlasticBarrierA/SM_PlasticBarrierAFix", (-0.76, 0.76, 0.0, 0.81, -0.27, 0.27), "rally_white",
         tilt=True, loose=True,
     ),
+    # Wales' wrapped (silage) bale, dark grey; the straw one, as Alsace's fields have it: both lie on their side
     "hay_bale": Piece(
-        "/Game/Props/WalesProps/WalHafHaybaleA/SM_WalHafHaybaleA1", (-0.75, 0.75, 0.0, 1.5, -0.92, 0.83), "rally_hay",
+        "/Game/Props/WalesProps/WalHafHaybaleA/SM_WalHafHaybaleA1", (-0.75, 0.75, 0.0, 1.5, -0.92, 0.83), "rally_wrapped",
+        solid=("sHaybail", HAY), tilt=True,
+    ),
+    "straw_bale": Piece(
+        "/Game/Props/Misc/RoundHayBaleRlCay/SM_RoundHayBaleRlCay", (-0.79, 0.81, 0.0, 1.42, -0.62, 0.7), "rally_hay",
         solid=("sHaybail", HAY), tilt=True,
     ),
     "intervention_car": Piece(

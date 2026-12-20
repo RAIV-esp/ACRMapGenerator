@@ -681,3 +681,15 @@ def test_the_marshals_are_the_installs_not_the_builds(example_location):
     assert stage_spec.marshals("x_t")
     assert "-Marshals" in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"), marshals=True)
     assert "-Marshals" not in stage_spec.spec_args(Path("ir"), "X", {}, out_dir=Path("o"))
+
+
+def test_the_straw_bale_is_the_games_straw_one_beside_the_wrapped_bale():
+    """#448: hay_bale is Wales' wrapped (silage) bale, drawn dark; straw_bale the straw-coloured round bale of Alsace.
+    Both by hand in the chicane group, solid hay, lying on the ground's slope."""
+    straw, wrapped = ro.PIECES["straw_bale"], ro.PIECES["hay_bale"]
+    assert straw.mesh.endswith("RoundHayBaleRlCay/SM_RoundHayBaleRlCay") and wrapped.mesh.endswith("SM_WalHafHaybaleA1")
+    assert straw.solid == wrapped.solid == ("sHaybail", ro.HAY) and straw.tilt and not straw.loose
+    assert (straw.look, wrapped.look) == ("rally_hay", "rally_wrapped")
+    assert {"hay_bale", "straw_bale"} <= set(GROUPS["chicane"])
+    tpl = ro.templates({"straw_bale"}, ())
+    assert "knock_over" not in tpl["acrmg_rally_straw_bale"]
