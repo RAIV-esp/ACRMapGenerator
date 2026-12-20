@@ -75,6 +75,7 @@ internal sealed class StageSpec
         public List<string>? DataLayers;   // DT_DataLayers rows; default: the template's
         public GeoSpec? Start;             // fork extension: the stage's start in degrees, the menu's StartLocation (MenuInfo.cs); null = the template's
         public int? DifficultyLevel;       // fork extension: the menu's difficulty 1-10 (MenuDifficulty.cs); null = the template's (Hafren South 7)
+        public float? RoadWidth;           // fork extension: the menu's road width in metres (MenuRoadWidth.cs); null = the template's (Hafren South 4.5)
     }
 
     public sealed class GeoSpec
@@ -194,6 +195,7 @@ internal static class Registry
         Weather.Apply(specs, t, schema);                // fork extension: the weather of the stage's region (Weather.cs)
         MenuInfo.Apply(specs, t, schema);               // fork extension: the stage's own start location (MenuInfo.cs)
         MenuDifficulty.Apply(specs, t, schema);         // fork extension: the stage's and its new location's difficulty (MenuDifficulty.cs)
+        MenuRoadWidth.Apply(specs, t, schema);          // fork extension: the stage's own road width (MenuRoadWidth.cs)
 
         foreach (var (table, file, _) in tables)
         {
