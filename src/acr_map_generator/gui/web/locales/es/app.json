@@ -85,5 +85,17 @@
   "update.thisOne": "Esta es la v{{current}}.",
   "update.whatsNew": "Qué hay de nuevo:",
   "update.whatsNewSince_one": "Qué hay de nuevo en la versión publicada desde:",
-  "update.whatsNewSince_other": "Qué hay de nuevo en las {{count}} versiones publicadas desde:"
+  "update.whatsNewSince_other": "Qué hay de nuevo en las {{count}} versiones publicadas desde:",
+  "credits.copy": "📋 Copiar créditos",
+  "credits.copy.title": "Copia los créditos del tramo como texto plano para la descripción de un vídeo, un directo o unas fotos: la herramienta, los datos abiertos y los hashtags. Acredítalos ahí cuando muestres el tramo",
+  "credits.copied": "Créditos de {{stage}} copiados: pégalos en la descripción",
+  "welcome.install": "Gracias por instalarla",
+  "welcome.credits": "Acredita el tramo cuando lo publiques o lo muestres",
+  "welcome.credits.where": "Pon la herramienta y las fuentes de los datos abiertos en la descripción de un vídeo, un directo o unas fotos.",
+  "welcome.credits.why": "Lo exigen las licencias de los datos del mapa y las condiciones de uso de esta aplicación.",
+  "welcome.credits.copy": "[📋 Copiar créditos] en Build o Install copia el texto para pegar.",
+  "welcome.support": "ACRMG es gratuita y de código abierto",
+  "welcome.support.work": "Es fruto del tiempo, la pasión y el esfuerzo de su desarrollador.",
+  "welcome.support.ask": "Si te ha sido útil, plantéate apoyarla.",
+  "welcome.closeIn": "Cerrar · {{count}}"
 }

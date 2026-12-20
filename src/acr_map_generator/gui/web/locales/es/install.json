@@ -138,5 +138,6 @@
   "install.on.failed": "No se sacaron: {{error}}",
   "install.on.done": "Los tramos antiguos ya están fuera del juego: instala otra vez los tramos de cada proyecto (8 · Install).",
   "install.on.later": "Más tarde",
-  "install.on.go": "Sácalos"
+  "install.on.go": "Sácalos",
+  "install.creditsNote": "Instalado. ¿Lo vas a mostrar en un vídeo, un directo o unas fotos? Pon sus créditos en la descripción: 📋 Copiar créditos en la fila del tramo."
 }
