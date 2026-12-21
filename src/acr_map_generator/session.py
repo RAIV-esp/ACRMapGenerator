@@ -1333,10 +1333,12 @@ class Session:
     def set_variants(self, key: str, variants: list[dict]) -> dict:
         """The stage's variants, the whole list as edited in the app (core.variants.set_text), into its draft with the
         Terrain step's edits (the stage file on Save); as variants()."""
+        from .builds.pacenotes import variant_edit_names
         from .core.variants import set_text
 
         st = self._roadside_stage(key)
-        self._edit_stage_file(st.name, lambda text: set_text(text, variants))
+        reserved = variant_edit_names(self.stage(key).stage_id)  # not given to a new variant
+        self._edit_stage_file(st.name, lambda text: set_text(text, variants, reserved))
         return self.variants(key)
 
     # --- trees planted by hand (GUI Props step): [planting] ---

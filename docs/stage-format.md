@@ -417,7 +417,8 @@ load and move to the JSON file the first time the app saves.
 A stage with [`[[variants]]`](#variants-optional-written-by-the-app) has each variant's calls changed by hand in the same
 file, under `"variants"` (`{"reverse": [edits], ...}`, its name to its edits), chosen in the Pacenotes step's "Calls of".
 They are not part of the versions: each variant has one list. A variant in the stage's direction has the full stage's
-edits too, its own winning where both change a corner; a reversed one has only its own. In the app, a reversed variant
+edits too, its own winning where both change a corner (but a corner the full stage deletes stays deleted); a reversed
+one has only its own. A variant removed in Route keeps its edits here under its name, which a new variant is not given. In the app, a reversed variant
 is seen on the map and in 3D, not driven.
 
 ### `[junctions]` (optional, written by `import-route` and the app)

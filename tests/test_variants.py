@@ -213,6 +213,25 @@ def test_calls_changed_by_hand_stay_with_their_variant():
     ]
 
 
+def test_every_new_variant_gets_a_name_up_to_the_most():
+    text = _set("", *({"reverse": True} for _ in range(MAX_VARIANTS)))
+    names = [v["name"] for v in tomllib.loads(text)["variants"]]
+    assert names == ["reverse", *(f"reverse_{i}" for i in range(2, MAX_VARIANTS + 1))]
+
+
+def test_a_new_variant_does_not_take_a_removed_ones_calls():
+    from acr_map_generator.core.variants import set_text
+
+    text = (
+        '[[variants]]\nname = "reverse"\nreverse = true\n\n[[variants.pacenotes]]\nat = [2.5, 48.5]\nseverity = "4"\n'
+    )
+    got = tomllib.loads(_set(text, {"reverse": True}))["variants"]  # removed, and a new one added in the same edit
+    assert got == [{"name": "reverse_2", "reverse": True}]
+    # nor a name calls are kept under in the pacenotes file (reserved), the removed one's long gone from the text
+    got = tomllib.loads(set_text("", [{"reverse": True}], reserved={"reverse"}))["variants"]
+    assert got == [{"name": "reverse_2", "reverse": True}]
+
+
 def test_the_app_refuses_what_the_build_would():
     with pytest.raises(StageError, match="full stage"):
         _set("", {"reverse": False})
@@ -314,6 +333,11 @@ def test_a_variants_calls_are_its_own(example_location, monkeypatch):
     cfg = stage_mod.load_stage("x_t").config
     assert [e.severity for e in cfg.pacenotes.edits] == ["6"]
     assert [e.severity for e in cfg.variants[0].pacenotes] == ["1"]
+
+    # removed in Route (the stage file without it): its name stays taken while calls are kept under it, for a new one
+    # to get another and not those calls
+    toml.write_text(toml.read_text(encoding="utf-8").split("[[variants]]")[0], encoding="utf-8")
+    assert stage_mod.load_stage("x_t").config.variants == [] and bp.variant_edit_names("x_t") == {"reverse"}
 
 
 def test_a_short_one_driven_the_same_way_has_the_full_stages_edits_under_its_own(example_location, monkeypatch):

@@ -4,6 +4,8 @@ checks, and the app's editing of them (1 · Route, under the stage). export/vari
 from __future__ import annotations
 
 import tomllib
+from collections.abc import Iterable
+from itertools import chain, count
 
 import numpy as np
 
@@ -127,10 +129,12 @@ def turned(at: dict[str, float], length: float, room: tuple[float, float]) -> tu
     return start, splits if all(start < m < finish for m in splits) else [], finish  # (no splits: 1/3 and 2/3)
 
 
-def set_text(text: str, variants: list[dict]) -> str:
+def set_text(text: str, variants: list[dict], reserved: Iterable[str] = ()) -> str:
     """Stage-file text with these [[variants]] ([]: none), checked as the build checks them. Each {name?, label, reverse,
     start, splits, finish, stop, turned_of?} (points {lat, lon}); one without a name gets one (turned_of: the name of the one
-    it is the other direction of). A variant's calls changed by hand (pacenotes) stay with its name."""
+    it is the other direction of) that no other has and none of reserved (names calls changed by hand are kept under, in
+    the pacenotes file: a new variant must not take a removed one's). A variant's calls changed by hand (pacenotes) stay
+    with its name; a new one has none."""
     from ..process.route_import import _point, _toml_str, replace_blocks
     from .stage import MAX_VARIANTS, StageError, StageVariant
 
@@ -138,7 +142,7 @@ def set_text(text: str, variants: list[dict]) -> str:
     if len(variants) > MAX_VARIANTS:
         raise StageError(f"at most {MAX_VARIANTS} variants besides the full stage")
     calls = {v.get("name"): v["pacenotes"] for v in old if v.get("pacenotes")}
-    taken = {v["name"] for v in variants if v.get("name")}
+    taken = {v["name"] for v in variants if v.get("name")} | set(reserved) | {v.get("name") for v in old}
     block = ""
 
     def point(p) -> str:
@@ -150,10 +154,10 @@ def set_text(text: str, variants: list[dict]) -> str:
             base = "reverse" if v.get("reverse") else "short"
             if of := given.get("turned_of"):
                 base = f"{of}_{'reverse' if v.get('reverse') else 'forward'}"
-            v["name"] = next(n for n in (base, *(f"{base}_{i}" for i in range(2, 9))) if n not in taken)
+            v["name"] = next(n for n in chain([base], (f"{base}_{i}" for i in count(2))) if n not in taken)
             taken.add(v["name"])
         try:
-            cfg = StageVariant(**v, pacenotes=calls.get(v["name"], []))
+            cfg = StageVariant(**v, pacenotes=calls.get(v["name"], []) if given.get("name") else [])
         except ValueError as e:
             raise StageError(f"[[variants]]: {e}") from None
         block += f"[[variants]]\nname = {_toml_str(cfg.name)}\n"

@@ -292,6 +292,15 @@ def variant_edits(stage_id: str, st=None) -> dict[str, list[dict]]:
     return _saved_variant_edits(st or load_stage(stage_id)) if data is None else _norm_variants(data.get("variants"))
 
 
+def variant_edit_names(stage_id: str) -> set[str]:
+    """The names variants' calls changed by hand are kept under, saved or not, a removed variant's too (core.variants.set_text
+    gives a new variant none of them)."""
+    from ..core.stage import pacenotes_draft_path, pacenotes_path, read_pacenotes_file
+
+    files = (read_pacenotes_file(pacenotes_path(stage_id)), read_pacenotes_file(pacenotes_draft_path(stage_id)))
+    return {str(k) for data in files if data for k in data.get("variants") or {}}
+
+
 def _saved_variant_edits(st) -> dict[str, list[dict]]:
     return {v.name: [e.model_dump() for e in v.pacenotes] for v in st.config.variants}
 
