@@ -20,6 +20,7 @@ from pyproj import Transformer
 
 from ..core.placement import TimingPlan
 from ..core.variants import as_driven, place
+from . import difficulty
 
 DIR = "variants"  # in the Stage IR's folder: <name>/stage.json each
 BEFORE = 150.0  # m of road before the start line: the game's own car stands up to 127 m before it (Hafren South)
@@ -146,6 +147,7 @@ def _write(stage, out: Path, ir: dict, full, runs: list[dict], d: Drive, frame, 
         "surface_segments": base.surface_segments(mine, sec.s0, sec.start, sec.finish, codes),
         "validation": {"start_line": base._start_check(road, sec, g)},
     }
+    doc["difficulty"] = difficulty.of(doc)  # its own, as the full stage's: the menu's difficulty and road width
     folder = out / DIR / v.name
     folder.mkdir(parents=True)
     (folder / "stage.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")

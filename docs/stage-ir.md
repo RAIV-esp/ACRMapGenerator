@@ -100,7 +100,7 @@ This is a Stage IR each, and so a level each in the game. The ways to drive one 
 With [`[[variants]]`](stage-format.md#variants-optional-written-by-the-app) in the stage file, the full stage's Stage IR lists them in `variants`
 (`{name, label, reverse, length_m, file}`) and holds a file for each, `variants/<name>/stage.json`. It has the fields that
 driving it needs, as in the main `stage.json` and in the same frame: `centreline`, `gates`, `timing`, `pacenotes`, `triggers`, `length_m`,
-`surface_mix`, `surface_segments`, `coordinates.start_geo`, `validation`; and `variant` (`{name, label, reverse, of, road_m}`, the last its road's two ends on the full
+`surface_mix`, `surface_segments`, `coordinates.start_geo`, `validation`, `difficulty` (its own, from its calls and gates); and `variant` (`{name, label, reverse, of, road_m}`, the last its road's two ends on the full
 stage's `gates[].distance`, from past to when it is reversed). The `replay_cameras` step writes each one's own replay cameras beside it,
 `variants/<name>/replay/cameras.json`, along the road it drives and in its direction. A reversed one's gates and
 distances run the way it is driven, so its `left` is the full stage's `right`. The collision, the render data and the objects are the main file's

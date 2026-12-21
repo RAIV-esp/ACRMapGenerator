@@ -8,7 +8,7 @@ import pytest
 from test_stage import CL, VALID, S, _at, _stage
 
 from acr_map_generator.core.placement import PlacementError, TimingPlan
-from acr_map_generator.core.stage import StageError, parse_stage
+from acr_map_generator.core.stage import MAX_VARIANTS, StageError, parse_stage
 from acr_map_generator.core.variants import STOP_ROOM
 from acr_map_generator.export import stage_ir, variants
 
@@ -150,7 +150,10 @@ def test_the_files_written(tmp_path):
         (_variant('name = "x"'), "is the full stage"),
         (_variant('name = "full"\nreverse = true'), "'full' is the stage itself"),
         (_variant('name = "a"\nreverse = true') * 2, "duplicate variant names"),
-        ("".join(_variant(f'name = "v{i}"\nreverse = true') for i in range(4)), "at most 3"),
+        (
+            "".join(_variant(f'name = "v{i}"\nreverse = true') for i in range(MAX_VARIANTS + 1)),
+            f"at most {MAX_VARIANTS}",
+        ),
         (_variant(f'name = "x"\nreverse = true\nsplits = [{_at(1000)}]'), "no splits, or two or more"),
     ],
 )
@@ -213,8 +216,8 @@ def test_calls_changed_by_hand_stay_with_their_variant():
 def test_the_app_refuses_what_the_build_would():
     with pytest.raises(StageError, match="full stage"):
         _set("", {"reverse": False})
-    with pytest.raises(StageError, match="at most 3"):
-        _set("", *({"reverse": True} for _ in range(4)))
+    with pytest.raises(StageError, match=f"at most {MAX_VARIANTS}"):
+        _set("", *({"reverse": True} for _ in range(MAX_VARIANTS + 1)))
 
 
 def test_the_apps_view_places_them_as_the_build_does():

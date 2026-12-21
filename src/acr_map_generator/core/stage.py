@@ -623,7 +623,9 @@ class InstallConfig(_Strict):
         return road_looks_of(v)
 
 
-MAX_VARIANTS = 3  # besides the full stage: the level built on has four data layers, one per variant
+MAX_VARIANTS = (
+    10  # besides the full stage: each has data layers of its own (builder Variants.cs), listed under one track
+)
 
 
 class StageVariant(_Strict):
