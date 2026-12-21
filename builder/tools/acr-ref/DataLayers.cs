@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 
 namespace AcrRef;
 
-/// fork extension (prototype): a stage's own data layers. Each one is a DataLayerAsset package copied from Hafren's forward
+/// fork extension: a stage's own data layers. Each one is a DataLayerAsset package copied from Hafren's forward
 /// gameplay layer under a new name, and a new DataLayerInstanceWithAsset in the persistent level's WorldDataLayers that
 /// points at it; the cells given move to that instance. The menu's variant row lists the layer through a DT_DataLayers row
 /// of the registry (acr-additive Registry.cs, the spec's DataLayers): the game loads a variant's layers from that row, not

@@ -154,7 +154,7 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
         if ($s.Marshals) { $sbArgs += @('--marshals-legacy', $legacy) }
         # fork extension: the spec's ReplayCameras (gen-ir-spec.ps1 -ReplayCameras): the replay's TV cameras along this road (ReplayCameras.cs)
         if ($s.ReplayCameras) { $sbArgs += @('--replay-cameras', '1') }
-        # fork extension (prototype): the spec's OwnLayers, [{Asset, Cells}]: the stage's own data layers (acr-ref DataLayers.cs),
+        # fork extension: the spec's OwnLayers, [{Asset, Cells}]: the stage's own data layers (acr-ref DataLayers.cs),
         # copies of Hafren's forward gameplay layer asset; the spec's DataLayers rows point the menu at them
         if ($s.OwnLayers) {
             $ownFile = Join-Path $work "ownlayers-$idLower.json"
@@ -288,7 +288,7 @@ if (@($specs | ? { $_.Location.Template -and $_.Location.Plates })) {
 foreach ($s in $specs) {
     # fork extension: the service park level of an IR spec, for stage-build's copy
     if ($s.IrDir -and $s.ServicePark) { $filters += "Levels/$($s.ServicePark)" }
-    # fork extension (prototype): the template of the stage's own data layer assets (OwnLayers)
+    # fork extension: the template of the stage's own data layer assets (OwnLayers)
     if ($s.OwnLayers) { $filters += 'Environments/WalesS4HafrenSouth/DataLayers/DL_HafrenSouthFullForwardGameplayActors' }
     if (-not $s.Clone -or -not $s.Clone.Packages) { continue }
     foreach ($p in $s.Clone.Packages.PSObject.Properties.Name) { $filters += $p.Substring('/Game/'.Length) }

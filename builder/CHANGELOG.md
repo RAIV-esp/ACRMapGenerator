@@ -9,6 +9,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A stage's own data layers (fork extension, `DataLayers.cs`): spec `OwnLayers` [{`Asset`, `Cells`}] makes stage-build
+  copy Hafren's forward gameplay `DataLayerAsset` below the level under each name, add a `DataLayerInstanceWithAsset`
+  for it to `WorldDataLayers` after Hafren's four, and move the listed cells to it; spec `DataLayers` [{`Row`, `Asset`}]
+  makes the registry add those `DT_DataLayers` rows (a copy of a vanilla row with the path changed), and a variant's
+  `DataLayers` lists them. `gen-ir-spec.ps1` gives every IR stage two (`DL_<Id>GameplayActors` with the forward
+  gameplay cell, `DL_<Id>RallyProps`), so a variant can later have its own pair instead of sharing Hafren's four.
+  `verify` checks the rows, that the assets are only in the stage's container, and each variant's list; `dt-selftest`
+  covers `DT_DataLayers`; `install-ir-stages.ps1` stacks on other mods' `DT_DataLayers`. Checked in game: a stage with
+  six instances loads, times and records a finish.
 - Tapes (fork extension, `GameMeshInstances.Tape.cs`): `acr_tape`'s `class` may be
   `/Game/Data/Environments/Common/BC_LargeTapeActor`, the game's safety netting (`AcrMgSafetyNet_<n>`): written as the
   barbed wire, with its `InitialParticlesPositions` too (three rows of 11 points, 40 cm apart), as the game's stages
@@ -97,6 +106,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A variant's `DataLayers` in the spec is written in the game's layout (a set of `DT_DataLayers` refs and an empty
+  `RaceEventTypes` map, checked first on the template's own value); it was an array, a guess no spec used.
 - Registry (fork extension): a new location's `Discipline` is Rally whatever it is cloned from. A Snow location, cloned
   from Livigno (the game's one circuit), was listed as a circuit. `verify` checks it (ACRMG #419).
 - Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a

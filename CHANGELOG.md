@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Each stage has its own data layers** (the builder; groundwork for variants of a stage, #428): its route, timing and
+  start are in two layers of its own instead of borrowing Hafren South's, as the game's own variants have them. Nothing
+  changes in the game; stages built before keep working, and get their own layers when built again.
+
 ### Fixed
 
 - **Read them and Extract wait for what they need** (8 · Install, What the builder needs; #484): Read them is greyed

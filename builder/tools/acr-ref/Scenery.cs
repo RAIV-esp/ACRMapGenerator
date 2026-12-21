@@ -194,7 +194,7 @@ internal static class Scenery
         var plan = LoadPlan(cfg);
         var report = new JsonObject { ["round_trip"] = "byte-exact" };
 
-        // fork extension (prototype): the stage's own data layers (DataLayers.cs), added before the cells name them
+        // fork extension: the stage's own data layers (DataLayers.cs), added before the cells name them
         var cellLayer = new Dictionary<string, string>();
         if (own is { Count: > 0 })
         {
@@ -219,7 +219,7 @@ internal static class Scenery
             var now = Layers(pkg, d, c);
             if (cellLayer.TryGetValue(name, out var ownLayer))
             {
-                // fork extension (prototype): a cell of the stage's own layer, in that layer only
+                // fork extension: a cell of the stage's own layer, in that layer only
                 pkg.SetExportData(e, WithLayers(pkg, d, c, [ownLayer]));
                 cellLayer.Remove(name);
                 kept++;

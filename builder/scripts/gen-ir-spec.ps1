@@ -282,6 +282,18 @@ $spec = [ordered]@{
         }
     }
 }
+# fork extension: the stage's own data layers (acr-ref DataLayers.cs, docs/ir-stages.md): copies of Hafren's forward
+# gameplay layer asset below the stage's level, new instances in its WorldDataLayers, the forward gameplay cell (config/
+# scenery.toml [cells] keep) in the GameplayActors one; the variant row loads them through the new DT_DataLayers rows
+$layerDir = "/Game/$ContentRoot/Stages/$Id/$Id"
+$spec.OwnLayers = @(
+    [ordered]@{ Asset = "DL_${Id}GameplayActors"; Cells = @('22VG0QIP9ATUQI633K86KWPFP') }
+    [ordered]@{ Asset = "DL_${Id}RallyProps"; Cells = @() }
+)
+$spec.DataLayers = @(foreach ($kind in 'RallyProps', 'GameplayActors') {
+    [ordered]@{ Row = "${Id}$kind"; Asset = "$layerDir/DL_${Id}$kind.DL_${Id}$kind" }
+})
+$spec.Variants[0].DataLayers = @("${Id}RallyProps", "${Id}GameplayActors")   # the game's order: RallyProps, GameplayActors
 # the menu's start location (fork extension, MenuInfo.cs): the IR's start_geo, at the timing start
 if ($irJson.coordinates.start_geo) {
     $spec.Variants[0].Start = [ordered]@{ Latitude = [double]$irJson.coordinates.start_geo.lat; Longitude = [double]$irJson.coordinates.start_geo.lon }

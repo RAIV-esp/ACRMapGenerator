@@ -183,7 +183,7 @@ internal static class StageBuild
         if (o.Named.GetValueOrDefault("scenery") is { } sceneryCfg)
         {
             report["options"]!["scenery"] = sceneryCfg;
-            // fork extension (prototype): --own-layers <json> --own-layers-template <Hafren's forward gameplay DataLayerAsset .uasset>:
+            // fork extension: --own-layers <json> --own-layers-template <Hafren's forward gameplay DataLayerAsset .uasset>:
             // the stage's own data layers (DataLayers.cs), their assets written here and their instances added by the scenery pass
             List<DataLayers.Own>? own = null;
             if (o.Named.GetValueOrDefault("own-layers") is { } ownFile)
