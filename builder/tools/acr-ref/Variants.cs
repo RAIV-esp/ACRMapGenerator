@@ -94,6 +94,7 @@ internal static class Variants
     internal static void RenameCell(LegacyPackage cell, string fromCell, string toCell)
     {
         if (fromCell.Length != toCell.Length) throw new ArgumentException($"cell names {fromCell} and {toCell} differ in length");
+        if (fromCell == toCell) throw new ArgumentException($"cell {fromCell} renamed to itself");
         var names = cell.Names.ToList();
         int renamed = 0;
         for (int i = 0; i < names.Count; i++)
@@ -187,12 +188,14 @@ internal static class Variants
 
     const string CellDataClass = "WorldPartitionRuntimeCellDataSpatialHash", HashClass = "WorldPartitionRuntimeSpatialHash";
 
-    /// Hafren's cells loaded by distance, by name: none is loaded in a stage with variants, so the marshals can have them.
+    /// Hafren's cells loaded by distance, by name: none is loaded in a stage with variants, so the drives and the marshals
+    /// can have them. The marshal groups' own host cells are left out: each group's copy is renamed from its host cell to
+    /// the one it takes, which has to be another.
     internal static List<string> SpareCells(string legacy)
     {
         var pkg = new LegacyPackage(HostPaths.Resolve(legacy, Scenery.Persistent));
         return [.. Enumerable.Range(0, pkg.ExportCount).Where(e => pkg.ExportClass(e) == Scenery.CellExportClass && Scenery.SpatiallyLoaded(pkg.GetExportData(e)))
-            .Select(pkg.ExportName).Order(StringComparer.Ordinal)];
+            .Select(pkg.ExportName).Except(Marshals.HostCells).Order(StringComparer.Ordinal)];
     }
 
     /// The grid's lists of cells in the runtime hash's data: where each starts (its count) and its cells (exports). A list is

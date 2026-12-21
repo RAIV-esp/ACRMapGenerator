@@ -40,6 +40,8 @@ internal static class Marshals
         ("MarshalsStart", "A0I1JHQ2458PSST2XD0UTWQ2I", ["BC_CompleStartTargetPoint_C", "BC_StartSequenceTrigger_C"], false),
         ("MarshalsStop", "0QY7AIYF1F7BYQ1BH0V2NX22R", ["BC_EndSequenceTrigger_C"], true),
     ];
+    /// The groups' host cells (Variants.SpareCells leaves them out).
+    internal static IEnumerable<string> HostCells => Groups.Select(g => g.cell);
 
     const double CarM = 1.9;          // nearest a marshal stands to the centre line
     const double BesideM = 0.9;       // a marshal beside the road: at most this far from its edge
