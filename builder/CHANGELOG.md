@@ -118,9 +118,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `RaceEventTypes` map, checked first on the template's own value); it was an array, a guess no spec used.
 - Registry (fork extension): a new location's `Discipline` is Rally whatever it is cloned from. A Snow location, cloned
   from Livigno (the game's one circuit), was listed as a circuit. `verify` checks it (ACRMG #419).
-- IR stages (fork extension): stage-build's check of the native ground's box UVs no longer fails over a sliver of ground far from the
-  stage's origin, where the rounding of its corners alone (1/32 cm at 3.5 km) is more than the check allows. Such
-  triangles are counted in its line.
 - Menu (fork extension): a stage of one surface kind kept the clone template's Gravel in each sector's `SurfaceType`, so a
   Tarmac or Snow stage's sectors showed gravel in the menu. Every stage with a `Location.Surface` (IR stages, and DR2 France,
   Germany, Spain and Sweden) gets its kind now (`MenuSurfaces.cs`), checked first by a round trip of the game's own sector
