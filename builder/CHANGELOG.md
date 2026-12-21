@@ -93,9 +93,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `stage-check` reads both back (the tapes' class and length, the props' mass); `stage-selftest --barbed-cell <Munster
   cell>` writes the game's barbed wire again and expects its bytes (`GameMeshInstances.Tape.cs`,
   `GameMeshInstances.KnockOver.cs`) (#441).
-- IR stages (fork extension): a stage's variants (the Stage IR's `variants`: shorter, the other direction), up to 3 beside the full
-  stage, in one level and under one track (`docs/ir-stages.md`, Variants). A stage without them is built byte for byte as
-  before.
+- IR stages (fork extension): a stage's variants (the Stage IR's `variants`: shorter, the other direction), beside the full
+  stage in one level and under one track (`docs/ir-stages.md`, Variants). Each has two data layers of its own, as the full
+  stage has (spec `OwnLayers` with its `Drive`, `DataLayers`, its row's `DataLayers`), and its gameplay cell in one of Hafren's
+  cells: the four not spatially loaded, then cells taken off Hafren's grid. stage-build's report has each one's cell and layer
+  (`variant_layout`). `gen-ir-spec.ps1` gives each row the difficulty and road width of its own file.
   With `-Marshals`, each drive has its own at its start and finish, in one of Hafren's cells loaded by that drive's
   layer alone, wherever on the stage it is (`Marshals.BuildDrives`, `Variants.Unspatial`); stage-build and `-Verify` check it. With `-ReplayCameras`, each has its
   own along its road, and each row its own start location.

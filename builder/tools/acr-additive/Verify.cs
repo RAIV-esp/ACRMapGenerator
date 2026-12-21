@@ -114,10 +114,12 @@ internal static class Verify
                   $"  {v.Row}: Name '{name}', Length {(float)j["Length"]!}, Track {(string)j["Track"]!["Row"]!}");
                 if (v.DataLayers is { } layers)   // fork extension: its own data layers, as the game's rows have them
                 {
-                    var rows = Rows(van, "/Game/Data/Database/Main/Common/DT_DataLayers");
+                    // the stage's own rows are in the mod's table (with the game's), else the game's
+                    bool own = s.DataLayers is { Count: > 0 };
+                    var rows = Rows(own ? mod : van, "/Game/Data/Database/Main/Common/DT_DataLayers");
                     var got = (j["DataLayers"]?["Common"]?["Value"] as Newtonsoft.Json.Linq.JArray ?? []).Select(x => (table: (string?)x["Table"], row: (string?)x["Row"])).ToList();
                     C(got.Select(x => x.row).SequenceEqual(layers) && got.All(x => x.table == "DataLayers" && rows.ContainsKey(x.row!)),
-                      $"  {v.Row}: data layers {string.Join(", ", got.Select(x => x.row))} (rows of the game's DT_DataLayers)");
+                      $"  {v.Row}: data layers {string.Join(", ", got.Select(x => x.row))} (rows of {(own ? "the mod's" : "the game's")} DT_DataLayers)");
                 }
             }
             var levelPath = (string)Newtonsoft.Json.Linq.JObject.Parse(lv[s.Id])["AssetPathName"]!;

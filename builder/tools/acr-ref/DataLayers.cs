@@ -20,9 +20,11 @@ internal static class DataLayers
     const string TemplateAsset = "DL_HafrenSouthFullForwardGameplayActors";
     const string TemplateAssetPackage = "/Game/Environments/WalesS4HafrenSouth/DataLayers/" + TemplateAsset;
 
-    internal sealed record Own(string Asset, string Instance, IReadOnlyList<string> Cells);
+    /// Drive: the way to drive the stage (Variants.Drive.Name, "full" for the full stage) whose gameplay cell this layer
+    /// holds, with its marshals' cells; stage-build finds those cells (Placed), so such a layer lists none of its own.
+    internal sealed record Own(string Asset, string Instance, IReadOnlyList<string> Cells, string? Drive = null);
 
-    /// `--own-layers <file>`: a JSON array of {"Asset": name, "Cells": [cell export names]}.
+    /// `--own-layers <file>`: a JSON array of {"Asset": name, "Cells": [cell export names]} or {"Asset": name, "Drive": name}.
     internal static List<Own> Load(string file)
     {
         var res = new List<Own>();
@@ -31,12 +33,19 @@ internal static class DataLayers
             var asset = (string?)n!["Asset"] ?? throw new InvalidDataException($"{file}: a layer without Asset");
             if (asset.Length == 0 || asset.Contains('/') || asset.Contains('.')) throw new InvalidDataException($"{file}: Asset {asset} is not a plain name");
             var cells = n["Cells"]?.AsArray().Select(c => (string)c!).ToList() ?? [];
-            res.Add(new Own(asset, InstanceName(asset), cells));
+            var drive = (string?)n["Drive"];
+            if (drive is not null && cells.Count > 0) throw new InvalidDataException($"{file}: {asset} has both a Drive and Cells");
+            res.Add(new Own(asset, InstanceName(asset), cells, drive));
         }
         if (res.Select(l => l.Asset).Distinct(StringComparer.OrdinalIgnoreCase).Count() != res.Count) throw new InvalidDataException($"{file}: an Asset given twice");
         if (res.SelectMany(l => l.Cells).GroupBy(c => c).Any(g => g.Count() > 1)) throw new InvalidDataException($"{file}: a cell in two layers");
+        if (res.Where(l => l.Drive is not null).GroupBy(l => l.Drive).Any(g => g.Count() > 1)) throw new InvalidDataException($"{file}: a Drive with two layers");
         return res;
     }
+
+    /// The layers with the cells of their Drive (cellsOf: a drive's name to its cells).
+    internal static List<Own> Placed(IEnumerable<Own> own, Func<string, IReadOnlyList<string>> cellsOf) =>
+        [.. own.Select(l => l.Drive is { } d ? l with { Cells = cellsOf(d) } : l)];
 
     /// The instance's object name, in the form of the game's (DataLayer_ + 32 hex digits), the same in every build.
     internal static string InstanceName(string asset) =>
@@ -124,5 +133,6 @@ internal static class DataLayers
         {
             ["asset"] = $"{LevelPackage}/{l.Asset}", ["instance"] = l.Instance,
             ["cells"] = new JsonArray(l.Cells.Select(c => (JsonNode)JsonValue.Create(c)!).ToArray()),
+            ["drive"] = l.Drive,
         }).ToArray());
 }

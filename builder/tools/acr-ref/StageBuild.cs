@@ -189,11 +189,15 @@ internal static class StageBuild
             ["additive"] = additive, ["package_root"] = packageRoot, ["bounds"] = bounds, ["bounds_margin_m"] = bounds ? boundsMargin : null,
         };
         if (ir.FromProducer) report["options"]!["ir_producer"] = true;   // fork extension
+        // fork extension: --own-layers <json> --own-layers-template <Hafren's forward gameplay DataLayerAsset .uasset>: the
+        // stage's own data layers (DataLayers.cs), their assets written and their instances added by the scenery pass
+        var ownLayers = o.Named.GetValueOrDefault("own-layers") is { } ownFile ? DataLayers.Load(ownFile) : null;
         if (ir.Drives is not null)   // fork extension: Variants.cs
         {
             if (!additive || !o.Named.ContainsKey("visuals") || !o.Named.ContainsKey("scenery")) throw new ArgumentException($"{ir.Id} has variants: they need --additive, --visuals and --scenery");
             o.Named["visuals-owner"] = GameMeshInstances.StageActor;
             report["variants"] = new JsonArray(ir.Drives.Select(d => (JsonNode)d.Name).ToArray());
+            report["variant_layout"] = Variants.Assign(ir.Drives, legacy, ownLayers);   // each one's gameplay cell and own layer
         }
         if (o.Named.ContainsKey("visuals")) Visuals.Options.From(o.Named).ToReport(report["options"]!);
         var road = Road(ir, pl);
@@ -245,14 +249,11 @@ internal static class StageBuild
         if (o.Named.GetValueOrDefault("scenery") is { } sceneryCfg)
         {
             report["options"]!["scenery"] = sceneryCfg;
-            // fork extension: --own-layers <json> --own-layers-template <Hafren's forward gameplay DataLayerAsset .uasset>:
-            // the stage's own data layers (DataLayers.cs), their assets written here and their instances added by the scenery pass
-            List<DataLayers.Own>? ownLayers = null;
-            if (o.Named.GetValueOrDefault("own-layers") is { } ownFile)
+            if (ownLayers is not null)   // fork extension: a layer with a Drive holds that one's gameplay cell and marshals' cells
             {
-                ownLayers = DataLayers.Load(ownFile);
                 var template = Need(o, "own-layers-template");
                 foreach (var l in ownLayers) DataLayers.WriteAsset(template, outRoot, l.Asset);
+                ownLayers = DataLayers.Placed(ownLayers, name => Variants.CellsOf(ir.Drives, name));
             }
             report["scenery"] = Scenery.Build(legacy, outRoot, Toml.Load(sceneryCfg), o.Usmap, o.Named.GetValueOrDefault("scenery-actor-hidden") == "1", ownLayers, ir.Drives);
         }
@@ -1086,6 +1087,7 @@ internal static class StageBuild
 
     static int Check(string root, Ir ir, Placement pl, int hostCount, TextWriter w, JsonNode report)
     {
+        if (ir.Drives is not null) Variants.Restore(ir.Drives, report["variant_layout"]);   // fork extension
         Advisory.Load(report["options"]?["visuals"]?.GetValue<string>());
         int failures = 0;
         void C(bool ok, string what) { w.WriteLine($"{Advisory.Verdict(ok, what, out var bad)} {what}"); if (bad) failures++; }

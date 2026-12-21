@@ -11,10 +11,12 @@ namespace AcrRef;
 /// walls, gantries) and its own pace notes.
 ///
 /// How the game picks one: the variant's row names the data layers to load (DT_TracksVariants DataLayers), and a World
-/// Partition cell loads while one of its layers is active. Hafren South has four layers (gameplay and rally props of
-/// its two directions) and for each of them one cell, not spatially loaded, with that layer alone: four places for a
-/// gameplay cell (Slots). Every one is made from the forward gameplay cell, as the only one of a stage without
-/// variants is; the rest of Hafren's cells get a layer that no variant loads.
+/// Partition cell loads while one of its layers is active. Each way to drive has two data layers of its own, as each of
+/// the game's variants has (DataLayers.cs; the spec's OwnLayers, one of them with its Drive): its GameplayActors layer
+/// holds its gameplay cell and its marshals' cells, its RallyProps layer is empty for now. A gameplay cell is one of
+/// Hafren's cells under that cell's name, made from the forward gameplay cell as the only one of a stage without variants
+/// is: first the four that are not spatially loaded (SlotCells), then cells of Hafren's grid taken off it as the
+/// marshals' are (Unspatial). The rest of Hafren's cells get one of its own layers, which no row loads now (HiddenLayer).
 ///
 /// What is drawn is in that gameplay cell for a stage without variants. Here it would be needed in each, hundreds of MB
 /// a time, so it goes to a level of its own, always loaded (SharedLevel; as the marshals' and the service park's are),
@@ -29,27 +31,25 @@ internal static class Variants
     const string Table = "DT_PacenoteHafrenSouthForward", TablePackage = "/Game/Data/Pacenote/Tables/" + Table;
     const string SharedName = "StageVisuals";
     public const string SharedLevel = $@"acr\Content\Levels\{World}\{SharedName}";
-    /// A layer name that is none of the level's: nothing activates it.
-    const string NoLayer = "DataLayer_AcrMgNone";
+    /// Hafren's reverse RallyProps layer: every row loads the stage's own layers, so this one hides Hafren's cells.
+    const string HiddenLayer = "DataLayer_C2CDF8EA4FD154BD45E63F93ACB7BD69";
 
-    /// Hafren's cells and layers, in the order the variants take them; DataLayers: the layer's row in DT_DataLayers,
-    /// which the spec's variant row names (gen-ir-spec.ps1 has the same list).
-    static readonly (string cell, string layer)[] Slots =
-    [
-        (HostCell, "DataLayer_BE01CD964559FE7DF04AF19AE47AF47A"),                      // HafrenSouthFullForwardGameplayActors
-        ("7FF9A0XR2HIRJVFZU6AEAFHMU", "DataLayer_B42F85194792839167406C971316902E"),   // HafrenSouthFullReverseGameplayActors
-        ("1LS8FPM8JIMX697U3QIPKC01K", "DataLayer_E8A330AF4A39FA1008DA5DB320303166"),   // HafrenSouthFullForwardRallyProps
-        ("BGX49LHZC23L8K2N5YQKY2TIG", "DataLayer_C2CDF8EA4FD154BD45E63F93ACB7BD69"),   // HafrenSouthFullReverseRallyProps
-    ];
+    /// Hafren's cells not spatially loaded, each with one of its four layers alone (forward and reverse gameplay, forward
+    /// and reverse rally props): the first places for gameplay cells, in this order.
+    static readonly string[] SlotCells = [HostCell, "7FF9A0XR2HIRJVFZU6AEAFHMU", "1LS8FPM8JIMX697U3QIPKC01K", "BGX49LHZC23L8K2N5YQKY2TIG"];
 
     /// One way to drive the stage: the first is the full stage (its Ir the main one), the rest its variants.
-    internal sealed class Drive(StageBuild.Ir ir, string name, int slot)
+    internal sealed class Drive(StageBuild.Ir ir, string name, int index)
     {
         public readonly StageBuild.Ir Ir = ir;
         public readonly string Name = name;
-        public bool Full => slot == 0;
-        public string CellName => Slots[slot].cell;
-        public string Layer => Slots[slot].layer;
+        public bool Full => index == 0;
+        /// Its gameplay cell (one of Hafren's names) and its own GameplayActors layer's instance: Assign, or Restore.
+        public string CellName { get; private set; } = "";
+        public string Layer { get; private set; } = "";
+        /// Whether its cell is one of Hafren's grid, taken off it (Stream).
+        public bool OffGrid => index >= SlotCells.Length;
+        internal void Set(string cell, string layer) => (CellName, Layer) = (cell, layer);
         /// Its gameplay cell and pace note table under a legacy root.
         public string Cell => $@"acr\Content\Levels\{World}\_Generated_\{CellName}";
         public string Pacenote => Full ? HostPaths.Pacenote : $@"acr\Content\Levels\{World}\{TableName}";
@@ -119,7 +119,6 @@ internal static class Variants
     public static List<Drive>? Load(StageBuild.Ir main)
     {
         if (main.Json["variants"] is not JsonArray { Count: > 0 } listed) return null;
-        if (listed.Count >= Slots.Length) throw new InvalidDataException($"{listed.Count} variants besides the full stage: the host level has room for {Slots.Length - 1}");
         var all = new List<Drive> { new(main, "full", 0) };
         foreach (var v in listed)
         {
@@ -130,15 +129,57 @@ internal static class Variants
         return all;
     }
 
-    /// The layer that hides Hafren's cells: the last slot's while no variant has it, else none of the level's.
-    static string Hidden(List<Drive> drives) => drives.Count < Slots.Length ? Slots[^1].layer : NoLayer;
+    /// Each drive's gameplay cell and its own layer (own: the spec's OwnLayers, one with each drive's name): written into
+    /// the report, from where stage-check reads them (Restore). The cells past SlotCells are the grid's last ones; the
+    /// marshals take theirs from the front (MarshalCells).
+    public static JsonObject Assign(List<Drive> drives, string legacy, IReadOnlyList<DataLayers.Own>? own)
+    {
+        if (own is null) throw new ArgumentException("a stage with variants needs --own-layers: two data layers for each of them");
+        var grid = SpareCells(legacy);
+        var layout = new JsonObject();
+        for (int i = 0; i < drives.Count; i++)
+        {
+            var d = drives[i];
+            var layer = own.Where(l => l.Drive == d.Name).ToList();
+            if (layer.Count != 1) throw new InvalidDataException($"variants: {layer.Count} own layers for {d.Name} (the spec's OwnLayers: write it again, scripts\\gen-ir-spec.ps1)");
+            int g = i - SlotCells.Length;
+            if (g >= grid.Count / 2) throw new InvalidDataException($"variants: {drives.Count - 1} besides the full stage, more than Hafren's grid has cells for");
+            d.Set(d.OffGrid ? grid[grid.Count - 1 - g] : SlotCells[i], layer[0].Instance);
+            layout[d.Name] = new JsonObject { ["cell"] = d.CellName, ["layer"] = d.Layer };
+        }
+        if (own.FirstOrDefault(l => l.Drive is { } n && drives.All(d => d.Name != n)) is { } stray) throw new InvalidDataException($"variants: own layer {stray.Asset} for {stray.Drive}, which is none of them");
+        return layout;
+    }
+
+    /// The drives' cells and layers as stage-build had them (its report's variant_layout).
+    public static void Restore(List<Drive> drives, JsonNode? layout)
+    {
+        foreach (var d in drives)
+        {
+            var x = layout?[d.Name] ?? throw new InvalidDataException($"variants: the report has no cell for {d.Name}");
+            d.Set(x["cell"]!.GetValue<string>(), x["layer"]!.GetValue<string>());
+        }
+    }
+
+    /// The cells of a drive's own GameplayActors layer: its gameplay cell and its marshals'. Without variants the full
+    /// stage's is the forward gameplay cell.
+    internal static IReadOnlyList<string> CellsOf(List<Drive>? drives, string name)
+    {
+        if (drives is null) return name == "full" ? [HostCell] : throw new InvalidDataException($"own layer for {name}: the stage has no variants");
+        var d = drives.SingleOrDefault(x => x.Name == name) ?? throw new InvalidDataException($"own layer for {name}, none of the variants");
+        return [d.CellName, .. d.MarshalCells.Keys];
+    }
+
+    /// The grid's cells the marshals can have: the spare ones the drives have not taken.
+    internal static List<string> MarshalCells(string legacy, List<Drive> drives) =>
+        [.. SpareCells(legacy).Except(drives.Select(d => d.CellName))];
 
     /// config/scenery.toml's cells for these variants: each one's gameplay cell loads, and its marshals' cells with its layer
     /// alone (marshals: cell -> layer, as the report has them; default: the drives' MarshalCells); no other cell does.
     public static Scenery.Plan Cells(Scenery.Plan plan, List<Drive> drives, Dictionary<string, string>? marshals = null) =>
         plan with
         {
-            KeepCells = [.. drives.Select(d => d.CellName)], ReverseLayers = [Hidden(drives)], HiddenLayer = Hidden(drives),
+            KeepCells = [.. drives.Select(d => d.CellName)], ReverseLayers = [HiddenLayer], HiddenLayer = HiddenLayer,
             SetLayers = marshals ?? drives.SelectMany(d => d.MarshalCells.Keys.Select(c => (c, d.Layer))).ToDictionary(x => x.c, x => x.Layer),
         };
 
@@ -268,12 +309,14 @@ internal static class Variants
     }
 
     /// Streams the shared level in from the stage's persistent level (after the edits that read it from the host's), and
-    /// has the marshals' cells loaded by their layer alone.
+    /// has the gameplay cells taken from the grid and the marshals' cells loaded by their layer alone.
     public static void Stream(string outRoot, List<Drive> drives)
     {
         var dest = Path.Combine(outRoot, Scenery.Persistent + ".umap");
         var pkg = new LegacyPackage(File.Exists(dest) ? dest : throw new InvalidOperationException("a stage with variants needs --scenery (its cells' data layers)"));
         ServicePark.AddStreamingLevel(pkg, $"/Game/Levels/{World}/{SharedName}", World, SharedName + "Streaming", 0, 0, 0, 0);
+        var host = ContentBounds(pkg, HostCell) ?? throw new InvalidDataException($"the gameplay cell {HostCell} has no content bounds");
+        foreach (var d in drives.Where(d => d.OffGrid)) Unspatial(pkg, d.CellName, host.lo, host.hi);   // as the forward gameplay cell
         foreach (var d in drives)
             foreach (var (cell, (lo, hi)) in d.MarshalCells) Unspatial(pkg, cell, lo, hi);
         pkg.SaveTo(dest);
@@ -303,7 +346,8 @@ internal static class Variants
             var cell = new LegacyPackage(HostPaths.Resolve(root, d.Cell));
             int e = Enumerable.Range(0, persistent.ExportCount).Single(x => persistent.ExportClass(x) == Scenery.CellExportClass && persistent.ExportName(x) == d.CellName);
             var layers = Scenery.CellLayers(persistent, persistent.GetExportData(e));
-            C(layers.SequenceEqual([d.Layer]) && drives.Count(x => x.Layer == d.Layer) == 1 && d.Layer != Hidden(drives), $"variants: {d.Name} loads with {string.Join(", ", layers)} alone");
+            C(layers.SequenceEqual([d.Layer]) && drives.Count(x => x.Layer == d.Layer) == 1 && d.Layer != HiddenLayer, $"variants: {d.Name} loads with {string.Join(", ", layers)} alone");
+            C(IsUnspatial(persistent, d.CellName), $"variants: {d.Name}'s cell {d.CellName} loads by its layer alone, wherever the car is");
             var strange = drives.Where(x => x != d).Where(x => cell.Names.Any(n => n.Contains(x.CellName))
                 || cell.GetExportData(Marshals.Level(cell)).AsSpan().IndexOf(Encoding.ASCII.GetBytes(x.CellName)) >= 0).Select(x => x.CellName).ToList();
             C(strange.Count == 0 && cell.GetExportData(Marshals.Level(cell)).AsSpan().IndexOf(Encoding.ASCII.GetBytes(d.CellName)) >= 0,

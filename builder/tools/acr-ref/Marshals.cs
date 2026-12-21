@@ -175,7 +175,7 @@ internal static class Marshals
         var mappings = Mappings(o.Usmap);
         var host = RoadOf.Hafren(fullLegacy);
         var ground = Ground(outRoot);
-        var spare = new Queue<string>(Variants.SpareCells(legacy));
+        var spare = new Queue<string>(Variants.MarshalCells(legacy, drives));
         var report = new JsonObject();
         foreach (var d in drives)
         {
