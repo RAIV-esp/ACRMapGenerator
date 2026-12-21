@@ -71,7 +71,6 @@ function New-StageOverlay([string]$VanillaLegacy, [string]$StageMod, [string]$Ou
     foreach ($rel in @(
         'acr\Content\Levels\WalesS4HafrenSouth',
         'acr\Content\Environments\WalesS4HafrenSouth\DataAssets',
-        'acr\Content\Environments\WalesS4HafrenSouth\DataLayers',   # fork extension: a stage's own layer assets are cloned from these (Clone.Packages)
         'acr\Content\Data\Pacenote\Tables'
     )) {
         $s = Join-Path $VanillaLegacy $rel

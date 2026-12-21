@@ -166,8 +166,6 @@ internal static class Verify
         return fails == 0 ? 0 : 4;
     }
 
-    /// Menu block: DT_TracksTextures rows -> the stage container's UI textures (present, not vanilla, Texture2D of the template's
-    /// size and format), the track / variant rows point at those rows, and the sector lengths add up to the stage length.
     /// fork extension: each of the stage's DT_DataLayers rows points at its asset, which only the stage's container holds, and every
     /// variant lists exactly its DataLayers rows (read from the mod: the stage's rows are not in vanilla).
     static void CheckDataLayers(DefaultFileProvider mod, DefaultFileProvider van, Dictionary<ulong, List<Game.Pkg>> mIndex, StageSpec s,
@@ -190,6 +188,8 @@ internal static class Verify
         }
     }
 
+    /// Menu block: DT_TracksTextures rows -> the stage container's UI textures (present, not vanilla, Texture2D of the template's
+    /// size and format), the track / variant rows point at those rows, and the sector lengths add up to the stage length.
     static void CheckMenu(DefaultFileProvider mod, DefaultFileProvider van, Dictionary<ulong, List<Game.Pkg>> mIndex, StageSpec s,
         Dictionary<string, string> tr, Dictionary<string, string> vr, Action<bool, string> C, Action<string> I)
     {

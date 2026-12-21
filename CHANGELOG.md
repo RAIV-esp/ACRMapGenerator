@@ -10,8 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - **Each stage has its own data layers** (the builder; groundwork for variants of a stage, #428): its route, timing and
-  start are in two layers of its own instead of borrowing Hafren South's, as the game's own variants have them. Nothing
-  changes in the game; stages built before keep working, and get their own layers when built again.
+  start are in a layer of its own instead of Hafren South's, with a second, empty one for its rally props, the pair each
+  of the game's own variants has. Nothing changes in the game; stages built before keep working, and get their own
+  layers when built again.
 
 ### Fixed
 
