@@ -1585,6 +1585,7 @@ onLanguage(() => {
   if (notes.view) {
     notes.draw();
     notes.showSaved();
+    notes.showVariants(); // "Full stage" and why a reverse one is not driven (both Drive buttons' tips)
   } else if (state.stage && notes.lastError) {
     $("notes-meta").replaceChildren(el("div", { className: "warning small", textContent: t("pacenotes.noCalls", { error: notes.lastError }) }));
   } else if (!state.stage) notes.none();
