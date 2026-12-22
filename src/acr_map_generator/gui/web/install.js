@@ -114,6 +114,10 @@ function installRow(o) {
   return inst.states && inst.states.stages ? inst.states.stages[o.label] : null;
 }
 
+function reqTitle(q) {
+  return REQ_TITLES.includes(q.key) ? t(`install.req.${q.key}`) : q.title;
+}
+
 function renderInstallReqs(reqs) {
   // folded once everything is there; open while something is missing
   const missing = reqs.filter((q) => !q.ok).length;
@@ -126,14 +130,20 @@ function renderInstallReqs(reqs) {
         "li",
         { className: q.ok ? "ok" : "missing" },
         el("span", { className: "mark", textContent: q.ok ? "✓" : "✗" }),
-        el("b", { textContent: REQ_TITLES.includes(q.key) ? t(`install.req.${q.key}`) : q.title }),
+        el("b", { textContent: reqTitle(q) }),
         q.detail ? el("span", { className: /^([A-Za-z]:[\\/]|\\\\|\/)/.test(q.detail) ? "muted mono" : "muted", textContent: ` ${reqDetail(q.detail)}` }) : null // a path: monospace
       );
       if (!q.ok && q.fix) {
         const fix = q.fix === "mappings" ? "install.fix.mappings" : "install.fix.extract";
-        const b = el("button", { textContent: t(fix), title: t(`${fix}.title`) });
+        // the rows its job needs first (install/needs.py FIX_AFTER): Extract before the mappings stopped on a path
+        // nobody had heard of (#484)
+        const first = reqs.filter((r) => !r.ok && (q.after || []).includes(r.key));
+        const b = el("button", {
+          textContent: t(fix),
+          title: first.length ? t("install.fix.after", { what: first.map(reqTitle).join(", ") }) : t(`${fix}.title`),
+        });
         b.onclick = () => startInstallJob("install_fix", q.fix);
-        b.disabled = anyJob();
+        b.disabled = anyJob() || first.length > 0;
         li.append(" ", b);
       }
       if (!q.ok && q.settings) {
