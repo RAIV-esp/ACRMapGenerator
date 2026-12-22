@@ -15,6 +15,14 @@ internal sealed class StageSpec
     public List<VariantSpec> Variants = new();
     public MenuSpec? Menu;                 // generated menu images (docs/menu-images.md); null = the template's
     public string? Weather = null;         // fork extension: the game region whose weather the stage draws from (Weather.cs); null = the template's
+    public List<DataLayerSpec>? DataLayers; // fork extension: new DT_DataLayers rows for the stage's own data layer assets; null = none
+
+    /// fork extension: a DT_DataLayers row, Row -> Asset (object path of a DataLayerAsset in the stage container).
+    public sealed class DataLayerSpec
+    {
+        public string Row = "";
+        public string Asset = "";
+    }
 
     public sealed class MenuSpec
     {
@@ -139,6 +147,11 @@ internal static class Registry
     /// Only written when a spec has Menu.Images: new rows pointing at the stage container's menu textures.
     public static readonly (string table, string file, string rowStruct) TexturesTable = ("TracksTextures", "TrackSelection/DT_TracksTextures", "DBTexture");
 
+    /// fork extension: only written when a spec has DataLayers: new rows pointing at the stage's own data layer assets.
+    public static readonly (string table, string file, string rowStruct) DataLayersTable = ("DataLayers", "Common/DT_DataLayers", "DBDataLayer");
+
+    public static bool AnyDataLayers(IEnumerable<StageSpec> specs) => specs.Any(s => s.DataLayers is { Count: > 0 });
+
     public static string TablePath(string root, string file) => Path.Combine(root, Db, file + ".uasset").Replace('/', Path.DirectorySeparatorChar);
 
     public static bool AnyMenuImages(IEnumerable<StageSpec> specs) => specs.Any(s => s.Menu?.Images == true);
@@ -148,6 +161,7 @@ internal static class Registry
     {
         var t = Tables.ToList();
         if (AnyMenuImages(specs)) t.Add(TexturesTable);
+        if (AnyDataLayers(specs)) t.Add(DataLayersTable);   // fork extension
         if (MenuLocations.Any(specs))
             t.AddRange(MenuLocations.All.Where(i => MenuLocations.NewLocations(specs).Any(l => MenuLocations.For(l).Contains(i))).Select(i => (i.Table, i.File, "DBTexture")));
         if (MenuLocations.NewLocations(specs).Any(l => MenuLocations.For(l).Contains(MenuLocations.Round)))
@@ -325,6 +339,26 @@ internal static class Registry
         tr.Set(I("DBTrack", "Variants"), tracks.DbRefs(s.Variants.Select(v => ("TracksVariants", v.Row)), true));
         tracks.Rows.Add(tr);
 
+        // fork extension: the stage's own DT_DataLayers rows, a copy of a vanilla row with the asset path changed
+        if (s.DataLayers is { Count: > 0 } layers)
+        {
+            var dls = t["DataLayers"];
+            const string tmplRow = "HafrenSouthFullForwardGameplayActors";
+            int vi = I("DBDataLayer", "Value");
+            // the vanilla row's own path is written back the same, or the value is not one soft path
+            var tv = dls[tmplRow].Get(vi).Bytes;
+            if (!dls.SoftPath("/Game/Environments/WalesS4HafrenSouth/DataLayers/DL_HafrenSouthFullForwardGameplayActors.DL_HafrenSouthFullForwardGameplayActors").AsSpan().SequenceEqual(tv))
+                throw new InvalidDataException($"DT_DataLayers {tmplRow}: the value is not laid out as expected");
+            foreach (var d in layers)
+            {
+                if (d.Row.Length == 0 || !d.Asset.Contains('.')) throw new InvalidDataException($"{s.Id}: data layer {d.Row}: needs a Row and an Asset object path");
+                New("DataLayers", d.Row);
+                var dr = dls[tmplRow].Clone(d.Row);
+                dr.Set(vi, dls.SoftPath(d.Asset));
+                dls.Rows.Add(dr);
+            }
+        }
+
         // variants
         var vars = t["TracksVariants"];
         foreach (var v in s.Variants)
@@ -344,17 +378,33 @@ internal static class Registry
             }
             if (v.DataLayers is { } dl)
             {
-                // FTrackVariantDataLayers {Common: FDataLayersList {Value: TArray<FDBReference>}, RaceEventTypes: TMap}
-                using var ms = new MemoryStream();
-                using var w = new BinaryWriter(ms);
-                AcrRef.Unv.WriteHeader(w, [new(0, false)]);
-                AcrRef.Unv.WriteHeader(w, [new(0, false)]);
-                w.Write(vars.DbRefs(dl.Select(x => ("DataLayers", x)), false));
-                r.Set(I("DBTrackVariant", "DataLayers"), ms.ToArray());
+                // fork extension: the layout of the game's rows (PR #428), checked on the template's own value first
+                // with DT_DataLayers loaded (a spec has its own layers), every row must exist; without it, vanilla rows are trusted
+                if (t.TryGetValue("DataLayers", out var dlt))
+                    foreach (var x in dl.Where(x => !dlt.Has(x)))
+                        throw new InvalidDataException($"{s.Id}: variant {v.Row}: data layer row {x} is neither the stage's nor the game's");
+                int at = I("DBTrackVariant", "DataLayers");
+                var tv = r.Get(at).Bytes;
+                if (tv.Length < 12 || !VariantDataLayers(vars, vars.ReadDbRefs(tv[4..^8], true)).AsSpan().SequenceEqual(tv))
+                    throw new InvalidDataException($"{v.Template}: DataLayers is not laid out as expected");
+                r.Set(at, VariantDataLayers(vars, dl.Select(x => ("DataLayers", x))));
             }
             vars.Rows.Add(r);
         }
         Console.WriteLine($"stage {s.Id}: level {s.Level}, location {locRow}{(newLocation ? " (new)" : "")}, variants {string.Join(", ", s.Variants.Select(v => v.Row))}");
+    }
+
+    /// fork extension (as PR #428): FTrackVariantDataLayers {Common: FDataLayersList {Value: TSet<FDBReference>},
+    /// RaceEventTypes: TMap, empty in every row of the game}.
+    static byte[] VariantDataLayers(DbTable vars, IEnumerable<(string table, string row)> layers)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        AcrRef.Unv.WriteHeader(w, [new(0, false), new(1, false)]);
+        AcrRef.Unv.WriteHeader(w, [new(0, false)]);
+        w.Write(vars.DbRefs(layers, true));
+        w.Write(0L);   // the map: nothing removed, no entries
+        return ms.ToArray();
     }
 
     /// Menu block: texture rows for the stage container's generated images (Menu.Images), the race sector lengths of the
@@ -483,7 +533,7 @@ internal static class Registry
     {
         var schema = new Schema(o.Usmap);
         int bad = 0;
-        foreach (var (table, file, rowStruct) in Tables)
+        foreach (var (table, file, rowStruct) in Tables.Append(DataLayersTable))   // fork extension: DT_DataLayers too
         {
             var a = new DbTable(TablePath(o.Named["legacy"], file), schema, rowStruct);
             var orig = a.Package.GetExportData(0);

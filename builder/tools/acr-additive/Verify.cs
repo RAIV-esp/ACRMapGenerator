@@ -123,6 +123,7 @@ internal static class Verify
             MenuInfo.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's own start location (MenuInfo.cs)
             MenuDifficulty.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's difficulty (MenuDifficulty.cs)
             MenuRoadWidth.Check(s, vr, Rows(van, DbTables[2]), C);   // fork extension: the stage's road width (MenuRoadWidth.cs)
+            if (s.DataLayers is { Count: > 0 }) CheckDataLayers(mod, van, mIndex, s, vr, C);   // fork extension: the stage's own data layers
             if (s.Location.Surface is { } surface)
             {
                 var src = Newtonsoft.Json.Linq.JObject.Parse(Rows(van, DbTables[2])[MenuLocations.Surfaces[surface].variant]);
@@ -163,6 +164,28 @@ internal static class Verify
         if (o.Named.TryGetValue("out", out var outFile)) File.WriteAllLines(outFile, log.Append(fails == 0 ? "ALL PASS" : $"{fails} FAILED"));
         Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED");
         return fails == 0 ? 0 : 4;
+    }
+
+    /// fork extension: each of the stage's DT_DataLayers rows points at its asset, which only the stage's container holds, and every
+    /// variant lists exactly its DataLayers rows (read from the mod: the stage's rows are not in vanilla).
+    static void CheckDataLayers(DefaultFileProvider mod, DefaultFileProvider van, Dictionary<ulong, List<Game.Pkg>> mIndex, StageSpec s,
+        Dictionary<string, string> vr, Action<bool, string> C)
+    {
+        var dl = Rows(mod, "/Game/Data/Database/Main/" + Registry.DataLayersTable.file);
+        var container = $"{Prefix}_s_{s.Id.ToLowerInvariant()}_P";
+        foreach (var d in s.DataLayers!)
+        {
+            var asset = dl.TryGetValue(d.Row, out var j) ? (string)Newtonsoft.Json.Linq.JObject.Parse(j)["AssetPathName"]! : null;
+            var pkg = d.Asset[..d.Asset.LastIndexOf('.')];
+            var owners = mIndex.TryGetValue(FPackageId.FromName(pkg).id, out var l) ? l.Select(x => x.Container).ToList() : [];
+            C(asset == d.Asset && owners.Count == 1 && owners[0].StartsWith(container, StringComparison.OrdinalIgnoreCase) && !van.TryGetGameFile(pkg + ".uasset", out _),
+              $"  DT_DataLayers[{d.Row}] -> {asset ?? "missing"}; package in {(owners.Count == 0 ? "no container" : string.Join(", ", owners))}");
+        }
+        foreach (var v in s.Variants.Where(v => v.DataLayers is not null))
+        {
+            var rows = Newtonsoft.Json.Linq.JObject.Parse(vr[v.Row])["DataLayers"]?["Common"]?["Value"]?.Select(x => (string)x["Row"]!).ToList() ?? [];
+            C(rows.SequenceEqual(v.DataLayers!), $"  {v.Row}: DataLayers {string.Join(", ", rows)}");
+        }
     }
 
     /// Menu block: DT_TracksTextures rows -> the stage container's UI textures (present, not vanilla, Texture2D of the template's

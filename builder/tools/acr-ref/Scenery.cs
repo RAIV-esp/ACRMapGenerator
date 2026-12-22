@@ -183,7 +183,7 @@ internal static class Scenery
         cfg.Arr("persistent", "hide_actor_classes").Cast<string>().ToHashSet(),
         cfg.Arr("persistent", "hide_meshes").Cast<string>().Select(x => new Regex(x)).ToArray());
 
-    public static JsonObject Build(string legacy, string outRoot, Toml cfg, string usmap, bool actorHidden = false)
+    public static JsonObject Build(string legacy, string outRoot, Toml cfg, string usmap, bool actorHidden = false, IReadOnlyList<DataLayers.Own>? own = null)
     {
         var path = HostPaths.Resolve(legacy, Persistent);
         var raw = (File.ReadAllBytes(path), File.ReadAllBytes(Path.ChangeExtension(path, ".uexp")));
@@ -193,6 +193,18 @@ internal static class Scenery
             throw new InvalidDataException("persistent level does not round-trip byte-exactly through LegacyPackage");
         var plan = LoadPlan(cfg);
         var report = new JsonObject { ["round_trip"] = "byte-exact" };
+
+        // fork extension: the stage's own data layers (DataLayers.cs), added before the cells name them
+        var cellLayer = new Dictionary<string, string>();
+        if (own is { Count: > 0 })
+        {
+            foreach (var l in own)
+            {
+                DataLayers.AddInstance(pkg, l.Asset, l.Instance);
+                foreach (var c in l.Cells) cellLayer[c] = l.Instance;
+            }
+            report["own_layers"] = DataLayers.Report(own);
+        }
 
         // cells
         var moves = new SortedDictionary<string, int>();
@@ -205,6 +217,14 @@ internal static class Scenery
             if (!c.Values.ContainsKey(0)) { unchanged++; continue; }   // no LevelStreaming: nothing streams
             var name = pkg.ExportName(e);
             var now = Layers(pkg, d, c);
+            if (cellLayer.TryGetValue(name, out var ownLayer))
+            {
+                // fork extension: a cell of the stage's own layer, in that layer only
+                pkg.SetExportData(e, WithLayers(pkg, d, c, [ownLayer]));
+                cellLayer.Remove(name);
+                kept++;
+                continue;
+            }
             if (plan.KeepCells.Contains(name)) { kept++; continue; }
             var rev = now.Where(plan.ReverseLayers.Contains).ToList();
             var next = rev.Count > 0 ? rev : [plan.HiddenLayer];
@@ -214,6 +234,13 @@ internal static class Scenery
             string Short(List<string> l) => l.Count == 0 ? "none" : string.Join("+", l.Select(x => x.Replace("DataLayer_", "")[..4]));
             var k = $"{Short(now)} -> {Short(next)}";
             moves[k] = moves.GetValueOrDefault(k) + 1;
+        }
+        if (cellLayer.Count > 0) throw new InvalidDataException($"own data layers: no streaming cell {string.Join(", ", cellLayer.Keys)} in the persistent level");
+        if (own is { Count: > 0 })
+        {
+            var inst = DataLayers.Instances(pkg);
+            if (own.Any(l => !inst.Contains(l.Instance))) throw new InvalidDataException($"own data layers: WorldDataLayers lists {string.Join(", ", inst)}");
+            Console.WriteLine($"own data layers: {inst.Count} instances in WorldDataLayers; {string.Join(", ", own.Select(l => $"{l.Asset} ({l.Instance[10..14]}, {l.Cells.Count} cells)"))}");
         }
         report["cells"] = new JsonObject
         {
