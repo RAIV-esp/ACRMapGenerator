@@ -1178,7 +1178,7 @@ internal static class StageBuild
         failures += CheckDrive(root, ir, pl, HostPaths.Cell, HostPaths.Pacenote, report, groundCols, objCols, w);
         if (ir.Drives is not null)   // fork extension: Variants.cs
         {
-            failures += Variants.Check(root, ir.Drives, new Options().Usmap, w);
+            failures += Variants.Check(root, ir.Drives, new Options().Usmap, report["options"]?["keep_pacenotes"]?.GetValue<bool>() == true, w);
             var vcfg = Visuals.Options.FromReport(report["options"]!).LoadConfig(report["options"]!["visuals"]!.GetValue<string>());
             foreach (var d in ir.Drives)
             {
