@@ -232,6 +232,27 @@ def test_a_new_variant_does_not_take_a_removed_ones_calls():
     assert got == [{"name": "reverse_2", "reverse": True}]
 
 
+def test_a_removed_one_comes_back_with_its_calls_on_undo():
+    from acr_map_generator.core.variants import set_text
+
+    calls = [{"at": [2.5, 48.5], "severity": "4"}]
+    text = '[[variants]]\nname = "reverse"\nlabel = "Down"\nreverse = true\n\n[[variants.pacenotes]]\nat = [2.5, 48.5]\nseverity = "4"\n'
+    was = tomllib.loads(text)["variants"]
+    gone = set_text(text, [], reserved={"reverse"})  # removed; its calls kept under its name in the pacenotes file
+    assert "variants" not in tomllib.loads(gone)
+    # Ctrl+Z: the same one as the app had it, its name, label and calls with it, though the name is reserved
+    back = set_text(
+        gone, [{"name": "reverse", "label": "Down", "reverse": True, "pacenotes": calls}], reserved={"reverse"}
+    )
+    assert tomllib.loads(back)["variants"] == was
+    # one the text still has keeps the calls it has there, not those it is given
+    same = set_text(text, [{"name": "reverse", "reverse": True, "pacenotes": []}])
+    assert tomllib.loads(same)["variants"][0]["pacenotes"] == calls
+    # a new one (no name) takes none of what it is given
+    new = set_text(gone, [{"reverse": True, "pacenotes": calls}], reserved={"reverse"})
+    assert tomllib.loads(new)["variants"] == [{"name": "reverse_2", "reverse": True}]
+
+
 def test_the_app_refuses_what_the_build_would():
     with pytest.raises(StageError, match="full stage"):
         _set("", {"reverse": False})
@@ -254,6 +275,12 @@ def test_the_apps_view_places_them_as_the_build_does():
     assert back["points"]["start"] == pytest.approx([_pt(2700)["lon"], _pt(2700)["lat"]], abs=1e-5)
     assert back["line"][0] == pytest.approx(back["points"]["start"]) and back["given"] == [] and back["error"] is None
     assert tight["given"] == ["start", "finish"] and "100 m from start to finish" in tight["error"]
+    assert back["pacenotes"] == [] and tight["pacenotes"] == []
+    st = _stage(
+        _variant('name = "reverse"\nreverse = true\n\n[[variants.pacenotes]]\nat = [2.5, 48.5]\nseverity = "4"')
+    )
+    (seen,) = view(st.config.variants, coords, marks, st.area.crs)["variants"]
+    assert seen["pacenotes"] == [{"at": [2.5, 48.5], "severity": "4"}]  # as set_text takes them back (Undo of Remove)
 
 
 def test_they_wait_in_the_draft_until_save():
