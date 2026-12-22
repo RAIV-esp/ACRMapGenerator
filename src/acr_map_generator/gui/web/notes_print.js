@@ -57,10 +57,13 @@ notes.printRows = function (v) {
   return rows;
 };
 
+// the variant whose calls are shown, by its title ("": the full stage)
+const printVariant = (v) => (v && v.variant && v.variant.title) || "";
+
 // the whole page, as HTML: the header, then the calls
 notes.printHTML = function (v, { location, stage, author, paper }) {
   const p = PRINT_PAPER[paper] || PRINT_PAPER.A4;
-  const title = [location, stage].filter(Boolean).join(" · ");
+  const title = [location, stage, printVariant(v)].filter(Boolean).join(" · ");
   const length = ((v.finish_m - v.start_m) / 1000).toFixed(2);
   const rows = notes.printRows(v);
   let lastKm = 0;
@@ -118,11 +121,14 @@ const printStage = () => {
   return [o.code, o.place].filter(Boolean).join(" ") || o.label || "";
 };
 
-// the file name the dialog offers when saving a PDF: <location>-<stage>-a4
+// the file name the dialog offers when saving a PDF: <location>-<stage>-a4, <location>-<stage>-<variant>-a4 for a variant
 notes.printName = (paper) => {
   const f = state.file || {};
   const loc = (f.location && (f.location.name || f.location.id)) || "";
-  return [printSlug(loc), printSlug(printStage()), String(paper).toLowerCase()].filter(Boolean).join("-");
+  const vt = notes.view && notes.view.variant;
+  const variant = vt ? printSlug(vt.title) || printSlug(vt.name) : ""; // a title with no ASCII in it: the variant's id
+  const parts = [printSlug(loc), printSlug(printStage()), variant, String(paper).toLowerCase()];
+  return parts.filter(Boolean).join("-");
 };
 
 // the page in a hidden frame, then the system's print dialog on it
