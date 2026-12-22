@@ -106,19 +106,19 @@ internal static partial class Visuals
         return placed == 2;
     }
 
-    /// A stage with variants (Variants.cs): each one's own gantries, kept in its Drive until its gameplay cell is written.
-    /// All or none, as above.
+    /// A stage with variants (Variants.cs): each one's own gantries, kept in its Drive until its gameplay cell is written,
+    /// both or neither for each drive alone. One the placer refuses keeps no gantries (its GatesReport says why), as
+    /// with gate_game_mesh off; the others keep theirs. True if the full stage's were placed: the shared visuals then
+    /// draw no posts or banner, which stand at the full stage's gates only.
     static bool AddDriveGates(List<Variants.Drive> drives, Func<GameMeshInstances> make, StageBuild.Placement pl, Toml cfg, IReadOnlyList<ProcMesh.Section> ground)
     {
-        bool all = true;
         foreach (var d in drives)
         {
             d.Gates = make();
             d.GatesReport = new JsonObject();
-            all &= AddGameGates(d.Gates, d.Ir, pl, cfg, d.GatesReport, ground);
+            if (!AddGameGates(d.Gates, d.Ir, pl, cfg, d.GatesReport, ground)) d.Gates = null;
         }
-        if (!all) foreach (var d in drives) d.Gates = null;
-        return all;
+        return drives[0].Gates is not null;
     }
 
     /// Corners and centre of a leg's footprint in plan (UE cm), side -1 the left leg, +1 the right one.

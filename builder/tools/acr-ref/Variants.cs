@@ -55,7 +55,8 @@ internal static class Variants
         public string Pacenote => Full ? HostPaths.Pacenote : $@"acr\Content\Levels\{World}\{TableName}";
         string TableName => Full ? Table : "DT_Pacenote_" + Name;
 
-        /// Its start and finish gantries, taken while the visuals were built (PlaceGates), written into its cell.
+        /// Its start and finish gantries, taken while the visuals were built (Visuals.AddDriveGates), written into its
+        /// cell; null if the placer refused them (GatesReport says why).
         public GameMeshInstances? Gates;
         public JsonObject? GatesReport;
         /// Its road as its gameplay cell has it (StageBuild.BuildCell), for its marshals.
@@ -83,6 +84,11 @@ internal static class Variants
                 foreach (var (k, v) in Gates.Write(cell, ReplayCameras.Mappings(usmap))) rep[k] = v?.DeepClone();
                 report["gantries"] = rep;
             }
+            // refused (Visuals.AddDriveGates): no gantries of its own, the reason kept for the report and stage-check
+            else if (GatesReport?["by_reference"]?["gates"] is JsonObject refused)
+                report["gantries_not_placed"] = refused.DeepClone();
+            foreach (var (id, g) in GatesReport?["by_reference"]?["gates"] as JsonObject ?? [])
+                Console.WriteLine($"  {id}: {g?["placed"]}");
             if (Full) return;
             Rename(cell, TablePackage, $"/Game/Levels/{World}/{TableName}");
             Rename(cell, Table, TableName);

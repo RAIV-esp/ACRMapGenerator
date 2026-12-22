@@ -576,6 +576,10 @@ among the components placed by reference, reported in `objects.by_reference.gate
 section as one hidden triangle. Render only, as the posts were. `stage-check` checks their matrices against the IR's
 gates instead of `stage.json` (the feet at the report's `foot_z_cm`, within the sink limit), without the road corridor test (they span the road by design). Without `gate_game_mesh`,
 for DR2 stages, or for an IR without objects, the posts and banner are drawn as before.
+With variants ([ir-stages.md](ir-stages.md), Variants) each drive's gantries go into its own gameplay cell (the cell's
+`gantries`), both or neither for each drive alone: a drive whose gantries the placer refuses has none of its own (the
+cell's `gantries_not_placed` says why; stage-check prints it as a NOTE), the others keep theirs. The shared visuals
+draw the posts and banner at the full stage's gates only, and only when the full stage's gantries were refused.
 
 #### objects.templates.*.on_road (fork extension)
 
