@@ -340,7 +340,7 @@ finish = { lat = 44.8812345, lon = 2.9912345 }
 | `label` | its name in the menu; without it, the stage's with `name`: "Maurines (Reverse)" |
 | `reverse` | true: driven from the route's end to its beginning |
 | `start`, `splits`, `finish`, `stop` | as in `[timing]`, in the order this variant meets them. A `start` or `finish` left out is the full stage's; in reverse, its finish is the start and its start the finish, moved where the road leaves too little room. No splits: at 1/3 and 2/3 |
-| `pacenotes` | its calls changed by hand, as the edits of [Pacenote edits](#pacenote-edits-stagepacenotesjson-optional-written-by-the-app). The app writes them in `<stage>.pacenotes.json` (`"variants"`), which wins over these. One in the stage's direction has the full stage's changes too, under its own |
+| `pacenotes` | its calls changed by hand, as the edits of [Pacenote edits](#pacenote-edits-stagepacenotesjson-optional-written-by-the-app). The app writes them in `<stage>.pacenotes.json` (`"variants"`), which wins over these. One in the stage's direction has the full stage's changes too, under its own, but none outside its start and finish |
 
 A variant needs, on the road built for the full stage, 80 m before its start, 200 m from start to finish, and 140 m after its
 finish (15 m after its `stop`, when it has one). To leave room for the other direction, draw the line at least 80 m past the finish.
@@ -417,9 +417,10 @@ load and move to the JSON file the first time the app saves.
 A stage with [`[[variants]]`](#variants-optional-written-by-the-app) has each variant's calls changed by hand in the same
 file, under `"variants"` (`{"reverse": [edits], ...}`, its name to its edits), chosen in the Pacenotes step's "Calls of".
 They are not part of the versions: each variant has one list. A variant in the stage's direction has the full stage's
-edits too, its own winning where both change a corner (but a corner the full stage deletes stays deleted); a reversed
-one has only its own. A variant removed in Route keeps its edits here under its name, which a new variant is not given. In the app, a reversed variant
-is seen on the map and in 3D, not driven.
+edits too (those outside its start and finish left out), its own winning where both change a corner (but a corner the
+full stage deletes stays deleted); a reversed one has only its own. A variant removed in Route keeps its edits here
+under its name, which a new variant is not given. In the app, a reversed variant is seen on the map and in 3D, not
+driven.
 
 ### `[junctions]` (optional, written by `import-route` and the app)
 

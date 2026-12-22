@@ -412,6 +412,13 @@ def test_a_short_one_driven_the_same_way_has_the_full_stages_edits_under_its_own
     assert not short.get("error") and short["start_m"] > full["start_m"] and short["finish_m"] < full["finish_m"]
     under = next(x for x in short["calls"] if x.get("s0_m") == a["s0_m"])
     assert under["severity"] == "1" and under["edited"] and "edit_index" not in under and short["edits"] == []
+    # the full stage's go in marked as taken over: those outside its start and finish are left out (apply_edits)
+    from acr_map_generator.export import pacenotes as ep
+
+    seen, make = [], ep.make_pacenotes
+    monkeypatch.setattr(ep, "make_pacenotes", lambda *a, **k: seen.append(k["edits"]) or make(*a, **k))
+    builds.pacenote_view("x_t", "short")
+    assert [e.get("inherited") for e in seen[-1]] == [True]
     bp.change_variant_pacenote_edits("x_t", "short", [{"at": a["mid"], "severity": "2"}])
     over = next(x for x in builds.pacenote_view("x_t", "short")["calls"] if x.get("s0_m") == a["s0_m"])
     assert over["severity"] == "2" and over["edit_index"] == 0  # its own, over the full stage's

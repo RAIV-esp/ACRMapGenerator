@@ -106,7 +106,9 @@ def _write(stage, out: Path, ir: dict, full, runs: list[dict], d: Drive, frame, 
     g = base._gates(road, sec, st)
     if v.reverse:
         runs = reversed_runs(runs, length)
-    edits = [*([] if v.reverse else stage.config.pacenotes.edits), *v.pacenotes]
+    # driven the same way: the full stage's edits under its own, those outside its start and finish left out
+    inherited = [] if v.reverse else base._pacenote_edits(stage, frame, stage.config.pacenotes.edits)
+    edits = [*({**e, "inherited": True} for e in inherited), *base._pacenote_edits(stage, frame, v.pacenotes)]
     crests = stage.config.pacenotes.crests
     pacenotes = make_pacenotes(
         np.column_stack([st[:, 0], -st[:, 1]]),
@@ -114,7 +116,7 @@ def _write(stage, out: Path, ir: dict, full, runs: list[dict], d: Drive, frame, 
         sec.start,
         sec.finish,
         sec.s0,
-        edits=base._pacenote_edits(stage, frame, edits),
+        edits=edits,
         z=st[:, 2] if crests else None,
         grip=road_grip(runs, s),
         gentle=crests,
