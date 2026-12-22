@@ -62,7 +62,8 @@ Fork extension: inside the relocated clone of (b) none of these apply, so an IR 
 (acr-ref `DataLayers.cs`, spec `OwnLayers` and `DataLayers`, written by `gen-ir-spec.ps1`). Each is a copy of
 `DL_HafrenSouthFullForwardGameplayActors` below the clone's level, a new `DataLayerInstanceWithAsset` after Hafren's four
 in `WorldDataLayers`, and a `DT_DataLayers` row; the forward gameplay cell moves to the GameplayActors one, and the
-variant row lists the two rows. The game loads a variant's layers from that row, not from the level's GameConfigurator
+variant row lists the two rows. A stage with variants has a pair for each, its gameplay cell and marshals' cells in its
+GameplayActors one (ir-stages.md, Variants). The game loads a variant's layers from that row, not from the level's GameConfigurator
 (the clone's still names Hafren's forward layers). Checked in game: a stage with six instances loads, times and records
 a finish.
 

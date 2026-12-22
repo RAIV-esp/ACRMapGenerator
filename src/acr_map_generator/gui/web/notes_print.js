@@ -161,13 +161,14 @@ notes.showMemo = function () {
   if (document.activeElement !== box) box.value = (notes.view && notes.view.memo) || "";
 };
 
-// kept like the calls' edits: in the draft until Save, the same for every version; not a step of Ctrl+Z
+// kept like the calls' edits: in the draft until Save, the same for every version and variant; not a step of Ctrl+Z.
+// With a variant shown, its edits go back as its own (the full stage's stay)
 notes.setMemo = async function (text) {
   const o = state.stage,
     v = notes.view;
   if (!o || !v || text.trim() === (v.memo || "")) return;
   try {
-    const nv = await api("set_pacenote_edits", o.label, notes.plain(v.edits), v.versions || null, !!v.crests, text);
+    const nv = await api("set_pacenote_edits", o.label, notes.plain(v.edits), v.versions || null, !!v.crests, text, notes.variant || null);
     if (state.stage !== o) return;
     notes.view = nv;
     notes.showSaved();

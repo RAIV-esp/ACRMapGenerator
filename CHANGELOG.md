@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Variants of a stage: a shorter one, and the other direction** (1 · Route, under the stage chosen in Stages): listed
+  beside the stage in the game's menu, as the game's own stages have them, each with its own length, calls, times, map and elevation. + Shorter adds
+  one whose start and finish are dragged along the road on the map; + Opposite direction adds the stage driven from its
+  finish to its start; Add its reverse, under a shorter one, adds that same part driven
+  the other way, its start and finish already set. Each point stays on the road and goes only as far as the stage can be built, shown in
+  green while it is dragged. Up to 10 besides the full stage, in one level: the ground
+  and the scenery are built and stored once. The rally day's signs, tape and spectators stay where the full stage has them; the
+  marshals stand at the start and finish of the one chosen, and the replay's cameras follow the one driven (5 · Cameras shows
+  the full stage's; those set by hand count for every one that passes them). Each one's calls are changed in 4 · Pacenotes ("Calls of"); a
+  shorter one in the stage's direction keeps the full stage's changes too, but not a call added outside its start and finish. A new
+  one never takes a removed one's name, nor the calls changed for it. The menu
+  shows each one's own difficulty and road width. Build once, then install again.
+
 ### Changed
 
 - **Each stage has its own data layers** (the builder; groundwork for variants of a stage, #428): its route, timing and

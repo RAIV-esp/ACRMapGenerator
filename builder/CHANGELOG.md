@@ -9,12 +9,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- A stage's own data layers (fork extension, `DataLayers.cs`): spec `OwnLayers` [{`Asset`, `Cells`}] makes stage-build
+- A stage's own data layers (fork extension, `DataLayers.cs`): spec `OwnLayers` [{`Asset`, `Cells`} or {`Asset`, `Drive`}] makes stage-build
   copy Hafren's forward gameplay `DataLayerAsset` below the level under each name, add a `DataLayerInstanceWithAsset`
   for it to `WorldDataLayers` after Hafren's four, and move the listed cells to it; spec `DataLayers` [{`Row`, `Asset`}]
   makes the registry add those `DT_DataLayers` rows (a copy of a vanilla row with the path changed), and a variant's
   `DataLayers` lists them. `gen-ir-spec.ps1` gives every IR stage two (`DL_<Id>GameplayActors` with the forward
-  gameplay cell, `DL_<Id>RallyProps`), so a variant can later have its own pair instead of sharing Hafren's four.
+  gameplay cell, `DL_<Id>RallyProps`), and each variant a pair of its own (see the variants entry).
   `verify` checks the rows, that the assets are only in the stage's container, and each variant's list; `dt-selftest`
   covers `DT_DataLayers`; `install-ir-stages.ps1` stacks on other mods' `DT_DataLayers`. Checked in game: a stage with
   six instances loads, times and records a finish.
@@ -93,6 +93,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `stage-check` reads both back (the tapes' class and length, the props' mass); `stage-selftest --barbed-cell <Munster
   cell>` writes the game's barbed wire again and expects its bytes (`GameMeshInstances.Tape.cs`,
   `GameMeshInstances.KnockOver.cs`) (#441).
+- IR stages (fork extension): a stage's variants (the Stage IR's `variants`: shorter, the other direction), beside the full
+  stage in one level and under one track (`docs/ir-stages.md`, Variants). Each has two data layers of its own, as the full
+  stage has (spec `OwnLayers` with its `Drive`, `DataLayers`, its row's `DataLayers`), and its gameplay cell in one of Hafren's
+  cells: the four not spatially loaded, then cells taken off Hafren's grid. stage-build's report has each one's cell and layer
+  (`variant_layout`). `gen-ir-spec.ps1` gives each row the difficulty and road width of its own file; a new location's
+  difficulty counts each stage once (its first row).
+  With `-Marshals`, each drive has its own at its start and finish, in one of Hafren's cells (not the marshals' own host cells) loaded by that drive's
+  layer alone, wherever on the stage it is (`Marshals.BuildDrives`, `Variants.Unspatial`); stage-build and `-Verify` check it. With `-ReplayCameras`, each has its
+  own along its road, and each row its own start location.
 - Menu (fork extension): an IR stage's own start location in the menu's `StartLocation`, from `coordinates.start_geo`, in
   place of Hafren South's 52°27'N 3°41'W (spec `Variants[].Start` in degrees, written by `gen-ir-spec.ps1`; `MenuInfo.cs`).
   `GeoCoordinates` is int64 degrees x 360000; the encoding is checked first by a round trip of the template's own value,

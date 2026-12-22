@@ -153,8 +153,9 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
         if ($s.Marshals) { $sbArgs += @('--marshals-legacy', $legacy) }
         # fork extension: the spec's ReplayCameras (gen-ir-spec.ps1 -ReplayCameras): the replay's TV cameras along this road (ReplayCameras.cs)
         if ($s.ReplayCameras) { $sbArgs += @('--replay-cameras', '1') }
-        # fork extension: the spec's OwnLayers, [{Asset, Cells}]: the stage's own data layers (acr-ref DataLayers.cs),
-        # copies of Hafren's forward gameplay layer asset; the spec's DataLayers rows point the menu at them
+        # fork extension: the spec's OwnLayers, [{Asset, Cells} or {Asset, Drive}]: the own data layers of the stage and of
+        # each variant (acr-ref DataLayers.cs, Variants.cs), copies of Hafren's forward gameplay layer asset; the spec's
+        # DataLayers rows point the menu at them
         if ($s.OwnLayers) {
             $ownFile = Join-Path $work "ownlayers-$idLower.json"
             ConvertTo-Json -Depth 5 -InputObject @($s.OwnLayers) | Set-Content -Encoding utf8 $ownFile

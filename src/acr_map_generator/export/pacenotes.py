@@ -263,12 +263,15 @@ def guess_corner(plan: np.ndarray, s: np.ndarray, xy: tuple[float, float]) -> di
     }
 
 
-def apply_edits(corners: list, t: np.ndarray, p: np.ndarray, edits: list[dict]) -> list:
+def apply_edits(
+    corners: list, t: np.ndarray, p: np.ndarray, edits: list[dict], within: tuple[float, float] | None = None
+) -> list:
     """Hand edits (dicts with "xy" in the plan's frame, and severity / direction / cut / plus_minus / delete) on the detected
     corners: each goes to the detected corner whose span [start, end] along the road is nearest its point (within
     EDIT_SNAP; on a tie, the one whose middle is nearest). A call added by hand is its own edit (the app changes it by
     its index), so the others never land on it: a removal next to one would take it instead of the found corner, which
-    stays. An edit on a corner already removed stays there (it does not move on to the next one).
+    stays. An edit on a corner already removed stays there (it does not move on to the next one). within: the start and
+    finish (m along the road); a call added outside them is left out (a shorter variant keeps the full stage's edits).
     Returns [(i, j, turn, rmin, edit or None)], deleted corners left out."""
     out = [(*c, None) for c in corners]
     found = len(out)  # the detected corners; added ones come after
@@ -277,6 +280,8 @@ def apply_edits(corners: list, t: np.ndarray, p: np.ndarray, edits: list[dict]) 
         k = int(np.argmin(np.hypot(p[:, 0] - x, p[:, 1] - y)))
         se = t[k]
         if e.get("add"):  # a corner the detection missed, ADDED_HALF m either side of the point
+            if within is not None and not within[0] <= se <= within[1]:
+                continue
             h = int(round((ADDED_HALF if e.get("severity") else WORDS_HALF) / STEP_M))
             turn = 1.0 if e.get("direction") == "left" else -1.0
             out.append((max(k - h, 0), min(k + h, len(t) - 1), turn, 0.0, e))
@@ -329,7 +334,7 @@ def make_pacenotes(
                 alone.append((*span, 0.0, 0.0))
             crests[span] = max(lost, crests.get(span, 0.0))
         found = sorted(found + alone)
-    corners = apply_edits(found, t, p, edits or [])
+    corners = apply_edits(found, t, p, edits or [], (start_m, finish_m))
     # a crest or a jump called by hand: the automatic ones near it are the same place
     by_hand = [
         t[int(np.argmin(np.hypot(p[:, 0] - e["xy"][0], p[:, 1] - e["xy"][1])))]

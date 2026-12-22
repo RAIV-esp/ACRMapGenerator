@@ -119,6 +119,17 @@ def test_hand_edits_change_delete_and_add_calls():
     assert added[0]["added"] and abs(added[0]["corner_start_m"] - 190.0) <= 2.0
 
 
+def test_a_call_added_past_the_finish_is_left_out():
+    # a shorter variant keeps the full stage's edits: one added beyond its finish (or before its start) is not its call
+    plan, s = _bend_road()
+    add = [{"xy": (200.0, 0.0), "add": True, "severity": "6", "direction": "right"}]
+    toks = make_pacenotes(plan, s, 300.0, s[-1], 0.0, edits=add)["tokens"]
+    assert not any(t.get("added") for t in toks if t["kind"] == "corner")
+    toks = make_pacenotes(plan, s, 0.0, 150.0, 0.0, edits=add)["tokens"]
+    assert not any(t.get("added") for t in toks if t["kind"] == "corner")
+    assert all(t["gate_distance"] <= 150.0 for t in toks)
+
+
 def test_a_removal_takes_the_found_corner_not_a_call_added_beside_it():
     # a call added by hand on the found bend, then the found one removed (several times, as repeated clicks did):
     # the removal must take the found corner, never the added call, or the found one comes back as a zombie
