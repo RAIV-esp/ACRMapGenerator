@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and the scenery are built and stored once. The rally day's signs, tape and spectators stay where the full stage has them; the
   marshals stand at the start and finish of the one chosen, and the replay's cameras follow the one driven (5 · Cameras shows
   the full stage's; those set by hand count for every one that passes them). Each one's calls are changed in 4 · Pacenotes ("Calls of"); a
-  shorter one in the stage's direction keeps the full stage's changes too, but not a call added outside its start and finish. A new
+  shorter one in the stage's direction keeps the full stage's changes too, but none outside its start and finish. A new
   one never takes a removed one's name, nor the calls changed for it. The menu
   shows each one's own difficulty and road width. Build once, then install again.
 

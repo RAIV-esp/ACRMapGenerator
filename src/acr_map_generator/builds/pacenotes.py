@@ -82,7 +82,8 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
 
             runs = reversed_runs(runs, float(s[-1]))
         else:
-            base = [{**e.model_dump(exclude={"at"}), "xy": fwd.transform(*e.at)} for e in in_use]
+            # those outside its start and finish are not its calls (export/pacenotes.apply_edits)
+            base = [{**e.model_dump(exclude={"at"}), "xy": fwd.transform(*e.at), "inherited": True} for e in in_use]
         in_use = [PacenoteEdit.model_validate(e) for e in variant_edits(stage_id, st).get(mine.name, [])]
     edits = list(base)
     for k, e in enumerate(in_use):

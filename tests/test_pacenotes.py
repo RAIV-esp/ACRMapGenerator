@@ -130,6 +130,21 @@ def test_a_call_added_past_the_finish_is_left_out():
     assert all(t["gate_distance"] <= 150.0 for t in toks)
 
 
+def test_an_inherited_edit_just_before_the_start_is_not_the_first_corners():
+    # a shorter variant starting at the bend: the full stage's change of a corner 6 m before its start would land on
+    # its first corner (within EDIT_SNAP); it is not the variant's, so that corner keeps its found call
+    plan, s = _bend_road()
+    edit = {"xy": (394.0, 0.0), "severity": "hairpin"}
+
+    def corners(e):
+        return [t for t in make_pacenotes(plan, s, 400.0, s[-1], 0.0, edits=[e])["tokens"] if t["kind"] == "corner"]
+
+    first = corners({**edit, "inherited": True})[0]
+    assert first["severity"] == "2" and not first["edited"]
+    # the stage's own edits (the full stage's, or the variant's in "Calls of") snap as before
+    assert corners(edit)[0]["severity"] == "hairpin"
+
+
 def test_a_removal_takes_the_found_corner_not_a_call_added_beside_it():
     # a call added by hand on the found bend, then the found one removed (several times, as repeated clicks did):
     # the removal must take the found corner, never the added call, or the found one comes back as a zombie

@@ -271,14 +271,17 @@ def apply_edits(
     EDIT_SNAP; on a tie, the one whose middle is nearest). A call added by hand is its own edit (the app changes it by
     its index), so the others never land on it: a removal next to one would take it instead of the found corner, which
     stays. An edit on a corner already removed stays there (it does not move on to the next one). within: the start and
-    finish (m along the road); a call added outside them is left out (a shorter variant keeps the full stage's edits).
-    Returns [(i, j, turn, rmin, edit or None)], deleted corners left out."""
+    finish (m along the road); a call added outside them is left out (a shorter variant keeps the full stage's edits),
+    and so is any edit of the full stage's that a variant inherits ("inherited") with its point outside them: it would
+    land on the variant's first or last corner. Returns [(i, j, turn, rmin, edit or None)], deleted corners left out."""
     out = [(*c, None) for c in corners]
     found = len(out)  # the detected corners; added ones come after
     for e in edits:
         x, y = e["xy"]
         k = int(np.argmin(np.hypot(p[:, 0] - x, p[:, 1] - y)))
         se = t[k]
+        if e.get("inherited") and within is not None and not within[0] <= se <= within[1]:
+            continue
         if e.get("add"):  # a corner the detection missed, ADDED_HALF m either side of the point
             if within is not None and not within[0] <= se <= within[1]:
                 continue
