@@ -340,6 +340,32 @@ def test_a_variants_calls_are_its_own(example_location, monkeypatch):
     assert stage_mod.load_stage("x_t").config.variants == [] and bp.variant_edit_names("x_t") == {"reverse"}
 
 
+def test_the_pacenotes_step_lists_them_as_route_has_them_before_save(example_location, monkeypatch):
+    from acr_map_generator import builds
+    from acr_map_generator.builds import pacenotes as bp
+    from acr_map_generator.core import stage as stage_mod
+
+    folder = example_location()
+    _with_centreline(folder, monkeypatch)
+    # added in Route, not saved: listed, its calls shown and changed, the stage file as it was
+    stage_mod.edit_terrain("x_t", lambda text: _set(text, {"reverse": True}))
+    assert stage_mod.load_stage("x_t").config.variants == []
+    full, back = builds.pacenote_view("x_t"), builds.pacenote_view("x_t", "reverse")
+    assert full["variants"] == [{"name": "reverse", "title": "Reverse", "reverse": True}]
+    assert back["variant"]["reverse"] and not back.get("error") and back["calls"]
+    c = next(c for c in full["calls"] if c["kind"] == "corner" and c["angle"] > 40)
+    ahead, behind = bp.pacenote_guess("x_t", tuple(c["mid"])), bp.pacenote_guess("x_t", tuple(c["mid"]), "reverse")
+    assert {ahead["direction"], behind["direction"]} == {"left", "right"}
+    bp.change_variant_pacenote_edits("x_t", "reverse", [{"at": c["mid"], "severity": "1"}])
+    assert [e["severity"] for e in builds.pacenote_view("x_t", "reverse")["edits"]] == ["1"]
+
+    # removed in Route again, not saved: no longer listed, and the one shown says so (the page shows the full stage)
+    stage_mod.edit_terrain("x_t", lambda text: _set(text))
+    assert builds.pacenote_view("x_t")["variants"] == []
+    gone = builds.pacenote_view("x_t", "reverse")
+    assert gone["variants"] == [] and gone["error"] == "no variant 'reverse'"
+
+
 def test_a_short_one_driven_the_same_way_has_the_full_stages_edits_under_its_own(example_location, monkeypatch):
     from acr_map_generator import builds
     from acr_map_generator.builds import pacenotes as bp
