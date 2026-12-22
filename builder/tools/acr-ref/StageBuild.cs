@@ -1187,6 +1187,9 @@ internal static class StageBuild
                 if (!d.Full) failures += CheckDrive(root, d.Ir, pl, d.Cell, d.Pacenote, own, groundCols, objCols, w);
                 if (own["cell"]?["gantries"] is JsonObject gantries)
                     failures += GameMeshInstances.Check(new LegacyPackage(HostPaths.Resolve(root, d.Cell)), d.Ir, pl, vcfg, null, gantries, InPhysicsBounds, () => Program.Open(new Options()), w);
+                // refused at build (Visuals.AddDriveGates): this drive alone without gantries, the others keep theirs
+                else if (own["cell"]?["gantries_not_placed"] is JsonObject refused)
+                    foreach (var (id, g) in refused) w.WriteLine($"NOTE variant {d.Name}: {id} {g?["placed"]}");
             }
         }
         return failures;

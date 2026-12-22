@@ -12,7 +12,7 @@ internal static partial class Visuals
     /// meshes placed as components that reference them, GameMeshInstances, written into the cell) and the decor's room:
     /// what the visuals export has left after the sections so far and the vista (ExportRoom). acrMatClass: a game mesh
     /// section's material -> its class. gameGates: the start / finish gates placed by reference as the game's gantry
-    /// ([markers] gate_game_mesh, Visuals.GameGates.cs).
+    /// ([markers] gate_game_mesh, Visuals.GameGates.cs; with variants, the full stage's).
     static (Dictionary<string, ProcMesh.Section> secs, JsonObject rep, Dictionary<string, string> acrMatClass, bool gameGates) BuildObjects(
         LegacyPackage cell, int e, StageBuild.Ir ir, StageBuild.Placement pl, Toml cfg, Options opt, ObjectColliders.Result objects,
         Func<Splines.V3, bool> inPhysicsBounds, Func<string, bool>? dr2Materials, Func<CUE4Parse.FileProvider.DefaultFileProvider>? openGame,
