@@ -27,6 +27,8 @@ const v3 = {
   scene3d: null,
   line: null, // { pts: Vector3[], s: number[] } the centre line with distances
   drive: { on: false, playing: false, s: 0, speed: "auto", v: 0 }, // speed: km/h, or "auto" (the bends'); v: m/s now
+  many: false, // several stages shown together (the location): no drive
+  noDrive: "", // why the drive is not offered now (its button's tip), from the one showing it; "": it is
   profile: null, // auto: the speed the road allows at each centre-line point (m/s)
   notes: { view: null, group: null, calls: [], groups: [], key: "", voice: localStorage.getItem("acrmg.voice.on") === "1" }, // the calls (Pacenotes)
   last: 0,
@@ -137,7 +139,8 @@ async function show(keys) {
   });
   placeCamera(scs, groups);
   applyEdges();
-  document.getElementById("v3-mode-drive").disabled = scs.length !== 1;
+  v3.many = scs.length !== 1;
+  showDriveButton();
   if (v3.line) {
     v3.profile = speedProfile(v3.line);
     // the start line: the drive begins there (the countdown too)
@@ -257,6 +260,8 @@ function clear() {
 
 function hide() {
   v3.visible = false;
+  v3.noDrive = ""; // asked by the one showing it: the next one asks again
+  showDriveButton();
   if (v3.box && v3.box.contains(document.activeElement)) document.activeElement.blur(); // the map's keys work again
   if (v3.box) v3.box.hidden = true;
   if (v3.drive.playing) setPlaying(false);
@@ -1162,8 +1167,19 @@ function hud() {
     }
   showCards();
 }
+function showDriveButton() {
+  const b = document.getElementById("v3-mode-drive");
+  b.disabled = v3.many || !!v3.noDrive;
+  b.title = v3.noDrive || t("map.v3.drive.title");
+}
+// no drive, with why (the button's tip); "": the drive again. Driving, it goes back to orbiting
+function blockDrive(why) {
+  v3.noDrive = why || "";
+  showDriveButton();
+  if (v3.noDrive && v3.drive.on) setDrive(false);
+}
 function setDrive(on) {
-  v3.drive.on = on && !!v3.line;
+  v3.drive.on = on && !!v3.line && !v3.noDrive;
   if (v3.controls) v3.controls.enabled = !v3.drive.on;
   document.getElementById("v3-mode-orbit").classList.toggle("on", !v3.drive.on);
   document.getElementById("v3-mode-drive").classList.toggle("on", v3.drive.on);
@@ -2118,6 +2134,7 @@ window.viewer3d = {
   hide,
   tv,
   drive: (on) => setDrive(on),
+  blockDrive,
   play: (on) => setPlaying(on),
   setNotes,
   here,

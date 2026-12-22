@@ -360,7 +360,8 @@ notes.renameVersion = function (i, row) {
   field.select();
 };
 // the stage's variants (1 · Route, under the stage): each has calls of its own; the list picks whose are shown and changed. A
-// variant driven the other way is not driven in 3D (the drive goes the full stage's way)
+// variant driven the other way is not driven in 3D (the drive goes the full stage's way): every way of showing one
+// (the list, Ctrl+Z) comes here, and the Drive buttons (here and the 3D view's) are off while it shows
 notes.showVariants = function () {
   const v = notes.view || {};
   const list = v.variants || [];
@@ -375,7 +376,11 @@ notes.showVariants = function () {
     drive.disabled = back;
     drive.title = t(back ? "pacenotes.variant.noDrive" : "pacenotes.mode.drive.title");
   }
+  // driving, the 3D view goes back to orbiting (its onMode puts notes.mode to "3d")
+  if (notes.drive && window.viewer3d) window.viewer3d.blockDrive(notes.noDrive());
 };
+// why a 3D drive is not offered now (the button's tip), "": it is
+notes.noDrive = () => (notes.view && notes.view.variant && notes.view.variant.reverse ? t("pacenotes.variant.noDrive") : "");
 notes.pickVariant = async function (name) {
   notes.variant = name || "";
   const v = ((notes.view && notes.view.variants) || []).find((x) => x.name === notes.variant);
@@ -1490,6 +1495,7 @@ notes.show3d = async function () {
     notes.mode = m; // the 3D view's own Orbit / Drive
     notes.markMode();
   };
+  window.viewer3d.blockDrive(notes.noDrive()); // before the drive below is asked: a reverse variant stays orbiting
   await window.viewer3d.show(o.label);
   if (!notes.drive || state.stage !== o) return;
   const c = notes.carry;
