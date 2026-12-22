@@ -118,6 +118,15 @@ internal static partial class Visuals
             d.GatesReport = new JsonObject();
             if (!AddGameGates(d.Gates, d.Ir, pl, cfg, d.GatesReport, ground)) d.Gates = null;
         }
+        // the full stage's refused: its posts and banner stand in the shared visuals, seen in every drive, so no variant
+        // stands a gantry of its own beside them (a reverse one starts at the full stage's finish)
+        if (drives[0].Gates is null)
+            foreach (var d in drives.Skip(1).Where(d => d.Gates is not null))
+            {
+                d.Gates = null;
+                foreach (var (_, g) in d.GatesReport?["by_reference"]?["gates"] as JsonObject ?? [])
+                    if (g is JsonObject o) o["placed"] = "NOT placed: the full stage's gantries were refused, and its posts stand in every drive";
+            }
         return drives[0].Gates is not null;
     }
 

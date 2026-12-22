@@ -579,7 +579,8 @@ for DR2 stages, or for an IR without objects, the posts and banner are drawn as 
 With variants ([ir-stages.md](ir-stages.md), Variants) each drive's gantries go into its own gameplay cell (the cell's
 `gantries`), both or neither for each drive alone: a drive whose gantries the placer refuses has none of its own (the
 cell's `gantries_not_placed` says why; stage-check prints it as a NOTE), the others keep theirs. The shared visuals
-draw the posts and banner at the full stage's gates only, and only when the full stage's gantries were refused.
+draw the posts and banner at the full stage's gates only, and only when the full stage's gantries were refused; they
+are then seen in every drive, so no variant keeps a gantry of its own beside them.
 
 #### objects.templates.*.on_road (fork extension)
 
