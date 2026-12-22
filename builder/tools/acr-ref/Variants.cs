@@ -328,8 +328,9 @@ internal static class Variants
     // ---------------- offline check (stage-check) ----------------
 
     /// The shared level holds what is drawn and no gameplay; each variant's cell is under its own name with its own layer,
-    /// tells the game which cell it is and reads its own pace notes.
-    public static int Check(string root, List<Drive> drives, string usmap, TextWriter w)
+    /// tells the game which cell it is and reads its own pace notes. keptPacenotes (--keep-pacenotes): the full stage reads
+    /// the game's own table, which the build does not write; the variants' copies of it are written as ever.
+    public static int Check(string root, List<Drive> drives, string usmap, bool keptPacenotes, TextWriter w)
     {
         int fail = 0;
         void C(bool ok, string msg) { w.WriteLine($"{(ok ? "PASS" : "FAIL")} {msg}"); if (!ok) fail++; }
@@ -343,7 +344,11 @@ internal static class Variants
           $"variants: {SharedName} has {listed.Count} actors, none of them the gameplay's{(gameplay.Count > 0 ? ": " + string.Join(", ", gameplay.Take(5)) : "")}");
         C(Count(e => persistent.ExportName(e) == SharedName + "Streaming" && persistent.ExportClass(e) == "LevelStreamingAlwaysLoaded") == 1,
           $"variants: {SharedName} streamed in by the persistent level");
-        string Hash(Drive d) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.ChangeExtension(HostPaths.Resolve(root, d.Pacenote), ".uexp"))));
+        bool Written(Drive d) => !(d.Full && keptPacenotes);
+        string TableOf(Drive d) => Written(d) ? new LegacyPackage(HostPaths.Resolve(root, d.Pacenote)).PackageName : TablePackage;
+        string Hash(Drive d) => Written(d)
+            ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.ChangeExtension(HostPaths.Resolve(root, d.Pacenote), ".uexp"))))[..8]
+            : "the game's own, kept";
         foreach (var d in drives)
         {
             var cell = new LegacyPackage(HostPaths.Resolve(root, d.Cell));
@@ -355,9 +360,9 @@ internal static class Variants
                 || cell.GetExportData(Marshals.Level(cell)).AsSpan().IndexOf(Encoding.ASCII.GetBytes(x.CellName)) >= 0).Select(x => x.CellName).ToList();
             C(strange.Count == 0 && cell.GetExportData(Marshals.Level(cell)).AsSpan().IndexOf(Encoding.ASCII.GetBytes(d.CellName)) >= 0,
               $"variants: {d.Name}'s cell names itself {d.CellName}{(strange.Count > 0 ? $" and {string.Join(", ", strange)}" : "")}");
-            string table = new LegacyPackage(HostPaths.Resolve(root, d.Pacenote)).PackageName;
-            C(cell.FindName(table) >= 0 && drives.Where(x => x != d).All(x => cell.FindName(new LegacyPackage(HostPaths.Resolve(root, x.Pacenote)).PackageName) < 0),
-              $"variants: {d.Name}'s cell reads {table} ({Hash(d)[..8]})");
+            string table = TableOf(d);
+            C(cell.FindName(table) >= 0 && drives.Where(x => x != d).All(x => cell.FindName(TableOf(x)) < 0),
+              $"variants: {d.Name}'s cell reads {table} ({Hash(d)})");
         }
         return fail;
     }
