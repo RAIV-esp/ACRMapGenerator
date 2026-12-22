@@ -134,14 +134,15 @@ def set_text(text: str, variants: list[dict], reserved: Iterable[str] = ()) -> s
     start, splits, finish, stop, turned_of?} (points {lat, lon}); one without a name gets one (turned_of: the name of the one
     it is the other direction of) that no other has and none of reserved (names calls changed by hand are kept under, in
     the pacenotes file: a new variant must not take a removed one's). A variant's calls changed by hand (pacenotes) stay
-    with its name; a new one has none."""
+    with its name; a new one has none; a named one the text no longer has (a removed one brought back by Undo) gets the
+    pacenotes it is given, as view() gave them."""
     from ..process.route_import import _point, _toml_str, replace_blocks
     from .stage import MAX_VARIANTS, StageError, StageVariant
 
     old = tomllib.loads(text).get("variants") or []
     if len(variants) > MAX_VARIANTS:
         raise StageError(f"at most {MAX_VARIANTS} variants besides the full stage")
-    calls = {v.get("name"): v["pacenotes"] for v in old if v.get("pacenotes")}
+    calls = {v.get("name"): v.get("pacenotes") or [] for v in old}
     taken = {v["name"] for v in variants if v.get("name")} | set(reserved) | {v.get("name") for v in old}
     block = ""
 
@@ -157,7 +158,8 @@ def set_text(text: str, variants: list[dict], reserved: Iterable[str] = ()) -> s
             v["name"] = next(n for n in chain([base], (f"{base}_{i}" for i in count(2))) if n not in taken)
             taken.add(v["name"])
         try:
-            cfg = StageVariant(**v, pacenotes=calls.get(v["name"], []) if given.get("name") else [])
+            own = calls.get(v["name"], given.get("pacenotes") or []) if given.get("name") else []
+            cfg = StageVariant(**v, pacenotes=own)
         except ValueError as e:
             raise StageError(f"[[variants]]: {e}") from None
         block += f"[[variants]]\nname = {_toml_str(cfg.name)}\n"
@@ -187,7 +189,8 @@ def set_text(text: str, variants: list[dict], reserved: Iterable[str] = ()) -> s
 def view(variants, coords: list, marks: list[dict], crs: str) -> dict:
     """The variants on the stage's line as drawn (coords: [[lon, lat]]; marks: its placemarks), for the app's map:
     {"full_m": the full stage's length, "variants": [...]}. Each with its points ([lon, lat], the ones it does not say too:
-    `given` names those it does), length, line, what keeps it from being built (`error`), how far each point may be dragged
+    `given` names those it does), its calls changed by hand in the stage file (`pacenotes`, for set_text to bring a removed
+    one back with them), length, line, what keeps it from being built (`error`), how far each point may be dragged
     (`limits`: [from, to], as parts of the line), and the same part of the road driven the other way (`turned`: its start,
     splits and finish, as set_text takes them; `has_turned`: the stage or another variant is that).
     Only a first look: the build places them on the road it measures."""
@@ -236,6 +239,7 @@ def view(variants, coords: list, marks: list[dict], crs: str) -> dict:
                 "label": v.label,
                 "title": v.title,
                 "reverse": v.reverse,
+                "pacenotes": [e.model_dump(mode="json", exclude_unset=True) for e in v.pacenotes],
                 "length_m": round(at["finish"] - at["start"], 1),
                 "points": dict(zip(at, lonlat([way(m) for m in at.values()]))),
                 "given": list(given),
