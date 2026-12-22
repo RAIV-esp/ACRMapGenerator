@@ -8,7 +8,7 @@ namespace AcrRef;
 /// (fork extension) A stage's variants (stage.json `variants`, docs/ir-stages.md "Variants"): a shorter one, the other
 /// direction, listed together under one track as the game's own are. They share the level, and with it the collision,
 /// the sky and everything drawn; each has its own gameplay cell (road splines, start, sectors, finish, stop, respawn
-/// walls, gantries) and its own pace notes.
+/// walls, gantries) and its own pacenotes.
 ///
 /// How the game picks one: the variant's row names the data layers to load (DT_TracksVariants DataLayers), and a World
 /// Partition cell loads while one of its layers is active. Each way to drive has two data layers of its own, as each of
@@ -328,7 +328,7 @@ internal static class Variants
     // ---------------- offline check (stage-check) ----------------
 
     /// The shared level holds what is drawn and no gameplay; each variant's cell is under its own name with its own layer,
-    /// tells the game which cell it is and reads its own pace notes. keptPacenotes (--keep-pacenotes): the full stage reads
+    /// tells the game which cell it is and reads its own pacenotes. keptPacenotes (--keep-pacenotes): the full stage reads
     /// the game's own table, which the build does not write; the variants' copies of it are written as ever.
     public static int Check(string root, List<Drive> drives, string usmap, bool keptPacenotes, TextWriter w)
     {
