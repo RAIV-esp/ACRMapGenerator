@@ -129,6 +129,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `replay/cameras.json` has them (docs/stage-ir.md), or without that file one about every 150 m, placed as the game's own are, by the
   ground alone. They follow the car and zoom with it. `stage-selftest` and `stage-check` cover it; one from the file can
   stand up to 60 m from the road's edge (set by hand in the app).
+- IR stages (fork extension): stage-build's check of the native ground's box UVs no longer fails over a sliver of ground far from the
+  stage's origin, where the rounding of its corners alone (1/32 cm at 3.5 km) is more than the check allows. Such
+  triangles are counted in its line.
 - IR stages (fork extension): a tree whose branches reach over the road was drawn as a bare orange post, its trunk's
   collider (#327). It is now drawn as the tree it is; its trunk still has to stand beside the road. Counted in the
   report's `trees_game_mesh_over_road`.
