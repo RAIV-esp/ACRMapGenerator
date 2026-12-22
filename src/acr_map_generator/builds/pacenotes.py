@@ -46,10 +46,11 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
     draft = pacenote_draft(stage_id)  # the edits not saved yet, when there are
     in_use = [PacenoteEdit.model_validate(e) for e in draft] if draft is not None else st.config.pacenotes.edits
     crests = pacenote_crests(stage_id, st)
-    drives = [{"name": v.name, "title": v.title, "reverse": v.reverse} for v in st.config.variants]
+    shown = app_variants(stage_id)
+    drives = [{"name": v.name, "title": v.title, "reverse": v.reverse} for v in shown]
     # "variants": the stage's other ways to drive it ([[variants]]), each one's calls its own
     built = {"stage_id": stage_id, "built": True, "variants": drives}
-    mine = next((v for v in st.config.variants if v.name == variant), None)
+    mine = next((v for v in shown if v.name == variant), None)
     if variant and mine is None:
         return {**built, "error": f"no variant {variant!r}"}
     feat = read_feature(path)
@@ -166,6 +167,14 @@ def pacenote_view(stage_id: str, variant: str | None = None) -> dict:
     }
 
 
+def app_variants(stage_id: str) -> list:
+    """The stage's [[variants]] as 1 · Route has them now: with its changes not saved yet (the Terrain draft), so the
+    Pacenotes step lists a variant added there before Save and no longer one removed."""
+    from ..core.stage import load_stage_terrain
+
+    return load_stage_terrain(stage_id).config.variants
+
+
 def _variant_drive(st, v, cl, hw, s, main, built: tuple[float, float]):
     """A variant on the line the build uses (cl, hw, s; main, built: the full stage's points and the road built, on it):
     the line as the variant is driven (turned round for the other direction), its half widths and metres, and its points
@@ -198,7 +207,7 @@ def pacenote_guess(stage_id: str, lonlat: tuple[float, float], variant: str | No
     cl = read_line(path).astype(float)
     s = arc_length(cl)
     x, y = Transformer.from_crs("EPSG:4326", st.area.crs, always_xy=True).transform(*lonlat)
-    if any(v.name == variant and v.reverse for v in st.config.variants):
+    if any(v.name == variant and v.reverse for v in app_variants(stage_id)):
         cl = cl[::-1].copy()
         s = arc_length(cl)
     return guess_corner(cl[:, :2], s, (float(x), float(y)))
@@ -314,7 +323,7 @@ def change_variant_pacenote_edits(stage_id: str, name: str, edits: list[dict], m
     change_pacenote_edits; the full stage's edits, its versions and its crests stay as they are. memo: the note before
     the stage (one for the stage and its variants), changed while the variant is shown."""
     st = load_stage(stage_id)
-    if name not in {v.name for v in st.config.variants}:
+    if name not in {v.name for v in app_variants(stage_id)}:
         raise ValueError(f"{stage_id}: no variant {name!r}")
     draft = pacenote_draft(stage_id)
     full = draft if draft is not None else [e.model_dump() for e in st.config.pacenotes.edits]
