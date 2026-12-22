@@ -145,6 +145,25 @@ def test_an_inherited_edit_just_before_the_start_is_not_the_first_corners():
     assert corners(edit)[0]["severity"] == "hairpin"
 
 
+def test_an_inherited_crest_word_before_the_start_clears_no_crest_of_its_own():
+    # a variant starting at 200 m, a crest 50 m inside it; the full stage's "Jump" 2 m before its start is not called
+    # in it, so it does not take the place of that crest either
+    plan, s = _bend_road()
+    z = _hump(s, 250.0, 0.2)
+    jump = {"xy": (198.0, 0.0), "extras": ["Jump"]}
+
+    def notes(edits):
+        return [
+            t["extras"]
+            for t in make_pacenotes(plan, s, 200.0, s[-1], 0.0, z=z, edits=edits)["tokens"]
+            if t["kind"] == "note"
+        ]
+
+    assert notes([]) == [["Crest"]]
+    assert notes([{**jump, "inherited": True}]) == [["Crest"]]
+    assert notes([jump]) == []  # the stage's own: the crest near it is the same place, as before
+
+
 def test_a_removal_takes_the_found_corner_not_a_call_added_beside_it():
     # a call added by hand on the found bend, then the found one removed (several times, as repeated clicks did):
     # the removal must take the found corner, never the added call, or the found one comes back as a zombie

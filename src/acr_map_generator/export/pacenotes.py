@@ -338,11 +338,14 @@ def make_pacenotes(
             crests[span] = max(lost, crests.get(span, 0.0))
         found = sorted(found + alone)
     corners = apply_edits(found, t, p, edits or [], (start_m, finish_m))
-    # a crest or a jump called by hand: the automatic ones near it are the same place
+    # a crest or a jump called by hand: the automatic ones near it are the same place; one a variant inherits from
+    # outside its start and finish is not called in it (apply_edits), so it clears none of its own
     by_hand = [
-        t[int(np.argmin(np.hypot(p[:, 0] - e["xy"][0], p[:, 1] - e["xy"][1])))]
+        m
         for e in edits or []
         if any(_is_crest_word(w) for w in [*(e.get("pre") or []), *(e.get("extras") or [])])
+        for m in [t[int(np.argmin(np.hypot(p[:, 0] - e["xy"][0], p[:, 1] - e["xy"][1])))]]
+        if not (e.get("inherited") and not start_m <= m <= finish_m)
     ]
     for a, b in [k for k in crests if any(t[k[0]] - CREST_HAND_M < m < t[k[1]] + CREST_HAND_M for m in by_hand)]:
         del crests[a, b]
